@@ -4,7 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -55,7 +55,7 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         title = "Saved versions",
         subtitle = "Restore or export an earlier version",
         onBack = onBack,
-        itemSpacing = 4.dp,
+        itemSpacing = 2.dp,
         onRefresh = {
             scope.launch {
                 busy = true
@@ -67,11 +67,7 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         },
         isRefreshing = busy
     ) {
-        item {
-            Text("Showing recent version snapshots. You can restore earlier writing or export copies.",
-                modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        item { SettingsGroupLabel("Saved versions") }
         message?.let { text -> item { Text(text, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) } }
         if (copies.isEmpty() && busy) {
             items(3) {
@@ -80,9 +76,9 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         } else if (copies.isEmpty() && !busy) {
             item { Text("No older copies available", Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
-        items(copies, key = { it.note.id + it.hash }) { copy ->
+        itemsIndexed(copies, key = { _, copy -> copy.note.id + copy.hash }) { index, copy ->
             var expanded by remember(copy.hash) { mutableStateOf(false) }
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+            Surface(shape = connectedPillShape(index, copies.size), color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth().combinedClickable(enabled = !busy,
                     onClick = { expanded = true }, onLongClick = { expanded = true })) {
                 Row(
@@ -110,8 +106,8 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
                             copy.note.title.ifBlank { "Untitled note" },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Medium
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(

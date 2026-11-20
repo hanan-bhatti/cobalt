@@ -383,6 +383,7 @@ fun DetailScreen(
 
     }
     var plainNote by remember(item.id) { mutableStateOf(item.type == SavedItemType.CODE) }
+    var noteScrollAdapter by remember(item.id, plainNote) { mutableStateOf<com.example.ui.components.ScrollAdapter?>(null) }
     var noteJump by remember(item.id) { mutableLongStateOf(0) }
     var isSearchingNote by remember(item.id) { mutableStateOf(false) }
     var activeSearchQuery by remember(item.id) { mutableStateOf("") }
@@ -616,7 +617,8 @@ fun DetailScreen(
                     header = detailHeader,
                     searchQuery = if (isSearchingNote) activeSearchQuery else null,
                     activeMatchByte = if (isSearchingNote) activeMatchOffset else null,
-                    noteListState = noteListState
+                    noteListState = noteListState,
+                    onScrollAdapter = { noteScrollAdapter = it }
                 )
             } else SelectionContainer {
                     Column(
@@ -1036,7 +1038,7 @@ fun DetailScreen(
 
         val isNote = com.example.notes.NotePersistence.isNote(item)
         val scrollAdapter = if (isNote) {
-            rememberLazyListScrollAdapter(noteListState)
+            noteScrollAdapter ?: rememberLazyListScrollAdapter(noteListState)
         } else {
             rememberScrollStateAdapter(scrollState)
         }

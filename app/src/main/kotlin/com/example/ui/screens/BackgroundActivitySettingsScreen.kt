@@ -10,14 +10,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
-import com.example.ui.components.SettingsGroupLabel
-import com.example.ui.components.SettingsIconBadge
+import com.example.ui.components.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
 import com.example.utils.BatteryOptimizationHelper
 
 @Composable
@@ -40,63 +42,86 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
             error = null
         } catch (_: Exception) { error = "Could not open settings. Open Cobalt’s app settings from Android Settings." }
     }
-    AiSettingsPage("Background activity", "Battery settings and background updates", onBack) {
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    AiSettingsPage("Background activity", "Keep updates running", onBack) {
         item {
-            Surface(color = if (exempt) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(28.dp)) {
-                Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    SettingsIconBadge(R.drawable.ic_settings_system_health,
-                        containerColor = if (exempt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                        iconColor = if (exempt) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (exempt) "Battery optimization off" else "Battery optimization on", style = MaterialTheme.typography.headlineSmall,
-                            color = if (exempt) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-                        Text(if (exempt) "Android’s battery optimization does not restrict Cobalt. Other device settings can still affect background updates."
-                            else "Android may delay background updates to save battery. You can request an exemption for Cobalt.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (exempt) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsGroupLabel("Battery")
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsIconBadge(R.drawable.ic_settings_system_health)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(if (exempt) "Battery optimization off" else "Battery optimization on",
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                            Text(if (exempt) "Android battery optimization is off for Cobalt."
+                                else "Android may delay background updates to save battery.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     Button(onClick = {
                         if (exempt) openAppSettings() else BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(context)
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (exempt) "Open app settings" else "Allow background activity")
                     }
-                    if (!exempt) TextButton(onClick = ::openAppSettings, modifier = Modifier.fillMaxWidth()) { Text("Open app settings") }
+                    if (!exempt) TextButton(onClick = ::openAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text("Open app settings")
+                    }
                 }
             }
         }
         item {
-            SettingsGroupLabel("Uses background activity")
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    BackgroundFeature(R.drawable.ic_settings_widgets, "Widget updates", "Refresh content on your home screen.")
-                    BackgroundFeature(R.drawable.ic_custom_reminder, "Reminders", "Deliver reminders you have enabled.")
-                    BackgroundFeature(R.drawable.ic_custom_sync, "Trakt sync", "Run enabled account sync tasks.")
-                }
+            SettingsGroupLabel("Background features")
+            ExpressiveSettingsGroup {
+                BackgroundFeature(R.drawable.ic_settings_widgets, "Widget updates", "Refresh home screen content", 0)
+                BackgroundFeature(R.drawable.ic_custom_reminder, "Reminders", "Deliver reminders you enable", 1)
+                BackgroundFeature(R.drawable.ic_custom_sync, "Trakt sync", "Run the sync tasks you enable", 2)
+            }
+            Text("Each feature follows its own settings.", Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item {
+            SettingsGroupLabel("Help")
+            ExpressiveSettingsGroup {
+                if (extraDeviceSettings) ExpressiveSettingsNavigationItem(
+                    title = "Device battery settings", subtitle = "Check extra restrictions if updates are delayed",
+                    onClick = ::openAppSettings, compact = true, shape = connectedPillShape(0, 2))
+                ExpressiveSettingsNavigationItem(
+                    title = "About background activity", subtitle = "Battery limits and feature settings",
+                    onClick = { showHelp = true }, compact = true,
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) },
+                    shape = connectedPillShape(if (extraDeviceSettings) 1 else 0, if (extraDeviceSettings) 2 else 1))
             }
         }
-        if (extraDeviceSettings) item {
-            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Device battery settings", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text("Your device may have additional background restrictions. If updates are delayed, review Cobalt’s background activity options in app settings.",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
-            }
-        }
-        item { Text("Allowing background activity does not turn on reminders or Trakt sync. Each feature follows its own settings.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         error?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) } }
+    }
+    if (showHelp) SettingsBottomSheet("Background activity", "How Android handles updates", { showHelp = false }) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            BackgroundHelp("Battery limits", "Allowing background activity asks Android to stop applying battery optimization to Cobalt. Other device restrictions may still delay updates.")
+            BackgroundHelp("Feature settings", "This permission does not turn on reminders or Trakt sync. Enable each feature in its own settings.")
+            BackgroundHelp("Delayed updates", "Some devices add their own battery limits. Review Cobalt’s background activity options in Android app settings if updates are delayed.")
+        }
     }
 }
 
 @Composable
-private fun BackgroundFeature(icon: Int, title: String, description: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        SettingsIconBadge(icon)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun BackgroundFeature(icon: Int, title: String, description: String, index: Int) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = connectedPillShape(index, 3)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            SettingsIconBadge(icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+    }
+}
+
+@Composable
+private fun BackgroundHelp(title: String, description: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsGroupLabel(title)
+        Text(description, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

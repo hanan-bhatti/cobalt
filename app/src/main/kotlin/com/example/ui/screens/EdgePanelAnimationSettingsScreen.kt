@@ -22,6 +22,9 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
@@ -36,7 +39,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -142,28 +144,33 @@ internal fun SideDockAnimationSettingsContent(
         item(key = "motion_preset") {
             Column {
                 SettingsGroupLabel(presetTitle)
-                BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-                    val minPillWidth = 112.dp * LocalDensity.current.fontScale
-                    val columns = ((maxWidth + 8.dp) / (minPillWidth + 8.dp)).toInt().coerceIn(1, 3)
-                    val pillWidth = (maxWidth - 8.dp * (columns - 1)) / columns
-                    FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = columns,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        choices.forEach { choice ->
-                            FilterChip(selected = settings.preset == choice.key, onClick = { onPresetChanged(choice.key) },
-                                label = { Text(choice.label) }, shape = CircleShape, border = null,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                modifier = Modifier.width(pillWidth).heightIn(min = 48.dp)
-                                    .testTag("side_dock_preset_${choice.key.lowercase()}").semantics { role = Role.RadioButton },
-                                leadingIcon = if (settings.preset == choice.key) {
-                                    { Icon(painterResource(R.drawable.ic_custom_check), null, modifier = Modifier.size(18.dp)) }
-                                } else null)
-                        }
+                val presetScroll = rememberScrollState()
+                Row(
+                    Modifier.fillMaxWidth().horizontalFadingEdges(presetScroll, fadeWidth = 24.dp)
+                        .horizontalScroll(presetScroll).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    choices.forEach { choice ->
+                        FilterChip(
+                            selected = settings.preset == choice.key,
+                            onClick = { onPresetChanged(choice.key) },
+                            label = {
+                                Text(choice.label, Modifier.widthIn(min = 80.dp), textAlign = TextAlign.Center,
+                                    maxLines = 1, softWrap = false)
+                            },
+                            shape = CircleShape,
+                            border = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                                .testTag("side_dock_preset_${choice.key.lowercase()}")
+                                .semantics { role = Role.RadioButton }
+                        )
                     }
                 }
             }

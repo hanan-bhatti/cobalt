@@ -63,18 +63,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
 import com.example.ui.components.bounceClick
 import com.example.ui.components.InlineNewFolderCreator
 import androidx.compose.ui.res.painterResource
 import com.example.R
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -82,7 +89,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -160,7 +166,7 @@ fun HomeScreen(
         }
     }
 
-    val items by viewModel.homeItems.collectAsState()
+    val items by viewModel.filteredItems.collectAsState()
     val allItems by viewModel.allItems.collectAsState()
     val isInitialLoading by viewModel.isInitialLoading.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
@@ -221,8 +227,61 @@ fun HomeScreen(
     val prefs = remember { context.getSharedPreferences("draft_prefs", android.content.Context.MODE_PRIVATE) }
     var showSearchPageOverlay by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = showSearchPageOverlay || isSelectionMode || isFabExpanded) {
-        if (showSearchPageOverlay) {
+    var isPullSearchActive by rememberSaveable { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    var pullOffset by remember { mutableFloatStateOf(0f) }
+    var pullSettleJob by remember { mutableStateOf<Job?>(null) }
+    var pullReleaseVelocity by remember { mutableFloatStateOf(0f) }
+    val searchAnimationsEnabled = rememberSystemAnimationsEnabled()
+    val latestSearchAnimationsEnabled by rememberUpdatedState(searchAnimationsEnabled)
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val pullThreshold = with(density) { 72.dp.toPx() }
+    val maxPullOffset = with(density) { 140.dp.toPx() }
+    val searchSpace = 80.dp
+    val searchSpacePx = with(density) { searchSpace.toPx() }
+    var hasTriggeredThresholdHaptic by remember { mutableStateOf(false) }
+    val searchVisible by remember { derivedStateOf { isPullSearchActive || pullOffset > 0f } }
+    val searchReady by remember(pullThreshold) { derivedStateOf { pullOffset >= pullThreshold } }
+
+    fun settlePull(target: Float, velocity: Float = 0f) {
+        pullSettleJob?.cancel()
+        if (!latestSearchAnimationsEnabled) {
+            pullOffset = target
+            return
+        }
+        pullSettleJob = coroutineScope.launch {
+            animate(
+                initialValue = pullOffset,
+                targetValue = target,
+                initialVelocity = velocity,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+            ) { value, _ -> pullOffset = value.coerceIn(0f, maxPullOffset) }
+            pullOffset = target
+        }
+    }
+
+    LaunchedEffect(isPullSearchActive, searchAnimationsEnabled) {
+        settlePull(if (isPullSearchActive) searchSpacePx else 0f, pullReleaseVelocity)
+        pullReleaseVelocity = 0f
+        if (isPullSearchActive) {
+            delay(if (searchAnimationsEnabled) 180L else 0L)
+            try {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            } catch (_: Exception) {}
+        }
+    }
+
+    BackHandler(enabled = isPullSearchActive || showSearchPageOverlay || isSelectionMode || isFabExpanded) {
+        if (isPullSearchActive) {
+            isPullSearchActive = false
+            viewModel.setSearchQuery("")
+            keyboardController?.hide()
+            focusManager.clearFocus()
+        } else if (showSearchPageOverlay) {
             showSearchPageOverlay = false
         } else if (isSelectionMode) {
             viewModel.clearSelection()
@@ -231,7 +290,6 @@ fun HomeScreen(
         }
     }
 
-    val coroutineScope = rememberCoroutineScope()
     var itemToDelete by remember { mutableStateOf<SavedItem?>(null) }
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
     var showReleaseNotesSheet by remember { mutableStateOf(false) }
@@ -286,14 +344,15 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(listState, gridState, isListView, items) {
+    LaunchedEffect(listState, gridState, isListView, items, isRecentCapturesExpanded, selectedFolder, searchQuery) {
         TransitionCoordinator.requestScrollHalfVisibleHomeItem = {
             if (isListView) {
                 val layout = listState.layoutInfo
                 val vStart = layout.viewportStartOffset
                 val vEnd = layout.viewportEndOffset
                 val partiallyClippedMedia = layout.visibleItemsInfo.firstOrNull { info ->
-                    val item = items.getOrNull(info.index)
+                    val headerCount = if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) 1 else 0
+                    val item = items.getOrNull(info.index - headerCount)
                     if (item?.type == SavedItemType.MEDIA) {
                         val top = info.offset
                         val bottom = info.offset + info.size
@@ -309,11 +368,82 @@ fun HomeScreen(
         }
     }
 
+    val isScrolledToTop by remember(isListView, listState, gridState, emptyState) {
+        derivedStateOf {
+            if (emptyState != HomeEmptyState.CONTENT) {
+                true
+            } else if (isListView) {
+                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            } else {
+                gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+            }
+        }
+    }
+
+    val canStartPull by rememberUpdatedState(isScrolledToTop && !isPullSearchActive && !isSelectionMode)
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val pullToSearchConnection = remember(pullThreshold, maxPullOffset) {
+        object : NestedScrollConnection {
+            fun track(delta: Float) {
+                // Pointer updates are synchronous. Only release uses a coroutine/spring.
+                pullSettleJob?.cancel()
+                pullOffset = (pullOffset + delta).coerceIn(0f, maxPullOffset)
+                if (pullOffset >= pullThreshold && !hasTriggeredThresholdHaptic) {
+                    hasTriggeredThresholdHaptic = true
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                } else if (pullOffset < pullThreshold * 0.85f) {
+                    hasTriggeredThresholdHaptic = false
+                }
+            }
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || isPullSearchActive || isSelectionMode) return Offset.Zero
+                if (pullOffset > 0f) {
+                    if (available.y < 0f) {
+                        val consumed = available.y.coerceAtLeast(-pullOffset)
+                        track(consumed)
+                        return Offset(0f, consumed)
+                    }
+                    if (available.y > 0f) {
+                        val resistance = (1f - pullOffset / maxPullOffset * 0.65f) * 0.5f
+                        track(available.y * resistance)
+                        return Offset(0f, available.y)
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y > 0f && source == NestedScrollSource.UserInput && canStartPull) {
+                    track(available.y * 0.5f)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (isPullSearchActive || pullOffset <= 0f) return Velocity.Zero
+                val resistance = (1f - pullOffset / maxPullOffset * 0.65f) * 0.5f
+                val velocity = (available.y * resistance).coerceIn(-maxPullOffset * 8f, maxPullOffset * 8f)
+                hasTriggeredThresholdHaptic = false
+                if (pullOffset >= pullThreshold) {
+                    pullReleaseVelocity = velocity
+                    isPullSearchActive = true
+                } else {
+                    settlePull(0f, velocity)
+                }
+                // A search/cancel gesture must not also fling the archive or the app bar.
+                return Velocity(0f, available.y)
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-        modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(pullToSearchConnection)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (isSelectionMode) {
                 TopAppBar(
@@ -450,7 +580,7 @@ fun HomeScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
                     ),
-                    scrollBehavior = scrollBehavior
+                    scrollBehavior = if (isPullSearchActive) null else scrollBehavior
                 )
             }
         },
@@ -459,56 +589,39 @@ fun HomeScreen(
         Box(modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-
-            // Search Bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .clickable { onNavigateToSearch() }
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_search),
-                        contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "Search your archive...",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 16.sp
+            Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+                if (searchVisible) {
+                    HomePullSearchBar(
+                        revealFraction = { pullOffset / searchSpacePx },
+                        ready = searchReady,
+                        active = isPullSearchActive,
+                        query = searchQuery,
+                        focusRequester = focusRequester,
+                        animationsEnabled = searchAnimationsEnabled,
+                        onQueryChange = viewModel::setSearchQuery,
+                        onSubmit = { keyboardController?.hide() },
+                        onClose = {
+                            isPullSearchActive = false
+                            viewModel.setSearchQuery("")
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                        },
+                        modifier = Modifier.zIndex(1f)
                     )
                 }
-            }
+
+            // Dragging translates a stable viewport; only an opened editor reserves layout space.
+            val searchInset = if (isPullSearchActive) searchSpace else 0.dp
+            val searchInsetPx = with(density) { searchInset.toPx() }
+            Column(
+                modifier = Modifier.fillMaxSize().padding(top = searchInset)
+                    .graphicsLayer { translationY = pullOffset - searchInsetPx }
+            ) {
 
             // Recent Captures Redesign (Compact, space-saving, and collapsible)
             if (items.isNotEmpty() && selectedFolder == "All" && searchQuery.isEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { viewModel.setRecentCapturesExpanded(!isRecentCapturesExpanded) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Recent Captures",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    Icon(
-                        painter = painterResource(id = if (isRecentCapturesExpanded) R.drawable.ic_custom_chevron_up else R.drawable.ic_custom_chevron_down),
-                        contentDescription = if (isRecentCapturesExpanded) "Collapse" else "Expand",
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                if (isRecentCapturesExpanded) HomeRecentCapturesHeader(true) {
+                    viewModel.setRecentCapturesExpanded(false)
                 }
 
                 AnimatedVisibility(
@@ -530,10 +643,7 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                        )
+
                     }
                 }
             }
@@ -890,6 +1000,11 @@ fun HomeScreen(
                                 contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 100.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
+                                    item(key = "recent_captures_header") {
+                                        HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
+                                    }
+                                }
                                 items(items, key = { it.id }) { item ->
                                     SwipeToDismissWrapper(
                                         item = item,
@@ -956,6 +1071,11 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalItemSpacing = 12.dp
                             ) {
+                                if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
+                                    item(key = "recent_captures_header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                                        HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
+                                    }
+                                }
                                 items(items, key = { it.id }) { item ->
                                     ArchiveItemCard(
                                         item = item,
@@ -996,6 +1116,7 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
             }
         }
 

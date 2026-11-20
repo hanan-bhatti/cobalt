@@ -10,17 +10,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.stateDescription
 import com.example.data.local.CustomFolderEntity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import com.example.R
 import com.example.bookmarks.BookmarkTransferController
 import com.example.bookmarks.BookmarkTransferController.Phase
@@ -35,19 +34,20 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
     val state by transfer.state.collectAsState()
     val markdown by viewModel.markdownImport.collectAsState()
     val importMarkdown = rememberMarkdownImportAction(viewModel)
-    var guide by remember { mutableStateOf(false) }
-    AiSettingsPage("Import & export", "Move bookmarks between Cobalt and your browser", onBack) {
+    var guide by rememberSaveable { mutableStateOf(false) }
+    var guideTopic by rememberSaveable { mutableStateOf<String?>(null) }
+    AiSettingsPage("Import & export", "Bring content in or save a copy", onBack) {
         item {
             SettingsGroupLabel("Bookmarks")
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem("Import bookmarks", { transfer.chooseBookmarks() },
                     subtitle = "Choose a browser bookmarks HTML file", compact = true,
                     enabled = !state.busy && !markdown.running,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_import) })
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_import) }, shape = connectedPillShape(0, 2))
                 ExpressiveSettingsNavigationItem("Export bookmarks", { transfer.prepareExport() },
                     subtitle = "Save your links as a browser-compatible HTML file", compact = true,
                     enabled = !state.busy,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_export) })
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_export) }, shape = connectedPillShape(1, 2))
             }
         }
         item {
@@ -58,25 +58,40 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) })
         }
         item {
-            SettingsGroupLabel("Before you start")
+            SettingsGroupLabel("Help")
             ExpressiveSettingsNavigationItem("How bookmark transfer works", { guide = true },
                 subtitle = "Supported files, folders and existing links", compact = true,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
         }
     }
-    if (guide) SettingsBottomSheet("Bookmark transfer", "Your links stay under your control", { guide = false }) {
+    if (guide) SettingsBottomSheet("Bookmark transfer", "Choose a topic for details", { guide = false }) {
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item { TransferExplanation("Use a browser export", "Choose a bookmarks .html or .htm file exported by your browser. An ordinary webpage isn't a bookmark export. Files can contain up to 50,000 bookmarks and be up to 10 MB.") }
-            item { TransferExplanation("Review before importing", "You'll see counts and review options before importing. Saved link titles and descriptions are kept. Missing descriptions can be filled from the file or website. Links in Trash aren't restored.") }
-            item { TransferExplanation("Folder paths use spaced slashes", "Import turns nested folders such as Research → Android into Research / Android. Export reverses this: a slash with a space on each side ( / ) creates a nested browser folder. A slash without those spaces, as in UI/UX, stays part of the folder name. Existing folders are reused only when you choose their names.") }
-            item { TransferExplanation("Unusual folder names are preserved", "A path with an empty part, such as Research /  / Android, stays one folder during export. Paths deeper than 64 folders also stay one folder. Shared parent paths are combined. Extra spaces at the ends of nested path parts are trimmed. Dots such as . or .. remain ordinary folder names. Folder colors and icons stay in Cobalt; HTML doesn't preserve them.") }
-            item { TransferExplanation("Save first, load previews afterward", "Import saves links in batches without waiting for websites. Cobalt then visits saved links in the background to fetch available preview information. The review cards show the HTML file's contents before those requests begin. No AI is used.") }
-            item { TransferExplanation("Descriptions are kept", "Cobalt keeps saved descriptions and uses descriptions from the HTML file when a saved link has none. If neither provides a description, Cobalt tries to fetch it from the website. Some websites don't provide descriptions or preview images.") }
-            item { TransferExplanation("Background work can take time", "Your links are usable as soon as they're saved. Preview requests wait for a network connection and run in small groups. Pending requests stay queued across app restarts, and failed requests have limited retries. Android may delay background work. You don't need to keep the import sheet open.") }
-            item { TransferExplanation("Original dates are kept when available", "New links use the browser's date added when the file includes a valid date. Otherwise, Cobalt uses the import date and time. Existing links keep their original date added.") }
-            item { TransferExplanation("Supported addresses", "HTTP and HTTPS links are supported. Other addresses, including bookmarklets, are skipped and counted in the review.") }
-            item { TransferExplanation("Export links and folders", "HTML exports URLs, titles, dates and available descriptions. Browsers may ignore descriptions. Notes, attachments, folder colors and history aren't included. Items in Trash are excluded.") }
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "files") {
+                TransferHelpTopic("Supported files", "Browser HTML · up to 10 MB", "Choose a bookmarks .html or .htm file exported by your browser. An ordinary webpage isn't a bookmark export. Files can contain up to 50,000 bookmarks and be up to 10 MB.\n\nHTTP and HTTPS links are supported. Other addresses, including bookmarklets, are skipped and counted in the review.", guideTopic == "files") {
+                    guideTopic = if (guideTopic == "files") null else "files"
+                }
+            }
+            item(key = "saved") {
+                TransferHelpTopic("Existing links & dates", "What stays unchanged", "You'll see counts and review options before importing. Saved link titles and descriptions are kept. Missing descriptions can be filled from the file or website. Links in Trash aren't restored.\n\nCobalt keeps saved descriptions and uses descriptions from the HTML file when a saved link has none. If neither provides a description, Cobalt tries to fetch it from the website. Some websites don't provide descriptions or preview images.\n\nNew links use the browser's date added when the file includes a valid date. Otherwise, Cobalt uses the import date and time. Existing links keep their original date added.", guideTopic == "saved") {
+                    guideTopic = if (guideTopic == "saved") null else "saved"
+                }
+            }
+            item(key = "folders") {
+                TransferHelpTopic("Folder names", "Nested folders and matching names", "Import turns nested folders such as Research → Android into Research / Android. Export reverses this: a slash with a space on each side ( / ) creates a nested browser folder. A slash without those spaces, as in UI/UX, stays part of the folder name. Existing folders are reused only when you choose their names.\n\nA path with an empty part, such as Research /  / Android, stays one folder during export. Paths deeper than 64 folders also stay one folder. Shared parent paths are combined. Extra spaces at the ends of nested path parts are trimmed. Dots such as . or .. remain ordinary folder names. Folder colors and icons stay in Cobalt; HTML doesn't preserve them.", guideTopic == "folders") {
+                    guideTopic = if (guideTopic == "folders") null else "folders"
+                }
+            }
+            item(key = "previews") {
+                TransferHelpTopic("Previews & background work", "Links save before previews load", "Import saves links in batches without waiting for websites. Cobalt then visits saved links in the background to fetch available preview information. The review cards show the HTML file's contents before those requests begin. No AI is used.\n\nYour links are usable as soon as they're saved. Preview requests wait for a network connection and run in small groups. Pending requests stay queued across app restarts, and failed requests have limited retries. Android may delay background work. You don't need to keep the import sheet open.", guideTopic == "previews") {
+                    guideTopic = if (guideTopic == "previews") null else "previews"
+                }
+            }
+            item(key = "export") {
+                TransferHelpTopic("What exports include", "Links and folders as HTML", "HTML exports URLs, titles, dates and available descriptions. Browsers may ignore descriptions. Notes, attachments, folder colors and history aren't included. Items in Trash are excluded.", guideTopic == "export") {
+                    guideTopic = if (guideTopic == "export") null else "export"
+                }
+            }
         }
     }
 }
@@ -113,10 +128,10 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem("Browser bookmarks", transfer::chooseBookmarks,
                         subtitle = "Links and folders from a bookmarks HTML file", compact = true,
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_bookmarks) })
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_bookmarks) }, shape = connectedPillShape(0, 2))
                     ExpressiveSettingsNavigationItem("Markdown notes", { transfer.dismiss(); importMarkdown() },
                         subtitle = "A Markdown or plain text document", compact = true,
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) })
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) }, shape = connectedPillShape(1, 2))
                 }
             }
         }
@@ -204,10 +219,11 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
     }) {
         item { TransferOverviewCounts(listOf("Links" to count(parsed.entries.size), "Folders" to count(parsed.folders.size), "Already saved" to count(state.existingLinks))) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsGroupLabel("Review import")
+            ExpressiveSettingsGroup {
                 BookmarkReviewCard("Review folders", if (state.singleFolder) "One destination · ${state.destination}" else "Keep folders · rename or choose destinations",
-                    R.drawable.ic_custom_folder_open) { section = "folders" }
-                BookmarkReviewCard("Review links", "Check titles, addresses and descriptions", R.drawable.ic_transfer_bookmarks) { section = "links" }
+                    R.drawable.ic_custom_folder_open, connectedPillShape(0, 2)) { section = "folders" }
+                BookmarkReviewCard("Review links", "Check titles, addresses and descriptions", R.drawable.ic_transfer_bookmarks, connectedPillShape(1, 2)) { section = "links" }
             }
         }
         if (state.duplicates > 0 || state.trashLinks > 0 || parsed.skipped > 0) item {
@@ -217,7 +233,7 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
                 if (parsed.skipped > 0) CountLine("Unsupported entries skipped", parsed.skipped)
             }
         }
-        item { Text("Links save first. Previews and missing descriptions load in the background when online. Existing titles and descriptions are kept.",
+        item { Text("Existing titles and descriptions stay. Previews load in the background after links are saved.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -248,7 +264,7 @@ private fun BookmarkImportFolders(state: BookmarkTransferController.State, trans
             }
         } else {
             item {
-                Text("Use space + slash + space ( / ) between folder levels. Export turns these names back into nested folders. Matching destination names combine their links.",
+                Text("Use a spaced slash ( / ) between folder levels. Matching destination names combine links.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (parsed.entries.any { it.path.isEmpty() }) Text("Bookmarks outside folders stay ungrouped.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
                 if (names.distinct().size != names.size) Text("Some destinations share a name and will be combined.", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.primary)
@@ -295,11 +311,11 @@ private fun BookmarkExportReview(state: BookmarkTransferController.State, transf
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsIconBadge(R.drawable.ic_transfer_export)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Bookmarks HTML", style = MaterialTheme.typography.titleSmall)
+                        Text("Bookmarks HTML", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
                         Text("URLs, titles, dates and descriptions", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("Names with \" / \" become nested folders. UI/UX stays a single name. Empty path parts stay unchanged. Notes, attachments and items in Trash aren't included.",
+                Text("Names with \" / \" become nested folders. Notes, attachments and Trash are excluded.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (state.unsupportedExport > 0) CountLine("Unsupported addresses excluded", state.unsupportedExport)
             }
@@ -356,7 +372,7 @@ private fun TransferReviewSheet(title: String, onDismiss: () -> Unit, footer: @C
                 if (!busy) IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_custom_close), "Close") }
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+                verticalArrangement = Arrangement.spacedBy(24.dp), content = content)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp), content = footer)
@@ -366,13 +382,16 @@ private fun TransferReviewSheet(title: String, onDismiss: () -> Unit, footer: @C
 
 @Composable
 private fun TransferOverviewCounts(values: List<Pair<String, String>>) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            values.forEach { (label, value) ->
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                    Text(label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column {
+        SettingsGroupLabel("Summary")
+        ExpressiveSettingsGroup {
+            values.forEachIndexed { index, (label, value) ->
+                Surface(shape = connectedPillShape(index, values.size), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -380,8 +399,8 @@ private fun TransferOverviewCounts(values: List<Pair<String, String>>) {
 }
 
 @Composable
-private fun BookmarkReviewCard(title: String, subtitle: String, icon: Int, onClick: () -> Unit) {
-    ExpressiveSettingsNavigationItem(title, onClick, subtitle = subtitle, compact = true, shape = RoundedCornerShape(24.dp),
+private fun BookmarkReviewCard(title: String, subtitle: String, icon: Int, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp), onClick: () -> Unit) {
+    ExpressiveSettingsNavigationItem(title, onClick, subtitle = subtitle, compact = true, shape = shape,
         leadingIcon = { SettingsIconBadge(icon) })
 }
 
@@ -397,24 +416,14 @@ private fun TransferSheet(title: String, description: String, onDismiss: () -> U
 
 @Composable
 private fun TransferToggle(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Surface(onClick = { onChange(!checked) }, modifier = Modifier.semantics {
-        role = Role.Switch
-        toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
-    }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked, onCheckedChange = null)
-        }
-    }
+    ExpressiveSettingsSwitchItem(title = title, subtitle = description, checked = checked,
+        onCheckedChange = onChange, compact = true)
 }
 
 @Composable
 private fun TransferCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -434,3 +443,22 @@ private fun CountLine(label: String, value: Int) {
     }
 }
 private fun count(value: Int) = NumberFormat.getIntegerInstance().format(value)
+
+@Composable
+private fun TransferHelpTopic(title: String, summary: String, details: String, expanded: Boolean, onToggle: () -> Unit) {
+    Column {
+        Surface(onClick = onToggle, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                    Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(painterResource(if (expanded) R.drawable.ic_custom_chevron_up else R.drawable.ic_custom_chevron_down),
+                    null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (expanded) Text(details, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

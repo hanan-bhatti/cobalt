@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import android.content.Context
 import androidx.compose.animation.animateContentSize
 import androidx.annotation.DrawableRes
@@ -384,7 +385,7 @@ private fun ExpressiveHelpCenterContent(
                             selected = selectedCategoryId == null,
                             onClick = { selectedCategoryId = null },
                             label = { Text("All Topics (${faqList.size})") },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary
@@ -407,7 +408,7 @@ private fun ExpressiveHelpCenterContent(
                                 )
                             },
                             label = { Text("${category.name} ($count)") },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary

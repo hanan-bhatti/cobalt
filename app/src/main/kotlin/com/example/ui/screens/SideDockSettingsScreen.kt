@@ -168,7 +168,12 @@ private fun DockScreenEdgeChoices(side: String, onSideChanged: (String) -> Unit,
                 selected = side == edge,
                 onClick = { onSideChanged(edge) },
                 shape = SegmentedButtonDefaults.itemShape(index, 2),
-                colors = SegmentedButtonDefaults.colors(inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                    activeBorderColor = MaterialTheme.colorScheme.primary,
+                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("side_dock_edge_${edge.lowercase()}")
                     .semantics { contentDescription = accessibleLabel },
                 icon = {

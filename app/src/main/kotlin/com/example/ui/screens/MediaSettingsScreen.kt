@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,6 +24,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.media.MediaProviderSettings
 import com.example.ui.components.*
 
@@ -42,23 +45,24 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
     val pending by remember(connected) { if (connected) db.traktOutboxDao().observePendingCount(auth.syncSessionId()) else kotlinx.coroutines.flow.flowOf(0) }.collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
     var resetIgnored by remember { mutableStateOf(false) }
+    var showServer by rememberSaveable { mutableStateOf(false) }
     if (resetIgnored) ExpressiveAlertDialog(onDismissRequest = { resetIgnored = false }, title = "Allow removed titles to return?",
         text = { Text("Titles removed in Cobalt may be imported again during Trakt sync. This clears the list used to keep them out. Nothing is deleted from your Trakt account.") },
         confirmButtonText = "Allow titles to return", onConfirm = { scope.launch { db.mediaTombstoneDao().clearAll() }; resetIgnored = false },
         dismissButtonText = "Cancel", onDismiss = { resetIgnored = false })
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding().nestedScroll(header.nestedScrollConnection)) {
         LazyColumn(state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
-            top = height + 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp),
+            top = height + 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item {
-                SettingsSubsectionHeader(title = "Accounts & API keys", description = "Connect Trakt and set up movie and TV details.")
+                SettingsGroupLabel("Accounts & API keys")
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem("Trakt account", onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", shape = connectedPillShape(0, 2))
-                    ExpressiveSettingsNavigationItem("TMDB API key", onTmdb, subtitle = "Set up posters, trailers and movie and TV details", shape = connectedPillShape(1, 2))
+                    ExpressiveSettingsNavigationItem("Trakt account", onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem("TMDB API key", onTmdb, subtitle = "Set up posters, trailers and movie and TV details", leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
             item {
-                SettingsSubsectionHeader(title = "Search sources", description = "Choose sources for search in Capture, Media Hub and Side Dock.")
+                SettingsGroupLabel("Search sources")
                 ExpressiveSettingsGroup {
                     listOf("trakt" to "Trakt", "tmdb" to "TMDB", "jikan" to "Jikan").forEachIndexed { index, (key, title) ->
                         var enabled by remember(key) { mutableStateOf(settings.enabled(key)) }
@@ -66,32 +70,50 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                             "trakt" -> "Search movies and TV shows · requires Trakt connection"
                             "tmdb" -> "Search movies and TV shows · requires TMDB API key"
                             else -> "Search anime and manga · no account or API key needed"
-                        }, checked = enabled, onCheckedChange = { enabled = it; settings.setEnabled(key, it) }, shape = connectedPillShape(index, 3))
+                        }, checked = enabled, onCheckedChange = { enabled = it; settings.setEnabled(key, it) }, shape = connectedPillShape(index, 4), compact = true)
                     }
+                    ExpressiveSettingsSelectorItem(title = "Preferred movie & TV source",
+                        options = linkedMapOf("trakt" to "Trakt first", "tmdb" to "TMDB first"), selectedKey = priority,
+                        onSelectionChanged = { priority = it; settings.priority = it },
+                        description = "Used when both sources find the same title.",
+                        shape = connectedPillShape(3, 4), compact = true,
+                        selectedValueInDescription = true,
+                        sheetContent = { dismiss ->
+                            SettingsChoiceSheet(
+                                "Preferred movie & TV source", "Choose which source provides details when both find the same title.",
+                                listOf(SettingsChoice("trakt", "Trakt first"), SettingsChoice("tmdb", "TMDB first")),
+                                priority, { priority = it; settings.priority = it }, dismiss)
+                        })
                 }
-                Spacer(Modifier.height(12.dp))
-                ExpressiveSettingsSelectorItem(title = "Preferred movie & TV source",
-                    options = linkedMapOf("trakt" to "Trakt first", "tmdb" to "TMDB first"), selectedKey = priority,
-                    onSelectionChanged = { priority = it; settings.priority = it },
-                    description = "Prefer details from this source when Trakt and TMDB find the same title.")
             }
             item {
-                SettingsSubsectionHeader(title = "Anime & manga", description = "Search anime and manga through Jikan. Reading progress stays on this device.")
-                ExpressiveSettingsSwitchItem(title = "Include manga in search", subtitle = "Show manga results alongside anime when Jikan is enabled",
-                    checked = manga, onCheckedChange = { manga = it; settings.mangaEnabled = it })
-                Spacer(Modifier.height(12.dp))
-                JikanServerSettings(settings)
-            }
-            item {
-                SettingsSubsectionHeader(title = "Sync & removed titles", description = "Manage pending Trakt changes and titles removed from Cobalt.")
+                SettingsGroupLabel("Anime & manga")
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem("Pending sync changes", onPending, subtitle = "Review changes waiting to sync with Trakt", trailingBadge = pending.toString(), shape = connectedPillShape(0, 2))
-                    ExpressiveSettingsNavigationItem("Allow removed titles to return", { resetIgnored = true }, subtitle = "Clear the list that keeps removed titles out of imports", trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2))
+                    ExpressiveSettingsSwitchItem(title = "Include manga in search", subtitle = "Show manga results alongside anime when Jikan is enabled",
+                        checked = manga, onCheckedChange = { manga = it; settings.mangaEnabled = it },
+                        shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(
+                        title = "Anime & manga server", subtitle = "Use public Jikan or your own server. Reading progress stays on this device.",
+                        onClick = { showServer = true }, shape = connectedPillShape(1, 2), compact = true)
+                }
+            }
+            item {
+                SettingsGroupLabel("Sync & removed titles")
+                ExpressiveSettingsGroup {
+                    ExpressiveSettingsNavigationItem("Pending sync changes", onPending, subtitle = "Review changes waiting to sync with Trakt", trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem("Allow removed titles to return", { resetIgnored = true }, subtitle = "Clear the list that keeps removed titles out of imports", trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
         }
         CollapsibleCommonTopBar(title = "Media & accounts", subtitle = "Search, accounts and sync",
             collapseFraction = header.collapseFraction, headerHeight = height, onBackClick = onBack)
+    }
+    if (showServer) {
+        SettingsBottomSheet("Anime & manga server", "Use a Jikan v4 API address. No account or API key is needed.", { showServer = false }) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
+                JikanServerSettings(settings)
+            }
+        }
     }
 }
 
@@ -114,11 +136,8 @@ internal fun JikanServerSettings(settings: MediaProviderSettings) {
             focus.clearFocus()
         } catch (failure: IllegalArgumentException) { error = failure.message }
     }
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Anime & manga server", style = MaterialTheme.typography.titleMedium)
-            Text("Use the public Jikan server or enter your own Jikan v4 API address. No API key is needed.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(value = endpoint, onValueChange = { endpoint = it; error = null; saved = false },
                 label = { Text("Server URL") }, placeholder = { Text(MediaProviderSettings.DEFAULT_JIKAN) },
                 supportingText = { Text(error ?: if (saved) "Server address saved" else "Use a Jikan v4 API address, including /v4/.") },

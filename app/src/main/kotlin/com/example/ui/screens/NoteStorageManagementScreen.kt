@@ -29,7 +29,7 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
-    var report by remember { mutableStateOf<NoteStorageManager.Report?>(null) }
+    val report by manager.overview.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var confirmation by remember { mutableStateOf<String?>(null) }
@@ -41,7 +41,7 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
-            try { message = action(); report = manager.scan() }
+            try { message = action(); manager.scan() }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { message = "This action could not finish. Your current notes are retained. Refresh and try again." }
             finally { busy = false }
@@ -52,11 +52,9 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
 
     LaunchedEffect(entry?.destination?.route) {
         if (entry?.destination?.route in setOf("storage", "history", "maintenance")) {
-            busy = true
-            try { report = manager.scan() }
+            try { manager.loadOverview(); manager.scan() }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { message = "Storage details could not be loaded. Try Refresh." }
-            finally { busy = false }
         }
     }
 
@@ -67,29 +65,34 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
             NoteStorageRoute(navigation, this) {
                 NoteSettingsPage(
                     title = "Storage",
-                    subtitle = "Notes, retained data and space on this device",
+                    subtitle = "Space used on this device",
                     onBack = onBack,
                     onRefresh = ::refresh,
                     isRefreshing = busy
                 ) {
-                    item { StorageUsageCard(report, busy) }
+                    item { StorageUsageCard(report) }
                     item {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val cardWidth = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f)
-                                maxWidth.coerceAtMost(220.dp) else ((maxWidth - 12.dp) / 2).coerceAtMost(160.dp)
-                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                            val stack = maxWidth < 320.dp * fontScale
+                            val cards: @Composable (Modifier) -> Unit = { cardModifier ->
                                 StorageQuickAccess(
-                                    title = "Trash", detail = report?.let { "${it.trashCount} items · ${formatNoteSize(context, it.trash)}" } ?: "Restore deleted items",
+                                    title = "Trash", detail = report?.let { "${it.trashCount} items · ${formatNoteSize(context, it.trash)}" } ?: "Deleted items",
                                     icon = R.drawable.ic_custom_delete, onClick = { open("trash") },
-                                    modifier = Modifier.width(cardWidth), accent = MaterialTheme.colorScheme.tertiaryContainer,
+                                    modifier = cardModifier, accent = MaterialTheme.colorScheme.tertiaryContainer,
                                     onAccent = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                                 StorageQuickAccess(
-                                    title = "Draft recovery", detail = report?.let { formatNoteSize(context, it.recovery) } ?: "Recover unsaved writing",
+                                    title = "Draft recovery", detail = report?.let { formatNoteSize(context, it.recovery) } ?: "Unsaved writing",
                                     icon = R.drawable.ic_custom_history, onClick = { open("drafts") },
-                                    modifier = Modifier.width(cardWidth), accent = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = cardModifier, accent = MaterialTheme.colorScheme.secondaryContainer,
                                     onAccent = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
+                            }
+                            if (stack) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                cards(Modifier.fillMaxWidth())
+                            } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                cards(Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }
@@ -104,7 +107,6 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                             ExpressiveSettingsNavigationItem(
                                 title = "Note history", onClick = { open("history") }, subtitle = "Review earlier versions and edit history",
                                 trailingBadge = report?.let { formatNoteSize(context, it.older) },
-                                trailingContent = if (report == null && busy) { { SkeletonBadge(50.dp) } } else null,
                                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) },
                                 shape = connectedPillShape(1, 2), compact = true
                             )
@@ -123,7 +125,6 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                                 title = "Unattached files", onClick = { open("unlinked") },
                                 subtitle = "Review files not linked to saved items",
                                 trailingBadge = report?.let { formatNoteSize(context, it.unattached) },
-                                trailingContent = if (report == null && busy) { { SkeletonBadge(44.dp) } } else null,
                                 leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_unlinked) },
                                 shape = connectedPillShape(1, 2), compact = true
                             )
@@ -144,22 +145,22 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
             NoteStorageRoute(navigation, this) {
                 NoteSettingsPage(
                     title = "Saved history",
-                    subtitle = "Earlier note versions and edit history",
+                    subtitle = "Earlier versions of your notes",
                     onBack = { navigation.popBackStack() },
                     onRefresh = ::refresh,
                     isRefreshing = busy
                 ) {
                     item {
-                        SettingsSubsectionHeader("HISTORY RETENTION", description = "Review retained revisions that are available to restore or export.")
+                        SettingsGroupLabel("Storage used")
                         StorageActionCard(
-                            "Saved history",
+                            "Note history",
                             report?.let { formatNoteSize(context, it.older) },
-                            "Cleaning eligible older revisions excludes current saved notes. Removed revisions cannot be restored.",
+                            "Earlier versions of your notes. Current notes stay saved when you clean up history.",
                             isLoading = report == null && busy
                         )
                     }
                     item {
-                        SettingsSubsectionHeader("RETENTION PREFERENCE", description = "Choose how many extra snapshots to keep for each note.")
+                        SettingsGroupLabel("Keep versions")
                         ExpressiveSettingsSelectorItem(
                             "Versions to keep",
                             NoteStorageManager.RETENTIONS.associate { it.toString() to if (it < 0) "All versions" else if (it == 0) "No extra versions" else "$it extra versions" },
@@ -167,16 +168,26 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                             onSelectionChanged = { key ->
                                 if (!busy) perform { manager.setRetention(key.toInt()); "History preference updated" }
                             },
-                            description = "Applied when you clean up history. Versions needed by active Undo remain protected."
+                            description = "Applied during cleanup. Active Undo stays protected.", compact = true,
+                            sheetContent = { dismiss ->
+                                SettingsChoiceSheet(
+                                    "Versions to keep", "Choose how many extra versions remain after cleanup. Active Undo stays protected.",
+                                    NoteStorageManager.RETENTIONS.map { copies ->
+                                        SettingsChoice(copies.toString(), if (copies < 0) "All versions" else if (copies == 0) "No extra versions" else "$copies extra versions")
+                                    },
+                                    report?.copiesToKeep?.toString() ?: "5",
+                                    { key -> if (!busy) perform { manager.setRetention(key.toInt()); "History preference updated" } },
+                                    dismiss)
+                            }
                         )
                     }
                     item {
-                        SettingsSubsectionHeader("MANAGE VERSIONS")
+                        SettingsGroupLabel("Manage history")
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             ExpressiveSettingsNavigationItem(
                                 "Browse versions",
                                 onClick = { open("copies") },
-                                subtitle = "Restore or export an earlier version"
+                                subtitle = "Restore or export an earlier version", compact = true
                             )
                             val amount = report?.removable ?: 0
                             Button(
@@ -204,22 +215,19 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
             NoteStorageRoute(navigation, this) {
                 NoteSettingsPage(
                     title = "Cache & database",
-                    subtitle = "Temporary preview data and database optimization",
+                    subtitle = "Free up space on this device",
                     onBack = { navigation.popBackStack() },
                     onRefresh = ::refresh,
                     isRefreshing = busy
                 ) {
                     item {
-                        SettingsSubsectionHeader(
-                            "TEMPORARY CACHE",
-                            description = "Rebuildable preview thumbnails and temporary exports."
-                        )
+                        SettingsGroupLabel("Temporary files")
                         val clearable = report?.clearableCache ?: 0
                         StorageMaintenanceCard(
                             iconRes = R.drawable.ic_custom_sparkle,
                             title = "App cache",
                             amount = report?.let { formatNoteSize(context, it.cache) },
-                            description = "Removes eligible preview thumbnails and temporary exports. Saved note content and referenced media are excluded; previews are rebuilt when needed.",
+                            description = "Clear temporary previews and exports. Saved notes and media stay; previews load again as needed.",
                             actionButtonText = if (clearable > 0) "Clear preview cache · ${formatNoteSize(context, clearable)}" else "Cache is clean",
                             onActionClick = {
                                 perform {
@@ -232,16 +240,13 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         )
                     }
                     item {
-                        SettingsSubsectionHeader(
-                            "DATABASE OPTIMIZATION",
-                            description = "Compact SQLite indexes and reclaim unused database space."
-                        )
+                        SettingsGroupLabel("Database")
                         val freeDb = report?.freeDatabase ?: 0
                         StorageMaintenanceCard(
                             iconRes = R.drawable.ic_custom_storage,
-                            title = "SQLite Database",
+                            title = "App database",
                             amount = report?.let { formatNoteSize(context, it.database) },
-                            description = "Compacting optimizes SQLite indexing and reclaims unused database space without removing any notes or preferences.",
+                            description = "Reclaim unused database space. Your notes and settings stay saved.",
                             actionButtonText = if (freeDb > 0) "Optimize database · up to ${formatNoteSize(context, freeDb)}" else "Database is optimized",
                             onActionClick = {
                                 reviewed = freeDb
@@ -252,19 +257,16 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         )
                     }
                     item {
-                        SettingsSubsectionHeader(
-                            "DEEP CLEANUP",
-                            description = "Review eligible older versions and preview cache before removing them."
-                        )
+                        SettingsGroupLabel("Advanced cleanup")
                         StorageMaintenanceCard(
                             iconRes = R.drawable.ic_custom_delete,
-                            title = "Disposable Snapshots & Cache",
+                            title = "History & cache",
                             amount = report?.let {
                                 val totalDisposable = it.clearableCache + it.removable
                                 formatNoteSize(context, totalDisposable)
                             },
-                            description = "Removes the reviewed older versions and eligible preview cache, and resets saved Undo / Redo history. Current notes, saved media, folders, settings and recovery drafts are excluded. Removed versions cannot be restored.",
-                            actionButtonText = "Review & clear disposable storage",
+                            description = "Remove older versions and preview cache, and reset saved Undo / Redo. Review before clearing; removed versions cannot be restored.",
+                            actionButtonText = "Review cleanup",
                             onActionClick = {
                                 perform {
                                     disposableReview = manager.reviewDisposable()
@@ -355,9 +357,9 @@ internal fun StorageActionCard(
     description: String,
     isLoading: Boolean = false
 ) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             if (isLoading || amount == null || amount == "—") {
                 SkeletonBox(
                     modifier = Modifier.width(110.dp).height(32.dp),
@@ -385,10 +387,10 @@ internal fun StorageMaintenanceCard(
 ) {
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -418,8 +420,8 @@ internal fun StorageMaintenanceCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (isLoading || amount == null || amount == "—") {
@@ -454,7 +456,7 @@ internal fun StorageMaintenanceCard(
                                 else MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
                     ),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Icon(
                         painter = painterResource(id = iconRes),
@@ -475,7 +477,7 @@ internal fun StorageMaintenanceCard(
                     onClick = onActionClick,
                     enabled = actionEnabled,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(
                         text = actionButtonText,
@@ -491,13 +493,16 @@ internal fun StorageMaintenanceCard(
 @Composable
 private fun StorageQuickAccess(title: String, detail: String, icon: Int, onClick: () -> Unit,
     modifier: Modifier, accent: androidx.compose.ui.graphics.Color, onAccent: androidx.compose.ui.graphics.Color) {
-    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(20.dp), color = accent, contentColor = onAccent) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(icon), null, modifier = Modifier.size(22.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(detail, style = MaterialTheme.typography.bodySmall)
+    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(50), color = accent, contentColor = onAccent) {
+        val minimumHeight = 96.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Column(Modifier.fillMaxWidth().heightIn(min = minimumHeight).padding(horizontal = 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(icon), null, modifier = Modifier.size(20.dp))
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             }
+            Text(detail, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

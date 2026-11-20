@@ -101,7 +101,7 @@
      }
      val cobaltTypography = CobaltTypography.fromPrefs(typographyPrefs)
      val appTypography = cobaltTypography.toMaterialTypography(Typography)
-     MaterialTheme(colorScheme = colorScheme, typography = appTypography) {
+     MaterialTheme(colorScheme = colorScheme, typography = appTypography, shapes = CobaltShapes) {
          CobaltTypographyProvider(typography = cobaltTypography) {
              com.example.ui.components.CobaltSelectionMenuHost(content)
          }

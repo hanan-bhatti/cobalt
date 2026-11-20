@@ -193,6 +193,9 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         settingsRepository.setFolderRankingEnabled(enabled)
     }
 
+    val hideSearchInBottomBar = settingsRepository.hideSearchInBottomBar
+    fun setHideSearchInBottomBar(enabled: Boolean) = settingsRepository.setHideSearchInBottomBar(enabled)
+
     val typographyPrefs = settingsRepository.typographyPrefs
     fun setTypographyPrefs(prefs: com.example.data.model.TypographyPrefs) {
         settingsRepository.setTypographyPrefs(prefs)
@@ -224,7 +227,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     // ----------------------------------------------------
 
     val allItems: StateFlow<List<SavedItem>> = repository.getAllItemsFlow()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, CobaltRepository.cachedItems ?: emptyList())
 
     val screening = com.example.media.recommendation.ScreeningReadModel.get(context)
     val widgets = com.example.widget.WidgetInventory.get(context)
@@ -284,7 +287,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             "Size" -> filtered.sortedWith(compareByDescending<SavedItem> { it.calculateSizeBytes() }.thenByDescending { it.timestamp })
             else -> filtered.sortedByDescending { it.timestamp } // "Newest"
         }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Filtered Items (computes search query over folder items using ElasticFuzzySearchEngine)
     val filteredItems: StateFlow<List<SavedItem>> = combine(
@@ -301,7 +304,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             items
         }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // ----------------------------------------------------
     // SELECTION MODE STATE & BULK ACTIONS
@@ -692,13 +695,18 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     // INITIAL LOADING STATE
     // ----------------------------------------------------
 
-    private val _isInitialLoading = MutableStateFlow(true)
+    private val _isInitialLoading = MutableStateFlow(CobaltRepository.cachedItems == null)
     val isInitialLoading: StateFlow<Boolean> = _isInitialLoading.asStateFlow()
 
     private val prefs = context.getSharedPreferences("cobalt_prefs", android.content.Context.MODE_PRIVATE)
 
     init {
-        _isInitialLoading.value = false
+        if (_isInitialLoading.value) {
+            viewModelScope.launch {
+                allItems.first { it.isNotEmpty() || true }
+                _isInitialLoading.value = false
+            }
+        }
     }
 
     // ----------------------------------------------------

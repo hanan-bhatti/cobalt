@@ -3,7 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -70,12 +70,13 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).nestedScroll(header.nestedScrollConnection)) {
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(
-            start = 16.dp, end = 16.dp, top = height + 12.dp,
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (!connected) "Connect Trakt to sync" else if (total == 0) "All changes delivered" else "$total pending changes", style = MaterialTheme.typography.titleLarge)
+            start = 20.dp, end = 20.dp, top = height + 12.dp,
+            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            item(key = "sync_status") {
+                SettingsGroupLabel("Sync status")
+                Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(if (!connected) "Connect Trakt to sync" else if (total == 0) "All changes delivered" else "$total pending changes", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         Text(if (!connected) "Your movie and TV choices are saved locally. Connecting also syncs titles saved before sign-in."
                             else "Changes stay on this device until Trakt accepts them. Paused categories wait until you enable them in account settings.",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,10 +108,14 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                     }
                 }
             }
-            items(rows, key = { it.key }) { row ->
-                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            if (rows.isNotEmpty()) item(key = "changes_heading") {
+                Spacer(Modifier.height(22.dp))
+                SettingsGroupLabel("Waiting to sync")
+            }
+            itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+                Surface(shape = connectedPillShape(index, rows.size), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(titles[row.itemId]?.title ?: "Saved title", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(titles[row.itemId]?.title ?: "Saved title", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(pendingChangeLabel(row.action), style = MaterialTheme.typography.bodyMedium)
                         val state = when {
                             paused(row) -> "Category paused"
@@ -121,7 +126,11 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                     }
                 }
             }
-            if (total > rows.size) item { Text("Showing the first ${rows.size} changes. The rest will appear as these are delivered.", style = MaterialTheme.typography.bodySmall) }
+            if (total > rows.size) item {
+                Text("Showing the first ${rows.size} changes. The rest will appear as these are delivered.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+            }
         }
         CollapsibleCommonTopBar(title = "Pending Trakt changes", subtitle = "Outgoing movie & TV activity",
             collapseFraction = header.collapseFraction, headerHeight = height, onBackClick = onBack)

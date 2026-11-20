@@ -27,10 +27,10 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,7 +41,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +49,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,8 +64,8 @@ import com.example.ui.components.CollapsibleCommonTopBar
 import com.example.ui.components.ExpressiveSettingsGroup
 import com.example.ui.components.ExpressiveSettingsNavigationItem
 import com.example.ui.components.ExpressiveSettingsSwitchItem
-import com.example.ui.components.SettingsSubsectionHeader
-import com.example.ui.components.bounceClick
+import com.example.ui.components.SettingsGroupLabel
+import com.example.ui.components.SettingsBottomSheet
 import com.example.ui.components.connectedPillShape
 import com.example.ui.components.rememberCollapsibleTopBarState
 import com.example.ui.viewmodel.CobaltViewModel
@@ -164,326 +162,70 @@ fun TraktSyncSettingsScreen(
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
-                top = currentTopBarHeightDp + 8.dp,
-                start = 16.dp,
-                end = 16.dp,
-                bottom = bottomNavPadding + 32.dp
+                top = currentTopBarHeightDp + 12.dp,
+                start = 20.dp,
+                end = 20.dp,
+                bottom = bottomNavPadding + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             // ──────────────────────────────────────────────
             // SECTION 1: ACCOUNT CONNECTION STATUS
             // ──────────────────────────────────────────────
             item {
-                SettingsSubsectionHeader(
-                    title = "TRAKT ACCOUNT",
-                    description = "Sync your watch history, watchlist, and ratings with Trakt.tv"
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
+                SettingsGroupLabel("Account")
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        if (isConnected) {
-                            // User is connected
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                val avatarUrl = currentUser?.images?.avatar?.full
-                                if (!avatarUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = avatarUrl,
-                                        contentDescription = "Trakt Avatar",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(54.dp)
-                                            .clip(CircleShape)
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(54.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFFED1C24).copy(alpha = 0.15f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_trakt),
-                                            contentDescription = null,
-                                            tint = Color(0xFFED1C24),
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = currentUser?.name?.takeIf { it.isNotBlank() } ?: currentUser?.username ?: "Trakt User",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        if (currentUser?.vip == true) {
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Surface(
-                                                color = Color(0xFFF59E0B),
-                                                shape = CircleShape
-                                            ) {
-                                                Text(
-                                                    text = "VIP",
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Black,
-                                                    color = Color.Black,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "@${currentUser?.username ?: "connected"}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = lastSyncLabel,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val avatar = currentUser?.images?.avatar?.full
+                            if (isConnected && !avatar.isNullOrBlank()) {
+                                AsyncImage(model = avatar, contentDescription = null, contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(40.dp).clip(CircleShape))
+                            } else {
+                                com.example.ui.components.SettingsIconBadge(R.drawable.ic_trakt)
                             }
-
-                            // Live Sync Status Card (Feedback & Progress)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    if (isConnected) currentUser?.name?.takeIf { it.isNotBlank() } ?: currentUser?.username ?: "Trakt account" else "Connect Trakt",
+                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                                Text(if (isConnected) "@${currentUser?.username ?: "connected"}" +
+                                    (if (currentUser?.vip == true) " · VIP" else "") + " · $lastSyncLabel"
+                                    else "Sync your watch history, watchlist and ratings.",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        if (isConnected) {
                             when (val status = syncStatus) {
                                 is TraktSyncStatus.Syncing -> {
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(14.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = status.message,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "${(status.progress * 100).toInt()}%",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                            }
-                                            LinearProgressIndicator(
-                                                progress = { status.progress.coerceIn(0f, 1f) },
-                                                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                                                color = MaterialTheme.colorScheme.primary,
-                                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                                            )
-                                        }
-                                    }
+                                    Text(status.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    LinearProgressIndicator(progress = { status.progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                                 }
-                                is TraktSyncStatus.Success -> {
-                                    if (!status.summary.startsWith("Everything is already up-to-date", ignoreCase = true)) Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = Color(0xFF10B981).copy(alpha = 0.12f),
-                                        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(14.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.ic_custom_check),
-                                                contentDescription = null,
-                                                tint = Color(0xFF10B981),
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Text(
-                                                text = status.summary.replace("Trakt downloads are up-to-date.", "Download check complete."),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color(0xFF10B981)
-                                            )
-                                        }
-                                    }
-                                }
-                                is TraktSyncStatus.Error -> {
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(14.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.ic_custom_close),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = "Sync Encountered an Issue",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.error
-                                                )
-                                                Text(
-                                                    text = status.errorMessage,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                is TraktSyncStatus.Success -> Text(status.summary, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                is TraktSyncStatus.Error -> Text(status.errorMessage, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error)
                                 else -> {}
                             }
-
-                            // Sync & Disconnect Action Row
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                val isSyncing = syncStatus is TraktSyncStatus.Syncing
-                                Button(
-                                    onClick = { startSyncWithBackgroundPermission() },
-                                    enabled = !isSyncing,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    ),
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .bounceClick()
-                                ) {
-                                    if (isSyncing) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                            strokeWidth = 2.dp
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Syncing...", fontWeight = FontWeight.SemiBold)
-                                    } else {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_custom_sync),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Sync Now", fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-
-                                FilledTonalButton(
-                                    onClick = { showDisconnectDialog = true },
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    ),
-                                    modifier = Modifier.height(48.dp)
-                                ) {
-                                    Text("Disconnect", fontWeight = FontWeight.SemiBold)
-                                }
+                            Button(onClick = { startSyncWithBackgroundPermission() }, enabled = syncStatus !is TraktSyncStatus.Syncing,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(if (syncStatus is TraktSyncStatus.Syncing) "Syncing…" else "Sync now")
+                            }
+                            TextButton(onClick = { showDisconnectDialog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text("Disconnect account", color = MaterialTheme.colorScheme.error)
                             }
                         } else {
-                            // User is NOT connected
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFED1C24).copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_trakt),
-                                        contentDescription = null,
-                                        tint = Color(0xFFED1C24),
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Connect Trakt.tv",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Sign in securely via browser. Your password stays with Trakt.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            Text("Sign in securely in your browser. Your password stays with Trakt.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = { authManager.startPkceAuth(context) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text("Connect with Trakt")
                             }
-
-                            Button(
-                                onClick = { authManager.startPkceAuth(context) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFFED1C24)
-                                ),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                                    .bounceClick()
-                            ) {
-                                Text(
-                                    text = "Connect with Trakt",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = Color.White
-                                )
-                            }
-
-                            TextButton(
-                                onClick = { authManager.startDeviceAuth() },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Sign in with device code instead",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            TextButton(onClick = { authManager.startDeviceAuth() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text("Sign in with a device code")
                             }
                         }
                     }
@@ -494,55 +236,51 @@ fun TraktSyncSettingsScreen(
             // SECTION 2: SYNCHRONIZATION SETTINGS
             // ──────────────────────────────────────────────
             item {
-                SettingsSubsectionHeader(
-                    title = "SYNCHRONIZATION OPTIONS",
-                    description = "Choose which categories sync between Trakt and your local archive"
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                SettingsGroupLabel("Sync categories")
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
-                        title = "Sync Watched Movies",
+                        title = "Watched movies",
                         subtitle = "Pause or resume movie history uploads and imports",
                         checked = isSyncWatched,
                         onCheckedChange = {
                             isSyncWatched = it
                             authManager.setSyncWatchedEnabled(it)
                         },
-                        shape = connectedPillShape(0, 4)
+                        shape = connectedPillShape(0, 4), compact = true
                     )
 
                     ExpressiveSettingsSwitchItem(
-                        title = "Sync TV Shows & Seasons",
+                        title = "TV shows & seasons",
                         subtitle = "Pause or resume TV progress uploads and imports",
                         checked = isSyncTv,
                         onCheckedChange = {
                             isSyncTv = it
                             authManager.setSyncTvProgressEnabled(it)
                         },
-                        shape = connectedPillShape(1, 4)
+                        shape = connectedPillShape(1, 4), compact = true
                     )
 
                     ExpressiveSettingsSwitchItem(
-                        title = "Sync Watchlist",
+                        title = "Watchlist",
                         subtitle = "Pause or resume watchlist uploads and imports",
                         checked = isSyncWatchlist,
                         onCheckedChange = {
                             isSyncWatchlist = it
                             authManager.setSyncWatchlistEnabled(it)
                         },
-                        shape = connectedPillShape(2, 4)
+                        shape = connectedPillShape(2, 4), compact = true
                     )
 
                     ExpressiveSettingsSwitchItem(
-                        title = "Sync Personal Ratings",
+                        title = "Personal ratings",
                         subtitle = "Pause or resume rating uploads and imports; local changes are kept",
                         checked = isSyncRatings,
                         onCheckedChange = {
                             isSyncRatings = it
                             authManager.setSyncRatingsEnabled(it)
                         },
-                        shape = connectedPillShape(3, 4)
+                        shape = connectedPillShape(3, 4), compact = true
                     )
                 }
             }
@@ -551,20 +289,16 @@ fun TraktSyncSettingsScreen(
             // SECTION 3: ADVANCED & SELF-HOSTED CONFIGURATION
             // ──────────────────────────────────────────────
             item {
-                SettingsSubsectionHeader(
-                    title = "ADVANCED & SELF-HOSTED",
-                    description = "Custom Trakt API developer credentials or private proxies"
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                SettingsGroupLabel("Advanced")
 
                 ExpressiveSettingsGroup {
                     val isCustom = authManager.isCustomConfigured()
                     ExpressiveSettingsNavigationItem(
-                        title = "API Credentials & Endpoint",
+                        title = "API credentials & endpoint",
                         subtitle = if (isCustom) "Custom developer keys or proxy active" else "Default Cobalt Trakt client",
                         trailingBadge = if (isCustom) "Custom" else null,
                         onClick = { showAdvancedDialog = true },
-                        shape = connectedPillShape(0, 1)
+                        shape = connectedPillShape(0, 1), compact = true
                     )
                 }
             }
@@ -572,7 +306,7 @@ fun TraktSyncSettingsScreen(
 
         // Top bar overlay
         CollapsibleCommonTopBar(
-            title = "Trakt.tv Sync",
+            title = "Trakt account",
             subtitle = "Two-way watch history, ratings & progress",
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
@@ -605,6 +339,9 @@ fun TraktSyncSettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(max = 560.dp)
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -613,13 +350,13 @@ fun TraktSyncSettingsScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFED1C24).copy(alpha = 0.15f)),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_trakt),
                             contentDescription = null,
-                            tint = Color(0xFFED1C24),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -627,7 +364,7 @@ fun TraktSyncSettingsScreen(
                     Text(
                         text = "Connect Trakt",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
@@ -635,7 +372,7 @@ fun TraktSyncSettingsScreen(
                         is TraktDeviceAuthState.RequestingCode -> {
                             Spacer(modifier = Modifier.height(12.dp))
                             CircularProgressIndicator(
-                                color = Color(0xFFED1C24),
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(40.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -666,7 +403,7 @@ fun TraktSyncSettingsScreen(
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
-                                    color = Color(0xFFED1C24)
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
                                     text = authState.statusMessage,
@@ -689,11 +426,11 @@ fun TraktSyncSettingsScreen(
                                     onClick = {
                                         CobaltCustomTabsLauncher.launch(context, authState.authUri.toString())
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFED1C24)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Open Browser", fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("Open Browser", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
                         }
@@ -701,7 +438,7 @@ fun TraktSyncSettingsScreen(
                         is TraktDeviceAuthState.ExchangingToken -> {
                             Spacer(modifier = Modifier.height(12.dp))
                             CircularProgressIndicator(
-                                color = Color(0xFFED1C24),
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(40.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -725,7 +462,7 @@ fun TraktSyncSettingsScreen(
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                border = BorderStroke(1.dp, Color(0xFFED1C24).copy(alpha = 0.4f)),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -740,7 +477,7 @@ fun TraktSyncSettingsScreen(
                                         fontWeight = FontWeight.Black,
                                         fontFamily = FontFamily.Monospace,
                                         letterSpacing = 4.sp,
-                                        color = Color(0xFFED1C24)
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -759,18 +496,18 @@ fun TraktSyncSettingsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Copy Code", fontWeight = FontWeight.SemiBold)
+                                    Text("Copy code", fontWeight = FontWeight.SemiBold)
                                 }
 
                                 Button(
                                     onClick = {
                                         CobaltCustomTabsLauncher.launch(context, authState.verificationUrl)
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFED1C24)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Open Trakt", fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("Open Trakt", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
 
@@ -804,14 +541,14 @@ fun TraktSyncSettingsScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_custom_check),
                                 contentDescription = null,
-                                tint = Color(0xFF10B981),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(48.dp)
                             )
                             Text(
-                                text = "Successfully Connected!",
+                                text = "Trakt connected",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF10B981)
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Text(
                                 text = "Logged in as @${authState.user?.username ?: "user"}",
@@ -841,11 +578,11 @@ fun TraktSyncSettingsScreen(
                                 }
                                 Button(
                                     onClick = { authManager.startPkceAuth(context) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFED1C24)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Try Again", color = Color.White)
+                                    Text("Try again", color = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
                         }
@@ -858,109 +595,75 @@ fun TraktSyncSettingsScreen(
     }
 
     // ──────────────────────────────────────────────
-    // ADVANCED / SELF-HOSTED SETTINGS DIALOG
+    // ADVANCED / SELF-HOSTED SETTINGS SHEET
     // ──────────────────────────────────────────────
     if (showAdvancedDialog) {
         var customClientIdInput by remember { mutableStateOf(authManager.getCustomClientId() ?: "") }
         var customBaseUrlInput by remember { mutableStateOf(authManager.getCustomBaseUrl() ?: "") }
         var customRedirectUriInput by remember { mutableStateOf(authManager.getCustomRedirectUri() ?: "") }
 
-        Dialog(
-            onDismissRequest = { showAdvancedDialog = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+        SettingsBottomSheet(
+            "API credentials & endpoint",
+            "Leave fields empty to use Cobalt’s Trakt credentials. Use custom values for a personal Trakt app or proxy.",
+            { showAdvancedDialog = false }
         ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp)
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "API Credentials & Endpoint",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                OutlinedTextField(
+                    value = customClientIdInput,
+                    onValueChange = { customClientIdInput = it },
+                    label = { Text("Client ID") },
+                    placeholder = { Text("Default Cobalt Client ID") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    Text(
-                        text = "Leave empty to use official Cobalt Trakt credentials. Enter custom keys if using a personal Trakt app or self-hosted proxy.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                OutlinedTextField(
+                    value = customBaseUrlInput,
+                    onValueChange = { customBaseUrlInput = it },
+                    label = { Text("Base URL") },
+                    placeholder = { Text("https://api.trakt.tv/") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    OutlinedTextField(
-                        value = customClientIdInput,
-                        onValueChange = { customClientIdInput = it },
-                        label = { Text("Client ID") },
-                        placeholder = { Text("Default Cobalt Client ID") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                OutlinedTextField(
+                    value = customRedirectUriInput,
+                    onValueChange = { customRedirectUriInput = it },
+                    label = { Text("Redirect URI") },
+                    placeholder = { Text("https://cobalt.hanan-bhatti.site/callback") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    OutlinedTextField(
-                        value = customBaseUrlInput,
-                        onValueChange = { customBaseUrlInput = it },
-                        label = { Text("Base URL") },
-                        placeholder = { Text("https://api.trakt.tv/") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = customRedirectUriInput,
-                        onValueChange = { customRedirectUriInput = it },
-                        label = { Text("Redirect URI") },
-                        placeholder = { Text("https://cobalt.hanan-bhatti.site/callback") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(
-                            onClick = {
-                                authManager.resetToDefaults()
-                                customClientIdInput = ""
-                                customBaseUrlInput = ""
-                                customRedirectUriInput = ""
-                                Toast.makeText(context, "Reset to default credentials", Toast.LENGTH_SHORT).show()
-                                showAdvancedDialog = false
-                            }
-                        ) {
-                            Text("Reset", color = MaterialTheme.colorScheme.error)
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { showAdvancedDialog = false }) {
-                                Text("Cancel")
-                            }
-                            Button(
-                                onClick = {
-                                    authManager.setCustomClientId(customClientIdInput)
-                                    authManager.setCustomBaseUrl(customBaseUrlInput)
-                                    authManager.setCustomRedirectUri(customRedirectUriInput)
-                                    Toast.makeText(context, "Credentials saved", Toast.LENGTH_SHORT).show()
-                                    showAdvancedDialog = false
-                                },
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text("Save")
-                            }
-                        }
-                    }
+                Button(
+                    onClick = {
+                        authManager.setCustomClientId(customClientIdInput)
+                        authManager.setCustomBaseUrl(customBaseUrlInput)
+                        authManager.setCustomRedirectUri(customRedirectUriInput)
+                        Toast.makeText(context, "Credentials saved", Toast.LENGTH_SHORT).show()
+                        showAdvancedDialog = false
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text("Save credentials") }
+                TextButton(
+                    onClick = {
+                        authManager.resetToDefaults()
+                        customClientIdInput = ""
+                        customBaseUrlInput = ""
+                        customRedirectUriInput = ""
+                        Toast.makeText(context, "Reset to default credentials", Toast.LENGTH_SHORT).show()
+                        showAdvancedDialog = false
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text("Use default credentials") }
+                TextButton(onClick = { showAdvancedDialog = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text("Cancel")
                 }
             }
         }

@@ -206,30 +206,12 @@ fun MediaHubScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_nav_media_outline),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Media Hub",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = "MOVIES, TV, ANIME & MANGA",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.secondary,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    }
+                    Text(
+                        text = "Media Hub",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -311,7 +293,8 @@ fun MediaHubScreen(
                 useBlur = useBlur,
                 blurRadius = blurRadius,
                 blurOpacity = blurOpacity,
-                topPadding = 80.dp,
+                // This box is already below the Scaffold's header and insets.
+                topPadding = 8.dp,
                 bottomPadding = 120.dp
             )
         }

@@ -64,7 +64,7 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
         title = "Draft recovery",
         subtitle = "Interrupted edits and unsaved drafts",
         onBack = onBack,
-        itemSpacing = 8.dp,
+        itemSpacing = 2.dp,
         onRefresh = { perform { refresh(); "Drafts refreshed" } },
         isRefreshing = busy
     ) {
@@ -72,10 +72,10 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
             StorageActionCard(
                 "Autosaved drafts",
                 formatNoteSize(context, report.recovery),
-                "Available recovery drafts from unsaved writing and interrupted edits. Only writing captured in a saved draft can be recovered. Restore a draft as a new note or export it as Markdown."
+                "Recover autosaved writing as a new note, or export it as Markdown. Only saved drafts can be recovered."
             )
         } }
-        item { StorageMessage("Recovering creates a new note with the complete draft. You can also export a Markdown copy.") }
+        item { SettingsGroupLabel("Available drafts", Modifier.padding(top = 22.dp)) }
         message?.let { text -> item { StorageMessage(text) } }
         if (entries.isEmpty() && busy) {
             items(2) { index ->
@@ -88,7 +88,7 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
             var menu by remember(entry.id) { mutableStateOf(false) }
             Surface(
                 shape = connectedPillShape(index, entries.size),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
@@ -122,8 +122,8 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
                             entry.title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Medium
                         )
                         Text(
                             if (entry.problem) "Draft needs attention" else "${formatNoteSize(context, entry.bytes)} note draft",

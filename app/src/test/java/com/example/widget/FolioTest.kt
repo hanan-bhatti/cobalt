@@ -87,7 +87,9 @@ class FolioTest {
         assertFalse(FolioWidgetProvider.updateWithLoader(context) { error("Database unavailable") })
         val view = shadow.getViewFor(52)
         assertEquals(View.GONE, view.findViewById<View>(R.id.folio_initial_message).visibility)
-        assertEquals("Last good note", view.findViewById<View>(R.id.folio_item_one).contentDescription)
+        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.folio_list).visibility)
+        val cachedRow = FolioListService.row(context, FolioSnapshotStore(context).get(52, FolioConfig("Ideas"))!!.items.single(), 560).apply(context, FrameLayout(context))
+        assertTrue(cachedRow.findViewById<View>(R.id.folio_row).contentDescription.toString().startsWith("Last good note"))
     }
     @Test fun folderColorWinsAndOverrideOnlyAppliesToUncoloredFolders() {
         val red = FolioConfig("Ideas", "#FF6B6B")
@@ -117,7 +119,9 @@ class FolioTest {
         val root = views.apply(context, FrameLayout(context))
         assertNotNull(root.findViewById<ImageView>(R.id.folio_image).drawable)
         assertEquals(View.GONE, root.findViewById<View>(R.id.folio_initial_message).visibility)
-        assertEquals("One", root.findViewById<View>(R.id.folio_item_one).contentDescription)
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.folio_list).visibility)
+        val row = FolioListService.row(context, item("One"), 560).apply(context, FrameLayout(context))
+        assertTrue(row.findViewById<View>(R.id.folio_row).contentDescription.toString().startsWith("One"))
         val empty = FolioWidgetProvider.views(context, 2, FolioConfig(), null, emptyList()).apply(context, FrameLayout(context))
         assertTrue(empty.findViewById<View>(R.id.folio_open).contentDescription.contains("Choose a folder"))
     }

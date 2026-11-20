@@ -202,11 +202,10 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                     }
                     exportStatus()
                     message?.let { NoteStorageNotice("Recovery", it) }
-                    SettingsSubsectionHeader(
-                        title = if (largeOnly) "Large notes" else "All notes",
-                        description = if (largeOnly) "Showing ${filtered.size} notes larger than ${formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)}"
-                            else "${notes.size} saved notes · tap to view"
-                    )
+                    SettingsGroupLabel(if (largeOnly) "Large notes · ${filtered.size}" else "All notes · ${notes.size}")
+                    if (largeOnly) Text("Larger than ${formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)}",
+                        Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (loading) {
@@ -286,7 +285,7 @@ private fun RecoveryNoteCard(
     var menu by remember(note.id) { mutableStateOf(false) }
     Surface(
         shape = connectedPillShape(index, total),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
             .clip(connectedPillShape(index, total))

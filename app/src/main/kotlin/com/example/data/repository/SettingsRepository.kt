@@ -34,10 +34,15 @@ class SettingsRepository(private val context: Context) {
     private val secrets = com.example.util.SecretPreferences(prefs, "cobalt_settings")
     private val _hideRecents = MutableStateFlow(prefs.getBoolean("hide_recents", false))
     val hideRecents = _hideRecents.asStateFlow()
+    private val _hideSearchInBottomBar = MutableStateFlow(prefs.getBoolean("hide_search_bottom_bar", false))
+    val hideSearchInBottomBar = _hideSearchInBottomBar.asStateFlow()
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "hide_recents") {
             _hideRecents.value = prefs.getBoolean("hide_recents", false)
+        }
+        if (key == "hide_search_bottom_bar") {
+            _hideSearchInBottomBar.value = prefs.getBoolean("hide_search_bottom_bar", false)
         }
     }
 
@@ -88,6 +93,11 @@ class SettingsRepository(private val context: Context) {
     fun setHideRecents(enabled: Boolean) {
         prefs.edit().putBoolean("hide_recents", enabled).apply()
         _hideRecents.value = enabled
+    }
+
+    fun setHideSearchInBottomBar(enabled: Boolean) {
+        prefs.edit().putBoolean("hide_search_bottom_bar", enabled).apply()
+        _hideSearchInBottomBar.value = enabled
     }
     private val _geminiApiKey = MutableStateFlow(secrets.get(KEY_GEMINI_API_KEY) ?: "")
     val geminiApiKey: StateFlow<String> = _geminiApiKey.asStateFlow()

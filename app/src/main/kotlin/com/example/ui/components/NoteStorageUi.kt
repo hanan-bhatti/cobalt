@@ -79,7 +79,7 @@ fun NoteSettingsPage(
     subtitle: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    itemSpacing: Dp = 20.dp,
+    itemSpacing: Dp = 24.dp,
     listState: LazyListState = rememberLazyListState(),
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
@@ -110,10 +110,10 @@ fun NoteSettingsPage(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = 20.dp,
+                        end = 20.dp,
                         top = height + 12.dp,
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
+                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(itemSpacing),
                     content = content
@@ -124,10 +124,10 @@ fun NoteSettingsPage(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = 20.dp,
+                    end = 20.dp,
                     top = height + 12.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),
                 content = content

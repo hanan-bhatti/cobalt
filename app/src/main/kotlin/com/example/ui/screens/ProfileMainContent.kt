@@ -141,7 +141,14 @@ fun ProfileMainContent(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.settings_title),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                },
                 navigationIcon = {
                     if (showBackButton) IconButton(onClick = onNavigateBack) {
                         Icon(painterResource(R.drawable.ic_custom_back), stringResource(R.string.settings_back))
@@ -204,6 +211,7 @@ fun ProfileMainContent(
             item(key = "library_device") {
                 SettingsOverviewGroup(stringResource(R.string.settings_library_device)) {
                     SettingsOverviewRow(R.string.settings_media_providers, R.string.settings_media_providers_summary, R.drawable.ic_custom_movie, null, isDark, onClick = onNavigateToTraktSync)
+                    SettingsOverviewRow(R.string.settings_backup_restore, R.string.settings_backup_restore_summary, R.drawable.ic_backup_verified, null, isDark) { onNavigateToLegal("backup_restore") }
                     SettingsOverviewRow(R.string.settings_import_export, R.string.settings_import_export_summary, R.drawable.ic_transfer_export, null, isDark) { onNavigateToLegal("import_export") }
                     SettingsOverviewRow(R.string.settings_storage, R.string.settings_storage_summary, R.drawable.ic_custom_storage, SettingsCategory.STORAGE_RECOVERY, isDark) { onNavigateToPreferences(SettingsCategory.STORAGE_RECOVERY) }
                     SettingsOverviewRow(R.string.settings_storage_update, R.string.settings_storage_update_summary, R.drawable.ic_custom_sync, null, isDark) { onNavigateToPreferences(SettingsCategory.DATA_MIGRATION) }
@@ -340,7 +348,7 @@ private fun ArchiveCategoryGrid(stats: List<ArchiveCategoryStat>, onSelect: (Str
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { stat ->
                     val color = stat.color.toThemeColor(isDark)
-                    Surface(onClick = { onSelect(stat.filter) }, color = color.copy(alpha = if (isDark) 0.16f else 0.1f), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+                    Surface(onClick = { onSelect(stat.filter) }, color = color.copy(alpha = if (isDark) 0.16f else 0.1f), shape = CircleShape, modifier = Modifier.weight(1f)) {
                         Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(painterResource(stat.icon), null, tint = color, modifier = Modifier.size(20.dp))
                             Text(stringResource(stat.label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -102,7 +103,7 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
         FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             listOf("Plan to Watch", "Watching", "Completed", "Dropped").forEach { status ->
                 FilterChip(selected = item.watchStatus == status, onClick = { if (!busy && item.watchStatus != status) onStatus(status) },
-                    modifier = Modifier.weight(1f), enabled = !busy, shape = RoundedCornerShape(20.dp), label = { Text(status) })
+                    modifier = Modifier.weight(1f), enabled = !busy, shape = CircleShape, label = { Text(status) })
             }
         }
         TextButton(onClick = onWatchlist, enabled = !busy, contentPadding = PaddingValues(horizontal = 0.dp)) {

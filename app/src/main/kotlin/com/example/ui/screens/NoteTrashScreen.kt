@@ -60,7 +60,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
         title = "Trash",
         subtitle = if (enabled) "Deleted items stay recoverable for 30 days" else "Trash is off for new deletions",
         onBack = onBack,
-        itemSpacing = 8.dp,
+        itemSpacing = 2.dp,
         onRefresh = { perform { manager.expire(); "Trash updated" } },
         isRefreshing = busy,
         actions = {
@@ -75,8 +75,9 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
         }
     ) {
         item {
+            SettingsGroupLabel("Deletion settings")
             ExpressiveSettingsSwitchItem(
-                title = "Use Trash",
+                title = "Use Trash", compact = true,
                 checked = enabled,
                 enabled = !busy && rows != null,
                 subtitle = if (enabled) "Deleted items stay in Trash for 30 days before permanent deletion."
@@ -85,7 +86,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
             )
         }
         notice?.let { text -> item { StorageMessage(text) } }
-        item { SettingsSubsectionHeader("Deleted items", description = "Restore items back to your notes or delete them permanently.") }
+        item { SettingsGroupLabel("Deleted items", Modifier.padding(top = 22.dp)) }
         if (rows == null && busy) {
             items(3) { index ->
                 SkeletonStorageRow(shape = connectedPillShape(index, 3), hasBadge = true, badgeWidth = 48.dp)
@@ -105,7 +106,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
             }
             Surface(
                 shape = connectedPillShape(index, rows.orEmpty().size),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
@@ -139,8 +140,8 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
                             item.title.ifBlank { "Untitled item" },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Medium
                         )
                         Text(
                             "${formatNoteSize(context, sizes[item.id] ?: item.byteLength)} · $status",

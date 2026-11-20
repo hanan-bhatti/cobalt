@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,7 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
     val themeMode by repository.themeMode.collectAsState()
     val dynamicColor by repository.dynamicColor.collectAsState()
     val hiddenRecents by repository.hideRecents.collectAsState()
+    val hideSearchInBottomBar by repository.hideSearchInBottomBar.collectAsState()
     val typography by viewModel.typographyPrefs.collectAsState()
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
     val blurRadius by viewModel.blurRadius.collectAsState()
@@ -132,6 +134,19 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                         checked = hiddenRecents,
                         onCheckedChange = repository::setHideRecents,
                         shape = connectedPillShape(2, 3), compact = true
+                    )
+                }
+            }
+            item(key = "navigation_bar") {
+                SettingsGroupLabel("Navigation")
+                ExpressiveSettingsGroup {
+                    ExpressiveSettingsSwitchItem(
+                        title = "Hide search tab",
+                        subtitle = "Hide search from the bottom navigation bar and use pull-to-search on Home.",
+                        checked = hideSearchInBottomBar,
+                        onCheckedChange = repository::setHideSearchInBottomBar,
+                        shape = RoundedCornerShape(24.dp),
+                        compact = true
                     )
                 }
             }

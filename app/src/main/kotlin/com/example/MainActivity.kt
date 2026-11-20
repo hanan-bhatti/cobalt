@@ -137,32 +137,17 @@ class MainActivity : ComponentActivity() {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         }
         enableEdgeToEdge()
-        setContent {
-            com.example.ui.components.NoteStorageTheme {
-                androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
-                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.CircularProgressIndicator()
-                    }
-                }
-            }
+        if (com.example.notes.StartupCrashGuard.isSafeMode) {
+            showRecovery()
+            return
         }
+        startNormalApp()
         lifecycleScope.launch {
-            if (com.example.notes.StartupCrashGuard.isSafeMode) {
-                showRecovery()
-                return@launch
-            }
             val needed = try {
                 com.example.notes.NoteMigrationManager.needsStartupMigration(applicationContext)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (_: Exception) {
-                setContent {
-                    com.example.ui.components.NoteStorageTheme {
-                        com.example.ui.screens.NoteStorageErrorScreen(
-                            onRetry = { recreate() }, onRecovery = { showRecovery() }, onBack = { finish() }
-                        )
-                    }
-                }
-                return@launch
+                false
             }
             if (needed) {
                 setContent {
@@ -175,7 +160,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             } else {
-                startAppropriateApp()
                 try { com.example.notes.NoteReconciliation.run(applicationContext) }
                 catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
                 catch (_: Exception) { /* Recovery remains available; do not turn a check failure into a crash loop. */ }
@@ -552,6 +536,11 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                     }
+                                    composable("backup_restore") {
+                                        ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
+                                            com.example.ui.screens.BackupSettingsScreen(viewModel) { navController.popBackStack() }
+                                        }
+                                    }
                                     composable("import_export") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.BookmarkTransferSettingsScreen(viewModel) { navController.popBackStack() }
@@ -836,12 +825,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("about") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.example.ui.screens.LegalScreen(
-                                                title = "About",
-                                                markdownContent = com.example.ui.screens.LegalDocs.about,
+                                            com.example.ui.screens.AboutScreen(
                                                 onBack = { navController.popBackStack() },
-                                                iconRes = com.example.R.drawable.ic_custom_info,
-                                                subtitle = "UNIVERSAL CAPTURE & ARCHIVE"
+                                                onNavigateToLicenses = { navController.navigate("licenses") },
+                                                onNavigateToFeedback = { navController.navigate("feedback/0") }
                                             )
                                         }
                                     }
@@ -932,16 +919,15 @@ class MainActivity : ComponentActivity() {
                         }
 
                         // Floating CustomBottomBar Overlay
+                        val hideSearchInBottomBar by viewModel.hideSearchInBottomBar.collectAsState()
                         val routesWithBottomBar = listOf("home", "search", "folders", "profile", "media_hub")
                         if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItem == null) {
-                            val items = listOf(
+                            val items = listOfNotNull(
                                 BottomBarItem("home", R.drawable.ic_nav_home_outline, "Home", selectedIconResId = R.drawable.ic_nav_home_bold),
-                                BottomBarItem("search", R.drawable.ic_nav_search_outline, "Search", selectedIconResId = R.drawable.ic_nav_search_bold),
+                                if (!hideSearchInBottomBar) BottomBarItem("search", R.drawable.ic_nav_search_outline, "Search", selectedIconResId = R.drawable.ic_nav_search_bold) else null,
                                 BottomBarItem("media_hub", R.drawable.ic_nav_media_outline, "Media", selectedIconResId = R.drawable.ic_nav_media_bold),
                                 BottomBarItem("folders", R.drawable.ic_nav_folders_outline, "Folders", selectedIconResId = R.drawable.ic_nav_folders_bold),
-
-                                    BottomBarItem("profile", R.drawable.ic_nav_settings_outline, "Settings", selectedIconResId = R.drawable.ic_nav_settings_bold)
-
+                                BottomBarItem("profile", R.drawable.ic_nav_settings_outline, "Settings", selectedIconResId = R.drawable.ic_nav_settings_bold)
                             )
                             val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
                             val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()

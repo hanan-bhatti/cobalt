@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -310,7 +311,7 @@ private fun SurveyChoices(options: List<SurveyChoice>, selected: (String) -> Boo
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(option.answer)
             }, label = { Text(option.label, style = MaterialTheme.typography.labelLarge) },
                 leadingIcon = { Icon(painterResource(option.icon), null, Modifier.size(16.dp)) },
-                shape = RoundedCornerShape(12.dp),
+                shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
         }
     }

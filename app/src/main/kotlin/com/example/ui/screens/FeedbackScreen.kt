@@ -1051,7 +1051,7 @@ private fun ExpressiveFeatureRequestContent(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = chipColor,
                                 selectedLabelColor = Color.White

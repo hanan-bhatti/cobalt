@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import com.example.R
 import com.example.bookmarks.BookmarkHtml
 import com.example.data.local.CustomFolderEntity
@@ -43,7 +44,7 @@ internal fun BookmarkPreviewRow(entry: BookmarkHtml.Entry) {
                     Icon(painterResource(R.drawable.ic_custom_link), null, Modifier.padding(10.dp).size(20.dp), tint = colors.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(if (entry.title == entry.url) host else entry.title, style = MaterialTheme.typography.titleSmall,
+                    Text(if (entry.title == entry.url) host else entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
                         maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                     if (!expanded) Text(entry.url, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -94,14 +95,14 @@ internal fun BookmarkFolderRow(
             }
         }
     ) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = RoundedCornerShape(15.dp), color = accent.copy(alpha = 0.12f)) {
                 Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                     FolderIcon(folder.iconName, Modifier.size(24.dp), tint = accent)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(folder.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(folder.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             if (!selectionControl) Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
@@ -140,7 +141,7 @@ internal fun BookmarkDestinationPicker(
                 Text("Choose a folder", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 IconButton(onClick = onDismiss, enabled = !saving) { Icon(painterResource(R.drawable.ic_custom_close), "Close") }
             }
-            Text("Choose where to add these links, or create a folder below.", style = MaterialTheme.typography.bodyMedium,
+            Text("Select a folder or create one below.", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             FolderSearchField(search, { search = it })
             LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),

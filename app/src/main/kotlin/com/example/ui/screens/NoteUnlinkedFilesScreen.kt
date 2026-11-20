@@ -58,18 +58,18 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         finally { busy = false }
     }
     NoteSettingsPage(
-        title = "Unlinked storage",
-        subtitle = "Media and files no longer attached to any note",
+        title = "Unattached files",
+        subtitle = "Files without a saved item",
         onBack = onBack,
-        itemSpacing = 8.dp,
+        itemSpacing = 2.dp,
         onRefresh = { perform { refresh(); "Storage refreshed" } },
         isRefreshing = busy
     ) {
         item {
             StorageActionCard(
-                "Orphaned files",
+                "Unattached files",
                 report?.let { formatNoteSize(context, it.unattached) },
-                "These files are orphaned remnants from previous deletions or imports. You can recover or export any file you want to keep, or clean them up to free space.",
+                "Recover or export files you want to keep before cleaning up.",
                 isLoading = report == null && busy
             )
         }
@@ -84,7 +84,11 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
             }
         }
         notice?.let { text -> item { StorageMessage(text) } }
-        item { SettingsSubsectionHeader("Retained files", description = "Showing up to 200 files. Clean up reviews all eligible files.") }
+        item { Column(Modifier.padding(top = 22.dp)) {
+            SettingsGroupLabel("Files to review")
+            Text("Showing up to 200 files. Cleanup reviews all eligible files.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } }
         if (copies.isEmpty() && busy) {
             items(3) { index ->
                 SkeletonStorageRow(shape = connectedPillShape(index, 3), hasBadge = true, badgeWidth = 46.dp)
@@ -94,7 +98,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
             var menu by remember(copy.key) { mutableStateOf(false) }
             Surface(
                 shape = connectedPillShape(index, copies.size),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
@@ -128,8 +132,8 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                             copy.title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Medium
                         )
                         Text(
                             "${formatNoteSize(context, copy.bytes)} · ${if (copy.compressed) "Compressed copy" else if (copy.media != null) "Media file" else "Markdown file"}",

@@ -65,21 +65,22 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
         else -> "Import complete"
     }
     ModalBottomSheet(onDismissRequest = { if (!running) onDismiss() }, sheetState = sheetState,
-        containerColor = colors.surface, contentColor = colors.onSurface,
+        containerColor = colors.background, contentColor = colors.onSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)
             .navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, Modifier.testTag("import_status_title"), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold)
+                    fontWeight = FontWeight.Medium)
                 state.fileName?.let { name -> Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
             }
             Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Surface(color = if (state.failed) colors.errorContainer else colors.surfaceContainer,
+                SettingsGroupLabel(if (state.running) "Progress" else "Result")
+                Surface(color = if (state.failed) colors.errorContainer else colors.surfaceContainerLow,
                     shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (state.running) {
                             LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp).testTag("import_progress"))
                             Text(if (state.documentsTotal > 1) state.message ?: "Importing documents…"
@@ -91,7 +92,7 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
                                 color = if (state.failed) colors.onErrorContainer else colors.onSurface)
                         }
                         if (state.bytes > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (state.running) "Processed" else if (state.failed) "Read before stopping" else "Imported",
+                            Text(if (state.running) "Processed" else if (state.failed) "Read before import stopped" else "Imported",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (state.failed) colors.onErrorContainer else colors.onSurfaceVariant)
                             Text(formatImportSize(state.bytes), style = MaterialTheme.typography.labelLarge,

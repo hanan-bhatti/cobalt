@@ -47,4 +47,6 @@
     <string name="web_companion_subtitle">Access your notes from desktop via local Wi-Fi</string>
     <string name="settings_import_export">Import &amp; export</string>
     <string name="settings_import_export_summary">Browser bookmarks and Markdown notes</string>
+    <string name="settings_backup_restore">Backup &amp; restore</string>
+    <string name="settings_backup_restore_summary">Encrypted copies of your library</string>
 </resources>

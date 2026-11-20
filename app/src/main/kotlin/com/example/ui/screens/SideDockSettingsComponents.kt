@@ -198,7 +198,7 @@ internal fun SideDockSlider(
 }
 
 @Composable
-private fun rememberSystemAnimationsEnabled(): Boolean {
+internal fun rememberSystemAnimationsEnabled(): Boolean {
     val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
     fun isEnabled() = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     var enabled by remember(resolver) { mutableStateOf(isEnabled()) }

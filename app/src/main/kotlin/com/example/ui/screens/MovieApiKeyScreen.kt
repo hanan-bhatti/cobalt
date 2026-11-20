@@ -18,7 +18,6 @@
 
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +55,8 @@ import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import com.example.ui.components.CollapsibleCommonTopBar
+import com.example.ui.components.SettingsGroupLabel
+import com.example.ui.components.SettingsIconBadge
 import com.example.ui.components.bounceClick
 import com.example.ui.components.rememberCollapsibleTopBarState
 import com.example.ui.viewmodel.CobaltViewModel
@@ -100,25 +101,24 @@ fun MovieApiKeyScreen(
             state = lazyListState,
             contentPadding = PaddingValues(
                 top = currentTopBarHeightDp + 12.dp,
-                start = 16.dp,
-                end = 16.dp,
-                bottom = bottomNavPadding + 32.dp
+                start = 20.dp,
+                end = 20.dp,
+                bottom = bottomNavPadding + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            // Card 1: API Key Configuration
-            item {
+            item(key = "tmdb_key") {
+                SettingsGroupLabel("API key")
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         val hasKey = tmdbApiKey.isNotBlank()
@@ -126,44 +126,19 @@ fun MovieApiKeyScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (hasKey) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_movie),
-                                    contentDescription = null,
-                                    tint = if (hasKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
+                            SettingsIconBadge(R.drawable.ic_custom_movie)
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = if (hasKey) "TMDb API Connected" else "API Key Missing",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(if (hasKey) Color(0xFF10B981) else Color(0xFFF59E0B))
-                                    )
-                                }
+                                Text(
+                                    text = if (hasKey) "API key saved" else "Add your TMDB key",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = if (hasKey) {
-                                        "Movies, TV metadata, streaming providers and trailers active"
+                                        "Used for movie and TV details, streaming providers and trailers."
                                     } else {
-                                        "Anime lookup active via Jikan. Add free TMDb key for Movies & TV."
+                                        "Add a free TMDB key for movie and TV details. Anime search uses Jikan."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -178,7 +153,8 @@ fun MovieApiKeyScreen(
                         OutlinedTextField(
                             value = tmdbKeyInput,
                             onValueChange = { tmdbKeyInput = it },
-                            placeholder = { Text("Enter TMDb API Key (v3 auth)") },
+                            label = { Text("API key") },
+                            placeholder = { Text("TMDB v3 API key") },
                             singleLine = true,
                             visualTransformation = if (keyVisibility) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
@@ -216,49 +192,39 @@ fun MovieApiKeyScreen(
                                 .bounceClick()
                         ) {
                             Text(
-                                text = "Save Integration Key",
+                                text = "Save API key",
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
-                        Text(
-                            text = "Get your free API Key on TMDb ↗",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .clickable {
-                                    CobaltCustomTabsLauncher.launch(
-                                        context = context,
-                                        url = "https://www.themoviedb.org/settings/api"
-                                    )
-                                }
-                                .padding(4.dp)
-                        )
+                        TextButton(
+                            onClick = { CobaltCustomTabsLauncher.launch(context, "https://www.themoviedb.org/settings/api") },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Text("Get a free TMDB API key")
+                        }
                     }
                 }
             }
 
-            // Card 2: Clean Media & Query Activity Line Graph
-            item {
+            item(key = "media_activity") {
+                SettingsGroupLabel("Media activity")
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     MediaActivityLineChart(
                         mediaItems = mediaItems,
-                        modifier = Modifier.padding(20.dp)
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
             }
         }
 
         CollapsibleCommonTopBar(
-            title = "Movie & TV Integration",
-            subtitle = "TMDb API key, metadata & query analytics",
+            title = "TMDB API key",
+            subtitle = "Movie and TV details",
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = onNavigateBack
@@ -357,37 +323,9 @@ private fun MediaActivityLineChart(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header Row: Title & Range Selector
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_bar_chart),
-                        contentDescription = null,
-                        tint = primaryColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Text(
-                    text = "Media Activity",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Saved media", style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
 
             // Minimal Pill Selector
             Row(
@@ -407,7 +345,7 @@ private fun MediaActivityLineChart(
                                 selectedRange = range
                                 scrubbedIndex = null
                             }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
