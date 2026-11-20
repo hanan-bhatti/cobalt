@@ -45,3 +45,10 @@ __pycache__/
 
 # Modular companion dependencies
 /web/node_modules/
+
+# Per-machine Android Studio state (keep shared code styles and inspections).
+/.idea/.name
+/.idea/appInsightsSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceHardwareInput.xml
+/.idea/deviceManager.xml
