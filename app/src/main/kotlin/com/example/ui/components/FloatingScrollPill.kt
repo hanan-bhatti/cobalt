@@ -3,9 +3,13 @@ package com.example.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -19,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -33,14 +38,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
+import kotlin.math.abs
 
-/**
- * Universal adapter enabling any scrollable container to synchronize with [FloatingScrollPill].
- */
+/** Universal position and direct-manipulation contract for the floating scrollbar. */
 interface ScrollAdapter {
     fun beginScrub() {}
     fun endScrub() {}
+    suspend fun stopScroll() {}
     val scrollFraction: Float
     val isScrolling: Boolean
     val isScrollable: Boolean
@@ -49,267 +55,196 @@ interface ScrollAdapter {
     suspend fun scrollToBottom()
 }
 
-/** Sample once per drag: newly visible card heights must not move an existing target. */
-internal data class LazyScrubGeometry(val total: Int, val visible: Int, val lanes: Int, val averagePixels: Int) {
+/** Item coordinates stay fixed as differently sized cards enter the viewport. */
+internal fun lazyScrollFraction(total: Int, first: Int, offset: Int, firstPixels: Int,
+    lanes: Int, canScrollBackward: Boolean, canScrollForward: Boolean): Float {
+    if (total <= 0 || !canScrollBackward) return 0f
+    if (!canScrollForward) return 1f
+    val position = first + offset.coerceAtLeast(0).toFloat() / firstPixels.coerceAtLeast(1) * lanes.coerceAtLeast(1)
+    return (position / total).coerceIn(0f, 1f)
+}
+
+/** Freeze the target coordinate system for the duration of a gesture. */
+internal data class LazyScrubGeometry(val total: Int, val lanes: Int, val averagePixels: Int) {
     fun target(fraction: Float): Pair<Int, Int> {
         if (total <= 0) return 0 to 0
         val progress = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
         if (progress == 1f) return total - 1 to 0
         val columns = lanes.coerceAtLeast(1)
-        val rows = (total + columns - 1) / columns
-        val visibleRows = (visible + columns - 1) / columns
-        val position = progress * (rows - visibleRows).coerceAtLeast(0)
+        val position = progress * ((total + columns - 1) / columns)
         val row = position.toInt()
-        return (row * columns).coerceIn(0, total - 1) to ((position - row) * averagePixels.coerceAtLeast(1)).roundToInt()
+        return (row * columns).coerceIn(0, total - 1) to
+            ((position - row) * averagePixels.coerceAtLeast(1)).roundToInt()
+    }
+}
+
+private data class LazyScrollSnapshot(val geometry: LazyScrubGeometry, val first: Int,
+    val offset: Int, val firstPixels: Int, val remainingPixels: Int,
+    val fractionLanes: Int)
+
+internal suspend fun lazyScrollToEnd(last: Int, seek: suspend (Int) -> Unit,
+    canScrollForward: () -> Boolean, remainingPixels: () -> Int, move: suspend (Float) -> Float) {
+    if (last < 0) return
+    seek(last)
+    // A final item can be much taller than the viewport. Its top is not the
+    // document's bottom; include its entire measured extent and content padding.
+    repeat(3) {
+        if (!canScrollForward()) return
+        if (move(remainingPixels().coerceAtLeast(1).toFloat()) == 0f) return
+    }
+}
+
+internal suspend fun LazyListState.scrollToAbsoluteEnd(animate: Boolean = false) {
+    lazyScrollToEnd(layoutInfo.totalItemsCount - 1,
+        seek = { if (animate) animateScrollToItem(it) else scrollToItem(it) },
+        canScrollForward = { canScrollForward },
+        remainingPixels = {
+            val info = layoutInfo
+            ((info.visibleItemsInfo.maxOfOrNull { it.offset + it.size } ?: info.viewportEndOffset) +
+                info.afterContentPadding - info.viewportEndOffset).coerceAtLeast(1)
+        },
+        move = { scrollBy(it) })
+}
+
+private class LazyContainerScrollAdapter(
+    private val snapshot: () -> LazyScrollSnapshot,
+    private val scrolling: () -> Boolean,
+    private val backward: () -> Boolean,
+    private val forward: () -> Boolean,
+    private val stop: suspend () -> Unit,
+    private val seek: suspend (Int, Int) -> Unit,
+    private val animate: suspend (Int) -> Unit,
+    private val move: suspend (Float) -> Float
+) : ScrollAdapter {
+    private var scrub: LazyScrubGeometry? = null
+    override fun beginScrub() { scrub = snapshot().geometry }
+    override fun endScrub() { scrub = null }
+    override suspend fun stopScroll() = stop()
+    override val scrollFraction: Float get() {
+        val info = snapshot()
+        return lazyScrollFraction(info.geometry.total, info.first, info.offset, info.firstPixels,
+            info.fractionLanes, backward(), forward())
+    }
+    override val isScrolling: Boolean get() = scrolling()
+    override val isScrollable: Boolean get() = backward() || forward()
+    override suspend fun scrollToFraction(fraction: Float) {
+        val progress = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+        if (progress == 1f) bottom(false)
+        else {
+            val geometry = scrub ?: snapshot().geometry
+            val (requestedIndex, estimatedOffset) = geometry.target(progress)
+            val index = requestedIndex.coerceAtMost((snapshot().geometry.total - 1).coerceAtLeast(0))
+            // First measure the requested card/row, then apply its own height.
+            // Using a viewport average here makes the thumb snap on release as
+            // soon as it meets a taller or shorter card.
+            seek(index, 0)
+            val measured = snapshot()
+            if (measured.first == index && estimatedOffset > 0) {
+                val within = estimatedOffset.toDouble() / geometry.averagePixels.coerceAtLeast(1)
+                seek(index, (within * measured.firstPixels).roundToInt())
+            }
+        }
+    }
+    override suspend fun scrollToTop() { if (snapshot().geometry.total > 0) animate(0) }
+    override suspend fun scrollToBottom() = bottom(true)
+    private suspend fun bottom(animated: Boolean) {
+        lazyScrollToEnd(snapshot().geometry.total - 1,
+            seek = { if (animated) animate(it) else seek(it, 0) },
+            canScrollForward = forward, remainingPixels = { snapshot().remainingPixels }, move = move)
     }
 }
 
 @Composable
-fun rememberLazyListScrollAdapter(state: LazyListState): ScrollAdapter {
-    return remember(state) {
-        object : ScrollAdapter {
-            private var scrub: LazyScrubGeometry? = null
-            private fun geometry(): LazyScrubGeometry {
-                val layout = state.layoutInfo
-                val visible = layout.visibleItemsInfo
-                var height = 0L
-                for (item in visible) height += item.size
-                return LazyScrubGeometry(layout.totalItemsCount, visible.size, 1,
-                    if (visible.isEmpty()) 100 else (height / visible.size).toInt())
-            }
-            override fun beginScrub() { scrub = geometry() }
-            override fun endScrub() { scrub = null }
-            override val scrollFraction: Float
-                get() {
-                    val layout = state.layoutInfo
-                    val total = layout.totalItemsCount
-                    val visible = layout.visibleItemsInfo
-                    if (total <= visible.size || total == 0 || visible.isEmpty()) return 0f
-
-                    val first = state.firstVisibleItemIndex
-                    val offset = state.firstVisibleItemScrollOffset
-                    var height = 0L
-                    for (item in visible) height += item.size
-                    val avgItemSize = (height.toFloat() / visible.size).coerceAtLeast(1f)
-                    val maxScrollable = (total - visible.size).coerceAtLeast(1)
-
-                    val exactPosition = first.toFloat() + (offset.toFloat() / avgItemSize)
-                    return (exactPosition / maxScrollable.toFloat()).coerceIn(0f, 1f)
-                }
-
-            override val isScrolling: Boolean
-                get() = state.isScrollInProgress
-
-            override val isScrollable: Boolean
-                get() = state.layoutInfo.totalItemsCount > state.layoutInfo.visibleItemsInfo.size
-
-            override suspend fun scrollToFraction(fraction: Float) {
-                val metrics = scrub ?: geometry()
-                if (metrics.total == 0) return
-                val (index, offset) = metrics.target(fraction)
-                state.scrollToItem(index, offset)
-            }
-
-            override suspend fun scrollToTop() {
-                state.animateScrollToItem(0, 0)
-            }
-
-            override suspend fun scrollToBottom() {
-                val total = state.layoutInfo.totalItemsCount
-                if (total > 0) state.animateScrollToItem(total - 1, 0)
-            }
-        }
-    }
+fun rememberLazyListScrollAdapter(state: LazyListState): ScrollAdapter = remember(state) {
+    LazyContainerScrollAdapter(
+        snapshot = {
+            val info = state.layoutInfo
+            val items = info.visibleItemsInfo
+            val first = items.firstOrNull { it.index == state.firstVisibleItemIndex }
+            LazyScrollSnapshot(
+                LazyScrubGeometry(info.totalItemsCount, 1,
+                    if (items.isEmpty()) 100 else items.sumOf { it.size }.div(items.size) + info.mainAxisItemSpacing),
+                state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset,
+                (first?.size ?: 1) + info.mainAxisItemSpacing,
+                (items.maxOfOrNull { it.offset + it.size } ?: info.viewportEndOffset) +
+                    info.afterContentPadding - info.viewportEndOffset,
+                fractionLanes = 1)
+        },
+        scrolling = { state.isScrollInProgress }, backward = { state.canScrollBackward }, forward = { state.canScrollForward },
+        stop = { state.stopScroll(MutatePriority.UserInput) },
+        seek = { index, offset -> state.scrollToItem(index, offset) },
+        animate = { state.animateScrollToItem(it) }, move = { state.scrollBy(it) })
 }
 
 @Composable
-fun rememberLazyGridScrollAdapter(state: LazyGridState): ScrollAdapter {
-    return remember(state) {
-        object : ScrollAdapter {
-            override val scrollFraction: Float
-                get() {
-                    val layout = state.layoutInfo
-                    val total = layout.totalItemsCount
-                    val visible = layout.visibleItemsInfo
-                    if (total <= visible.size || total == 0 || visible.isEmpty()) return 0f
-
-                    var maxItemsInRow = 1
-                    var currentY = Int.MIN_VALUE
-                    var countInCurrentY = 0
-                    var totalHeight = 0L
-                    for (i in visible.indices) {
-                        val item = visible[i]
-                        totalHeight += item.size.height
-                        if (item.offset.y == currentY) {
-                            countInCurrentY++
-                            if (countInCurrentY > maxItemsInRow) maxItemsInRow = countInCurrentY
-                        } else {
-                            currentY = item.offset.y
-                            countInCurrentY = 1
-                        }
-                    }
-                    val itemsPerRow = maxItemsInRow.coerceAtLeast(1)
-                    val totalRows = (total + itemsPerRow - 1) / itemsPerRow
-                    val visibleRows = (visible.size + itemsPerRow - 1) / itemsPerRow
-                    val maxScrollableRows = (totalRows - visibleRows).coerceAtLeast(1)
-
-                    val firstRow = state.firstVisibleItemIndex / itemsPerRow
-                    val firstOffset = state.firstVisibleItemScrollOffset
-                    val avgRowHeight = (totalHeight.toFloat() / visible.size).coerceAtLeast(1f)
-
-                    val exactRow = firstRow.toFloat() + (firstOffset.toFloat() / avgRowHeight)
-                    return (exactRow / maxScrollableRows.toFloat()).coerceIn(0f, 1f)
-                }
-
-            override val isScrolling: Boolean
-                get() = state.isScrollInProgress
-
-            override val isScrollable: Boolean
-                get() = state.layoutInfo.totalItemsCount > state.layoutInfo.visibleItemsInfo.size
-
-            override suspend fun scrollToFraction(fraction: Float) {
-                val layout = state.layoutInfo
-                val total = layout.totalItemsCount
-                if (total == 0) return
-                val visible = layout.visibleItemsInfo
-                var maxItemsInRow = 1
-                var currentY = Int.MIN_VALUE
-                var countInCurrentY = 0
-                var totalHeight = 0L
-                for (i in visible.indices) {
-                    val item = visible[i]
-                    totalHeight += item.size.height
-                    if (item.offset.y == currentY) {
-                        countInCurrentY++
-                        if (countInCurrentY > maxItemsInRow) maxItemsInRow = countInCurrentY
-                    } else {
-                        currentY = item.offset.y
-                        countInCurrentY = 1
-                    }
-                }
-                val itemsPerRow = if (visible.isNotEmpty()) maxItemsInRow.coerceAtLeast(1) else 2
-
-                val totalRows = (total + itemsPerRow - 1) / itemsPerRow
-                val visibleRows = if (visible.isNotEmpty()) (visible.size + itemsPerRow - 1) / itemsPerRow else 1
-                val maxScrollableRows = (totalRows - visibleRows).coerceAtLeast(1)
-
-                val avgRowHeight = if (visible.isNotEmpty()) {
-                    (totalHeight / visible.size).toInt().coerceAtLeast(1)
-                } else 200
-
-                val targetFloatRow = fraction.coerceIn(0f, 1f) * maxScrollableRows
-                val targetRow = targetFloatRow.toInt().coerceIn(0, totalRows - 1)
-                val remainder = targetFloatRow - targetRow
-                val offsetPx = (remainder * avgRowHeight).roundToInt()
-
-                val targetItemIndex = (targetRow * itemsPerRow).coerceIn(0, total - 1)
-                state.scrollToItem(targetItemIndex, offsetPx)
+fun rememberLazyGridScrollAdapter(state: LazyGridState): ScrollAdapter = remember(state) {
+    var lanes = 1
+    var width = 0
+    LazyContainerScrollAdapter(
+        snapshot = {
+            val info = state.layoutInfo
+            if (width != info.viewportSize.width) { width = info.viewportSize.width; lanes = 1 }
+            val items = info.visibleItemsInfo
+            lanes = maxOf(lanes, items.maxOfOrNull { it.column + 1 } ?: 1)
+            val first = items.firstOrNull { it.index == state.firstVisibleItemIndex }
+            val firstRowHeight = first?.let { selected ->
+                items.filter { it.row == selected.row }.maxOfOrNull { it.size.height }
             }
-
-            override suspend fun scrollToTop() {
-                state.animateScrollToItem(0, 0)
-            }
-
-            override suspend fun scrollToBottom() {
-                val total = state.layoutInfo.totalItemsCount
-                if (total > 0) state.animateScrollToItem(total - 1, 0)
-            }
-        }
-    }
+            LazyScrollSnapshot(
+                LazyScrubGeometry(info.totalItemsCount, lanes,
+                    if (items.isEmpty()) 180 else items.sumOf { it.size.height }.div(items.size) + info.mainAxisItemSpacing),
+                state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset,
+                (firstRowHeight ?: 1) + info.mainAxisItemSpacing,
+                (items.maxOfOrNull { it.offset.y + it.size.height } ?: info.viewportEndOffset) +
+                    info.afterContentPadding - info.viewportEndOffset,
+                fractionLanes = lanes)
+        },
+        scrolling = { state.isScrollInProgress }, backward = { state.canScrollBackward }, forward = { state.canScrollForward },
+        stop = { state.stopScroll(MutatePriority.UserInput) },
+        seek = { index, offset -> state.scrollToItem(index, offset) },
+        animate = { state.animateScrollToItem(it) }, move = { state.scrollBy(it) })
 }
 
 @Composable
-fun rememberLazyStaggeredGridScrollAdapter(state: LazyStaggeredGridState): ScrollAdapter {
-    return remember(state) {
-        object : ScrollAdapter {
-            private var scrub: LazyScrubGeometry? = null
-            private fun geometry(): LazyScrubGeometry {
-                val layout = state.layoutInfo
-                val visible = layout.visibleItemsInfo
-                var lane = 0
-                var height = 0L
-                for (item in visible) { lane = maxOf(lane, item.lane); height += item.size.height }
-                return LazyScrubGeometry(layout.totalItemsCount, visible.size, maxOf(2, lane + 1),
-                    if (visible.isEmpty()) 180 else (height / visible.size).toInt())
-            }
-            override fun beginScrub() { scrub = geometry() }
-            override fun endScrub() { scrub = null }
-            override val scrollFraction: Float
-                get() {
-                    val layout = state.layoutInfo
-                    val total = layout.totalItemsCount
-                    val visible = layout.visibleItemsInfo
-                    if (total <= visible.size || total == 0 || visible.isEmpty()) return 0f
-
-                    var maxLane = 1
-                    var totalHeight = 0L
-                    for (i in visible.indices) {
-                        val item = visible[i]
-                        if (item.lane > maxLane) maxLane = item.lane
-                        totalHeight += item.size.height
-                    }
-                    val lanes = (maxLane + 1).coerceAtLeast(2)
-                    val totalRows = (total + lanes - 1) / lanes
-                    val visibleRows = (visible.size + lanes - 1) / lanes
-                    val maxScrollableRows = (totalRows - visibleRows).coerceAtLeast(1)
-
-                    val firstRow = state.firstVisibleItemIndex / lanes
-                    val firstOffset = state.firstVisibleItemScrollOffset
-                    val avgHeight = (totalHeight.toFloat() / visible.size).coerceAtLeast(1f)
-
-                    val exactRow = firstRow.toFloat() + (firstOffset.toFloat() / avgHeight)
-                    return (exactRow / maxScrollableRows.toFloat()).coerceIn(0f, 1f)
-                }
-
-            override val isScrolling: Boolean
-                get() = state.isScrollInProgress
-
-            override val isScrollable: Boolean
-                get() = state.layoutInfo.totalItemsCount > state.layoutInfo.visibleItemsInfo.size
-
-            override suspend fun scrollToFraction(fraction: Float) {
-                val metrics = scrub ?: geometry()
-                if (metrics.total == 0) return
-                val (index, offset) = metrics.target(fraction)
-                state.scrollToItem(index, offset)
-            }
-
-            override suspend fun scrollToTop() {
-                state.animateScrollToItem(0, 0)
-            }
-
-            override suspend fun scrollToBottom() {
-                val total = state.layoutInfo.totalItemsCount
-                if (total > 0) state.animateScrollToItem(total - 1, 0)
-            }
-        }
-    }
+fun rememberLazyStaggeredGridScrollAdapter(state: LazyStaggeredGridState): ScrollAdapter = remember(state) {
+    LazyContainerScrollAdapter(
+        snapshot = {
+            val info = state.layoutInfo
+            val items = info.visibleItemsInfo
+            val lanes = maxOf(2, (items.maxOfOrNull { it.lane } ?: 0) + 1)
+            val first = items.firstOrNull { it.index == state.firstVisibleItemIndex }
+            LazyScrollSnapshot(
+                LazyScrubGeometry(info.totalItemsCount, lanes,
+                    if (items.isEmpty()) 180 else items.sumOf { it.size.height }.div(items.size) + info.mainAxisItemSpacing),
+                state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset,
+                (first?.size?.height ?: 1) + info.mainAxisItemSpacing,
+                (items.maxOfOrNull { it.offset.y + it.size.height } ?: info.viewportEndOffset) +
+                    info.afterContentPadding - info.viewportEndOffset,
+                fractionLanes = 1)
+        },
+        scrolling = { state.isScrollInProgress }, backward = { state.canScrollBackward }, forward = { state.canScrollForward },
+        stop = { state.stopScroll(MutatePriority.UserInput) },
+        seek = { index, offset -> state.scrollToItem(index, offset) },
+        animate = { state.animateScrollToItem(it) }, move = { state.scrollBy(it) })
 }
 
 @Composable
-fun rememberScrollStateAdapter(state: ScrollState): ScrollAdapter {
-    return remember(state) {
-        object : ScrollAdapter {
-            override val scrollFraction: Float
-                get() {
-                    val max = state.maxValue
-                    return if (max > 0) (state.value.toFloat() / max.toFloat()).coerceIn(0f, 1f) else 0f
-                }
-            override val isScrolling: Boolean
-                get() = state.isScrollInProgress
-            override val isScrollable: Boolean
-                get() = state.maxValue > 0
-            override suspend fun scrollToFraction(fraction: Float) {
-                val target = (fraction.coerceIn(0f, 1f) * state.maxValue).roundToInt()
-                state.scrollTo(target)
-            }
-            override suspend fun scrollToTop() {
-                state.animateScrollTo(0)
-            }
-            override suspend fun scrollToBottom() {
-                state.animateScrollTo(state.maxValue)
-            }
+fun rememberScrollStateAdapter(state: ScrollState): ScrollAdapter = remember(state) {
+    object : ScrollAdapter {
+        private var scrubMaximum: Int? = null
+        override fun beginScrub() { scrubMaximum = state.maxValue }
+        override fun endScrub() { scrubMaximum = null }
+        override suspend fun stopScroll() { state.stopScroll(MutatePriority.UserInput) }
+        override val scrollFraction: Float get() =
+            if (state.maxValue > 0) (state.value.toFloat() / state.maxValue).coerceIn(0f, 1f) else 0f
+        override val isScrolling: Boolean get() = state.isScrollInProgress
+        override val isScrollable: Boolean get() = state.maxValue > 0
+        override suspend fun scrollToFraction(fraction: Float) {
+            val progress = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+            state.scrollTo((progress * if (progress == 1f) state.maxValue else scrubMaximum ?: state.maxValue).roundToInt())
         }
+        override suspend fun scrollToTop() { state.animateScrollTo(0) }
+        override suspend fun scrollToBottom() { state.animateScrollTo(state.maxValue) }
     }
 }
 
@@ -334,6 +269,7 @@ fun FloatingScrollPill(
 
     val coroutineScope = rememberCoroutineScope()
     var isDragging by remember { mutableStateOf(false) }
+    var pointerDown by remember { mutableStateOf(false) }
     var isVisible by remember { mutableStateOf(false) }
     var hideJob by remember { mutableStateOf<Job?>(null) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -355,16 +291,30 @@ fun FloatingScrollPill(
     }
 
     // Frame-paced scrubbing loop matching the native editor: continuously syncs with display refresh
-    LaunchedEffect(adapter, isDragging) {
+    LaunchedEffect(adapter, scrubEpoch, isDragging) {
         if (isDragging) {
+            val epoch = scrubEpoch
             var applied = scrubStartFraction
-            while (isActive && isDragging) {
-                withFrameMillis { }
-                if (!isDragging) break
-                val latest = scrubTargetFraction
-                if (latest != applied) {
-                    adapter.scrollToFraction(latest)
-                    applied = latest
+            try {
+                adapter.stopScroll()
+                while (isActive && epoch == scrubEpoch) {
+                    withFrameNanos { }
+                    val latest = scrubTargetFraction
+                    if (latest != applied) {
+                        adapter.scrollToFraction(latest)
+                        applied = latest
+                    }
+                    if (!pointerDown && scrubTargetFraction == applied) {
+                        // Keep the thumb at the finger's last position until the
+                        // final viewport has been applied, including a fast lift.
+                        withFrameNanos { }
+                        break
+                    }
+                }
+            } finally {
+                if (epoch == scrubEpoch) {
+                    adapter.endScrub()
+                    isDragging = false
                 }
             }
         }
@@ -391,6 +341,63 @@ fun FloatingScrollPill(
         val density = LocalDensity.current
         val availableTrackHeight = maxHeight - topPadding - bottomPadding - pillHeight
         val trackHeightPx = with(density) { availableTrackHeight.coerceAtLeast(0.dp).toPx() }
+        val topPaddingPx = with(density) { topPadding.toPx() }
+        val pillHeightPx = with(density) { pillHeight.toPx() }
+        val arrowHeightPx = with(density) { 24.dp.toPx() }
+
+        // Only the pill receives touches. A screen-sized input box prevents
+        // sibling scrollables from receiving swipes, even without consuming them.
+        Box(Modifier
+            .align(Alignment.TopEnd)
+            .offset {
+                val fraction = if (isDragging) dragFraction else adapter.scrollFraction
+                IntOffset(0, topPaddingPx.roundToInt() + (trackHeightPx * fraction).roundToInt())
+            }
+            .width(48.dp)
+            .height(pillHeight)
+            .pointerInput(adapter, trackHeightPx, topPaddingPx) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val initialFraction = if (isDragging) dragFraction else adapter.scrollFraction
+                down.consume()
+                adapter.beginScrub()
+                scrubEpoch++
+                pointerDown = true
+                isDragging = true
+                dragFraction = initialFraction
+                scrubTargetFraction = initialFraction
+                scrubStartFraction = initialFraction
+                var moved = false
+                var released = false
+                var distance = 0f
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                            .firstOrNull { it.id == down.id } ?: break
+                        // Both positions use the current local coordinates, so
+                        // their delta stays valid while the pill follows the finger.
+                        distance += change.position.y - change.previousPosition.y
+                        moved = moved || abs(distance) > viewConfiguration.touchSlop
+                        if (moved && trackHeightPx > 0) {
+                            dragFraction = (initialFraction + distance / trackHeightPx).coerceIn(0f, 1f)
+                            scrubTargetFraction = dragFraction
+                        }
+                        change.consume()
+                        if (!change.pressed) { released = true; break }
+                    }
+                } finally { pointerDown = false }
+                if (released && !moved) {
+                    val within = down.position.y
+                    val clickEpoch = scrubEpoch
+                    if (within < arrowHeightPx || within > pillHeightPx - arrowHeightPx) coroutineScope.launch {
+                        snapshotFlow { isDragging }.first { !it }
+                        if (clickEpoch == scrubEpoch) {
+                            if (within < arrowHeightPx) adapter.scrollToTop() else adapter.scrollToBottom()
+                        }
+                    }
+                }
+            }
+        }) {
 
         val scale by animateFloatAsState(
             targetValue = if (isDragging) 1.08f else 1.0f,
@@ -435,45 +442,8 @@ fun FloatingScrollPill(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = 8.dp)
-                .offset {
-                    val fraction = if (isDragging) dragFraction else adapter.scrollFraction
-                    IntOffset(0, with(density) { topPadding.roundToPx() } + (trackHeightPx * fraction).roundToInt())
-                }
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .then(containerModifier)
-                .pointerInput(adapter, trackHeightPx) {
-                    detectDragGestures(
-                        onDragStart = {
-                            adapter.beginScrub()
-                            scrubEpoch++
-                            isDragging = true
-                            dragFraction = adapter.scrollFraction
-                            scrubTargetFraction = dragFraction
-                            scrubStartFraction = dragFraction
-                        },
-                        onDragEnd = {
-                            isDragging = false
-                            val finalTarget = scrubTargetFraction
-                            val epoch = scrubEpoch
-                            coroutineScope.launch {
-                                try { if (epoch == scrubEpoch && !isDragging) adapter.scrollToFraction(finalTarget) }
-                                finally { if (epoch == scrubEpoch && !isDragging) adapter.endScrub() }
-                            }
-                        },
-                        onDragCancel = {
-                            isDragging = false
-                            adapter.endScrub()
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            if (trackHeightPx > 0) {
-                                val delta = dragAmount.y / trackHeightPx
-                                dragFraction = (dragFraction + delta).coerceIn(0f, 1f)
-                                scrubTargetFraction = dragFraction
-                            }
-                        }
-                    )
-                }
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -526,6 +496,7 @@ fun FloatingScrollPill(
                     )
                 }
             }
+        }
         }
     }
 }

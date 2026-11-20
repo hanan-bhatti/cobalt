@@ -28,7 +28,8 @@ fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean,
     modifier: Modifier, header: @Composable () -> Unit,
     searchQuery: String? = null, activeMatchByte: Long? = null,
     noteListState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp)) {
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onScrollAdapter: ((com.example.ui.components.ScrollAdapter) -> Unit)? = null) {
     val context = LocalContext.current
     var failure by remember(item.id) { mutableStateOf<String?>(null) }
     Column(modifier) {
@@ -57,13 +58,15 @@ fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean,
                 searchQuery = searchQuery,
                 activeMatchByte = activeMatchByte,
                 state = noteListState,
-                contentPadding = contentPadding)
+                contentPadding = contentPadding,
+                onScrollAdapter = onScrollAdapter)
             else NoteBodyPlainText(remember { LegacyNoteRecovery(context) }, RecoveryNote(item.id, item.title, item.byteLength),
                 Modifier.weight(1f).fillMaxWidth(), jump, header,
                 listState = noteListState,
                 contentPadding = contentPadding,
                 searchQuery = searchQuery,
-                activeMatchByte = activeMatchByte)
+                activeMatchByte = activeMatchByte,
+                onScrollAdapter = onScrollAdapter)
         }
     }
 }

@@ -164,7 +164,8 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
     searchQuery: String? = null,
     activeMatchByte: Long? = null,
     state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp)) {
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onScrollAdapter: ((com.example.ui.components.ScrollAdapter) -> Unit)? = null) {
     val context = LocalContext.current
     val store = remember { PrivateMarkdownStore(context) }
     val edits = rememberCoroutineScope()
@@ -187,6 +188,25 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
         var failure by remember(session) { mutableStateOf(false) }
         var jumping by remember(session) { mutableStateOf(false) }
         val headerItems = if (header == null) 0 else 1
+        val scrollAdapter = remember(session, state, bytes, headerItems) {
+            com.example.ui.components.NoteScrollAdapter(state, bytes,
+                complete = { session.finished },
+                range = { item -> session.blocks.getOrNull(item - headerItems)?.let {
+                    com.example.ui.components.NoteByteRange(it.start, it.end)
+                } },
+                prepare = { byte ->
+                    while (!session.finished && (session.blocks.lastOrNull()?.end ?: 0) <= byte) session.append(prepare = false)
+                    val found = session.blocks.binarySearch { block -> when {
+                        block.end <= byte -> -1
+                        block.start > byte -> 1
+                        else -> 0
+                    } }
+                    val target = (if (found >= 0) found else -found - 1).coerceIn(0, session.blocks.lastIndex.coerceAtLeast(0))
+                    session.warm(target, target + 8)
+                    target + headerItems
+                }, onFailure = { failure = true })
+        }
+        SideEffect { onScrollAdapter?.invoke(scrollAdapter) }
         LaunchedEffect(session) {
             try {
                 session.append()

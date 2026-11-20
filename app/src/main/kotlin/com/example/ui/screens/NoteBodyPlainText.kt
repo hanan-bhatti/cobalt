@@ -29,7 +29,8 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
     header: (@Composable () -> Unit)? = null,
     listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp), body: NoteBodyMetadata? = null,
-    searchQuery: String? = null, activeMatchByte: Long? = null) {
+    searchQuery: String? = null, activeMatchByte: Long? = null,
+    onScrollAdapter: ((com.example.ui.components.ScrollAdapter) -> Unit)? = null) {
     val fontScale = LocalDensity.current.fontScale
     val typo = com.example.ui.theme.LocalCobaltTypography.current
     val lineBaseDp = (typo.body.fontSize.value * typo.lineHeightMultiplier)
@@ -47,6 +48,19 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
         val chunkBytes = NoteSizePolicy.IO_CHUNK_BYTES
         val length = metadata?.byteLength ?: 0
         val count = if (length == 0L) 0 else (length - 1) / chunkBytes + 1
+        val headerItems = if (header == null) 0 else 1
+        val scrollAdapter = remember(reader, metadata, listState, length, chunkBytes, headerItems) {
+            com.example.ui.components.NoteScrollAdapter(listState, length,
+                complete = { metadata != null },
+                range = { item -> (item - headerItems).takeIf { it >= 0 && it.toLong() < count }?.let {
+                    com.example.ui.components.NoteByteRange(it.toLong() * chunkBytes, minOf(length, (it + 1L) * chunkBytes))
+                } },
+                prepare = { byte ->
+                    metadata?.let { reader.prefetchDisplay(note, it, byte) }
+                    (byte / chunkBytes).coerceAtMost((count - 1).coerceAtLeast(0)).toInt() + headerItems
+                }, onFailure = { unavailable = true })
+        }
+        SideEffect { onScrollAdapter?.invoke(scrollAdapter) }
         LaunchedEffect(reader, metadata, chunkBytes, listState) {
             val snapshot = metadata ?: return@LaunchedEffect
             snapshotFlow { listState.firstVisibleItemIndex }.distinctUntilChanged().collect { index ->

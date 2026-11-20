@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import android.app.Activity
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
 import com.example.notes.*
 import io.github.rosemoe.sora.text.Content
@@ -62,6 +64,44 @@ class DiskMarkdownViewTest {
             view.dispose(); document.closeSession()
             pump { released.get() }
             scope.cancel(); directory.deleteRecursively(); activity.pause().stop().destroy()
+        }
+    }
+    @Test fun scrollbarMovesTheWrappedViewportWhileHeldAndKeepsTheBottomAfterRelease() {
+        val body = (0..9_999).joinToString("\n") { "Line $it: " + "scrolling 🙂 اردو ".repeat(4 + it % 12) } + "\nEND OF NOTE"
+        Fixture(body).use { f ->
+            f.view.setWordwrap(true, false, true)
+            f.open()
+            val downTime = SystemClock.uptimeMillis()
+            fun touch(action: Int, y: Float) {
+                val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
+                    f.view.width - 16f, y, 0)
+                try { assertTrue(f.view.dispatchTouchEvent(event)) } finally { event.recycle() }
+            }
+            touch(MotionEvent.ACTION_DOWN, 20f)
+            val positionsWhileMoving = mutableSetOf<Int>()
+            repeat(36) { step ->
+                touch(MotionEvent.ACTION_MOVE, f.view.height * (.05f + step * .02f))
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+                Thread.sleep(10)
+                if (f.document.viewportStart > 0) positionsWhileMoving += f.document.viewportStart
+            }
+            assertTrue("Continuous pointer movement must publish intermediate viewports before release",
+                positionsWhileMoving.size >= 2)
+            touch(MotionEvent.ACTION_MOVE, f.view.height * .30f)
+            pump { f.document.viewportStart > body.length / 5 && f.view.isEditable }
+            val first = f.document.viewportStart
+            touch(MotionEvent.ACTION_MOVE, f.view.height * .72f)
+            pump { f.document.viewportStart > body.length / 2 && f.view.isEditable }
+            assertTrue("The content must follow a held drag", f.document.viewportStart > first)
+            touch(MotionEvent.ACTION_MOVE, f.view.height * .40f)
+            pump { f.document.viewportStart in (body.length / 4)..(body.length / 2) && f.view.isEditable }
+            touch(MotionEvent.ACTION_MOVE, f.view.height - 1f)
+            pump { f.document.viewportStart > body.length * .9 && f.view.offsetY == f.view.scrollMaxY && f.view.isEditable }
+            touch(MotionEvent.ACTION_UP, f.view.height - 1f)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+            assertEquals("Release must preserve the final viewport", f.view.scrollMaxY, f.view.offsetY)
+            assertTrue(f.document.viewportStart > body.length * .9)
+            assertEquals("Scrolling must not edit the note", body, f.text())
         }
     }
     @Test fun everyFormattingCommandProducesMarkdownAndUndoRestoresIt() {

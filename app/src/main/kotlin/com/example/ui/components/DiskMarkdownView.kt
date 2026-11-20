@@ -20,7 +20,10 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.Reader
+import kotlin.coroutines.resume
 
 /** One native editing surface with a bounded, invisible materialization window and global selection. */
 internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
@@ -48,9 +51,18 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
     private var hostEditable = true
     private var isRestoringScroll = false
     private var targetAnchorChar = 0
+    private val viewportMutex = Mutex()
+    private var nativeLayoutBusy = false
     private var scrollbarAlpha = 0f
     private var scrollbarFadeJob: Job? = null
     private var isDraggingScrollbar = false
+    private var scrollbarPointerDown = false
+    private var scrubEpoch = 0L
+    private var scrubFraction = 0f
+    private var scrubThumbHeight = 0f
+    private var viewportCharacters = 0
+    private var scrollbarViewWidth = 0
+    private var scrollbarViewHeight = 0
     private var scrollbarDragTouchY = 0f
     private var scrubTargetChar = 0
     private var scrubJob: Job? = null
@@ -73,6 +85,10 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         try { isEditable = value } finally { preservingIme = false }
     }
     override fun hideSoftInput() { if (!preservingIme) super.hideSoftInput() }
+    override fun setLayoutBusy(busy: Boolean) {
+        nativeLayoutBusy = busy
+        super.setLayoutBusy(busy)
+    }
     private val format: (String) -> Unit = { command ->
         when (command) {
             "undo" -> undo()
@@ -168,10 +184,12 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             if (rewindow?.isActive != true) rewindow = scope.launch { load(visible, true) }
         }
     }
-    private suspend fun load(target: Int, keepScroll: Boolean, reveal: Int? = null) {
+    private suspend fun load(target: Int, keepScroll: Boolean, reveal: Int? = null,
+        accept: () -> Boolean = { true }, onApplied: () -> Unit = {}, latestTarget: (() -> Int)? = null) {
+        viewportMutex.withLock {
         if (released) return
         loading = true
-        isRestoringScroll = keepScroll
+        isRestoringScroll = true
         targetAnchorChar = target
         setEditingAvailable(false)
         try {
@@ -180,12 +198,16 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 val currV = scroller.currVelocity.toInt()
                 if (scroller.finalY >= offsetY) currV else -currV
             } else 0
-            val pixel = if (keepScroll) offsetY % rowHeight else document?.scrollY ?: 0
+            val pixel = if (keepScroll) offsetY % rowHeight else if (reveal != null) document?.scrollY ?: 0 else 0
             val oldX = offsetX
+            val scrubbing = isDraggingScrollbar
+            val windowBack = if (scrubbing) 4096 else 8192
+            val windowSize = if (scrubbing) maxOf(16_384, viewportCharacters * 8)
+                .coerceAtMost(DiskTextModel.MAX_VIEW_CHARACTERS) else DiskTextModel.MAX_VIEW_CHARACTERS
             val data = session.execute { model ->
                 val size = model.status.characters
-                var from = (target - 8192).coerceIn(0, size)
-                var source = model.text(from, DiskTextModel.MAX_VIEW_CHARACTERS)
+                var from = (target - windowBack).coerceIn(0, size)
+                var source = model.text(from, windowSize)
                 if (from > 0 && source.isNotEmpty() && Character.isLowSurrogate(source[0])) { from++; source = source.drop(1) }
                 // Prefer an existing line boundary outside the visible region, preserving native wrap layout.
                 if (from > 0) {
@@ -207,6 +229,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 Triple(from, source, size)
             }
             if (released) return
+            if (!accept()) return
             binding = true
             try {
                 windowEpoch++
@@ -221,16 +244,10 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 loadFailed = false
             } finally { binding = false }
 
-            if (keepScroll) {
-                val local = (target - start).coerceIn(0, text.length)
-                val pos = text.indexer.getCharPosition(local)
-                val estimatedY = (pos.line * rowHeight + pixel).coerceIn(0, scrollMaxY)
-                scroller.forceFinished(true)
-                scroller.startScroll(oldX.coerceIn(0, scrollMaxX), estimatedY, 0, 0, 0)
-                scroller.abortAnimation()
+            if (restoreAnchor(target, pixel, oldX, previousVelocity, reveal, accept, latestTarget)) {
+                saveAnchor()
+                onApplied()
             }
-
-            restoreAnchor(target, pixel, oldX, previousVelocity, reveal)
         } catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) {
             loadFailed = true
@@ -239,30 +256,79 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         }
         finally {
             loading = false
+            isRestoringScroll = false
             freeze(document?.frozen != false)
             // Restart only after editability is restored: Sora returns null while blocked.
-            if (isEditable && isFocused) post {
+            if (!isDraggingScrollbar && isEditable && isFocused) post {
                 if (!released && isEditable && isFocused) {
                     (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).restartInput(this)
                 }
             }
             triggerScrollbar()
         }
-    }
-    private fun restoreAnchor(target: Int, pixel: Int, x: Int, velocity: Int, reveal: Int?, attempt: Int = 0) {
-        if (released) return
-        val local = (target - start).coerceIn(0, text.length)
-        val position = text.indexer.getCharPosition(local)
-        if ((layout.rowCount == 0 || layout.getLineNumberForRow(layout.rowCount - 1) + 1 != text.lineCount) && attempt < 120) {
-            postDelayed({ restoreAnchor(target, pixel, x, velocity, reveal, attempt + 1) }, 16); return
         }
-        val y = (layout.getCharLayoutOffset(position.line, position.column)[0].toInt() - rowHeight + pixel).coerceIn(0, scrollMaxY)
+    }
+    private suspend fun nextViewportFrame() = suspendCancellableCoroutine<Unit> { continuation ->
+        val callback = Runnable { if (continuation.isActive) continuation.resume(Unit) }
+        postOnAnimation(callback)
+        continuation.invokeOnCancellation { removeCallbacks(callback) }
+    }
+    private suspend fun restoreAnchor(target: Int, pixel: Int, x: Int, velocity: Int, reveal: Int?,
+        accept: () -> Boolean = { true }, latestTarget: (() -> Int)? = null): Boolean {
+        if (released) return false
+        // setText starts asynchronous word-wrap layout. A callback from an older
+        // window must never restore its position over a newer drag target.
+        // A ready, reused window can move in this frame. Waiting another frame
+        // and rejecting every newer finger position starves a continuous drag.
+        var attempts = 0
+        while (nativeLayoutBusy || layout.rowCount == 0 || layout.getLineNumberForRow(layout.rowCount - 1) + 1 != text.lineCount) {
+            if (released) return false
+            check(attempts++ < 120) { "The note layout did not become ready" }
+            nextViewportFrame()
+        }
+        if (!accept()) return false
+        val resolvedTarget = latestTarget?.invoke()?.takeIf { it in start..(start + text.length) } ?: target
+        targetAnchorChar = resolvedTarget
+        val local = (resolvedTarget - start).coerceIn(0, text.length)
+        val position = text.indexer.getCharPosition(local)
+        val y = if (resolvedTarget >= total) scrollMaxY else
+            (layout.getCharLayoutOffset(position.line, position.column)[0].toInt() - rowHeight + pixel).coerceIn(0, scrollMaxY)
         scroller.forceFinished(true)
         scroller.startScroll(x.coerceIn(0, scrollMaxX), y, 0, 0, 0); scroller.abortAnimation()
         if (velocity != 0) scroller.fling(offsetX, y, 0, velocity, 0, scrollMaxX, 0, scrollMaxY, 0, 0)
         if (reveal != null) ensureSelectionVisible()
         isRestoringScroll = false
         invalidate()
+        return true
+    }
+
+    private suspend fun seekScrollbar(target: Int, epoch: Long): Boolean {
+        var reused = false
+        viewportMutex.withLock {
+            val end = start + text.length
+            val margin = maxOf(4096, viewportCharacters * 2)
+            if (!loading && !nativeLayoutBusy && (start == 0 || target >= start + 512) &&
+                (end == total || target <= end - margin) && target in start..end) {
+                isRestoringScroll = true
+                targetAnchorChar = target
+                try {
+                    reused = restoreAnchor(target, 0, offsetX, 0, null,
+                        accept = { epoch == scrubEpoch }, latestTarget = { scrubTargetChar })
+                    if (reused) { saveAnchor(); loadFailed = false }
+                } catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) {
+                    loadFailed = true
+                    message("The editor could not load this position. Saved text and pending edits are retained.")
+                    return false
+                }
+                finally { isRestoringScroll = false }
+            }
+        }
+        if (reused) return true
+        var applied = false
+        load(target, keepScroll = false,
+            accept = { epoch == scrubEpoch }, onApplied = { applied = true }, latestTarget = { scrubTargetChar })
+        return applied
     }
     private fun action(invalidateSyntax: Boolean = true, block: suspend () -> Unit) {
         val owner = document ?: return
@@ -624,22 +690,33 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             scrollbarThumbRect.setEmpty()
             return scrollbarThumbRect
         }
+        if (!nativeLayoutBusy && !loading && start == 0 && text.length >= total && layout.layoutHeight <= height) {
+            scrollbarThumbRect.setEmpty()
+            return scrollbarThumbRect
+        }
 
         val minThumbHeight = dpUnit * 48f
         val trackWidth = dpUnit * if (isDraggingScrollbar) 8f else 4f
         val marginRight = dpUnit * 3f
 
-        val linesOnScreen = (viewHeight / rowHeight.coerceAtLeast(1)).toInt().coerceAtLeast(1)
-        val avgCharsPerLine = (text.length / maxOf(1, text.lineCount)).coerceAtLeast(20)
-        val visibleChars = minOf(total, linesOnScreen * avgCharsPerLine)
-
-        val docRatio = (visibleChars.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
-        val thumbHeight = (viewHeight * docRatio).coerceIn(minThumbHeight, viewHeight)
-
-        val scrollableChars = maxOf(1, total - visibleChars)
+        if (scrollbarViewWidth != width || scrollbarViewHeight != height) {
+            scrollbarViewWidth = width; scrollbarViewHeight = height; viewportCharacters = 0
+        }
+        if (viewportCharacters == 0 && !nativeLayoutBusy && !loading && layout.rowCount > 0) {
+            val first = layout.getRowAt(firstVisibleRow.coerceIn(0, layout.rowCount - 1))
+            val last = layout.getRowAt(lastVisibleRow.coerceIn(0, layout.rowCount - 1))
+            viewportCharacters = (text.getCharIndex(last.lineIndex, last.endColumn) -
+                text.getCharIndex(first.lineIndex, first.startColumn)).coerceAtLeast(1)
+        }
+        val docRatio = (viewportCharacters.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val thumbHeight = (if (isDraggingScrollbar) scrubThumbHeight else viewHeight * docRatio)
+            .coerceIn(minThumbHeight.coerceAtMost(viewHeight), viewHeight)
+        val scrollableChars = maxOf(1, total - viewportCharacters)
         val globalPos = if (isRestoringScroll) targetAnchorChar else visiblePosition()
         val progress = if (isDraggingScrollbar) {
-            (scrubTargetChar.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
+            scrubFraction
+        } else if (start + text.length >= total && offsetY >= scrollMaxY) {
+            1f
         } else {
             (globalPos.toFloat() / scrollableChars).coerceIn(0f, 1f)
         }
@@ -685,15 +762,20 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (released) return super.onTouchEvent(event)
-        val rect = scrollbarThumbRect
+        val rect = updateScrollbarThumbRect()
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                val isNearTrack = scrollbarAlpha > 0.05f && event.x >= width - dpUnit * 36f
+                val isNearTrack = scrollbarAlpha > 0.05f && event.x >= width - dpUnit * 48f
                 val isNearThumb = isNearTrack && event.y >= rect.top - dpUnit * 20f && event.y <= rect.bottom + dpUnit * 20f
 
                 if (isNearThumb || (isNearTrack && !rect.isEmpty)) {
                     isDraggingScrollbar = true
+                    scrollbarPointerDown = true
+                    scrubEpoch++
+                    scrubJob?.cancel()
+                    scrubThumbHeight = rect.height()
+                    scroller.forceFinished(true)
                     scrollbarDragTouchY = if (isNearThumb) event.y - rect.top else rect.height() / 2f
                     parent?.requestDisallowInterceptTouchEvent(true)
                     triggerScrollbar()
@@ -711,10 +793,8 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (isDraggingScrollbar) {
-                    isDraggingScrollbar = false
+                    scrollbarPointerDown = false
                     triggerScrollbar()
-                    val finalTarget = scrubTargetChar
-                    scope.launch { load(finalTarget, keepScroll = false) }
                     invalidate()
                     return true
                 }
@@ -731,16 +811,38 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
 
         val newThumbTop = (touchY - scrollbarDragTouchY).coerceIn(0f, trackHeight)
         val progress = (newThumbTop / trackHeight).coerceIn(0f, 1f)
-        val target = (progress * total).toInt().coerceIn(0, total)
+        val target = if (progress == 1f) total else (progress * (total - viewportCharacters).coerceAtLeast(1)).toInt().coerceIn(0, total)
+        scrubFraction = progress
         scrubTargetChar = target
         invalidate()
 
         if (scrubJob?.isActive != true) {
+            val epoch = scrubEpoch
             scrubJob = scope.launch {
-                while (isDraggingScrollbar) {
-                    val current = scrubTargetChar
-                    load(current, keepScroll = false)
-                    if (scrubTargetChar == current) break
+                try {
+                    rewindow?.cancelAndJoin()
+                    var applied = visiblePosition()
+                    while (isActive && epoch == scrubEpoch) {
+                        nextViewportFrame()
+                        val current = scrubTargetChar
+                        if (current != applied) {
+                            if (seekScrollbar(current, epoch)) applied = current
+                            else if (loadFailed) break
+                        }
+                        if (!scrollbarPointerDown && applied == scrubTargetChar) {
+                            nextViewportFrame()
+                            break
+                        }
+                    }
+                } finally {
+                    if (epoch == scrubEpoch) {
+                        isDraggingScrollbar = false; scrollbarPointerDown = false
+                        parent?.requestDisallowInterceptTouchEvent(false)
+                        saveAnchor(); triggerScrollbar()
+                        if (!released && isEditable && isFocused) {
+                            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).restartInput(this@DiskMarkdownView)
+                        }
+                    }
                 }
             }
         }
