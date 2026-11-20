@@ -1,0 +1,1337 @@
+package com.example.ui.screens
+
+import android.app.Activity
+import android.content.Context
+import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.backup.*
+import com.example.data.local.CustomFolderEntity
+import com.example.data.model.SavedItemType
+import com.example.ui.components.*
+import com.example.ui.viewmodel.CobaltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.text.NumberFormat
+import java.util.Date
+
+internal data class BackupPageActions(
+    val setup: () -> Unit = {}, val backup: () -> Unit = {}, val stop: () -> Unit = {},
+    val device: () -> Unit = {}, val cloud: () -> Unit = {}, val advanced: () -> Unit = {},
+    val selection: (Int) -> Unit = {}, val destination: (Int) -> Unit = {},
+    val automatic: (Boolean) -> Unit = {}, val interval: (Int) -> Unit = {},
+    val restoreDevice: () -> Unit = {}, val restoreCloud: () -> Unit = {},
+    val report: () -> Unit = {}, val help: () -> Unit = {}
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val service = remember(context) { BackupService.get(context) }
+    val config by service.settings.state.collectAsState()
+    val progress by service.progress.collectAsState()
+    val inventory by service.inventory.collectAsState()
+    val pending by service.pending.collectAsState()
+    val recovery by service.recoveryKey.collectAsState()
+    val locked by service.lockedSource.collectAsState()
+    val candidates by service.restoreCandidates.collectAsState()
+    val folders by viewModel.customFolders.collectAsState()
+    val folderEntities by viewModel.customFolderEntities.collectAsState()
+    val folderMap = remember(folderEntities) { folderEntities.associateBy { it.name } }
+    val navigation = rememberNavController()
+    val scope = rememberCoroutineScope()
+    var sheet by remember { mutableStateOf("") }
+    var destinationIndex by remember { mutableIntStateOf(0) }
+    var chosen by remember { mutableStateOf(BackupSelection()) }
+    var checkpoint by remember { mutableStateOf<BackupCheckpoint?>(null) }
+    var localMessage by remember { mutableStateOf("") }
+    val chooseDevice = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(service::deviceFolder) }
+    val chooseRestore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(service::requestRestore) }
+    val saveKey = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val key = recovery
+        if (uri != null && key != null) scope.launch {
+            localMessage = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use {
+                    it.write("Cobalt recovery key\nKeep this outside your backup folder and phone.\n\n$key\n".toByteArray())
+                } }.fold({ "Recovery key saved." }, { "The recovery key could not be saved. Choose another location." })
+            }
+        }
+    }
+    fun chooseContent(index: Int) {
+        destinationIndex = index
+        config.destinations.getOrNull(index)?.let { chosen = it.selection; sheet = "selection" }
+    }
+    LaunchedEffect(recovery, config.repositoryId) {
+        if (recovery != null || config.repositoryId.isNotEmpty() && sheet == "setup") sheet = ""
+    }
+    NoteStorageNavHost(navigation, "backup") {
+        composable("backup") {
+            NoteStorageRoute(navigation, this) {
+                BackupSettingsContent(config, progress, inventory, pending, onBack, BackupPageActions(
+                    setup = { sheet = "setup" }, backup = service::backupNow, stop = service::cancel,
+                    device = { chooseDevice.launch(null) }, cloud = { sheet = "cloud" },
+                    advanced = { navigation.navigate("advanced") { launchSingleTop = true } },
+                    selection = ::chooseContent, destination = { destinationIndex = it; sheet = "destination" },
+                    automatic = { service.update(config.copy(automatic = it)) }, interval = { service.update(config.copy(intervalHours = it)) },
+                    restoreDevice = { chooseRestore.launch(null) }, restoreCloud = { sheet = "restore_cloud" },
+                    report = { sheet = "report" }, help = { sheet = "help" }
+                ), localMessage)
+            }
+        }
+        composable("advanced") {
+            NoteStorageRoute(navigation, this) {
+                BackupAdvancedSettingsPage(
+                    config = config,
+                    progress = progress,
+                    service = service,
+                    onBack = { navigation.popBackStack() },
+                    onUnlockAutomatic = { sheet = "unlock_automatic" }
+                )
+            }
+        }
+    }
+
+    if (sheet == "setup") BackupSheet("Protect your backup", "Your password and recovery key can each unlock your copies.", { sheet = "" }) {
+        var password by remember { mutableStateOf("") }
+        var confirm by remember { mutableStateOf("") }
+        BackupPasswordField(password, { password = it }, "Backup password")
+        BackupDescription("Use 15–128 characters. Common and repeating passwords are blocked.")
+        BackupPasswordField(confirm, { confirm = it }, "Confirm password")
+        val error = BackupCrypto.passwordError(password)
+        if (password.isNotEmpty() && error != null) BackupError(error)
+        if (confirm.isNotEmpty() && password != confirm) BackupError("The passwords do not match yet.")
+        if (progress.error) BackupError(progress.message)
+        BackupButton("Create recovery key", !progress.running && error == null && password == confirm) { service.create(password) }
+    }
+    if (recovery != null) BackupSheet("Keep your recovery key", "Save this somewhere you can reach without this phone.", service::dismissRecovery) {
+        var ending by remember { mutableStateOf("") }
+        SecureBackupContent()
+        SelectionContainer { Text(recovery!!, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyLarge) }
+        BackupDescription("64 random characters. This full key opens your backup if you forget the password.")
+        OutlinedButton({ saveKey.launch("Cobalt-recovery-key.txt") }, Modifier.fillMaxWidth(), shape = CircleShape) { Text("Save recovery key") }
+        if (localMessage.isNotBlank()) BackupDescription(localMessage)
+        OutlinedTextField(ending, { ending = it.take(8) }, label = { Text("Last 8 characters") },
+            singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth())
+        BackupDescription("Enter the last eight characters to confirm you kept the key.")
+        BackupButton("I kept my key", ending == recovery!!.takeLast(8) && !progress.running) { service.confirmRecovery(ending) }
+    }
+    if (sheet == "cloud" || sheet == "restore_cloud") BackupCloudSheet(service, sheet == "restore_cloud", progress.running) { sheet = "" }
+    if (sheet == "selection") BackupSheet("What to back up", "Choose the content saved to this location.", { sheet = "" }, scroll = false) {
+        BackupChoicePanel(chosen, folders, inventory, folderMap, { chosen = it }, footer = {
+            BackupButton("Save choices", !progress.running) { service.selection(destinationIndex, chosen); sheet = "" }
+        })
+    }
+    if (sheet == "destination") config.destinations.getOrNull(destinationIndex)?.let { destination ->
+        val kindLabel = if (destination.kind == "device") "Device folder" else "Cloud storage"
+        val kindIcon = if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_cloud
+        BackupSheet(kindLabel, destination.label.ifBlank { "Your connected save location" }, { sheet = "" }) {
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsSwitchItem(
+                    title = "Use this location",
+                    subtitle = "Keep copies here when backing up.",
+                    checked = destination.enabled,
+                    onCheckedChange = { enabled ->
+                        service.update(config.copy(destinations = config.destinations.mapIndexed { i, d -> if (i == destinationIndex) d.copy(enabled = enabled) else d }))
+                    },
+                    enabled = !progress.running,
+                    shape = RoundedCornerShape(24.dp),
+                    compact = true
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Location details", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Backup size", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(android.text.format.Formatter.formatFileSize(context, destination.bytes), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Last complete backup", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(backupDate(destination.lastBackup), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Recent recovery copies", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(backupDate(destination.lastRecovery), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (destination.lastAttempt > 0) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Last attempt", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${backupItems(destination.savedItems)} saved of ${number(destination.selectedItems)} selected", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+
+            if (destination.error.isNotBlank()) BackupError(destination.error)
+            if (destination.issues.isNotEmpty()) {
+                OutlinedButton({ sheet = "report" }, Modifier.fillMaxWidth(), shape = CircleShape) {
+                    Text("View items needing attention")
+                }
+            }
+
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsNavigationItem(
+                    title = "Choose what to back up",
+                    subtitle = "${backupItems(inventory.selected(destination.selection))} selected",
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
+                    onClick = { chooseContent(destinationIndex) },
+                    enabled = !progress.running,
+                    shape = connectedPillShape(0, 2),
+                    compact = true
+                )
+                ExpressiveSettingsNavigationItem(
+                    title = "Change save location",
+                    subtitle = if (destination.kind == "device") "Choose another device folder" else "Connect different cloud storage",
+                    leadingIcon = { SettingsIconBadge(kindIcon) },
+                    onClick = { if (destination.kind == "device") { sheet = ""; chooseDevice.launch(null) } else sheet = "cloud" },
+                    enabled = !progress.running,
+                    shape = connectedPillShape(1, 2),
+                    compact = true
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                TextButton(
+                    onClick = { sheet = "disconnect" },
+                    enabled = !progress.running
+                ) {
+                    Text("Disconnect location", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+    if (sheet == "disconnect") BackupSheet("Disconnect location?", "Copies here will stop. Existing backup files will stay in the folder.", { sheet = "" }) {
+        BackupButton("Disconnect location", !progress.running) { service.removeDestination(destinationIndex); sheet = "" }
+    }
+    if (sheet == "unlock_automatic") BackupUnlockSheet("Unlock automatic backup", progress, { sheet = "" }) { secret, key ->
+        service.unlockAutomatic(secret, key); sheet = ""
+    }
+    if (candidates.isNotEmpty()) BackupSheet("Choose a backup folder", "This account has more than one Cobalt backup.", service::dismissRestoreSources) {
+        candidates.forEach { source -> BackupNavigationRow("Backup ${source.location.substringAfterLast('/').take(8)}",
+            "Unlock to see its restore points.", R.drawable.ic_backup_cloud) { service.chooseRestoreSource(source) } }
+    }
+    if (locked != null) BackupUnlockSheet("Unlock your backup", progress, service::dismissUnlock, service::unlock)
+    if (progress.available.isNotEmpty() && !progress.running && checkpoint == null) {
+        BackupSheet("Choose a restore point", "Choose a saved copy to review its contents.", service::dismissRestore) {
+            progress.available.forEach { point ->
+                BackupNavigationRow(backupPointLabel(point), "${backupDate(point.created)} · ${point.deviceName}\n${backupItems(point.records.count { !it.tombstone })} available",
+                    if (point.complete) R.drawable.ic_backup_verified else R.drawable.ic_backup_restore) {
+                    checkpoint = point; chosen = point.selection
+                }
+            }
+            if (progress.message.isNotBlank()) BackupDescription(progress.message)
+        }
+    }
+    checkpoint?.let { point -> if (!progress.running) {
+        var recent by remember(point) { mutableStateOf(false) }
+        var preview by remember(point) { mutableStateOf(BackupRestorePreview(point)) }
+        var loading by remember(point) { mutableStateOf(false) }
+        var reviewError by remember(point) { mutableStateOf("") }
+        LaunchedEffect(point, recent) {
+            loading = true; reviewError = ""
+            try { preview = service.previewRestore(point, recent) }
+            catch (failure: Exception) { reviewError = backupFailureMessage(failure) }
+            finally { loading = false }
+        }
+        val reviewed = preview.checkpoint
+        val available = BackupInventory(reviewed.records.filterNot { it.tombstone }.map { it.item }, true,
+            reviewed.records.filter { it.draft }.map { it.item.id }.toSet())
+        BackupSheet("Review restore", "Existing items stay. Different versions return as separate copies.",
+            { checkpoint = null; service.dismissRestore() }, scroll = false) {
+            BackupChoicePanel(chosen, reviewed.folders.map { it.name }, available, folderMap, { chosen = it }, restoring = true, header = {
+                BackupDescription("${backupPointLabel(point)} · ${backupDate(point.created)}")
+                if (point.kind == "snapshot") BackupToggle("Include recent changes", "Review newer recovery copies from this phone.", recent, !loading) { recent = it }
+                BackupDescription("Files are checked before items are added. You can retry a stopped restore without adding the same copies again.")
+                if (reviewed.issues.isNotEmpty()) BackupError("${number(reviewed.issues.map { it.itemId }.distinct().size)} items need attention in this copy. Available content can still be restored.")
+                if (preview.warnings.isNotEmpty()) BackupDescription(preview.warnings.joinToString("\n"))
+                if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (reviewError.isNotBlank()) BackupError(reviewError)
+            }, footer = {
+                val count = available.selected(chosen)
+                val hasFolders = reviewed.folders.any { it.name !in chosen.excludedFolders && (chosen.allFolders || it.name in chosen.folders) }
+                BackupButton(if (count > 0) "Restore ${backupItems(count)}" else "Restore preferences and folders",
+                    !loading && reviewError.isBlank() && (count > 0 || chosen.settings.isNotEmpty() || hasFolders)) {
+                    service.restore(reviewed, chosen, false, chosen.settings.isNotEmpty()); checkpoint = null
+                }
+            })
+        }
+    } }
+    if (sheet == "report") {
+        val issues = (progress.issues + config.destinations.flatMap { it.issues }).distinctBy { it.itemId + it.part + it.code }
+        BackupSheet("Items needing attention", "Available items were saved. Fix these gaps, then retry.", { sheet = "" }, scroll = false) {
+            var search by remember { mutableStateOf("") }
+            if (issues.isEmpty()) BackupDescription("No item failures are recorded. Check the save location if a transfer could not finish.")
+            if (issues.size > 8) OutlinedTextField(search, { search = it }, label = { Text("Find an item") },
+                singleLine = true, shape = CircleShape, modifier = Modifier.fillMaxWidth())
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                items(issues.filter { it.title.contains(search, ignoreCase = true) }, key = { it.itemId + it.part + it.code }) { issue ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(issue.title, style = MaterialTheme.typography.titleMedium)
+                        BackupDescription(issue.description())
+                    }
+                }
+            }
+            BackupButton("Retry backup", !progress.running && config.destinations.any { it.enabled }) { service.backupNow(); sheet = "" }
+        }
+    }
+    if (sheet == "help") BackupSheet("Backup & restore", "Your content, your storage and your choices.", { sheet = "" }) {
+        BackupHelp("What the counts mean", "Library counts include saved items and archived items. Trash and drafts are separate choices. Folder changes, file chunks and previous revisions are not extra library items.")
+        BackupHelp("Only useful content", "Copies include your selected writing, item details, original attachments and preferences. Temporary share files, generated previews, account credentials, API keys, permissions and widget placements are excluded.")
+        BackupHelp("Complete copies and recent changes", "Complete backups contain your selected library at one saved point in time. Recent recovery copies protect changes between complete backups. Android may delay background work. Changes still waiting on this phone cannot be recovered if the phone is lost.")
+        BackupHelp("If an item fails", "Cobalt saves the other items and shows a report. Available content can be restored from a backup with gaps. The previous complete backup stays safe, and failed revisions remain queued for retry.")
+        BackupHelp("Keep a copy away from the phone", "A folder on this phone helps with app problems. Use an external drive or Nextcloud/WebDAV storage to protect against losing the phone. Choose the folder again after reinstalling Cobalt.")
+        BackupHelp("Password and recovery key", "Both secrets can unlock the same encrypted backup. Keep the 64-character recovery key outside this phone. Losing both secrets makes the backup inaccessible. Cobalt cannot recover them for you.")
+        BackupHelp("Restore and retry", "Selected files are checked before items are added. Existing items stay. A retry skips copies already restored. Drafts become separate notes; restored Trash receives a new 30-day recovery window. Reconnect accounts after restoring preferences.")
+        BackupHelp("Changing your choices", "Excluded folders win when an item belongs to several folders. New choices affect future copies. Earlier restore points can still contain previously included content.")
+        BackupHelp("Shared files and storage", "Restore points share unchanged encrypted content. Cobalt keeps two complete copies and preserves the latest copy with gaps. Cleanup waits if copies are damaged. Free space and retry if a device or cloud folder fills up.")
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgress, inventory: BackupInventory, pending: Int,
+    onBack: () -> Unit, actions: BackupPageActions = BackupPageActions(), localMessage: String = "") {
+    val context = LocalContext.current
+    val connected = config.destinations.isNotEmpty()
+    val active = config.destinations.filter { it.enabled }
+    val selected = if (connected) inventory.selectedAcross(active) else inventory.selected(BackupSelection())
+    val attention = maxOf((progress.issues + config.destinations.flatMap { it.issues }).map { it.itemId }.distinct().size,
+        progress.attention, config.destinations.maxOfOrNull { it.attentionItems } ?: 0)
+    val isAttention = attention > 0 || config.destinations.any { it.error.isNotBlank() }
+    val statusTitle = if (progress.running) {
+        progress.operation
+    } else if (isAttention) {
+        "Backup needs attention"
+    } else if (config.repositoryId.isEmpty()) {
+        "Set up your backup"
+    } else {
+        "Backup overview"
+    }
+
+    val last = active.minOfOrNull { it.lastBackup } ?: 0
+    val statusSubtitle = if (progress.running) {
+        if (progress.total > 0) "${number(progress.processed)} of ${number(progress.total)} ${if (progress.operation == "Checking saved versions") "versions" else "items"}"
+        else "Preparing your copy…"
+    } else if (config.repositoryId.isEmpty()) {
+        "Choose a password, then connect a device folder or cloud account."
+    } else if (!connected) {
+        "Protection is ready. Choose where to save your copies."
+    } else {
+        "Last complete backup · ${backupDate(last)}"
+    }
+
+    AiSettingsPage("Backup & restore", "Protected copies in your own storage", onBack) {
+        item {
+            SettingsGroupLabel(statusTitle, modifier = Modifier.semantics { heading() })
+            BackupCard {
+                if (progress.running) {
+                    BackupLiveTransferProgress(progress, statusSubtitle)
+                    if (progress.operation == "Backing up" || progress.operation == "Copying recent changes") {
+                        BackupDescription("${number(progress.saved)} saved · ${number(progress.attention)} ${if (progress.attention == 1) "needs" else "need"} attention")
+                    }
+                    if (progress.error && progress.message.isNotBlank()) BackupError(progress.message)
+                    OutlinedButton(actions.stop, Modifier.fillMaxWidth().heightIn(min = 44.dp), shape = CircleShape) {
+                        Text("Stop transfer")
+                    }
+                } else {
+                    Text(statusSubtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (config.repositoryId.isNotEmpty()) {
+                        BackupStatusPills(inventory, selected, pending)
+
+                        val archived = inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived }
+                        if (archived > 0) {
+                            BackupDescription("Library includes ${number(archived)} archived ${if (archived == 1) "item" else "items"}.")
+                        }
+                        val selectedTrash = inventory.items.count { item -> item.isDeleted && active.any { it.selection.includes(item) } }
+                        if (selectedTrash > 0) {
+                            BackupDescription("Includes ${backupItems(selectedTrash)} from Trash.")
+                        }
+                        val selectedDrafts = inventory.items.count { item -> item.id in inventory.draftIds && active.any { it.selection.drafts && it.selection.includes(item) } }
+                        if (selectedDrafts > 0) {
+                            BackupDescription("Includes ${backupItems(selectedDrafts)} from recoverable drafts.")
+                        }
+                    }
+
+                    if (progress.message.isNotBlank()) {
+                        if (progress.error) BackupError(progress.message) else BackupDescription(progress.message)
+                    }
+                    if (localMessage.isNotBlank()) BackupDescription(localMessage)
+
+                    if (attention > 0) {
+                        TextButton(actions.report, Modifier.fillMaxWidth(), enabled = !progress.running) {
+                            Text("View ${backupItems(attention)} needing attention", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+
+                    val buttonText = if (config.repositoryId.isEmpty()) "Set up backup"
+                        else if (progress.error || attention > 0) "Retry backup"
+                        else "Back up now"
+                    val canClick = config.repositoryId.isEmpty() || active.isNotEmpty()
+                    BackupButton(buttonText, enabled = canClick) {
+                        if (config.repositoryId.isEmpty()) actions.setup() else actions.backup()
+                    }
+                }
+            }
+        }
+        item {
+            SettingsGroupLabel("Save location")
+            val totalLocationItems = config.destinations.size +
+                (if (config.destinations.size == 1) 1 else 0) +
+                (if (config.destinations.none { it.kind == "device" }) 1 else 0) +
+                (if (config.destinations.none { it.kind != "device" }) 1 else 0)
+            var itemIdx = 0
+            ExpressiveSettingsGroup {
+                config.destinations.forEachIndexed { index, destination ->
+                    val kindTitle = if (destination.kind == "device") "Device folder" else "Cloud storage"
+                    val statusText = if (destination.enabled) "Active" else "Paused"
+                    val labelText = destination.label.ifBlank { "Connected folder" }
+                    val sizeText = if (progress.running && progress.cloudTransfer && destination.kind != "device") {
+                        "${android.text.format.Formatter.formatFileSize(context, progress.uploadedBytes)} uploaded this attempt"
+                    } else if (destination.bytes == 0L && destination.lastBackup == 0L && destination.lastRecovery == 0L) {
+                        "No completed backup"
+                    } else android.text.format.Formatter.formatFileSize(context, destination.bytes)
+                    val countSizeText = "${backupItems(inventory.selected(destination.selection))} selected · $sizeText"
+                    ExpressiveSettingsNavigationItem(
+                        title = kindTitle,
+                        subtitle = "$labelText · $statusText\n$countSizeText",
+                        leadingIcon = { SettingsIconBadge(if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_cloud) },
+                        onClick = { actions.destination(index) },
+                        enabled = !progress.running,
+                        shape = connectedPillShape(itemIdx++, totalLocationItems),
+                        compact = true
+                    )
+                }
+                if (config.destinations.size == 1) {
+                    ExpressiveSettingsNavigationItem(
+                        title = "What to back up",
+                        subtitle = "${backupItems(inventory.selected(config.destinations[0].selection))} selected",
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
+                        onClick = { actions.selection(0) },
+                        enabled = !progress.running,
+                        shape = connectedPillShape(itemIdx++, totalLocationItems),
+                        compact = true
+                    )
+                }
+                if (config.destinations.none { it.kind == "device" }) {
+                    ExpressiveSettingsNavigationItem(
+                        title = "Choose device folder",
+                        subtitle = "Keep a copy here or on an external drive.",
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_device) },
+                        onClick = actions.device,
+                        enabled = config.repositoryId.isNotEmpty() && !progress.running,
+                        shape = connectedPillShape(itemIdx++, totalLocationItems),
+                        compact = true
+                    )
+                }
+                if (config.destinations.none { it.kind != "device" }) {
+                    ExpressiveSettingsNavigationItem(
+                        title = "Connect cloud storage",
+                        subtitle = "Use Nextcloud or an HTTPS WebDAV folder.",
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_cloud) },
+                        onClick = actions.cloud,
+                        enabled = config.repositoryId.isNotEmpty() && !progress.running,
+                        shape = connectedPillShape(itemIdx++, totalLocationItems),
+                        compact = true
+                    )
+                }
+            }
+        }
+        if (config.repositoryId.isNotEmpty()) item {
+            SettingsGroupLabel("Backup options")
+            ExpressiveSettingsGroup {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = connectedPillShape(0, 2),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        ExpressiveSettingsSwitchItem(
+                            title = "Automatic backups",
+                            subtitle = "Copy recent changes early and complete copies on schedule.",
+                            checked = config.automatic,
+                            onCheckedChange = actions.automatic,
+                            enabled = !progress.running,
+                            shape = RoundedCornerShape(0.dp),
+                            compact = true
+                        )
+                        BackupFrequencyPills(
+                            hours = config.intervalHours,
+                            enabled = config.automatic && !progress.running,
+                            change = actions.interval
+                        )
+                    }
+                }
+                ExpressiveSettingsNavigationItem(
+                    title = "Advanced settings",
+                    subtitle = "Battery, cloud connections and backup checks.",
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_settings) },
+                    onClick = actions.advanced,
+                    enabled = !progress.running,
+                    shape = connectedPillShape(1, 2),
+                    compact = true
+                )
+            }
+        }
+        item {
+            SettingsGroupLabel("Restore")
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsNavigationItem(
+                    title = "Restore from a folder",
+                    subtitle = "Open a Cobalt backup on this device.",
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_restore) },
+                    onClick = actions.restoreDevice,
+                    enabled = !progress.running,
+                    shape = connectedPillShape(0, 2),
+                    compact = true
+                )
+                ExpressiveSettingsNavigationItem(
+                    title = "Restore from cloud",
+                    subtitle = "Connect Nextcloud or WebDAV.",
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_cloud) },
+                    onClick = actions.restoreCloud,
+                    enabled = !progress.running,
+                    shape = connectedPillShape(1, 2),
+                    compact = true
+                )
+            }
+        }
+        item {
+            ExpressiveSettingsNavigationItem(
+                title = "How backup & restore works",
+                subtitle = "Counts, recovery keys and safe retries",
+                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) },
+                onClick = actions.help,
+                shape = RoundedCornerShape(24.dp),
+                compact = true
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupStatusPills(inventory: BackupInventory, selected: Int, pending: Int) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        BackupMetricPill(
+            label = "Library",
+            count = inventory.libraryCount,
+            ready = inventory.ready,
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                contentDescription = "Library: ${if (inventory.ready) number(inventory.libraryCount) else "Loading"}"
+            }
+        )
+        BackupMetricPill(
+            label = "Selected",
+            count = selected,
+            ready = inventory.ready,
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                contentDescription = "Selected: ${if (inventory.ready) number(selected) else "Loading"}"
+            }
+        )
+        BackupMetricPill(
+            label = "Waiting",
+            count = pending,
+            ready = inventory.ready,
+            isAccent = pending > 0,
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                contentDescription = "Waiting: ${if (inventory.ready) number(pending) else "Loading"}"
+            }
+        )
+    }
+}
+
+@Composable
+private fun BackupMetricPill(
+    label: String,
+    count: Int,
+    ready: Boolean,
+    modifier: Modifier = Modifier,
+    isAccent: Boolean = false
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (isAccent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = if (ready) number(count) else "…",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isAccent) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isAccent) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable internal fun BackupFrequencyPills(hours: Int, enabled: Boolean = true, change: (Int) -> Unit) {
+    val scroll = rememberScrollState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalFadingEdges(scroll, fadeWidth = 24.dp)
+            .horizontalScroll(scroll)
+            .selectableGroup()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf(24 to "Daily", 168 to "Weekly", 48 to "Every 2 days", 12 to "Every 12 hours", 6 to "Every 6 hours").forEach { (value, label) ->
+            FilterChip(
+                selected = hours == value,
+                onClick = { change(value) },
+                label = { Text(label, Modifier.widthIn(min = 80.dp), textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                enabled = enabled,
+                shape = CircleShape,
+                border = null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton }
+            )
+        }
+    }
+}
+
+@Composable internal fun BackupChoicePanel(
+    value: BackupSelection,
+    folders: List<String>,
+    inventory: BackupInventory,
+    folderMap: Map<String, CustomFolderEntity> = emptyMap(),
+    change: (BackupSelection) -> Unit,
+    restoring: Boolean = false,
+    header: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {}
+) {
+    var section by remember { mutableStateOf("Content") }
+    Column(Modifier.fillMaxWidth().fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (inventory.ready) "${backupItems(inventory.selected(value))} selected" else "Loading your library…",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                BackupDescription(
+                    if (inventory.ready) "${backupItems(inventory.libraryCount)} in ${if (restoring) "this backup" else "your library"} · ${number(inventory.trashCount)} in Trash" +
+                        if (inventory.draftCount > 0) " · ${number(inventory.draftCount)} drafts" else ""
+                    else "Counts will appear when your library is ready."
+                )
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("Content", "Folders", "Extras", "Preferences").forEach { label ->
+                FilterChip(
+                    selected = section == label,
+                    onClick = { section = label },
+                    label = { Text(label) },
+                    shape = CircleShape
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            header()
+            BackupSelectionControls(value, folders, inventory, section, restoring, folderMap, change)
+        }
+        footer()
+    }
+}
+
+@Composable internal fun BackupSelectionControls(
+    value: BackupSelection,
+    folders: List<String>,
+    inventory: BackupInventory = BackupInventory(),
+    section: String? = null,
+    restoring: Boolean = false,
+    folderMap: Map<String, CustomFolderEntity> = emptyMap(),
+    change: (BackupSelection) -> Unit
+) {
+    val countLocation = if (restoring) "this backup" else "your library"
+    if (section == null || section == "Content") {
+        if (section == null) Text("Saved content", style = MaterialTheme.typography.titleMedium)
+        BackupDescription("Choose the types of saved items to include.")
+        ExpressiveSettingsGroup {
+            SavedItemType.entries.forEachIndexed { index, type ->
+                val icon = when (type) {
+                    SavedItemType.TEXT -> R.drawable.ic_custom_text
+                    SavedItemType.CODE -> R.drawable.ic_custom_code
+                    SavedItemType.IMAGE -> R.drawable.ic_custom_image
+                    SavedItemType.VIDEO -> R.drawable.ic_custom_video
+                    SavedItemType.AUDIO -> R.drawable.ic_custom_voice
+                    SavedItemType.MEDIA -> R.drawable.ic_custom_movie
+                    SavedItemType.LINK -> R.drawable.ic_custom_link
+                }
+                val label = backupTypeLabel(type)
+                val countText = if (inventory.ready) "${backupItems(inventory.typeCount(type))} in $countLocation" else null
+                BackupSelectableRow(
+                    title = label,
+                    description = countText,
+                    checked = type.name in value.types,
+                    leadingIcon = { SettingsIconBadge(icon) },
+                    shape = connectedPillShape(index, SavedItemType.entries.size),
+                    onChange = { checked ->
+                        change(value.copy(types = if (checked) value.types + type.name else value.types - type.name))
+                    }
+                )
+            }
+        }
+    }
+    if (section == null || section == "Folders") {
+        if (section == null) Text("Folders", style = MaterialTheme.typography.titleMedium)
+        var search by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            placeholder = { Text("Find a folder") },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_custom_search), null, Modifier.size(20.dp)) },
+            trailingIcon = if (search.isNotEmpty()) {
+                { IconButton(onClick = { search = "" }) { Icon(painterResource(R.drawable.ic_custom_close), "Clear search", Modifier.size(18.dp)) } }
+            } else null,
+            singleLine = true,
+            shape = CircleShape,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(value.allFolders, { change(value.copy(allFolders = true)) }, label = { Text("All folders") }, shape = CircleShape)
+            FilterChip(!value.allFolders, { change(value.copy(allFolders = false)) }, label = { Text("Choose folders") }, shape = CircleShape)
+        }
+        BackupDescription(if (value.allFolders) "Includes new folders too. Uncheck any folder you want to leave out."
+            else "Include the folders you want. Exclude always wins when an item belongs to several folders.")
+
+        ExpressiveSettingsGroup {
+            BackupSelectableRow(
+                title = "Items without a folder",
+                description = if (inventory.ready) backupItems(inventory.unfiledCount) else null,
+                checked = value.unfiled,
+                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_folder) },
+                shape = RoundedCornerShape(24.dp),
+                onChange = { change(value.copy(unfiled = it)) }
+            )
+        }
+
+        val matchingFolders = folders.distinct().sorted().filter { it.contains(search, ignoreCase = true) }
+        if (matchingFolders.isNotEmpty()) {
+            if (value.allFolders) {
+                ExpressiveSettingsGroup {
+                    matchingFolders.forEachIndexed { index, folder ->
+                        val entity = folderMap[folder]
+                        val folderColor = parseHexColor(entity?.colorHex)
+                        val iconRes = getFolderIconRes(entity?.iconName)
+                        BackupSelectableRow(
+                            title = folder,
+                            description = if (inventory.ready) backupItems(inventory.folderCount(folder)) else null,
+                            checked = folder !in value.excludedFolders,
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier.size(40.dp).background(folderColor.copy(alpha = 0.15f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(painterResource(iconRes), null, tint = folderColor, modifier = Modifier.size(22.dp))
+                                }
+                            },
+                            shape = connectedPillShape(index, matchingFolders.size),
+                            onChange = { checked ->
+                                change(value.copy(excludedFolders = if (checked) value.excludedFolders - folder else value.excludedFolders + folder))
+                            }
+                        )
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    matchingFolders.forEach { folder ->
+                        val entity = folderMap[folder]
+                        val folderColor = parseHexColor(entity?.colorHex)
+                        val iconRes = getFolderIconRes(entity?.iconName)
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = folder }
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.size(36.dp).background(folderColor.copy(alpha = 0.15f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(painterResource(iconRes), null, tint = folderColor, modifier = Modifier.size(20.dp))
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(folder, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        if (inventory.ready) {
+                                            BackupDescription(backupItems(inventory.folderCount(folder)))
+                                        }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    FilterChip(
+                                        selected = folder in value.folders && folder !in value.excludedFolders,
+                                        onClick = { change(value.copy(folders = value.folders + folder, excludedFolders = value.excludedFolders - folder)) },
+                                        label = { Text("Include") },
+                                        shape = CircleShape
+                                    )
+                                    FilterChip(
+                                        selected = folder in value.excludedFolders,
+                                        onClick = { change(value.copy(folders = value.folders - folder, excludedFolders = value.excludedFolders + folder)) },
+                                        label = { Text("Exclude") },
+                                        shape = CircleShape
+                                    )
+                                    FilterChip(
+                                        selected = folder !in value.folders && folder !in value.excludedFolders,
+                                        onClick = { change(value.copy(folders = value.folders - folder, excludedFolders = value.excludedFolders - folder)) },
+                                        label = { Text("Follow other folders") },
+                                        shape = CircleShape
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (section == null || section == "Extras") {
+        if (section == null) Text("Also include", style = MaterialTheme.typography.titleMedium)
+        val extrasList = listOf(
+            Triple("Attachments", "Original images, videos and recordings. Disposable previews are left out.", R.drawable.ic_custom_image),
+            Triple("Archived items", if (inventory.ready) "${backupItems(inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived })} in $countLocation" else "Archived items", R.drawable.ic_custom_archive),
+            Triple("Undo and redo history", "Saved note revisions. Uses extra space.", R.drawable.ic_custom_history),
+            Triple("Recoverable drafts", (if (inventory.ready) "${backupItems(inventory.draftCount)} available. " else "") + "Unsaved writing returns as separate notes.", R.drawable.ic_custom_text),
+            Triple("Trash", if (inventory.ready) "${backupItems(inventory.trashCount)} available. Restored with a new 30-day recovery window." else "Restored with a new 30-day recovery window.", R.drawable.ic_custom_delete)
+        )
+        ExpressiveSettingsGroup {
+            extrasList.forEachIndexed { index, (title, desc, icon) ->
+                val checked = when (title) {
+                    "Attachments" -> value.attachments
+                    "Archived items" -> value.archived
+                    "Undo and redo history" -> value.history
+                    "Recoverable drafts" -> value.drafts
+                    "Trash" -> value.trash
+                    else -> false
+                }
+                BackupToggleRow(
+                    title = title,
+                    description = desc,
+                    checked = checked,
+                    leadingIcon = { SettingsIconBadge(icon) },
+                    shape = connectedPillShape(index, extrasList.size),
+                    onChange = { isChecked ->
+                        change(when (title) {
+                            "Attachments" -> value.copy(attachments = isChecked)
+                            "Archived items" -> value.copy(archived = isChecked)
+                            "Undo and redo history" -> value.copy(history = isChecked)
+                            "Recoverable drafts" -> value.copy(drafts = isChecked)
+                            "Trash" -> value.copy(trash = isChecked)
+                            else -> value
+                        })
+                    }
+                )
+            }
+        }
+    }
+    if (section == null || section == "Preferences") {
+        if (section == null) Text("App preferences", style = MaterialTheme.typography.titleMedium)
+        BackupDescription("Include your preferences. Sign-in details, keys, permissions and widget placements stay out.")
+        val prefInfo = listOf(
+            Triple("Appearance", R.drawable.ic_settings_theme, "Themes, wallpaper colors, blur and recents"),
+            Triple("Text and reading", R.drawable.ic_settings_font, "Custom typography, fonts and scrollbar"),
+            Triple("Folders and layout", R.drawable.ic_custom_folder, "Folder ranking, grid/list view and sort order"),
+            Triple("Reminders", R.drawable.ic_custom_reminder, "Adaptive delivery hours and active folders"),
+            Triple("Side dock", R.drawable.ic_custom_sidedock, "Edge panel position, thickness and gestures"),
+            Triple("Screening", R.drawable.ic_custom_movie, "Daily movie recommendations and preferences")
+        )
+        ExpressiveSettingsGroup {
+            prefInfo.forEachIndexed { index, (group, icon, desc) ->
+                BackupSelectableRow(
+                    title = group,
+                    description = desc,
+                    checked = group in value.settings,
+                    leadingIcon = { SettingsIconBadge(icon) },
+                    shape = connectedPillShape(index, prefInfo.size),
+                    onChange = { checked ->
+                        change(value.copy(settings = if (checked) value.settings + group else value.settings - group))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BackupAdvancedSettingsPage(
+    config: BackupConfig,
+    progress: BackupProgress,
+    service: BackupService,
+    onBack: () -> Unit,
+    onUnlockAutomatic: () -> Unit
+) {
+    AiSettingsPage(
+        title = "Advanced settings",
+        subtitle = "Battery, cloud connections and backup checks",
+        onBack = onBack
+    ) {
+        item {
+            SettingsGroupLabel("Battery")
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsSwitchItem(
+                    title = "Only while charging",
+                    subtitle = "Otherwise, complete backups can run with enough battery.",
+                    checked = config.chargingOnly,
+                    onCheckedChange = { service.update(config.copy(chargingOnly = it)) },
+                    enabled = !progress.running,
+                    shape = connectedPillShape(0, if (config.chargingOnly) 1 else 2),
+                    compact = true
+                )
+                if (!config.chargingOnly) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = connectedPillShape(1, 2),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            var battery by remember(config.minimumBattery) { mutableFloatStateOf(config.minimumBattery.toFloat()) }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Minimum battery", style = MaterialTheme.typography.titleMedium)
+                                Text("${number(battery.toInt())}%", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Slider(
+                                value = battery,
+                                onValueChange = { battery = it },
+                                onValueChangeFinished = { service.update(config.copy(minimumBattery = battery.toInt())) },
+                                valueRange = 15f..90f,
+                                steps = 14,
+                                enabled = !progress.running,
+                                modifier = Modifier.semantics { contentDescription = "Minimum battery" }
+                            )
+                        }
+                    }
+                }
+            }
+            if (service.waitingReason().isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                BackupDescription(service.waitingReason())
+            }
+        }
+
+        item {
+            SettingsGroupLabel("Cloud connection")
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsSwitchItem(
+                    title = "Allow backup on mobile data",
+                    subtitle = "Upload cloud copies over mobile data when Wi-Fi is unavailable.",
+                    checked = !config.wifiOnly,
+                    onCheckedChange = { service.update(config.copy(wifiOnly = !it)) },
+                    enabled = !progress.running,
+                    shape = RoundedCornerShape(24.dp),
+                    compact = true
+                )
+            }
+        }
+
+        item {
+            SettingsGroupLabel("Check and protection")
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsNavigationItem(
+                    title = "Check backup",
+                    subtitle = "Read saved content and verify its files.",
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
+                    onClick = { service.check() },
+                    enabled = !progress.running && config.destinations.any { it.enabled },
+                    shape = connectedPillShape(0, 2),
+                    compact = true
+                )
+                ExpressiveSettingsNavigationItem(
+                    title = "Unlock automatic backup",
+                    subtitle = "Restore remembered access with your password or key.",
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_key) },
+                    onClick = onUnlockAutomatic,
+                    enabled = !progress.running,
+                    shape = connectedPillShape(1, 2),
+                    compact = true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupSelectableRow(
+    title: String,
+    description: String?,
+    checked: Boolean,
+    leadingIcon: @Composable () -> Unit,
+    shape: Shape = RoundedCornerShape(24.dp),
+    onChange: (Boolean) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+            .semantics { contentDescription = title }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            leadingIcon()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                if (description != null) {
+                    Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Checkbox(checked = checked, onCheckedChange = null)
+        }
+    }
+}
+
+@Composable
+private fun BackupToggleRow(
+    title: String,
+    description: String?,
+    checked: Boolean,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(24.dp),
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = title }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (leadingIcon != null) leadingIcon()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                if (description != null) {
+                    Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        }
+    }
+}
+
+@Composable private fun BackupCloudSheet(service: BackupService, restore: Boolean, busy: Boolean, onDismiss: () -> Unit) {
+    BackupSheet(if (restore) "Open cloud backup" else "Connect cloud storage", "Choose how to connect your own storage.", onDismiss) {
+        var webdav by remember { mutableStateOf(false) }
+        var server by remember { mutableStateOf("") }
+        var user by remember { mutableStateOf("") }
+        var password by remember { mutableStateOf("") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!webdav, { webdav = false }, label = { Text("Nextcloud") }, shape = CircleShape)
+            FilterChip(webdav, { webdav = true }, label = { Text("WebDAV") }, shape = CircleShape)
+        }
+        OutlinedTextField(server, { server = it }, label = { Text(if (webdav) "HTTPS backup folder" else "Nextcloud server") },
+            singleLine = true, shape = RoundedCornerShape(20.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
+        if (webdav) {
+            OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth())
+            BackupPasswordField(password, { password = it }, "App password")
+            BackupDescription(if (restore) "Enter the folder containing your Cobalt backup." else "Use a dedicated empty folder for your new backup.")
+        } else BackupDescription("Sign in in your browser. Cobalt uses a separate app password for backup access.")
+        BackupButton(if (restore) "Open cloud backup" else "Connect cloud", !busy && server.startsWith("https://") && (!webdav || user.isNotBlank() && password.isNotBlank())) {
+            if (webdav) { if (restore) service.requestCloudRestore(server, user, password) else service.cloudFolder(server, user, password) }
+            else service.connectNextcloud(server, restore)
+            onDismiss()
+        }
+    }
+}
+@Composable private fun BackupUnlockSheet(title: String, progress: BackupProgress, dismiss: () -> Unit, unlock: (String, Boolean) -> Unit) {
+    BackupSheet(title, "Use your backup password or full recovery key.", dismiss) {
+        var secret by remember { mutableStateOf("") }; var key by remember { mutableStateOf(false) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!key, { key = false; secret = "" }, label = { Text("Password") }, shape = CircleShape)
+            FilterChip(key, { key = true; secret = "" }, label = { Text("Recovery key") }, shape = CircleShape)
+        }
+        BackupPasswordField(secret, { secret = it }, if (key) "64-character recovery key" else "Backup password")
+        if (progress.error) BackupError(progress.message)
+        BackupButton("Unlock backup", !progress.running && secret.isNotBlank()) { unlock(secret, key) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable internal fun BackupSheet(title: String, description: String, onDismiss: () -> Unit, scroll: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit) {
+    val density = LocalDensity.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+        ),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        // Dialog roots supply their own density. Preserve the caller's text scale, including app previews.
+        CompositionLocalProvider(LocalDensity provides density) {
+        Column(Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.94f)
+            .padding(horizontal = 20.dp).imePadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
+                IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_custom_close), "Close sheet", Modifier.size(24.dp)) }
+            }
+            BackupDescription(description)
+            Spacer(Modifier.height(16.dp))
+            Column(Modifier.weight(1f, fill = !scroll).fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+        }
+        }
+    }
+}
+@Composable internal fun BackupCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+    }
+}
+@Composable private fun BackupNavigationRow(title: String, description: String, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsIconBadge(icon)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+@Composable private fun BackupDetail(title: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        BackupDescription(value)
+    }
+}
+@Composable private fun BackupDescription(text: String) { Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+@Composable private fun BackupError(text: String) { Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+@Composable private fun BackupHelp(title: String, text: String) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }); BackupDescription(text)
+} }
+@Composable private fun BackupButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = CircleShape) { Text(text) }
+}
+@Composable private fun BackupCheckboxRow(title: String, description: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+        .semantics { contentDescription = title }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Checkbox(checked, onCheckedChange = null)
+    }
+}
+@Composable private fun BackupToggle(title: String, description: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        .semantics { contentDescription = title }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Switch(checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+@Composable private fun BackupPasswordField(value: String, change: (String) -> Unit, label: String) {
+    var visible by remember { mutableStateOf(false) }
+    SecureBackupContent()
+    OutlinedTextField(value, change, label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth(),
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = { TextButton({ visible = !visible }) { Text(if (visible) "Hide" else "Show") } })
+}
+private val backupSecureWindows = java.util.WeakHashMap<android.view.Window, Pair<Int, Boolean>>()
+@Composable private fun SecureBackupContent() {
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        val window = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()?.window
+        if (window != null) {
+            val prior = backupSecureWindows[window]
+            backupSecureWindows[window] = ((prior?.first ?: 0) + 1) to (prior?.second ?: (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0))
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        onDispose {
+            if (window != null) backupSecureWindows[window]?.let { prior ->
+                if (prior.first == 1) { backupSecureWindows.remove(window); if (!prior.second) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+                else backupSecureWindows[window] = (prior.first - 1) to prior.second
+            }
+        }
+    }
+}
+private fun number(value: Int) = NumberFormat.getIntegerInstance().format(value)
+private fun backupItems(value: Int) = "${number(value)} ${if (value == 1) "item" else "items"}"
+private fun backupDate(value: Long) = if (value == 0L) "Not yet" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(value))
+private fun backupPointLabel(point: BackupCheckpoint) = if (point.kind == "recovery") "Recent recovery copies" else if (point.complete) "Complete backup" else "Backup with gaps"
+private fun backupTypeLabel(type: SavedItemType) = when (type) {
+    SavedItemType.TEXT -> "Notes"; SavedItemType.CODE -> "Code notes"; SavedItemType.MEDIA -> "Screening"; else -> type.displayName
+}
+
+/** Stage counts are independent of item counts, so N/N never implies publication is finished. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BackupLiveTransferProgress(progress: BackupProgress, itemSummary: String) {
+    val context = LocalContext.current
+    val clock by produceState(android.os.SystemClock.elapsedRealtime(), progress.running) {
+        while (progress.running) {
+            value = android.os.SystemClock.elapsedRealtime()
+            kotlinx.coroutines.delay(500)
+        }
+    }
+    val rate = if (progress.transferUpdatedAt > 0 && clock - progress.transferUpdatedAt <= 2000L) progress.uploadBytesPerSecond else 0L
+    val copyingItems = progress.phase == "Copying items"
+    val done = if (copyingItems) progress.processed else progress.phaseProcessed
+    val total = if (copyingItems) progress.total else progress.phaseTotal
+    val etaSeconds = if (rate > 0 && progress.networkActivity == "Uploading" && progress.uploadTotal > progress.uploadSent)
+        ((progress.uploadTotal - progress.uploadSent) / rate).coerceAtLeast(1) else null
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Text(itemSummary, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (progress.cloudTransfer) Column(horizontalAlignment = Alignment.End) {
+                Text("${android.text.format.Formatter.formatFileSize(context, rate)}/s", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (etaSeconds != null) Text(
+                    if (etaSeconds < 60) "This file · about ${etaSeconds}s" else "This file · about ${(etaSeconds + 59) / 60} min",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else if (progress.networkActivity == "Uploading") Text("Estimating file time…", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (total > 0) LinearWavyProgressIndicator(
+            progress = { (done.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        else LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        val phaseLabel = when {
+            copyingItems && progress.cloudTransfer -> progress.networkActivity.ifBlank { "Preparing files" }
+            else -> progress.phase.ifBlank { "Preparing backup" }
+        }
+        val count = if (!copyingItems && total > 0) " · ${number(done)} of ${number(total)}" else ""
+        Text(listOf(progress.destination, phaseLabel + count).filter { it.isNotBlank() }.joinToString(" · "),
+            Modifier.fillMaxWidth(), textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

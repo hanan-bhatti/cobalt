@@ -28,6 +28,7 @@ class CobaltApplication : Application(), ImageLoaderFactory {
             override fun onActivityStarted(activity: android.app.Activity) {
                 startedActivities++
                 isAppInForeground = startedActivities > 0
+                com.example.backup.BackupService.get(this@CobaltApplication).requestCatchup()
             }
             override fun onActivityStopped(activity: android.app.Activity) {
                 startedActivities = maxOf(0, startedActivities - 1)
@@ -55,10 +56,22 @@ class CobaltApplication : Application(), ImageLoaderFactory {
         // Install local reporting first so the startup guard chains to it.
         com.example.util.LocalCrashReporter.init(this)
         com.example.notes.StartupCrashGuard.install(this)
+        com.example.backup.BackupService.get(this).start()
+        com.example.notes.NoteStorageOverview.prewarm(this)
         com.example.media.recommendation.ScreeningReadModel.get(this)
         com.example.widget.WidgetInventory.get(this)
         // Defer expiry if WorkManager is temporarily unavailable; opening Trash also retries.
         runCatching { com.example.notes.TrashCleanupWorker.schedule(this) }
+
+        // Pre-warm local items cache off main thread so home screen renders instantly without a spinner
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            if (com.example.data.repository.CobaltRepository.cachedItems == null) {
+                runCatching {
+                    val db = com.example.data.local.AppDatabase.getDatabase(this@CobaltApplication)
+                    com.example.data.repository.CobaltRepository.cachedItems = db.savedItemDao().getAllItems().map { it.toDomainModel() }
+                }
+            }
+        }
 
         // Trigger one-time legacy path title cleanup off the main thread (Issue #21)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {

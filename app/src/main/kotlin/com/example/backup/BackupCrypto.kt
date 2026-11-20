@@ -1,0 +1,100 @@
+package com.example.backup
+
+import org.bouncycastle.crypto.generators.SCrypt
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.text.Normalizer
+import java.util.Base64
+import java.util.Locale
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/** Repository format 1. AES-GCM authenticates names, repository identity and all private metadata. */
+object BackupCrypto {
+    private val random = SecureRandom()
+    private val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    const val MIN_PASSWORD = 15
+    const val MAX_PASSWORD = 128
+    fun recoveryKey(): String = CharArray(64) { alphabet[random.nextInt(64)] }.concatToString()
+    fun key(): ByteArray = ByteArray(32).also(random::nextBytes)
+    fun encode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    fun decode(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
+    fun sha(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+    fun identity(key: ByteArray, data: ByteArray): String {
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
+        return mac.doFinal(data).joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+    fun passwordError(password: String, common: Set<String> = emptySet()): String? {
+        val normalized = Normalizer.normalize(password, Normalizer.Form.NFC)
+        val length = normalized.codePointCount(0, normalized.length)
+        if (length !in MIN_PASSWORD..MAX_PASSWORD) return "Use a password between 15 and 128 characters."
+        if (normalized.any { it.isISOControl() } || normalized.isBlank()) return "Use letters, numbers or spaces instead of control characters."
+        val compact = normalized.lowercase(Locale.ROOT).filterNot(Char::isWhitespace)
+        val base = compact.replace('0', 'o').replace('3', 'e').replace('@', 'a').replace('$', 's').replace('1', 'i').replace('!', 'i')
+        val compactStem=compact.trimEnd {it.isDigit() || !it.isLetterOrDigit()}
+        val stem = base.trimEnd { it.isDigit() || !it.isLetterOrDigit() }
+        val obvious = listOf("password", "letmein", "qwerty", "iloveyou", "administrator", "welcome", "cobalt", "changeme", "correcthorsebatterystaple")
+        if (compact in common || base in common || obvious.any { stem == it || compactStem == it || (stem.length >= it.length && stem.replace(it, "").isEmpty()) } ||
+            (1..minOf(16, compact.length / 2)).any { size -> compact.length % size == 0 && compact == compact.take(size).repeat(compact.length / size) } ||
+            compact.all { it in "0123456789" } || compact.all { it == compact.first() })
+            return "This password is easy to guess. Choose a longer, uncommon phrase."
+        return null
+    }
+    fun seal(key: ByteArray, aad: String, plain: ByteArray): ByteArray {
+        require(key.size == 32)
+        val nonce = ByteArray(12).also(random::nextBytes)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return byteArrayOf(1) + nonce + cipher.doFinal(plain)
+    }
+    fun open(key: ByteArray, aad: String, encrypted: ByteArray): ByteArray {
+        require(key.size == 32 && encrypted.size >= 29 && encrypted[0] == 1.toByte()) { "The backup file is incomplete or unsupported." }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, encrypted.copyOfRange(1, 13)))
+        cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return cipher.doFinal(encrypted, 13, encrypted.size - 13)
+    }
+    private fun passwordKey(password: String, salt: ByteArray): ByteArray = SCrypt.generate(
+        Normalizer.normalize(password, Normalizer.Form.NFC).toByteArray(Charsets.UTF_8), salt, 32768, 8, 3, 32)
+    private fun recoveryWrappingKey(recovery: String, salt: ByteArray): ByteArray {
+        require(recovery.length == 64 && recovery.all { it in alphabet }) { "Enter the full 64-character recovery key." }
+        return MessageDigest.getInstance("SHA-256").digest("cobalt-recovery-v1".toByteArray() + salt + recovery.toByteArray())
+    }
+    fun header(id: String, key: ByteArray, password: String, recovery: String): ByteArray {
+        require(passwordError(password) == null)
+        val salt = ByteArray(32).also(random::nextBytes)
+        val passwordKey = passwordKey(password, salt)
+        val recoveryKey = recoveryWrappingKey(recovery, salt)
+        try {
+            return JSONObject().put("format", "cobalt-backup").put("version", 1).put("id", id)
+                .put("kdf", "scrypt-32768-8-3").put("salt", encode(salt))
+                .put("proof", encode(seal(key, "$id:proof", id.toByteArray())))
+                .put("password", encode(seal(passwordKey, "$id:password", key)))
+                .put("recovery", encode(seal(recoveryKey, "$id:recovery", key)))
+                .toString().toByteArray(Charsets.UTF_8)
+        } finally { passwordKey.fill(0); recoveryKey.fill(0) }
+    }
+    fun headerId(header: ByteArray): String {
+        require(header.size in 1..65536) { "This is not a supported Cobalt backup." }
+        val json = JSONObject(header.toString(Charsets.UTF_8))
+        require(json.getString("format") == "cobalt-backup" && json.getInt("version") == 1 && json.getString("kdf") == "scrypt-32768-8-3") { "This backup needs a different version of Cobalt." }
+        return json.getString("id").also { require(it.matches(Regex("[a-f0-9-]{36}"))) }
+    }
+    fun unlock(header: ByteArray, secret: String, recovery: Boolean): ByteArray {
+        val id = headerId(header)
+        val json = JSONObject(header.toString(Charsets.UTF_8))
+        val salt = decode(json.getString("salt")).also { require(it.size == 32) }
+        if (!recovery) require(Normalizer.normalize(secret,Normalizer.Form.NFC).let {it.codePointCount(0,it.length)} in MIN_PASSWORD..MAX_PASSWORD)
+        val wrapping = if (recovery) recoveryWrappingKey(secret, salt) else passwordKey(secret, salt)
+        return try { open(wrapping, "$id:${if (recovery) "recovery" else "password"}", decode(json.getString(if (recovery) "recovery" else "password"))).also { require(it.size == 32); verifyHeader(header,it) } }
+        finally { wrapping.fill(0) }
+    }
+    fun verifyHeader(header:ByteArray,key:ByteArray) {
+        val id=headerId(header)
+        require(open(key,"$id:proof",decode(JSONObject(header.toString(Charsets.UTF_8)).getString("proof"))).contentEquals(id.toByteArray()))
+    }
+}

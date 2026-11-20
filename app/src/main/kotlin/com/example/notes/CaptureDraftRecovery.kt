@@ -72,6 +72,11 @@ class CaptureDraftRecovery(context: Context,
         }
         return store.open(entry.id, recovered.hash) to {}
     }
+    internal suspend fun copyForBackup(entry:Entry,consume:(java.io.InputStream)->Unit) {
+        val cancellation=currentCoroutineContext()
+        val (source,release)=input(entry) {cancellation.ensureActive()}
+        try {source.use(consume)} finally {release()}
+    }
     suspend fun export(entry: Entry, destination: Uri) = withContext(Dispatchers.IO) {
         val cancellation = currentCoroutineContext()
         val (source, release) = input(entry) { cancellation.ensureActive() }

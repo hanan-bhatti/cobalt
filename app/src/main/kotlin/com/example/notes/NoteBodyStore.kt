@@ -307,13 +307,14 @@ class PrivateMarkdownStore(context: Context,
             NoteStorageFile(dir.name, it.name, it.length(), it.lastModified())
         } }
 
-    override fun maintenanceFiles(): List<NoteStorageFile> = filesystemFiles() + if (sharedStorage) shared.accounting(emptySet()) else emptyList()
-    override fun accountingFiles(current: Set<Pair<String, String>>) = filesystemFiles() + if (sharedStorage) shared.accounting(current) else emptyList()
+    override fun maintenanceFiles(): List<NoteStorageFile> = filesystemFiles() + if (sharedStorage) shared.accounting(emptySet()).filterNot { it.directoryKey.startsWith("backup:") } else emptyList()
+    override fun accountingFiles(current: Set<Pair<String, String>>) = filesystemFiles() + if (sharedStorage) shared.accounting(current).filterNot { it.directoryKey.startsWith("backup:") } else emptyList()
     override fun collectSharedStorage() { if (sharedStorage) shared.collect() }
 
     override fun removeMaintenanceFile(entry: NoteStorageFile): Boolean {
         require(entry.directoryKey.matches(Regex("[0-9a-f]{64}")))
         require(entry.hash != null || (entry.isRetiredJournal && entry.name.matches(Regex("[0-9a-f-]{36}\\.edits\\.retired"))))
+        if(entry.hash!=null && entry.hash in com.example.backup.BackupJournal(database ?: com.example.data.local.AppDatabase.getDatabase(appContext)).protectedHashes())return false
         val dir = File(root, entry.directoryKey)
         val target = File(dir, entry.name)
         if (entry.name.endsWith(".tree")) return NoteBodyLeases.guarded {
@@ -567,11 +568,14 @@ class PrivateMarkdownStore(context: Context,
 
     override fun delete(id: String, hash: String) {
         check(key(id) to hash !in historyAnchors()) { "History anchor is still referenced" }
+        // Older file generations can still be queued for backup, even before shared-root conversion.
+        val backupPinned = hash in com.example.backup.BackupJournal(database ?: com.example.data.local.AppDatabase.getDatabase(appContext)).protectedHashes()
         val body = file(id, hash)
         if (sharedRoot(id, hash) != null) NoteBodyLeases.guarded {
             check(!NoteBodyLeases.active(key(id), hash)) { "Note generation still in use" }
             shared.remove(key(id), hash)
         }
+        if (backupPinned) return
         if (body.exists() && !body.delete()) throw IOException("Cannot remove superseded body")
         val history = delta(id, hash)
         if (history.exists() && !history.delete()) throw IOException("Cannot remove superseded history")
@@ -585,6 +589,8 @@ class PrivateMarkdownStore(context: Context,
         }
         val dir = directory(id)
         if (!dir.exists()) return@guarded
+        val backupHashes=com.example.backup.BackupJournal(database ?: com.example.data.local.AppDatabase.getDatabase(appContext)).protectedHashes()
+        if (dir.listFiles().orEmpty().any { it.name.substringBefore('.') in backupHashes }) return@guarded
         dir.listFiles()?.forEach { if (!it.delete()) throw IOException("Could not remove a private body generation") }
         if (!dir.delete()) throw IOException("Could not remove private note directory")
         syncDirectory(root)

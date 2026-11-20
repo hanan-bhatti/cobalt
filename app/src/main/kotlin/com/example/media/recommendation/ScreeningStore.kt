@@ -299,6 +299,37 @@ class ScreeningStore(context: Context) {
         db.execSQL("DELETE FROM signals WHERE k NOT IN (SELECT k FROM signals ORDER BY at DESC LIMIT 5000)")
         ScreeningLearningRecords(db).prune()
     }
+    /** Portable personal learning only; notifications, queued deliveries and provider sessions are excluded. */
+    fun backupLearning(allowedIds:Set<String>):String = transaction(notify=false){db->
+        val signals=JSONArray();val feedback=JSONArray();val keys=HashSet<String>()
+        db.rawQuery("SELECT k,item_id,data,at FROM signals",null).use {c->while(c.moveToNext())if(c.getString(1) in allowedIds){
+            keys.add(c.getString(0));signals.put(JSONObject().put("key",c.getString(0)).put("item",c.getString(1)).put("data",c.getString(2)).put("at",c.getLong(3)))
+        }}
+        db.rawQuery("SELECT k,kind,at,genres FROM feedback",null).use {c->while(c.moveToNext())if(c.getString(0) in keys)feedback.put(JSONObject().put("key",c.getString(0)).put("kind",c.getString(1)).put("at",c.getLong(2)).put("genres",c.getString(3)))}
+        JSONObject().put("version",1).put("signals",signals).put("feedback",feedback).toString()
+    }
+    fun validateBackupLearning(value:String) {
+        require(value.length<=4*1024*1024);val json=JSONObject(value);require(json.getInt("version")==1)
+        val signals=json.getJSONArray("signals");val feedback=json.getJSONArray("feedback");require(signals.length()<=5000 && feedback.length()<=10000)
+        repeat(signals.length()){i->val row=signals.getJSONObject(i);require(row.getString("key").length<=500 && row.getString("item").length<=200 && row.getString("data").length<=65536);decode(JSONObject(row.getString("data")));row.getLong("at")}
+        repeat(feedback.length()){i->val row=feedback.getJSONObject(i);require(row.getString("key").length<=500 && row.getString("kind").length<=100 && row.getString("genres").length<=65536);row.getLong("at")}
+    }
+    fun restoreBackupLearning(value:String,mapping:Map<String,String>) = transaction {db->
+        validateBackupLearning(value)
+        require(value.length<=4*1024*1024);val json=JSONObject(value);require(json.getInt("version")==1)
+        val signals=json.getJSONArray("signals");val feedback=json.getJSONArray("feedback");require(signals.length()<=5000 && feedback.length()<=10000)
+        val keys=HashSet<String>()
+        repeat(signals.length()){i->val row=signals.getJSONObject(i);val id=mapping[row.getString("item")] ?: return@repeat
+            val key=row.getString("key");val data=row.getString("data");require(key.length<=500 && data.length<=65536);decode(JSONObject(data));keys.add(key)
+            db.insertWithOnConflict("signals",null,ContentValues().apply{put("k",key);put("item_id",id);put("data",data);put("at",row.getLong("at"))},SQLiteDatabase.CONFLICT_IGNORE)
+        }
+        repeat(feedback.length()){i->val row=feedback.getJSONObject(i);val key=row.getString("key");if(key !in keys)return@repeat
+            val kind=row.getString("kind");val at=row.getLong("at");val genres=row.getString("genres");require(kind.length<=100 && genres.length<=65536)
+            val exists=db.rawQuery("SELECT 1 FROM feedback WHERE k=? AND kind=? AND at=?",arrayOf(key,kind,at.toString())).use{it.moveToFirst()}
+            if(!exists)db.insert("feedback",null,ContentValues().apply{put("k",key);put("kind",kind);put("at",at);put("genres",genres)})
+        }
+        Unit
+    }
     companion object {
         private val instances = java.util.WeakHashMap<Context, SQLiteOpenHelper>()
         private val changeStreams = java.util.WeakHashMap<Context, MutableStateFlow<Long>>()

@@ -47,6 +47,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
@@ -85,6 +86,7 @@ class CobaltRepository(
     fun getAllItemsFlow(): Flow<List<SavedItem>> {
         return savedItemDao.getAllItemsFlow()
             .map { list -> list.map { it.toDomain() } }
+            .onEach { cachedItems = it }
             .flowOn(Dispatchers.IO)
     }
 
@@ -182,6 +184,8 @@ class CobaltRepository(
     private val prefs = context.getSharedPreferences("cobalt_prefs", Context.MODE_PRIVATE)
 
     companion object {
+        @Volatile
+        var cachedItems: List<SavedItem>? = null
         const val DEFAULT_TMDB_API_KEY = ""
     }
 
@@ -423,8 +427,8 @@ class CobaltRepository(
             (primaryPath.startsWith(context.cacheDir.absolutePath) || primaryPath.contains("/cache/"))) {
             val sourceFile = File(primaryPath)
             if (sourceFile.exists() && sourceFile.length() > 0) {
-                val permFile = File(destDir, "${item.id}.$ext")
-                val tempFile = File(destDir, "${item.id}.$ext.tmp")
+                val permFile = File(destDir, "${item.id}-${java.util.UUID.randomUUID()}.$ext")
+                val tempFile = File(destDir, permFile.name+".tmp")
                 try {
                     sourceFile.inputStream().use { input ->
                         java.io.FileOutputStream(tempFile).use { output ->
@@ -436,20 +440,25 @@ class CobaltRepository(
                     if (tempFile.exists() && tempFile.length() == sourceFile.length()) {
                         if (permFile.exists()) permFile.delete()
                         if (tempFile.renameTo(permFile)) {
-                            try { sourceFile.delete() } catch (_: Exception) {}
                             updated = if (item.type == SavedItemType.AUDIO) {
                                 updated.copy(thumbnailPath = permFile.absolutePath)
                             } else {
-                                updated.copy(content = permFile.absolutePath)
+                                updated.copy(content = permFile.absolutePath,
+                                    thumbnailPath = if (updated.thumbnailPath == primaryPath) permFile.absolutePath else updated.thumbnailPath)
                             }
                         }
                     } else {
                         try { tempFile.delete() } catch (_: Exception) {}
                     }
                 } catch (e: Exception) {
-                    Log.e("CobaltRepo", "Could not persist media to permanent storage: ${e.message}", e)
                     try { tempFile.delete() } catch (_: Exception) {}
+                    throw IllegalStateException("The attachment could not be saved. Check access and free storage, then retry.", e)
                 }
+                check(if (item.type == SavedItemType.AUDIO) updated.thumbnailPath != primaryPath else updated.content != primaryPath) {
+                    "The attachment could not be saved. Free storage, then retry."
+                }
+            } else {
+                throw IllegalStateException("The shared attachment is no longer available. Share it to Cobalt again.")
             }
         }
 
@@ -460,8 +469,8 @@ class CobaltRepository(
             thumbPath != updated.content) {
             val sourceThumb = File(thumbPath)
             if (sourceThumb.exists() && sourceThumb.length() > 0) {
-                val permThumb = File(getPermanentMediaDir(SavedItemType.IMAGE), "thumb_${item.id}.jpg")
-                val tempThumb = File(getPermanentMediaDir(SavedItemType.IMAGE), "thumb_${item.id}.jpg.tmp")
+                val permThumb = File(getPermanentMediaDir(SavedItemType.IMAGE), "thumb_${item.id}-${java.util.UUID.randomUUID()}.jpg")
+                val tempThumb = File(getPermanentMediaDir(SavedItemType.IMAGE), permThumb.name+".tmp")
                 try {
                     sourceThumb.inputStream().use { input ->
                         java.io.FileOutputStream(tempThumb).use { output ->
@@ -473,16 +482,17 @@ class CobaltRepository(
                     if (tempThumb.exists() && tempThumb.length() > 0) {
                         if (permThumb.exists()) permThumb.delete()
                         if (tempThumb.renameTo(permThumb)) {
-                            try { sourceThumb.delete() } catch (_: Exception) {}
                             updated = updated.copy(thumbnailPath = permThumb.absolutePath)
                         }
                     } else {
                         try { tempThumb.delete() } catch (_: Exception) {}
                     }
                 } catch (e: Exception) {
-                    Log.e("CobaltRepo", "Could not persist thumbnail to permanent storage: ${e.message}", e)
                     try { tempThumb.delete() } catch (_: Exception) {}
+                    updated = updated.copy(thumbnailPath = null)
                 }
+            } else {
+                updated = updated.copy(thumbnailPath = null)
             }
         }
         return updated
@@ -766,7 +776,7 @@ class CobaltRepository(
                 SavedItemType.AUDIO -> "mp4"
                 else -> "jpg"
             }
-            val fileName = "${item.id}.$extension"
+            val fileName = "${item.id}-${java.util.UUID.randomUUID()}.$extension"
             val destFile = java.io.File(destDir, fileName)
 
             if (!destFile.exists() || destFile.length() == 0L) {

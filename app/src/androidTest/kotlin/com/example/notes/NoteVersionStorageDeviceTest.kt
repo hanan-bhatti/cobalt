@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 class NoteVersionStorageDeviceTest {
     @Test fun verifiedHistoryRestoresWithoutChangingTheCurrentBody() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        check(context.packageName.endsWith(".debug"))
+        check(com.example.BuildConfig.DEBUG && (context.packageName.endsWith(".debug") || context.packageName.endsWith(".debug.backupvalidation")))
         val store = PrivateMarkdownStore(context, sharedStorage = false)
         val id = "delta-device-${UUID.randomUUID()}"
         try {
@@ -40,7 +40,7 @@ class NoteVersionStorageDeviceTest {
     }
     @Test fun discardedPreparedConversionRetainsTheCompleteOldVersion() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        check(context.packageName.endsWith(".debug"))
+        check(com.example.BuildConfig.DEBUG && (context.packageName.endsWith(".debug") || context.packageName.endsWith(".debug.backupvalidation")))
         val store = PrivateMarkdownStore(context, sharedStorage = false)
         val id = "delta-device-${UUID.randomUUID()}"
         try {

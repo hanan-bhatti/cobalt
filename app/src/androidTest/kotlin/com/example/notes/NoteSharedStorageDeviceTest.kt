@@ -44,7 +44,9 @@ class NoteSharedStorageDeviceTest {
             }).build()
         fun remove() { app.deleteDatabase("$token-cobalt_db"); root.deleteRecursively(); preferences.forEach { app.deleteSharedPreferences(it) } }
     }
-    private fun app(): Context = ApplicationProvider.getApplicationContext<Context>().also { check(it.packageName.endsWith(".debug")) }
+    private fun app(): Context = ApplicationProvider.getApplicationContext<Context>().also {
+        check(com.example.BuildConfig.DEBUG && (it.packageName.endsWith(".debug") || it.packageName.endsWith(".debug.backupvalidation")))
+    }
     private fun textSource(text: String): NoteByteSource {
         val data = text.toByteArray()
         return object : NoteByteSource {

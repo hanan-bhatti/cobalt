@@ -172,6 +172,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .setJournalMode(JournalMode.TRUNCATE)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
+                        com.example.backup.BackupJournal.install(db)
                         db.execSQL("PRAGMA synchronous=EXTRA")
                     }
                 })

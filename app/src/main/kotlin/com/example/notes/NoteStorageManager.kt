@@ -18,6 +18,8 @@ class NoteStorageManager(context: Context,
     private val store: NoteBodyStore = PrivateMarkdownStore(context.applicationContext, database = database)) {
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("note_storage_management", Context.MODE_PRIVATE)
+    val overview get() = NoteStorageOverview.state(context)
+    suspend fun loadOverview() = NoteStorageOverview.load(context)
     data class Report(val current: Long, val older: Long, val recovery: Long, val database: Long,
         val cache: Long, val media: Long, val removable: Long, val removableFiles: Int, val copiesToKeep: Int,
         val trash: Long = 0, val trashCount: Int = 0, val unattached: Long = 0, val unattachedFiles: Int = 0,
@@ -249,7 +251,7 @@ class NoteStorageManager(context: Context,
     }
     private suspend fun ownedCachePaths(): Set<String> {
         val root = context.cacheDir.canonicalPath + File.separator
-        return database.savedItemDao().mediaStorageItems().flatMap { listOfNotNull(it.path, it.thumbnailPath) }
+        return (database.savedItemDao().mediaStorageItems().flatMap { listOfNotNull(it.path, it.thumbnailPath) }+com.example.backup.BackupJournal(database).protectedPaths())
             .filter { it.startsWith('/') }.map { File(it).canonicalPath }.filter { it.startsWith(root) }.toSet()
     }
     private fun oldExports(protected: Set<String>): List<File> {
@@ -280,7 +282,9 @@ class NoteStorageManager(context: Context,
         require(value in RETENTIONS)
         check(prefs.edit().putInt("copies_to_keep", value).commit()) { "Could not save retention preference" }
     }
-    suspend fun scan(): Report = withContext(Dispatchers.IO) { NoteWriteLock.mutex.withLock { plan().report } }
+    suspend fun scan(): Report = withContext(Dispatchers.IO) {
+        NoteWriteLock.mutex.withLock { plan().report.also { NoteStorageOverview.publish(context, it) } }
+    }
 
     /** Recalculate under the write lock. Never trust a stale UI estimate or a guessed directory. */
     suspend fun cleanup(reviewedMaximum: Long, includeUnlinked: Boolean = false, reviewedEntries: List<NoteStorageFile>? = null): CleanupResult = withContext(Dispatchers.IO) {
@@ -323,6 +327,7 @@ class NoteStorageManager(context: Context,
         files.filter { it.name.endsWith(".edits") || it.name.endsWith(".journal") || it.name.endsWith(".tmp") || it.name.endsWith(".stage") }
             .forEach { protectedDirectories.add(it.directoryKey) }
         val pinned = if (ignoreSavedUndo) emptySet() else NoteGenerationHistory.protectedHashes() + NoteHistoryPersistence.protectedHashes(database)
+        val backupPinned = com.example.backup.BackupJournal(database).protectedHashes()
         val links = store.historyLinks()
         val keep = keepOverride ?: retention()
         val candidates = ArrayList<NoteStorageFile>()
@@ -330,7 +335,7 @@ class NoteStorageManager(context: Context,
         var current = 0L; var older = 0L; var recovery = 0L; var trashed = 0L; var unattached = 0L; var unattachedCount = 0
         var liveEditBuffers = 0L
         fun eligible(entries: List<NoteStorageFile>): List<NoteStorageFile> {
-            val possible = entries.filter { it.hash !in pinned }
+            val possible = entries.filter { it.hash !in pinned && it.hash !in backupPinned }
             val selected = possible.mapNotNull { entry -> entry.hash?.let { entry.directoryKey to it } }.toSet()
             // A base is removable in the same reviewed batch only when no retained delta still needs it.
             val retainedBases = links.filterKeys { it !in selected }.map { (target, base) -> target.first to base }.toSet()
@@ -372,7 +377,7 @@ class NoteStorageManager(context: Context,
         fun paths(rows: List<com.example.data.local.MediaStorageItem>): Set<String> = rows
             .flatMap { listOfNotNull(it.path, it.thumbnailPath) }.filter { it.startsWith('/') }
             .map { File(it).canonicalPath }.toSet()
-        val activePaths = paths(mediaRows.filter { !it.isDeleted })
+        val activePaths = paths(mediaRows.filter { !it.isDeleted })+com.example.backup.BackupJournal(database).protectedPaths().map {File(it).canonicalPath}
         val trashedPaths = paths(mediaRows.filter { it.isDeleted }) - activePaths
         var media = 0L
         var images = 0L; var video = 0L; var audio = 0L; var otherMedia = 0L

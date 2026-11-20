@@ -1,6 +1,6 @@
 # Cobalt backup system — working plan
 
-Date: 2026-11-17. Status: discussion draft; implementation has not started.
+Date: 2026-11-17. Status: implemented on `feature/encrypted-backup-restore`; validation is in progress. See [implementation and validation](backup-implementation-validation-2026-11-19.md) for the delivered scope and limits.
 
 ## Agreed direction and open decisions
 
@@ -8,7 +8,7 @@ The user wants automatic, incremental, reliable backups of user-selected content
 
 Agreed encryption recovery: a backup password plus a separate recovery key. The phone may remember access securely so unattended backups work.
 
-Proposed decisions, still open:
+The original proposal below is retained as planning context. The implementation report is the source of truth for delivered behavior.
 
 - Start with a user-selected device folder and Nextcloud/WebDAV; evaluate optional Google Drive next.
 - Present one repository per destination, retaining the current verified checkpoint and at least one previous verified checkpoint internally. These share unchanged content; they are not two full copies.

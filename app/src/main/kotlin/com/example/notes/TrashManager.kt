@@ -151,7 +151,7 @@ class TrashManager(context: Context,
                 .map { File(it).canonicalFile }.filter { it.path.startsWith(mediaRoot) && it.isFile }.toMutableSet()
             privateFiles.forEach { file ->
                 val name = file.name
-                if (name.startsWith("$id.") || name.startsWith("${id}_") || name.startsWith("thumb_$id.") || name.startsWith("thumb_${id}_")) {
+                if (name.startsWith("$id-") || name.startsWith("$id.") || name.startsWith("${id}_") || name.startsWith("thumb_$id-") || name.startsWith("thumb_$id.") || name.startsWith("thumb_${id}_")) {
                     val canonical = file.canonicalFile
                     if (canonical.path.startsWith(mediaRoot) && canonical.path !in activePaths) owned.add(canonical)
                 }
@@ -179,7 +179,7 @@ class TrashManager(context: Context,
         if (item != null && !NotePersistence.isNote(item.toDomainModel())) {
             val root = File(context.filesDir, "media").canonicalFile
             val cacheRoot = context.cacheDir.canonicalPath + File.separator
-            val others = dao.otherMediaPaths(id).flatMap { listOfNotNull(it.path, it.thumbnailPath) }
+            val others = (dao.otherMediaPaths(id).flatMap { listOfNotNull(it.path, it.thumbnailPath) } + com.example.backup.BackupJournal(database).protectedPaths())
                 .filter { it.startsWith('/') }.map { File(it).canonicalPath }.toSet()
             for (path in listOfNotNull(item.content, item.thumbnailPath).distinct()) {
                 if (!path.startsWith('/')) continue
@@ -191,8 +191,8 @@ class TrashManager(context: Context,
                 }
             }
             if (root.isDirectory) root.walkTopDown().filter { it.isFile }.forEach { file ->
-                val namedOwner = file.name.startsWith("$id.") || file.name.startsWith("${id}_") ||
-                    file.name.startsWith("thumb_$id.") || file.name.startsWith("thumb_${id}_")
+                val namedOwner = file.name.startsWith("$id-") || file.name.startsWith("$id.") || file.name.startsWith("${id}_") ||
+                    file.name.startsWith("thumb_$id-") || file.name.startsWith("thumb_$id.") || file.name.startsWith("thumb_${id}_")
                 val canonical = file.canonicalFile
                 if (namedOwner && canonical.path.startsWith(root.path + File.separator) && canonical.path !in others) {
                     check(file.delete()) { "An owned media copy could not be removed; deletion will retry." }

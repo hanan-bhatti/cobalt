@@ -1,0 +1,11 @@
+{
+  "style": "Iconsax Linear",
+  "source": "/home/hanan-bhatti/glyphgoblin/scripts/public/iconsax/linear",
+  "icons": {
+    "ic_backup_cloud": "computers-devices-electronics/cloud-connection_sync-data-transfer-network-internet-storage-temp.svg",
+    "ic_backup_device": "computers-devices-electronics/external-drive_data-storage-backup-portable-device-transfer-temp.svg",
+    "ic_backup_key": "security/key-2_security-access-authentication-lock-protect-privacy-temp.svg",
+    "ic_backup_verified": "security/shield-tick_security-verification-protection-checkmark-approval-safety-temp.svg",
+    "ic_backup_restore": "files/refresh-file_reload-refresh-document-data-update-retrieve-temp.svg"
+  }
+}

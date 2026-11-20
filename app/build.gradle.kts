@@ -75,7 +75,8 @@ android {
       buildConfigField("boolean", "WEB_COMPANION_ENABLED",
         providers.gradleProperty("cobalt.enableWebCompanion")
           .map { it.toBooleanStrict() }.orElse(false).get().toString())
-      applicationIdSuffix = ".debug"
+      applicationIdSuffix = if (providers.gradleProperty("cobalt.backupValidation").map { it.toBoolean() }.getOrElse(false))
+        ".debug.backupvalidation" else ".debug"
       manifestPlaceholders["appName"] = "Cobalt Debug"
       signingConfig = signingConfigs.findByName("debugConfig")
     }
@@ -118,6 +119,8 @@ tasks.withType<KotlinCompile>().configureEach {
 
 
 dependencies {
+  implementation("org.bouncycastle:bcprov-jdk15to18:1.81")
+  implementation("androidx.documentfile:documentfile:1.1.0")
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   // Native continuous document/IME/selection engine. LGPL-2.1-or-later; no language packs or network modules.
   implementation("io.github.rosemoe:editor:0.24.6") {
@@ -167,6 +170,8 @@ dependencies {
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
+  testImplementation("com.squareup.okhttp3:mockwebserver:4.10.0")
+  testImplementation("com.squareup.okhttp3:okhttp-tls:4.10.0")
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)

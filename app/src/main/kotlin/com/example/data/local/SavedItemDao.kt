@@ -24,6 +24,8 @@ import com.example.notes.NoteSizePolicy
 
 @Dao
 interface SavedItemDao {
+    @RawQuery
+    suspend fun backupRows(query: androidx.sqlite.db.SupportSQLiteQuery): List<SavedItemEntity>
     @Query("SELECT id, content, isDeleted FROM saved_items WHERE upper(type) = 'LINK'")
     suspend fun getBookmarkIdentities(): List<com.example.bookmarks.BookmarkIdentity>
 
@@ -91,6 +93,9 @@ interface SavedItemDao {
 
     @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC")
     fun getAllItemsFlow(): Flow<List<SavedItemEntity>>
+
+    @Query("SELECT id, type, foldersJson, isArchived, isDeleted FROM saved_items")
+    fun observeBackupInventory(): Flow<List<com.example.backup.BackupInventoryRow>>
 
     @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE isDeleted = 0 ORDER BY timestamp DESC LIMIT ${NoteSizePolicy.DOCK_RECENT_ITEMS}")
     fun getRecentDockItemsFlow(): Flow<List<SavedItemEntity>>
