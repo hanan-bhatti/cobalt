@@ -23,9 +23,6 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
     var savedPrompt by remember { mutableStateOf(prompt) }
     var beforeRestore by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
-    var showGuide by remember { mutableStateOf(false) }
-    BackHandler(showGuide) { showGuide = false }
-    if (showGuide) { AiPromptGuide { showGuide = false }; return }
     AiSettingsPage("Advanced settings", "Fine-tune image text capture", onBack) {
         item {
             SettingsGroupLabel("Text detail")
@@ -48,7 +45,7 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
         }
         item {
             SettingsGroupLabel("Capture instructions")
-            ExpressiveSettingsNavigationItem("Prompt guide", { showGuide = true },
+            ExpressiveSettingsNavigationItem("Prompt guide", onGuide,
                 subtitle = "Examples and tips for accurate captures", compact = true,
                 leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_custom_info) })
         }

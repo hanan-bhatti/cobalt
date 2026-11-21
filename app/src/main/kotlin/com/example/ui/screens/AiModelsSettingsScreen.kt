@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -43,47 +46,76 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
     val revision by AiProviderStore.changes.collectAsState()
     val provider = remember(revision) { store.provider() }
     val audioProvider = remember(revision) { store.provider(audio = true) }
-    var page by rememberSaveable { mutableStateOf("main") }
+    val navigation = rememberNavController()
     var providerSheet by remember { mutableStateOf<Boolean?>(null) }
     var modelSheet by remember { mutableStateOf<Boolean?>(null) }
     var returnToModels by remember { mutableStateOf(false) }
-    BackHandler(page != "main") { page = if (page == "guide") "advanced" else "main" }
-    when (page) {
-        "advanced" -> AiAdvancedSettings(viewModel, store, { page = "main" }, { page = "guide" })
-        "guide" -> AiPromptGuide { page = "advanced" }
-        else -> AiSettingsPage("AI models", "Providers, text capture and voice notes", onBack) {
-            item {
-                SettingsGroupLabel("Provider")
-                ExpressiveSettingsNavigationItem(
-                    title = provider.label, subtitle = "Choose where image captures are processed",
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_ai_brain) },
-                    onClick = { providerSheet = false }, compact = true
-                )
-                Spacer(Modifier.height(8.dp))
-                key(provider) { AiApiKeyCard(provider, store) }
-            }
-            item {
-                SettingsGroupLabel("Models")
-                ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem(
-                        title = "Image model", subtitle = "${provider.label} · ${store.model(provider).ifBlank { "Choose a model" }}",
-                        onClick = { modelSheet = false }, shape = connectedPillShape(0, 2), compact = true
-                    )
-                    ExpressiveSettingsNavigationItem(
-                        title = "Audio model", subtitle = "${audioProvider.label} · ${store.model(audioProvider, true).ifBlank { "Choose a model" }}",
-                        onClick = { modelSheet = true }, shape = connectedPillShape(1, 2), compact = true
-                    )
+
+    NoteStorageNavHost(navController = navigation, startDestination = "main") {
+        composable("main") {
+            NoteStorageRoute(navigation, this) {
+                AiSettingsPage("AI models", "Providers, text capture and voice notes", onBack) {
+                    item {
+                        SettingsGroupLabel("Provider")
+                        ExpressiveSettingsGroup {
+                            ExpressiveSettingsNavigationItem(
+                                title = provider.label,
+                                leadingIcon = {
+                                    SettingsIconBadge(
+                                        icon = providerIcon(provider),
+                                        iconColor = if (provider == AiProvider.CUSTOM) Color.Unspecified else null
+                                    )
+                                },
+                                onClick = { providerSheet = false },
+                                compact = true,
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        key(provider) { AiApiKeyCard(provider, store) }
+                    }
+                    item {
+                        SettingsGroupLabel("Models")
+                        ExpressiveSettingsGroup {
+                            ExpressiveSettingsNavigationItem(
+                                title = "Image model", subtitle = "${provider.label} · ${store.model(provider).ifBlank { "Choose a model" }}",
+                                onClick = { modelSheet = false }, shape = connectedPillShape(0, 2), compact = true
+                            )
+                            ExpressiveSettingsNavigationItem(
+                                title = "Audio model", subtitle = "${audioProvider.label} · ${store.model(audioProvider, true).ifBlank { "Choose a model" }}",
+                                onClick = { modelSheet = true }, shape = connectedPillShape(1, 2), compact = true
+                            )
+                        }
+                    }
+                    item {
+                        SettingsGroupLabel("Activity")
+                        ExpressiveSettingsNavigationItem("Usage", onUsage, subtitle = "Requests and provider-reported tokens", compact = true,
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) })
+                    }
+                    item {
+                        ExpressiveSettingsNavigationItem("Advanced settings",
+                            onClick = { navigation.navigate("advanced") { launchSingleTop = true } },
+                            subtitle = "Capture instructions, text detail and prompt guide", compact = true,
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
+                    }
                 }
             }
-            item {
-                SettingsGroupLabel("Activity")
-                ExpressiveSettingsNavigationItem("Usage", onUsage, subtitle = "Requests and provider-reported tokens", compact = true,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) })
+        }
+        composable("advanced") {
+            NoteStorageRoute(navigation, this) {
+                AiAdvancedSettings(
+                    viewModel = viewModel,
+                    store = store,
+                    onBack = { navigation.popBackStack() },
+                    onGuide = { navigation.navigate("guide") { launchSingleTop = true } }
+                )
             }
-            item {
-                ExpressiveSettingsNavigationItem("Advanced settings", { page = "advanced" },
-                    subtitle = "Capture instructions, text detail and prompt guide", compact = true,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
+        }
+        composable("guide") {
+            NoteStorageRoute(navigation, this) {
+                AiPromptGuide(
+                    onBack = { navigation.popBackStack() }
+                )
             }
         }
     }
@@ -131,49 +163,86 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
     var visible by remember(provider) { mutableStateOf(false) }
     var saved by remember(provider) { mutableStateOf(false) }
     var error by remember(provider) { mutableStateOf<String?>(null) }
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AiInfoLabel("API key", "Saving stores the key on this device; it does not validate it with the provider. Some local servers accept requests without a key. Hosted providers and authenticated local servers need one.")
-            Text("${provider.label} receives the images or recordings you send for processing.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextField(
-                value = keyText, onValueChange = { keyText = it; saved = false; error = null },
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                value = keyText,
+                onValueChange = { keyText = it; saved = false; error = null },
+                label = { Text("${provider.label} API key") },
                 placeholder = { Text("Paste API key") },
-                singleLine = true, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                singleLine = true,
+                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                trailingIcon = { IconButton(onClick = { visible = !visible }) {
-                    Icon(painterResource(if (visible) R.drawable.ic_custom_eye_off else R.drawable.ic_custom_eye), if (visible) "Hide API key" else "Show API key")
-                } },
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+                trailingIcon = {
+                    IconButton(onClick = { visible = !visible }) {
+                        Icon(
+                            painter = painterResource(if (visible) R.drawable.ic_custom_eye_off else R.drawable.ic_custom_eye),
+                            contentDescription = if (visible) "Hide API key" else "Show API key"
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                ),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${provider.label} API key" }
             )
             if (provider == AiProvider.CUSTOM) {
-                Text("API key is optional only if your server allows requests without one.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AiFilledField(endpoint, { endpoint = it; saved = false }, "API endpoint · required",
-                    "https://your-provider.example/v1/", keyboardType = KeyboardType.Uri,
-                    info = "The API base URL from your provider’s documentation. This is required even when no key is needed. For a local server, use its network address; localhost means this phone.")
-                AiFilledField(keyPage, { keyPage = it; saved = false }, "API key page · optional",
-                    "https://your-provider.example/settings/keys", keyboardType = KeyboardType.Uri,
-                    info = "An optional shortcut to your provider’s API-key page. This does not change the API endpoint used for requests.")
+                AiFilledField(
+                    value = endpoint,
+                    onValueChange = { endpoint = it; saved = false },
+                    label = "API endpoint",
+                    placeholder = "https://your-provider.example/v1/",
+                    keyboardType = KeyboardType.Uri
+                )
+                AiFilledField(
+                    value = keyPage,
+                    onValueChange = { keyPage = it; saved = false },
+                    label = "API key page (optional)",
+                    placeholder = "https://your-provider.example/settings/keys",
+                    keyboardType = KeyboardType.Uri
+                )
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             if (saved) Text("Settings saved", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = {
-                    try { store.saveConnection(provider, keyText, endpoint, keyPage); saved = true; error = null }
-                    catch (e: IllegalArgumentException) { error = e.message ?: "Check the URLs and try again." }
-                    catch (_: Exception) { error = "Could not protect the API key. The previous saved key was retained. Try saving again." }
-                }) { Text("Save") }
-                val link = store.keyPage(provider)
-                if (link != null) TextButton(onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, link) }, modifier = Modifier.weight(1f)) {
-                    Text(if (provider == AiProvider.GEMINI) "Get key in AI Studio" else "Get ${provider.label} API key")
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = {
+                    try {
+                        store.saveConnection(provider, keyText, endpoint, keyPage)
+                        saved = true
+                        error = null
+                    } catch (e: IllegalArgumentException) {
+                        error = e.message ?: "Check the URLs and try again."
+                    } catch (_: Exception) {
+                        error = "Could not protect the API key. The previous saved key was retained. Try saving again."
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Text("Save", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            }
+            val link = store.keyPage(provider)
+            if (link != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TextButton(
+                        onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, link) }
+                    ) {
+                        Text(
+                            text = if (provider == AiProvider.GEMINI) "Get key in AI Studio" else "Get ${provider.label} API key",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
-            if (provider == AiProvider.CUSTOM && store.keyPage(provider) == null)
-                Text("Get an API key from your provider. Add its key-page URL above to keep a shortcut here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -181,18 +250,44 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
 @Composable
 private fun AiProviderSheet(selected: AiProvider, onDismiss: () -> Unit, onSelect: (AiProvider) -> Unit) {
     SettingsBottomSheet("Choose provider", "Each provider keeps its own API key and model selections.", onDismiss) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 560.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             AiProvider.entries.forEach { provider ->
-                Surface(onClick = { onSelect(provider) }, shape = RoundedCornerShape(20.dp),
-                    color = if (provider == selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(provider.label, style = MaterialTheme.typography.titleMedium)
-                            Text(if (provider == AiProvider.CUSTOM) "Use your own compatible API endpoint" else "Use your own ${provider.label} API key",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val isSelected = provider == selected
+                val foreground = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                Surface(
+                    onClick = { onSelect(provider) },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        SettingsIconBadge(
+                            icon = providerIcon(provider),
+                            iconColor = if (provider == AiProvider.CUSTOM) Color.Unspecified else null
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(provider.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = foreground)
+                            Text(
+                                if (provider == AiProvider.CUSTOM) "OpenAI-compatible endpoint" else "Use your own ${provider.label} API key",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isSelected) foreground.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        RadioButton(selected = provider == selected, onClick = null)
                     }
                 }
             }
@@ -209,71 +304,280 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
     var models by remember(provider) { mutableStateOf(store.cachedModels(provider)) }
     var query by remember { mutableStateOf("") }
     var manual by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf(store.model(provider, audio)) }
+    val selected = remember(provider, audio, configurationRevision) { store.model(provider, audio) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var setup by remember { mutableStateOf(false) }
+
     suspend fun refresh() {
-        loading = true; error = null
-        try { models = AiGateway(context).discover(store.connection(audio)) }
-        catch (cancel: CancellationException) { throw cancel }
-        catch (e: Exception) { error = e.message ?: "Could not load models. Try again." }
-        finally { loading = false }
+        loading = true
+        error = null
+        try {
+            val discovered = AiGateway(context).discover(store.connection(audio))
+            models = discovered
+            store.cacheModels(provider, discovered)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (e: Exception) {
+            error = e.message ?: "Could not load models. Try again."
+        } finally {
+            loading = false
+        }
     }
+
     LaunchedEffect(provider, configurationRevision) { refresh() }
-    val candidate = manual.trim().ifBlank { selected }
-    val filtered = models.filter { it.id.contains(query, true) || it.label.contains(query, true) }
-    SettingsBottomSheet(if (audio) "Audio model" else "Image model", "Choose from ${provider.label}, or add a custom model below.", onDismiss) {
-        Column(Modifier.fillMaxWidth().imePadding().heightIn(max = 600.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(query, { query = it }, placeholder = { Text("Search models") }, singleLine = true,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_custom_search), null) },
-                trailingIcon = {
-                    IconButton(enabled = !loading, onClick = { scope.launch { refresh() } }) {
-                        if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(painterResource(R.drawable.ic_custom_sync), "Refresh model list")
-                    }
-                }, shape = CircleShape, colors = aiFieldColors(), modifier = Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(provider.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = onProvider) { Text("Change provider") }
+
+    val filtered = remember(models, query) {
+        if (query.isBlank()) models
+        else models.filter { it.id.contains(query, true) || it.label.contains(query, true) }
+    }
+
+    val listState = rememberLazyListState()
+
+    // Scroll selected model into viewport when sheet opens
+    LaunchedEffect(filtered, selected) {
+        if (selected.isNotBlank()) {
+            val selectedIndex = filtered.indexOfFirst { it.id == selected }
+            if (selectedIndex >= 0) {
+                listState.scrollToItem(selectedIndex)
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(0.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
-                item {
-                    if (audio && provider == AiProvider.OPENROUTER) Text("Choose another provider for voice notes. Cobalt does not support audio uploads here yet.",
-                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 12.dp))
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 12.dp)) }
-                    if (filtered.isEmpty()) Text(if (loading) "Loading available models…" else if (query.isNotBlank()) "No models match this search." else "No models available. Check provider setup or add a custom ID below.",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-                }
-                items(filtered, key = { it.id }) { model ->
-                    val chosen = candidate == model.id
-                    Surface(onClick = { selected = model.id; manual = "" }, enabled = audio || model.support != "No image input advertised",
-                        color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
-                        shape = RoundedCornerShape(16.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(model.label.ifBlank { model.id }, style = MaterialTheme.typography.titleMedium)
-                                if (model.label != model.id) Text(model.id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (!audio && model.support == "No image input advertised") Text(model.support, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+
+    SettingsBottomSheet(
+        title = if (audio) "Audio model" else "Image model",
+        description = "Choose from ${provider.label}, or add a custom model below.",
+        onDismiss = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .heightIn(max = 620.dp)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Outlined Search Field with Refresh inside
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search models...") },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_custom_search),
+                        contentDescription = "Search",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                trailingIcon = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(end = 4.dp)
+                    ) {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }, modifier = Modifier.size(32.dp)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_custom_close),
+                                    contentDescription = "Clear search",
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
-                            RadioButton(chosen, onClick = null)
+                        }
+                        IconButton(
+                            enabled = !loading,
+                            onClick = { scope.launch { refresh() } },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            if (loading) {
+                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_custom_sync),
+                                    contentDescription = "Refresh model list",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Provider indicator and Change provider action
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(providerIcon(provider)),
+                            contentDescription = null,
+                            tint = if (provider == AiProvider.CUSTOM) Color.Unspecified else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = provider.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                TextButton(onClick = onProvider) {
+                    Text("Change provider")
+                }
+            }
+
+            // Model Cards List
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
+                item {
+                    if (audio && provider == AiProvider.OPENROUTER) {
+                        Text(
+                            text = "Choose another provider for voice notes. Cobalt does not support audio uploads here yet.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                    error?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                    if (filtered.isEmpty()) {
+                        Text(
+                            text = if (loading) "Loading available models…"
+                            else if (query.isNotBlank()) "No models match this search."
+                            else "No models available. Check provider setup or enter a custom ID below.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+
+                items(filtered, key = { it.id }) { model ->
+                    val isSelected = selected == model.id
+                    val isSupported = audio || model.support != "No image input advertised"
+                    val foreground = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+
+                    Surface(
+                        onClick = {
+                            if (isSupported) {
+                                store.saveModel(provider, model.id, audio)
+                                onDismiss()
+                            }
+                        },
+                        enabled = isSupported,
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = model.label.ifBlank { model.id },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = foreground
+                            )
+                            val subtext = buildString {
+                                append(model.id)
+                                if (!audio && model.support == "No image input advertised") {
+                                    append(" · ")
+                                    append(model.support)
+                                } else if (model.support != "Not checked" && model.support.isNotBlank()) {
+                                    append(" · ")
+                                    append(model.support)
+                                }
+                            }
+                            Text(
+                                text = subtext,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isSelected) foreground.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
+
+                // Custom Model section
                 item {
-                    Spacer(Modifier.height(20.dp))
-                    AiFilledField(manual, { manual = it }, "Custom model ID · optional", "Enter an exact model ID")
-                    Text("Only needed when your model is missing from the list. Model task support is not verified by listing it.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                    TextButton(onClick = { setup = !setup }) { Text(if (setup) "Close provider setup" else "API key and setup link") }
-                    if (setup) AiApiKeyCard(provider, store)
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            AiFilledField(
+                                value = manual,
+                                onValueChange = { manual = it },
+                                label = "Custom model ID",
+                                placeholder = "Enter exact model ID"
+                            )
+                        }
+                        if (manual.isNotBlank()) {
+                            Button(
+                                onClick = {
+                                    store.saveModel(provider, manual.trim(), audio)
+                                    onDismiss()
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.padding(top = 4.dp)
+                            ) {
+                                Text("Apply")
+                            }
+                        }
+                    }
+
+                    // Centered API key setup link button at the end
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        TextButton(onClick = { setup = !setup }) {
+                            Text(if (setup) "Close provider setup" else "API key and setup link")
+                        }
+                    }
+
+                    if (setup) {
+                        Spacer(Modifier.height(8.dp))
+                        AiApiKeyCard(provider, store)
+                    }
                 }
             }
-            if (candidate.isNotBlank()) Text(candidate, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2)
-            Button(enabled = candidate.isNotBlank() && candidate.length <= 256 && !(audio && provider == AiProvider.OPENROUTER),
-                onClick = { store.saveModel(provider, candidate, audio); onDismiss() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Use model") }
         }
     }
 }
@@ -287,17 +591,36 @@ internal fun aiFieldColors() = TextFieldDefaults.colors(
 )
 
 @Composable
-internal fun AiFilledField(value: String, onValueChange: (String) -> Unit, label: String, placeholder: String,
-    minLines: Int = 1, maxLines: Int = 1, keyboardType: KeyboardType = KeyboardType.Text, info: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        if (info != null) AiInfoLabel(label, info)
-        else Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp))
-        TextField(value, onValueChange, placeholder = { Text(placeholder) },
-            singleLine = maxLines == 1, minLines = minLines, maxLines = maxLines,
+internal fun AiFilledField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    minLines: Int = 1,
+    maxLines: Int = 1,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    info: String? = null
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        if (info != null) {
+            AiInfoLabel(label, info)
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = if (info == null) { { Text(label) } } else null,
+            placeholder = { Text(placeholder) },
+            singleLine = maxLines == 1,
+            minLines = minLines,
+            maxLines = maxLines,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(20.dp), colors = aiFieldColors(),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            ),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
+        )
     }
 }
 
@@ -315,4 +638,12 @@ internal fun AiInfoLabel(label: String, explanation: String, modifier: Modifier 
             if (expanded) RoundedInfoPopup("About $label", explanation) { expanded = false }
         }
     }
+}
+
+internal fun providerIcon(provider: AiProvider): Int = when (provider) {
+    AiProvider.GEMINI -> R.drawable.ic_ai_provider_gemini
+    AiProvider.OPENAI -> R.drawable.ic_ai_provider_openai
+    AiProvider.GROQ -> R.drawable.ic_ai_provider_groq
+    AiProvider.OPENROUTER -> R.drawable.ic_ai_provider_openrouter
+    AiProvider.CUSTOM -> R.drawable.ic_ai_provider_openapi
 }
