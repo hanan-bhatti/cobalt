@@ -59,11 +59,19 @@ class BackupUiDeviceTest {
         instrumentation.waitForIdleSync()
         // Native screenshots must wait for the dialog animation and SurfaceFlinger publication.
         android.os.SystemClock.sleep(600)
+        val expectedPackage = instrumentation.targetContext.packageName
+        check(instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString() == expectedPackage) {
+            "The validation app must be in front before capturing its screen."
+        }
         val file = File(instrumentation.targetContext.getExternalFilesDir(null), "backup-validation/$name.png")
         file.parentFile!!.mkdirs()
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-        bitmap.recycle()
+        try {
+            check(instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString() == expectedPackage) {
+                "The foreground app changed during capture."
+            }
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally { bitmap.recycle() }
     }
 
     @Test fun overviewHierarchyAndScheduleAreClearAndCountsChangeOnlyWithChoices() {
@@ -79,7 +87,9 @@ class BackupUiDeviceTest {
                         label = "My backups", lastBackup = 1_800_000_000_000, savedItems = 295, selectedItems = 295)
                     Box(Modifier.width(360.dp)) {
                         BackupSettingsContent(BackupConfig(repositoryId = "fixture", destinations = listOf(destination), intervalHours = hours),
-                            BackupProgress(), inventory, 7, {}, BackupPageActions(selection = { showing = true }, interval = { hours = it }))
+                            BackupProgress(), inventory, 7, {}, BackupPageActions(selection = { showing = true }, interval = { hours = it }),
+                            notificationHint = "Live Updates are off. Progress will appear as a regular notification.",
+                            notificationAction = "Allow Live Updates")
                     }
                     if (showing) BackupSheet("What to back up", "Choose the content for this location.", { showing = false }, scroll = false) {
                         BackupChoicePanel(selection, listOf("Public"), inventory, change = { selection = it },
@@ -179,7 +189,7 @@ class BackupUiDeviceTest {
     @Test fun sourceFailuresAndProgressAreVisibleWithoutRawCachePathsOrInflatedCounts() {
         val inventory = inventory()
         val issue = BackupIssue("failed", "Missing recording", "attachment_missing", "attachment")
-        val destination = BackupDestination("device", "content://fixture", label = "My backups",
+        val destination = BackupDestination("webdav", "https://example.invalid/fixture", label = "My backups",
             error = "294 items saved; 1 needs attention.", savedItems = 294, selectedItems = 295,
             attentionItems = 1, issues = listOf(issue))
         var busy by mutableStateOf(false)
@@ -187,9 +197,13 @@ class BackupUiDeviceTest {
             MaterialTheme(colorScheme = darkColorScheme(), typography = Typography, shapes = CobaltShapes) {
                 BackupSettingsContent(BackupConfig(repositoryId = "fixture", destinations = listOf(destination)),
                     if (busy) BackupProgress(running = true, operation = "Backing up", processed = 150, total = 295,
-                        saved = 149, attention = 1, issues = listOf(issue)) else BackupProgress(error = true,
+                        saved = 149, attention = 1, issues = listOf(issue), cloudTransfer = true,
+                        phase = "Copying items", totalBytes = 30L * 1024 * 1024, processedBytes = 15L * 1024 * 1024,
+                        phaseStartedAt = android.os.SystemClock.elapsedRealtime() - 6000,
+                        transferUpdatedAt = android.os.SystemClock.elapsedRealtime(), uploadBytesPerSecond = 1024L * 1024) else BackupProgress(error = true,
                         message = "Available items were saved. 1 item needs attention.", attention = 1, issues = listOf(issue)),
-                    inventory, 1, {})
+                    inventory, 1, {}, notificationHint = "Live Updates are off. Progress will appear as a regular notification.",
+                    notificationAction = "Allow Live Updates")
             }
         }
         compose.onNodeWithText("Backup needs attention").assertIsDisplayed()
@@ -199,7 +213,7 @@ class BackupUiDeviceTest {
         compose.runOnIdle { busy = true }
         compose.onNodeWithText("150 of 295 items").assertIsDisplayed()
         compose.onNodeWithText("149 saved · 1 needs attention").assertIsDisplayed()
-        compose.onNodeWithText("Stop transfer").assertIsDisplayed()
+        compose.onNodeWithText("Pause backup").assertIsDisplayed()
         capture("progress-dark")
     }
 }

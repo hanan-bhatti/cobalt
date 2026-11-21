@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +65,7 @@ internal data class BackupPageActions(
     val selection: (Int) -> Unit = {}, val destination: (Int) -> Unit = {},
     val automatic: (Boolean) -> Unit = {}, val interval: (Int) -> Unit = {},
     val restoreDevice: () -> Unit = {}, val restoreCloud: () -> Unit = {},
-    val report: () -> Unit = {}, val help: () -> Unit = {}
+    val report: () -> Unit = {}, val help: () -> Unit = {}, val notificationSettings: () -> Unit = {}
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -89,6 +90,36 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     var chosen by remember { mutableStateOf(BackupSelection()) }
     var checkpoint by remember { mutableStateOf<BackupCheckpoint?>(null) }
     var localMessage by remember { mutableStateOf("") }
+    val notificationManager = remember(context) { context.getSystemService(android.app.NotificationManager::class.java) }
+    var notificationsEnabled by remember { mutableStateOf(notificationManager.areNotificationsEnabled()) }
+    var liveUpdatesAllowed by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT < 36 || notificationManager.canPostPromotedNotifications()) }
+    fun refreshNotificationAccess() {
+        notificationsEnabled = notificationManager.areNotificationsEnabled() &&
+            (android.os.Build.VERSION.SDK_INT < 26 || notificationManager.getNotificationChannel(BackupNotifications.CHANNEL)?.importance != android.app.NotificationManager.IMPORTANCE_NONE)
+        liveUpdatesAllowed = android.os.Build.VERSION.SDK_INT < 36 || notificationManager.canPostPromotedNotifications()
+    }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refreshNotificationAccess() }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refreshNotificationAccess()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    fun openNotificationSettings() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context,
+                android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            val action = if (android.os.Build.VERSION.SDK_INT >= 36 && notificationsEnabled && !liveUpdatesAllowed)
+                android.provider.Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS else android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+            val intent = android.content.Intent(action).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            if (android.os.Build.VERSION.SDK_INT >= 26 && intent.resolveActivity(context.packageManager) != null) context.startActivity(intent)
+            else context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:${context.packageName}")))
+        }
+    }
     val chooseDevice = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(service::deviceFolder) }
     val chooseRestore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(service::requestRestore) }
     val saveKey = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -112,14 +143,20 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         composable("backup") {
             NoteStorageRoute(navigation, this) {
                 BackupSettingsContent(config, progress, inventory, pending, onBack, BackupPageActions(
-                    setup = { sheet = "setup" }, backup = service::backupNow, stop = service::cancel,
+                    setup = { sheet = "setup" }, backup = {
+                        if (progress.paused && progress.restoreRun) service.resumeRestore() else if (progress.paused && progress.checkRun) service.check() else service.backupNow()
+                    }, stop = service::cancel,
                     device = { chooseDevice.launch(null) }, cloud = { sheet = "cloud" },
                     advanced = { navigation.navigate("advanced") { launchSingleTop = true } },
                     selection = ::chooseContent, destination = { destinationIndex = it; sheet = "destination" },
                     automatic = { service.update(config.copy(automatic = it)) }, interval = { service.update(config.copy(intervalHours = it)) },
                     restoreDevice = { chooseRestore.launch(null) }, restoreCloud = { sheet = "restore_cloud" },
-                    report = { sheet = "report" }, help = { sheet = "help" }
-                ), localMessage)
+                    report = { sheet = "report" }, help = { sheet = "help" }, notificationSettings = ::openNotificationSettings
+                ), localMessage, notificationHint = when {
+                    !notificationsEnabled -> "Transfer notifications are off. Backup and restore progress stays available here."
+                    !liveUpdatesAllowed -> "Live Updates are off. Progress will appear as a regular notification."
+                    else -> ""
+                }, notificationAction = if (!notificationsEnabled) "Turn on notifications" else "Allow Live Updates")
             }
         }
         composable("advanced") {
@@ -271,7 +308,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     checkpoint = point; chosen = point.selection
                 }
             }
-            if (progress.message.isNotBlank()) BackupDescription(progress.message)
+            if (progress.message.isNotBlank()) BackupMessage(progress.message, backupNotice(progress))
         }
     }
     checkpoint?.let { point -> if (!progress.running) {
@@ -295,7 +332,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                 if (point.kind == "snapshot") BackupToggle("Include recent changes", "Review newer recovery copies from this phone.", recent, !loading) { recent = it }
                 BackupDescription("Files are checked before items are added. You can retry a stopped restore without adding the same copies again.")
                 if (reviewed.issues.isNotEmpty()) BackupError("${number(reviewed.issues.map { it.itemId }.distinct().size)} items need attention in this copy. Available content can still be restored.")
-                if (preview.warnings.isNotEmpty()) BackupDescription(preview.warnings.joinToString("\n"))
+                if (preview.warnings.isNotEmpty()) BackupMessage(preview.warnings.joinToString("\n"), BackupNotice.Warning)
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (reviewError.isNotBlank()) BackupError(reviewError)
             }, footer = {
@@ -335,14 +372,17 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         BackupHelp("Password and recovery key", "Both secrets can unlock the same encrypted backup. Keep the 64-character recovery key outside this phone. Losing both secrets makes the backup inaccessible. Cobalt cannot recover them for you.")
         BackupHelp("Restore and retry", "Selected files are checked before items are added. Existing items stay. A retry skips copies already restored. Drafts become separate notes; restored Trash receives a new 30-day recovery window. Reconnect accounts after restoring preferences.")
         BackupHelp("Changing your choices", "Excluded folders win when an item belongs to several folders. New choices affect future copies. Earlier restore points can still contain previously included content.")
-        BackupHelp("Shared files and storage", "Restore points share unchanged encrypted content. Cobalt keeps two complete copies and preserves the latest copy with gaps. Cleanup waits if copies are damaged. Free space and retry if a device or cloud folder fills up.")
+        BackupHelp("Shared files and storage", "Restore points share unchanged encrypted content. Earlier complete copies remain available. Free space or choose another location if a device or cloud folder fills up.")
+        BackupHelp("Changes and checks", "Back up now copies changed content and verifies new files. When nothing changed, Cobalt says Already up to date and copies no files. Check backup separately reads and verifies saved content.")
+        BackupHelp("Interrupted backups", "Completed items and encrypted chunks are reused after an interruption. Open Cobalt to resume after Android force-stops the app. A file that changed meanwhile is checked again before it is saved.")
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgress, inventory: BackupInventory, pending: Int,
-    onBack: () -> Unit, actions: BackupPageActions = BackupPageActions(), localMessage: String = "") {
+    onBack: () -> Unit, actions: BackupPageActions = BackupPageActions(), localMessage: String = "",
+    notificationHint: String = "", notificationAction: String = "") {
     val context = LocalContext.current
     val connected = config.destinations.isNotEmpty()
     val active = config.destinations.filter { it.enabled }
@@ -352,6 +392,10 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
     val isAttention = attention > 0 || config.destinations.any { it.error.isNotBlank() }
     val statusTitle = if (progress.running) {
         progress.operation
+    } else if (progress.paused) {
+        if (progress.restoreRun) "Restore paused" else if (progress.checkRun) "Backup check paused" else "Backup paused"
+    } else if (progress.completed && progress.restoreRun) {
+        if (progress.restoreReview) "Restore points ready" else "Restore complete"
     } else if (isAttention) {
         "Backup needs attention"
     } else if (config.repositoryId.isEmpty()) {
@@ -361,9 +405,9 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
     }
 
     val last = active.minOfOrNull { it.lastBackup } ?: 0
-    val statusSubtitle = if (progress.running) {
-        if (progress.total > 0) "${number(progress.processed)} of ${number(progress.total)} ${if (progress.operation == "Checking saved versions") "versions" else "items"}"
-        else "Preparing your copy…"
+    val statusSubtitle = if (progress.running || progress.paused) {
+        if (progress.total > 0) "${number(progress.processed)} of ${number(progress.total)} ${if (progress.checkRun) "files" else "items"}"
+        else if (progress.paused) "Completed progress is saved." else if (progress.restoreRun) "Opening your backup…" else "Preparing your copy…"
     } else if (config.repositoryId.isEmpty()) {
         "Choose a password, then connect a device folder or cloud account."
     } else if (!connected) {
@@ -376,14 +420,19 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
         item {
             SettingsGroupLabel(statusTitle, modifier = Modifier.semantics { heading() })
             BackupCard {
-                if (progress.running) {
+                if (progress.running || progress.paused) {
                     BackupLiveTransferProgress(progress, statusSubtitle)
-                    if (progress.operation == "Backing up" || progress.operation == "Copying recent changes") {
+                    if ((progress.operation == "Backing up" || progress.operation == "Copying recent changes") && progress.attention > 0) {
                         BackupDescription("${number(progress.saved)} saved · ${number(progress.attention)} ${if (progress.attention == 1) "needs" else "need"} attention")
                     }
-                    if (progress.error && progress.message.isNotBlank()) BackupError(progress.message)
-                    OutlinedButton(actions.stop, Modifier.fillMaxWidth().heightIn(min = 44.dp), shape = CircleShape) {
-                        Text("Stop transfer")
+                    if (progress.message.isNotBlank()) {
+                        BackupMessage(progress.message, backupNotice(progress))
+                    }
+                    if (progress.paused && !progress.running) {
+                        BackupButton(if (progress.restoreRun) "Resume restore" else if (progress.checkRun) "Resume check" else "Resume backup",
+                            progress.restoreRun || active.isNotEmpty(), actions.backup)
+                    } else OutlinedButton(actions.stop, Modifier.fillMaxWidth().heightIn(min = 44.dp), shape = CircleShape) {
+                        Text(if (progress.restoreRun) "Pause restore" else if (progress.checkRun) "Pause check" else "Pause backup")
                     }
                 } else {
                     Text(statusSubtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -405,7 +454,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     }
 
                     if (progress.message.isNotBlank()) {
-                        if (progress.error) BackupError(progress.message) else BackupDescription(progress.message)
+                        BackupMessage(progress.message, backupNotice(progress))
                     }
                     if (localMessage.isNotBlank()) BackupDescription(localMessage)
 
@@ -421,6 +470,13 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     val canClick = config.repositoryId.isEmpty() || active.isNotEmpty()
                     BackupButton(buttonText, enabled = canClick) {
                         if (config.repositoryId.isEmpty()) actions.setup() else actions.backup()
+                    }
+                }
+                if (notificationHint.isNotBlank()) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        TextButton(actions.notificationSettings) { Text(notificationAction) }
+                        Text(notificationHint, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -1229,6 +1285,17 @@ private fun BackupToggleRow(
 }
 @Composable private fun BackupDescription(text: String) { Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 @Composable private fun BackupError(text: String) { Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+@Composable private fun BackupMessage(text: String, notice: BackupNotice) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val color = when (notice) {
+        BackupNotice.Error -> MaterialTheme.colorScheme.error
+        BackupNotice.Warning -> if (dark) Color(0xFFFFCC80) else Color(0xFF8A4F00)
+        BackupNotice.Success -> if (dark) Color(0xFFA5D6A7) else Color(0xFF2E7D32)
+        BackupNotice.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = color,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
 @Composable private fun BackupHelp(title: String, text: String) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }); BackupDescription(text)
 } }
@@ -1299,39 +1366,61 @@ private fun BackupLiveTransferProgress(progress: BackupProgress, itemSummary: St
     val clock by produceState(android.os.SystemClock.elapsedRealtime(), progress.running) {
         while (progress.running) {
             value = android.os.SystemClock.elapsedRealtime()
-            kotlinx.coroutines.delay(500)
+            kotlinx.coroutines.delay(1000)
         }
     }
-    val rate = if (progress.transferUpdatedAt > 0 && clock - progress.transferUpdatedAt <= 2000L) progress.uploadBytesPerSecond else 0L
-    val copyingItems = progress.phase == "Copying items"
+    val now = maxOf(clock, android.os.SystemClock.elapsedRealtime())
+    val rate = backupRate(progress, clock, now)
+    val copyingItems = progress.phase == "Copying items" || progress.phase == "Backing up items"
     val done = if (copyingItems) progress.processed else progress.phaseProcessed
     val total = if (copyingItems) progress.total else progress.phaseTotal
-    val etaSeconds = if (rate > 0 && progress.networkActivity == "Uploading" && progress.uploadTotal > progress.uploadSent)
-        ((progress.uploadTotal - progress.uploadSent) / rate).coerceAtLeast(1) else null
+    val stageEta = backupStageEstimate(progress, now)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Text(itemSummary, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (progress.cloudTransfer) Column(horizontalAlignment = Alignment.End) {
-                Text("${android.text.format.Formatter.formatFileSize(context, rate)}/s", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (etaSeconds != null) Text(
-                    if (etaSeconds < 60) "This file · about ${etaSeconds}s" else "This file · about ${(etaSeconds + 59) / 60} min",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else if (progress.networkActivity == "Uploading") Text("Estimating file time…", style = MaterialTheme.typography.labelSmall,
+            if (progress.cloudTransfer && progress.running) {
+                Text("Speed · ${android.text.format.Formatter.formatFileSize(context, rate)}/s",
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (total > 0) LinearWavyProgressIndicator(
-            progress = { (done.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        if (progress.total > 0 || progress.totalBytes > 0 || progress.resumeFloor > 0 || progress.paused) LinearWavyProgressIndicator(
+            progress = { backupFraction(progress) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
         else LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
-        val phaseLabel = when {
-            copyingItems && progress.cloudTransfer -> progress.networkActivity.ifBlank { "Preparing files" }
-            else -> progress.phase.ifBlank { "Preparing backup" }
+        if (progress.totalBytes > 0 || stageEta != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (progress.totalBytes > 0) {
+                    Text(
+                        "${android.text.format.Formatter.formatFileSize(context, progress.processedBytes)} of ${android.text.format.Formatter.formatFileSize(context, progress.totalBytes)} processed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Spacer(Modifier.width(1.dp))
+                }
+                if (stageEta != null) {
+                    Text(
+                        "Est. this stage · about ${backupDuration(stageEta)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
-        val count = if (!copyingItems && total > 0) " · ${number(done)} of ${number(total)}" else ""
-        Text(listOf(progress.destination, phaseLabel + count).filter { it.isNotBlank() }.joinToString(" · "),
-            Modifier.fillMaxWidth(), textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val isGenericPhase = copyingItems || progress.phase.isBlank() || progress.phase == "Preparing backup" || progress.phase == "Preparing restore"
+        if (!isGenericPhase) {
+            val count = if (total > 0 && done > 0) " · ${number(done)} of ${number(total)}" else ""
+            Text(
+                progress.phase + count,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
