@@ -24,6 +24,20 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class)
 class CobaltSelectionMenusTest {
     @get:Rule val compose = createComposeRule()
+    @Test fun undoRedoCommandsPreserveMixedLanguageTextAndUnknownActionsDoNotCrash() {
+        var value by mutableStateOf(TextFieldValue("اردو English"))
+        var command: (String) -> Unit = {}
+        compose.setContent { MaterialTheme { command = rememberNoteFormattingCommand(value) { value = it } } }
+        compose.runOnIdle { value = TextFieldValue("اردو English نئی تحریر", TextRange(22)) }
+        compose.waitForIdle()
+        compose.runOnIdle { command("undo") }
+        compose.runOnIdle { assertEquals("اردو English", value.text) }
+        compose.runOnIdle { command("redo") }
+        compose.runOnIdle { assertEquals("اردو English نئی تحریر", value.text) }
+        compose.runOnIdle { command("unrecognized-command") }
+        compose.runOnIdle { assertEquals("اردو English نئی تحریر", value.text) }
+    }
+
     @Test fun readonlyLegacyPathOnlyOffersSupportedActions() {
         var copies = 0
         compose.setContent { MaterialTheme { CobaltSelectionMenuHost {

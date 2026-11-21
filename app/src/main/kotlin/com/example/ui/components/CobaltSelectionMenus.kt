@@ -119,10 +119,24 @@ internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (Tex
     val scope = rememberCoroutineScope()
     val latestValue by rememberUpdatedState(value)
     val latestChange by rememberUpdatedState(onChange)
+    val history = remember { com.example.notes.WindowEditHistory() }
+    var previousText by remember { mutableStateOf(value.text) }
+    SideEffect {
+        if (value.text != previousText) {
+            history.record(previousText, value.text)
+            previousText = value.text
+        }
+    }
     var busy by remember { mutableStateOf(false) }
     return { command ->
             val original = latestValue
-            if (command.startsWith("table:")) {
+            if (command == "undo" || command == "redo") {
+                val restored = if (command == "undo") history.undo(original.text) else history.redo(original.text)
+                if (restored != null) {
+                    previousText = restored
+                    latestChange(TextFieldValue(restored, TextRange(original.selection.end.coerceIn(0, restored.length))))
+                }
+            } else if (command.startsWith("table:")) {
                 if (!busy) {
                     busy = true
                     scope.launch {
@@ -140,7 +154,9 @@ internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (Tex
                 }
             } else {
                 val normalized = original.copy(selection = TextRange(original.selection.min, original.selection.max))
-                applyMarkdownFormat(normalized, FormatType.valueOf(command), latestChange)
+                val format = FormatType.entries.firstOrNull { it.name == command }
+                if (format != null) applyMarkdownFormat(normalized, format, latestChange)
+                else controller?.error = "This editor action is unavailable. Your text is unchanged."
             }
             controller?.dismiss()
     }
