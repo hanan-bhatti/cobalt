@@ -699,11 +699,13 @@ fun DetailScreen(
             val rawDescription = when (item.type) {
                 SavedItemType.LINK -> item.linkDescription
                 SavedItemType.IMAGE, SavedItemType.VIDEO -> {
-                    item.extractedText?.takeIf { it.isNotBlank() }
+                    val userText = item.content.takeIf { !it.startsWith('/') && !it.startsWith("content://") && it.isNotBlank() }
+                    userText ?: item.extractedText?.takeIf { it.isNotBlank() }
                         ?: item.linkDescription?.takeIf { it.isNotBlank() }
                 }
                 SavedItemType.AUDIO -> {
-                    item.extractedText?.takeIf { it.isNotBlank() }
+                    item.content.takeIf { it.isNotBlank() }
+                        ?: item.extractedText?.takeIf { it.isNotBlank() }
                 }
                 SavedItemType.CODE, SavedItemType.MEDIA -> null
                 else -> item.content.takeIf { it.isNotBlank() }

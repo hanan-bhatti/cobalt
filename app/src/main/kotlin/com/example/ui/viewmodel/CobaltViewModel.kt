@@ -1066,6 +1066,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     _activeCaptureItem.value = _activeCaptureItem.value?.copy(
                         content = result,
+                        extractedText = result,
                         title = if (currentItem.id in userNamedCaptureIds) _activeCaptureItem.value?.title.orEmpty() else finalMemoTitle,
                         thumbnailPath = localPath
                     )
