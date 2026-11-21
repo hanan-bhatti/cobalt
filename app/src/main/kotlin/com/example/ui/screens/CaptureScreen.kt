@@ -66,6 +66,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -2009,6 +2012,8 @@ fun CaptureScreen(
                             )
                         }
                     }
+                } else {
+                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime))
                 }
             } else {
                 val bottomBarModifier = if (useBlur) {
@@ -2250,11 +2255,22 @@ fun CaptureScreen(
                 } else {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val minContentHeight = maxHeight
+                        val pageScrollState = rememberScrollState()
+                        val descriptionBringIntoViewRequester = remember { BringIntoViewRequester() }
+                        var isDescriptionFocused by remember { mutableStateOf(false) }
+
+                        LaunchedEffect(isDescriptionFocused, imeBottom) {
+                            if (isDescriptionFocused) {
+                                delay(60)
+                                descriptionBringIntoViewRequester.bringIntoView()
+                            }
+                        }
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = minContentHeight)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(pageScrollState)
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                     ) {
             if (pageType != SavedItemType.MEDIA) {
@@ -2471,34 +2487,43 @@ fun CaptureScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 } else {
-                Text(
-                    text = if (item.extractedText != null && capturedBitmap != null) "Extracted OCR Result" else "Notes / Description",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-                OutlinedTextField(
-                    value = item.extractedText ?: "",
-                    onValueChange = { viewModel.updateActiveCaptureItem { item -> item.copy(extractedText = it) } },
-                    shape = RoundedCornerShape(20.dp),
-                    minLines = 3,
-                    maxLines = Int.MAX_VALUE,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                        lineHeight = 22.sp
-                    ),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    ),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .testTag("ocr_result_output")
-                )
+                        .bringIntoViewRequester(descriptionBringIntoViewRequester)
+                ) {
+                    Text(
+                        text = if (item.extractedText != null && capturedBitmap != null) "Extracted OCR Result" else "Notes / Description",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                    OutlinedTextField(
+                        value = item.extractedText ?: "",
+                        onValueChange = { viewModel.updateActiveCaptureItem { item -> item.copy(extractedText = it) } },
+                        shape = RoundedCornerShape(20.dp),
+                        minLines = 3,
+                        maxLines = Int.MAX_VALUE,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                            lineHeight = 22.sp
+                        ),
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { focusState ->
+                                isDescriptionFocused = focusState.isFocused
+                            }
+                            .padding(bottom = 16.dp)
+                            .testTag("ocr_result_output")
+                    )
+                }
 
                 if (extractedLinks.isNotEmpty()) {
                     Text(
