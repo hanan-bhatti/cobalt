@@ -16,7 +16,8 @@ class CaptureDraftRecovery(context: Context,
     private val database: AppDatabase = AppDatabase.getDatabase(context.applicationContext),
     private val store: NoteBodyStore = PrivateMarkdownStore(context.applicationContext)) {
     data class Entry(val id: String, val title: String, val bytes: Long, val record: String,
-        val token: String? = null, val problem: Boolean = false)
+        val token: String? = null, val problem: Boolean = false, val folders: List<String> = emptyList(),
+        val type: SavedItemType = SavedItemType.TEXT, val revision: Long = 0)
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("capture_file_sessions", Context.MODE_PRIVATE)
     suspend fun list(): List<Entry> = withContext(Dispatchers.IO) {
@@ -25,21 +26,26 @@ class CaptureDraftRecovery(context: Context,
             if (value !is String || database.savedItemDao().isItemDeleted(id) == true) continue
             val record = runCatching { JSONObject(value) }.getOrNull()
             val item = database.savedItemDao().getItemById(id)
-            val title = item?.title?.ifBlank { null } ?: record?.optString("preview")?.take(100)?.ifBlank { null } ?: "Unsaved note"
+            val draft = record?.let { runCatching { CaptureDraftStore.metadata(it) }.getOrNull() }
+            val title = draft?.title?.ifBlank { null } ?: item?.title?.ifBlank { null }
+                ?: record?.optString("preview")?.take(100)?.ifBlank { null } ?: "Unsaved note"
             result[id] = Entry(id, title, record?.optLong("bytes", 0)?.coerceAtLeast(0) ?: 0, value,
-                record?.optString("diskToken")?.takeUnless { it.isBlank() || it == "null" }, problem = record == null)
+                record?.optString("diskToken")?.takeUnless { it.isBlank() || it == "null" }, problem = record == null,
+                folders = draft?.folders ?: item?.toDomainModel()?.folders.orEmpty(),
+                type = draft?.type ?: item?.toDomainModel()?.type ?: SavedItemType.TEXT)
         }
         for (editor in store.liveEditors()) {
             val existing = result[editor.id]
             if (existing != null) {
-                if (existing.token == editor.token) result[editor.id] = existing.copy(bytes = editor.bytes)
+                if (existing.token == editor.token) result[editor.id] = existing.copy(bytes = editor.bytes, revision = editor.revision)
                 continue
             }
             if (database.savedItemDao().isItemDeleted(editor.id) == true) continue
             val item = database.savedItemDao().getItemById(editor.id)
             val record = JSONObject().put("hash", editor.base.hash).put("bytes", editor.base.bytes)
                 .put("preview", "").put("diskToken", editor.token).put("start", 0).put("end", 0).put("patch", JSONObject.NULL).toString()
-            result[editor.id] = Entry(editor.id, item?.title?.ifBlank { null } ?: "Recovered editor state", editor.bytes, record, editor.token)
+            result[editor.id] = Entry(editor.id, item?.title?.ifBlank { null } ?: "Recovered editor state", editor.bytes, record, editor.token,
+                folders = item?.toDomainModel()?.folders.orEmpty(), type = item?.toDomainModel()?.type ?: SavedItemType.TEXT, revision = editor.revision)
         }
         result.values.toList()
     }
@@ -96,8 +102,8 @@ class CaptureDraftRecovery(context: Context,
             val recovered = try {
                 val saved = source.use { input ->
                 NotePersistence(context, database, store).importLocked(SavedItem(
-                    title = entry.title + " (recovered)", type = if (original?.type == SavedItemType.CODE) SavedItemType.CODE else SavedItemType.TEXT,
-                    content = "", folders = original?.folders.orEmpty()), input, allowOversize = true)
+                    title = entry.title + " (recovered)", type = if (entry.type == SavedItemType.CODE) SavedItemType.CODE else SavedItemType.TEXT,
+                    content = "", folders = entry.folders), input, allowOversize = true)
                 }
                 // Retain the exclusive live-editor lease until the reference is cleared.
                 // Another Capture session must not reopen between verification and removal.

@@ -25,6 +25,20 @@ class SharedNoteStorageTest {
         val id="shared-${UUID.randomUUID()}"
         try { test(context,db,store,id) } finally { store.deleteAll(id);db.close() }
     }
+    @Test fun liveEditorDiscoveryDoesNotTraverseTheStoredNoteTrees() = fixture { _, db, store, id ->
+        val base = store.writeAtomic(id, "Saved text".byteInputStream())
+        val token = UUID.randomUUID().toString()
+        store.openLiveEditor(id, token, base).use { it.replace(0, 0, "Draft ") }
+        // A bad retained body still fails integrity checking, but cannot stall or break metadata discovery.
+        db.openHelper.writableDatabase.execSQL("UPDATE note_roots SET bytes=bytes+1 WHERE owner=?",
+            arrayOf(PrivateMarkdownStore.storageKey(id)))
+        val editor = store.liveEditors().single { it.id == id }
+        assertEquals(token, editor.token)
+        assertEquals(base.hash, editor.base.hash)
+        assertEquals(base.bytes, editor.base.bytes)
+        assertTrue(editor.revision > 0)
+        assertTrue(runCatching { store.maintenanceFiles() }.isFailure)
+    }
     @Test fun thousandTinyRevisionsSharePayloadAndEveryVersionRemainsExact() = fixture { _,db,store,id ->
         val body=Random(501).nextBytes(512_000)
         var ref=store.writeAtomic(id,body.inputStream());store.committed(id,ref.hash)

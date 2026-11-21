@@ -632,11 +632,14 @@ fun TextCapturePage(
     val bodyFocusRequester = remember { FocusRequester() }
     val bodyKeyboard = LocalSoftwareKeyboardController.current
     val bodyInputBusy by viewModel.noteInputBusy.collectAsState()
+    val captureSaving by viewModel.isSaving.collectAsState()
+    val draftStatus by viewModel.captureDraftStatus.collectAsState()
 
     val noteHeader: @Composable () -> Unit = {
             // 1. Clean borderless Title input
             BasicTextField(
                 value = item.title,
+                enabled = !bodyInputBusy && !captureSaving,
                 onValueChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
                 textStyle = MaterialTheme.typography.headlineSmall.copy(
                     fontSize = 22.sp,
@@ -691,6 +694,14 @@ fun TextCapturePage(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+            draftStatus.error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            if (draftStatus.resumed && draftStatus.error == null) {
+                Text("Draft restored", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp).testTag("capture_draft_restored"))
+            }
 
     }
     val noteEditor: @Composable () -> Unit = {
@@ -700,7 +711,7 @@ fun TextCapturePage(
                     com.example.ui.components.CobaltSelectionFormattingScope(textContent, onTextContentChange) {
                     BasicTextField(
                     value = textContent,
-                    enabled = !viewModel.noteInputBusy.collectAsState().value,
+                    enabled = !bodyInputBusy && !captureSaving,
                     onValueChange = onTextContentChange,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 16.sp,
@@ -1763,10 +1774,13 @@ fun CaptureScreen(
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, item.id) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE || event == androidx.lifecycle.Lifecycle.Event.ON_STOP) viewModel.flushFileEditor()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE || event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                viewModel.flushCaptureDraft()
+                viewModel.flushFileEditor()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer); viewModel.flushFileEditor() }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer); viewModel.flushCaptureDraft(); viewModel.flushFileEditor() }
     }
     var isPreviewMode by remember { mutableStateOf(false) }
     val isEditingItem by viewModel.isEditingItem.collectAsState()

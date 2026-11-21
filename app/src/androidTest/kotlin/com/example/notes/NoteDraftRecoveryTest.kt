@@ -35,7 +35,7 @@ class NoteDraftRecoveryTest {
 
     @Before fun setUp() {
         originalContext = ApplicationProvider.getApplicationContext()
-        check(originalContext.packageName.endsWith(".debug"))
+        check(com.example.BuildConfig.DEBUG && originalContext.packageName.endsWith(".debug"))
         prefix = "draft-test-${UUID.randomUUID()}-"
         directory = File(originalContext.cacheDir, prefix).also { check(it.mkdirs()) }
         context = object : ContextWrapper(originalContext) {

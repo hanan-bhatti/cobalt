@@ -602,6 +602,33 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private val _activeCaptureItem = MutableStateFlow<SavedItem?>(null)
     val activeCaptureItem: StateFlow<SavedItem?> = _activeCaptureItem.asStateFlow()
     private val captureDrafts = mutableMapOf<SavedItemType, SavedItem>()
+    data class CaptureDraftStatus(val resumed: Boolean = false, val pending: Boolean = false, val error: String? = null)
+    private val _captureDraftStatus = MutableStateFlow(CaptureDraftStatus())
+    val captureDraftStatus = _captureDraftStatus.asStateFlow()
+    private val captureDraftStore by lazy { com.example.notes.CaptureDraftStore(context) }
+    private var captureDraftOpenJob: kotlinx.coroutines.Job? = null
+    private var captureOpenRevision = 0L
+    private var captureStagingId: String? = null
+    private val captureDraftWrites by lazy {
+        com.example.notes.CaptureDraftWriteQueue<Pair<SavedItem, Boolean>>(
+            scope = viewModelScope,
+            canWrite = { id, _ -> captureStagingId != id || fileEditorState.value.id == id },
+            write = { (item, fileBacked) -> captureDraftStore.write(item, fileBacked) },
+            status = { id, pending, failure ->
+                if (_activeCaptureItem.value?.id == id) _captureDraftStatus.update { it.copy(
+                    pending = pending,
+                    error = if (failure == null) null else "Draft could not be saved. Keep Capture open and retry saving."
+                ) }
+            }
+        )
+    }
+
+    private fun queueCaptureDraft(item: SavedItem, fileBacked: Boolean = fileEditorState.value.id == item.id || captureStagingId == item.id) {
+        if (!com.example.notes.CaptureDraftStore.supports(item.type)) return
+        captureDraftWrites.enqueue(item.id, item to fileBacked)
+    }
+
+    fun flushCaptureDraft() { _activeCaptureItem.value?.let { queueCaptureDraft(it) } }
 
     // Bitmap of captured image (used for freehand drawing & cropping for Gemini OCR)
     private val _capturedBitmap = MutableStateFlow<Bitmap?>(null)
@@ -762,6 +789,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     // ----------------------------------------------------
 
     fun startManualCapture(type: SavedItemType, initialFolders: List<String> = emptyList()) {
+        flushCaptureDraft()
+        val opening = ++captureOpenRevision
+        captureDraftOpenJob?.cancel()
+        fileEditor.close()
         imageRequestRevision++
         _isOcrLoading.value = false
         _capturedBitmap.value = null
@@ -773,16 +804,56 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         editOriginalId = null
         _isEditingItem.value = false
         captureDrafts.clear()
-        _activeCaptureItem.value = SavedItem(
+        val fresh = SavedItem(
             type = type,
             title = "",
             content = if (type == SavedItemType.CODE) "// Code snippet" else "",
             folders = initialFolders
         )
-        _activeCaptureItem.value?.let { captureDrafts[type] = it }
+        _captureDraftStatus.value = CaptureDraftStatus()
+        if (!com.example.notes.CaptureDraftStore.supports(type)) {
+            _activeCaptureItem.value = fresh
+            captureDrafts[type] = fresh
+            return
+        }
+        _activeCaptureItem.value = null
+        captureDraftOpenJob = viewModelScope.launch {
+            try {
+                captureDraftWrites.awaitIdle()
+                val retained = captureDraftWrites.pendingValues.lastOrNull { it.first.type == type }?.takeIf { pending ->
+                    withContext(Dispatchers.IO) { com.example.data.local.AppDatabase.getDatabase(context).savedItemDao().getItemById(pending.first.id) == null }
+                }
+                val loaded = if (retained != null) com.example.notes.CaptureDraftStore.Loaded(retained.first, retained.second) else captureDraftStore.load(type)
+                if (opening != captureOpenRevision) return@launch
+                val restored = loaded?.item ?: fresh
+                if (loaded?.fileBacked == true) fileEditor.open(restored)
+                if (opening != captureOpenRevision) return@launch
+                _captureDraftStatus.value = CaptureDraftStatus(resumed = loaded != null, pending = retained != null,
+                    error = if (retained != null) "Latest draft is still in memory. Retry saving before closing." else null)
+                _activeCaptureItem.value = restored
+                captureDrafts[type] = restored
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+            catch (_: Exception) {
+                if (opening == captureOpenRevision) {
+                    _captureDraftStatus.value = CaptureDraftStatus(error = "A saved draft could not be opened. It is retained in Note Recovery.")
+                    _activeCaptureItem.value = fresh
+                    captureDrafts[type] = fresh
+                }
+            }
+        }
     }
 
-    fun cancelCapture() {
+    fun cancelCapture() = cancelCapture(preserveDraft = true)
+
+    fun cancelCapture(preserveDraft: Boolean) {
+        if (preserveDraft && (_captureDraftStatus.value.error != null && _captureDraftStatus.value.pending || _noteInputBusy.value || _isSaving.value)) {
+            flushCaptureDraft()
+            showToast(if (_noteInputBusy.value || _isSaving.value) "Wait for your writing to finish saving." else "Your latest draft could not be saved yet. Free storage and retry before closing.")
+            return
+        }
+        if (preserveDraft) flushCaptureDraft()
+        captureOpenRevision++
+        captureDraftOpenJob?.cancel()
         imageRequestRevision++
         _isOcrLoading.value = false
         metadataFetchToken++
@@ -792,6 +863,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         fileEditor.close()
         noteTextRevision++
         noteTextJob?.cancel()
+        captureStagingId = null
         _noteInputBusy.value = false
         saveAfterNoteInput = false
 
@@ -805,6 +877,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         editOriginalId = null
         _isEditingItem.value = false
         captureDrafts.clear()
+        _captureDraftStatus.value = CaptureDraftStatus()
     }
 
     /**
@@ -826,6 +899,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 kotlin.coroutines.coroutineContext.ensureActive()
                 _activeCaptureItem.value = item
                 captureDrafts[item.type] = item
+                queueCaptureDraft(item)
                 _sharedCaptureState.value = SharedCaptureState()
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
@@ -871,6 +945,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 kotlin.coroutines.coroutineContext.ensureActive()
                 _activeCaptureItem.value = item; captureDrafts[item.type] = item
+                queueCaptureDraft(item)
                 _sharedCaptureState.value = SharedCaptureState()
                 if (item.type == SavedItemType.LINK) fetchLinkPreviewForActiveItem(item.content)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
@@ -1599,6 +1674,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private var quickDraftRevision = 0L
 
     fun loadQuickDraft() {
+        if (_quickDraft.value.ready && quickDraftPendingText != null && quickDraftJob?.isActive != true) {
+            updateQuickDraft(requireNotNull(quickDraftPendingText))
+            return
+        }
         if (_quickDraft.value.ready || quickDraftJob?.isActive == true) return
         quickDraftJob = viewModelScope.launch {
             try {
@@ -1620,7 +1699,6 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         previous?.cancel()
         quickTitleJob = viewModelScope.launch {
             try {
-                kotlinx.coroutines.delay(300)
                 previous?.join()
                 withContext(Dispatchers.IO) { com.example.notes.QuickNoteDraftStore(context).writeTitle(title) }
             }
@@ -1631,27 +1709,30 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateQuickDraft(text: String) {
         if (!_quickDraft.value.ready || _quickDraft.value.busy || quickDraftSaving) return
-        val previous = quickDraftJob
-        previous?.cancel()
-        val revision = ++quickDraftRevision
+        ++quickDraftRevision
         quickDraftPendingText = text
         val large = com.example.notes.NoteEditorWindows.requiresWindow(text)
         _quickDraft.update { it.copy(text = if (large) it.text else text, busy = large, error = null, pending = true) }
+        if (quickDraftJob?.isActive == true) return
         quickDraftJob = viewModelScope.launch {
             try {
-                if (!large) kotlinx.coroutines.delay(150)
-                previous?.join()
-                val snapshot = withContext(Dispatchers.IO) {
-                    val drafts = com.example.notes.QuickNoteDraftStore(context)
-                    if (text.isEmpty()) { drafts.clear(); null } else drafts.write(text)
+                while (quickDraftPendingText != null) {
+                    val revision = quickDraftRevision
+                    val pending = requireNotNull(quickDraftPendingText)
+                    val pendingLarge = com.example.notes.NoteEditorWindows.requiresWindow(pending)
+                    val snapshot = withContext(Dispatchers.IO) {
+                        val drafts = com.example.notes.QuickNoteDraftStore(context)
+                        if (pending.isEmpty()) { drafts.clear(); null } else drafts.write(pending)
+                    }
+                    if (revision != quickDraftRevision) continue
+                    quickDraftPendingText = null
+                    // Durability never owns newer live input or its selection.
+                    _quickDraft.update { it.copy(text = if (pendingLarge) "" else it.text,
+                        snapshot = snapshot, pending = false, busy = false) }
                 }
-                if (revision != quickDraftRevision) return@launch
-                quickDraftPendingText = null
-                // IO completion acknowledges durability only. It must never replace newer input.
-                _quickDraft.update { it.copy(text = if (large) "" else it.text, snapshot = snapshot, pending = false, busy = false) }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (_: Exception) {
-                if (revision == quickDraftRevision) _quickDraft.update { it.copy(busy = false, error = "Draft could not be stored. Retry before closing. New notes are limited to 55 MB; split larger pastes.") }
+                _quickDraft.update { it.copy(busy = false, error = "Draft could not be stored. Retry before closing. New notes are limited to 55 MB; split larger pastes.") }
             }
         }
     }
@@ -1722,6 +1803,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         val revision = ++noteTextRevision
         noteTextJob?.cancel()
         _noteInputBusy.value = true
+        if (com.example.notes.NotePersistence.isNote(source)) captureStagingId = id
         noteTextJob = viewModelScope.launch {
             var applied = false
             try {
@@ -1733,10 +1815,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     throw java.io.IOException("Note exceeds 55 MB. Split the paste or import smaller Markdown files.")
                 }
                 if (com.example.notes.NotePersistence.isNote(source)) {
-                    plan.openStream().use { input -> fileEditor.stage(source, input, caretStart ?: (start + replacement.length), caretEnd ?: (start + replacement.length)) }
+                    captureDraftWrites.awaitInFlight(id)
+                    val current = _activeCaptureItem.value?.takeIf { it.id == id } ?: source
+                    plan.openStream().use { input -> fileEditor.stage(current, input, caretStart ?: (start + replacement.length), caretEnd ?: (start + replacement.length)) }
                     if (revision == noteTextRevision && _activeCaptureItem.value?.id == id) {
                         saveAfterNoteInput = false
-                        _activeCaptureItem.value = source.copy(content = "", bodyLoaded = false)
+                        _activeCaptureItem.value = _activeCaptureItem.value?.copy(content = "", bodyLoaded = false)
+                        _activeCaptureItem.value?.let { queueCaptureDraft(it, fileBacked = true) }
                     }
                 } else {
                     val text = withContext(Dispatchers.Default) { source.content.replaceRange(start, end, replacement) }
@@ -1749,6 +1834,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             catch (error: Exception) { showToast(error.message ?: "Paste could not be applied. Saved note unchanged.") }
             finally {
                 if (revision == noteTextRevision) {
+                    captureStagingId = null
                     _noteInputBusy.value = false
                     val save = saveAfterNoteInput && applied
                     saveAfterNoteInput = false
@@ -1759,6 +1845,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updateActiveCaptureItem(updater: (SavedItem) -> SavedItem) {
+        if (_isSaving.value) return
         val oldItem = _activeCaptureItem.value
         var newItem = oldItem?.let(updater)
         if (oldItem != null && newItem != null && oldItem.title != newItem.title) userNamedCaptureIds.add(oldItem.id)
@@ -1773,6 +1860,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (newItem != null) {
             captureDrafts[newItem.type] = newItem
+            queueCaptureDraft(newItem)
         }
 
         if (oldItem != null && newItem != null && newItem.type == SavedItemType.LINK) {
@@ -1789,6 +1877,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
         captureDrafts[currentItem.type] = currentItem
         _activeCaptureItem.value = captureDrafts[type]?.copy(type = type) ?: createCaptureDraft(type)
+        _activeCaptureItem.value?.let { queueCaptureDraft(it) }
     }
 
     private fun createCaptureDraft(type: SavedItemType): SavedItem {
@@ -1859,90 +1948,101 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _saveProgress.value = 0f
             try {
-                var finalItem = item
-                val fallbacks = context.loadTitleFallbacks()
-                val isAudioMemo = finalItem.type == SavedItemType.AUDIO && (!finalItem.thumbnailPath.isNullOrBlank() || pendingMediaBytes != null)
-                val resolvedTitle = ItemTitleResolver.resolveItemTitle(
-                    userTitle = finalItem.title,
-                    displayName = pendingMediaDisplayName,
-                    type = finalItem.type,
-                    isVoiceMemo = isAudioMemo,
-                    timestamp = finalItem.timestamp,
-                    fallbacks = fallbacks
-                )
-                val safeTitle = if (finalItem.title.isBlank() && (finalItem.type == SavedItemType.TEXT || finalItem.type == SavedItemType.CODE)) {
-                    val firstLine = finalItem.content.lineSequence()
-                        .map { it.trim() }
-                        .firstOrNull { it.isNotBlank() }
-                        ?.removePrefix("#")?.trim()
-                    if (!firstLine.isNullOrBlank() && !ItemTitleResolver.isInternalPathOrGeneratedName(firstLine)) {
-                        ItemTitleResolver.truncateSafely(firstLine, ItemTitleResolver.MAX_TITLE_LENGTH)
+                captureDraftWrites.publish(item.id) {
+                    var finalItem = item
+                    val fallbacks = context.loadTitleFallbacks()
+                    val isAudioMemo = finalItem.type == SavedItemType.AUDIO && (!finalItem.thumbnailPath.isNullOrBlank() || pendingMediaBytes != null)
+                    val resolvedTitle = ItemTitleResolver.resolveItemTitle(
+                        userTitle = finalItem.title,
+                        displayName = pendingMediaDisplayName,
+                        type = finalItem.type,
+                        isVoiceMemo = isAudioMemo,
+                        timestamp = finalItem.timestamp,
+                        fallbacks = fallbacks
+                    )
+                    val safeTitle = if (finalItem.title.isBlank() && (finalItem.type == SavedItemType.TEXT || finalItem.type == SavedItemType.CODE)) {
+                        val firstLine = finalItem.content.lineSequence()
+                            .map { it.trim() }
+                            .firstOrNull { it.isNotBlank() }
+                            ?.removePrefix("#")?.trim()
+                        if (!firstLine.isNullOrBlank() && !ItemTitleResolver.isInternalPathOrGeneratedName(firstLine)) {
+                            ItemTitleResolver.truncateSafely(firstLine, ItemTitleResolver.MAX_TITLE_LENGTH)
+                        } else {
+                            resolvedTitle
+                        }
                     } else {
                         resolvedTitle
                     }
-                } else {
-                    resolvedTitle
-                }
-                finalItem = finalItem.copy(title = safeTitle)
-                val isEdit = allItems.value.any { it.id == finalItem.id } || editOriginalId != null
+                    finalItem = finalItem.copy(title = safeTitle)
+                    val isEdit = allItems.value.any { it.id == finalItem.id } || editOriginalId != null
 
-                if (finalItem.type == SavedItemType.LINK && !isEdit) {
-                    val existing = repository.findExistingLink(finalItem.content)
-                    if (existing != null) {
-                        if (!existing.isDeleted && existing.id != finalItem.id) {
-                            showToast("This link is already saved in your library.")
-                            _activeDetailItem.value = existing
-                            cancelCapture()
-                            return@launch
-                        } else if (existing.isDeleted) {
-                            try {
-                                repository.restoreDeletedItem(existing.id)
-                                val updatedFolders = if (finalItem.folders.isNotEmpty()) (existing.folders + finalItem.folders).distinct() else existing.folders
-                                val restored = existing.copy(
-                                    folders = updatedFolders,
-                                    title = if (finalItem.title.isNotBlank() && finalItem.title != "Shared Link" && finalItem.title != "Untitled Link") finalItem.title else existing.title,
-                                    updatedAt = System.currentTimeMillis()
-                                )
-                                val saved = repository.saveItem(restored)
-                                _activeDetailItem.value = saved
-                                cancelCapture()
-                                showToast("Link restored from Trash to your library!")
-                                return@launch
-                            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                            catch (_: IllegalStateException) { /* Purged or expired undo, proceed with save */ }
+                    if (finalItem.type == SavedItemType.LINK && !isEdit) {
+                        val existing = repository.findExistingLink(finalItem.content)
+                        if (existing != null) {
+                            if (!existing.isDeleted && existing.id != finalItem.id) {
+                                showToast("This link is already saved in your library.")
+                                _activeDetailItem.value = existing
+                                if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
+                                cancelCapture(preserveDraft = false)
+                                return@publish
+                            } else if (existing.isDeleted) {
+                                try {
+                                    repository.restoreDeletedItem(existing.id)
+                                    val updatedFolders = if (finalItem.folders.isNotEmpty()) (existing.folders + finalItem.folders).distinct() else existing.folders
+                                    val restored = existing.copy(
+                                        folders = updatedFolders,
+                                        title = if (finalItem.title.isNotBlank() && finalItem.title != "Shared Link" && finalItem.title != "Untitled Link") finalItem.title else existing.title,
+                                        updatedAt = System.currentTimeMillis()
+                                    )
+                                    val saved = repository.saveItem(restored)
+                                    _activeDetailItem.value = saved
+                                    if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
+                                    cancelCapture(preserveDraft = false)
+                                    showToast("Link restored from Trash to your library!")
+                                    return@publish
+                                } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                                catch (_: IllegalStateException) { /* Purged or expired undo, proceed with save */ }
+                            }
                         }
                     }
-                }
 
-                val persisted = if (fileEditorState.value.id == finalItem.id) {
-                    val saved = fileEditor.save(finalItem)
+                    val preparedDraft = if (fileEditorState.value.id != finalItem.id && com.example.notes.NotePersistence.isNote(finalItem))
+                        captureDraftStore.preparedBody(finalItem) else null
+                    val persisted = if (fileEditorState.value.id == finalItem.id) {
+                        val saved = fileEditor.save(finalItem)
 
-                    saved
-                } else if (finalItem.type == SavedItemType.MEDIA && (editOriginalId == null || editOriginalId != finalItem.id)) {
-                    repository.saveNewMediaItem(finalItem)
-                } else if (finalItem.type == SavedItemType.MEDIA) {
-                    repository.saveEditedMediaItem(finalItem)
-                } else repository.saveItem(finalItem, pendingMediaBytes) { progress -> _saveProgress.value = progress }
+                        saved
+                    } else if (preparedDraft != null) {
+                        com.example.notes.NotePersistence(context).commitPrepared(finalItem.copy(content = "", bodyLoaded = false), preparedDraft)
+                    } else if (finalItem.type == SavedItemType.MEDIA && (editOriginalId == null || editOriginalId != finalItem.id)) {
+                        repository.saveNewMediaItem(finalItem)
+                    } else if (finalItem.type == SavedItemType.MEDIA) {
+                        repository.saveEditedMediaItem(finalItem)
+                    } else repository.saveItem(finalItem, pendingMediaBytes) { progress -> _saveProgress.value = progress }
 
-                if (editOriginalId != null && editOriginalId != finalItem.id) {
-                    val oldItem = allItems.value.find { it.id == editOriginalId }
-                    if (oldItem != null) {
-                        repository.deleteItem(oldItem)
+                    if (editOriginalId != null && editOriginalId != finalItem.id) {
+                        val oldItem = allItems.value.find { it.id == editOriginalId }
+                        if (oldItem != null) {
+                            repository.deleteItem(oldItem)
+                        }
                     }
-                }
 
-                if (_activeDetailItem.value?.id == finalItem.id || _activeDetailItem.value?.id == editOriginalId) {
-                    _activeDetailItem.value = persisted
-                }
+                    if (_activeDetailItem.value?.id == finalItem.id || _activeDetailItem.value?.id == editOriginalId) {
+                        _activeDetailItem.value = persisted
+                    }
 
-                _saveProgress.value = 1.0f
-                kotlinx.coroutines.delay(200) // slight delay to show 100% progress state
-                _lastCaptureSavedId.value = persisted.id
-                cancelCapture()
-                editOriginalId = null
-                showToast(if (isEdit) "Item updated successfully." else "Item saved successfully.")
-                if (!isEdit) checkProactiveSurvey()
+                    _saveProgress.value = 1.0f
+                    if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
+                    _lastCaptureSavedId.value = persisted.id
+                    cancelCapture(preserveDraft = false)
+                    editOriginalId = null
+                    showToast(if (isEdit) "Item updated successfully." else "Item saved successfully.")
+                    if (!isEdit) checkProactiveSurvey()
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
             } catch (e: Exception) {
+                _activeCaptureItem.value?.let { queueCaptureDraft(it) }
                 showToast("Could not save. Your draft is retained; keep the editor open and retry.")
             } finally {
                 _isSaving.value = false

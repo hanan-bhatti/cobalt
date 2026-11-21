@@ -283,11 +283,16 @@ class PrivateMarkdownStore(context: Context,
                 release, checkCancelled, ownerId = id)
         } catch (error: Throwable) { release(); throw error }
     }
-    override fun liveEditors(): List<LiveEditorDescriptor> = maintenanceFiles().filter { it.name.endsWith(".live.state") }.mapNotNull { entry ->
+    // Editor state lives beside the note, never inside shared body trees. Inventory refreshes
+    // must not walk every retained tree while a user is typing or waiting for the write lock.
+    override fun liveEditors(): List<LiveEditorDescriptor> = root.listFiles().orEmpty()
+        .filter { it.isDirectory && it.name.matches(Regex("[0-9a-f]{64}")) }
+        .flatMap { dir -> dir.listFiles { file -> file.name.endsWith(".live.state") && file.isFile }.orEmpty().asList() }
+        .mapNotNull { file ->
         runCatching {
-            val metadata = DiskTextModel.metadata(File(File(root, entry.directoryKey), entry.name))
-            if (metadata.ownerId.isBlank() || key(metadata.ownerId) != entry.directoryKey) return@runCatching null
-            LiveEditorDescriptor(metadata.ownerId, entry.name.removeSuffix(".live.state"), metadata.base, metadata.bytes, metadata.revision)
+            val metadata = DiskTextModel.metadata(file)
+            if (metadata.ownerId.isBlank() || key(metadata.ownerId) != file.parentFile?.name) return@runCatching null
+            LiveEditorDescriptor(metadata.ownerId, file.name.removeSuffix(".live.state"), metadata.base, metadata.bytes, metadata.revision)
         }.getOrNull()
     }
     override fun retireLiveEditor(id: String, token: String) = NoteBodyLeases.guarded {

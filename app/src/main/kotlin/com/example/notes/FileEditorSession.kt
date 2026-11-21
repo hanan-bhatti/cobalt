@@ -319,7 +319,14 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             .put("editToken", s.editToken ?: JSONObject.NULL)
             .put("diskToken", s.diskToken ?: s.document?.diskToken ?: JSONObject.NULL)
             .put("checkpointRevision", s.checkpointRevision)
-        check(prefs.edit().putString(id, json.toString()).commit()) { "Could not journal edits; retry before closing" }
+        synchronized(prefs) {
+            prefs.getString(id, null)?.let(::JSONObject)?.optJSONObject(CaptureDraftStore.ITEM)?.let {
+                json.put(CaptureDraftStore.ITEM, it)
+            }
+            prefs.getString(id, null)?.let(::JSONObject)?.optLong("captureUpdated")?.let { json.put("captureUpdated", it) }
+            prefs.getString(id, null)?.let(::JSONObject)?.optBoolean("captureNew")?.let { json.put("captureNew", it) }
+            check(prefs.edit().putString(id, json.toString()).commit()) { "Could not journal edits; retry before closing" }
+        }
     }
     private suspend fun readWindow(id: String, ref: NoteBodyRef, start: Long) = persistence.window(id, ref.hash, start)
 
@@ -552,9 +559,10 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     editWriter?.close(); editWriter = null; current.document.onEdit = null; current.document.awaitRecovery = null
                     // Only update cursor metadata. A full checkpoint may have advanced the base
                     // while close was waiting; never overwrite it with captured stale State.
+                    synchronized(prefs) {
                     val json = prefs.getString(current.id, null)?.let { JSONObject(it) }
                     if (json != null) {
-                        if (current.originalHash != null && json.optString("hash") == current.originalHash &&
+                        if (!json.optBoolean("captureNew") && current.originalHash != null && json.optString("hash") == current.originalHash &&
                             current.document.revision == current.document.savedRevision && json.isNull("patch")) {
                             // Opening and closing an unchanged saved note must not leave a phantom draft.
                             check(prefs.edit().remove(current.id).commit())
@@ -569,6 +577,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                             json.put("caretStart", current.document.selectionStart).put("caretEnd", current.document.selectionEnd)
                             check(prefs.edit().putString(current.id, json.toString()).commit())
                         }
+                    }
                     }
                 }
                 return@runCatching

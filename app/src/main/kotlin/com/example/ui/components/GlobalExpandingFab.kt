@@ -250,7 +250,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             viewModel.updateQuickDraft(it)
         },
         isSaving = isSaving || !quickDraft.ready || quickDraft.busy,
-        savedDraftPreview = quickDraft.snapshot?.takeIf { captureContent.isEmpty() && it.bytes > 0 }?.preview,
+        savedDraftPreview = quickDraft.snapshot?.takeIf { !quickDraft.pending && !quickDraft.busy && captureContent.isEmpty() && it.bytes > 0 }?.preview,
         draftError = quickDraft.error,
         onRetryDraft = viewModel::loadQuickDraft,
         hasPendingDraft = quickDraft.pending || quickDraft.snapshot != null,
@@ -261,7 +261,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             } else viewModel.saveQuickDraft(emptyList(), edit = true, onSaved = { showQuickNoteOverlay = false })
         },
         onRestoreDraft = {
-            viewModel.saveQuickDraft(emptyList(), open = true, onSaved = { showQuickNoteOverlay = false })
+            viewModel.saveQuickDraft(emptyList(), open = true, edit = true, onSaved = { showQuickNoteOverlay = false })
         },
         onSave = {
             viewModel.saveQuickDraft(emptyList()) {
@@ -643,12 +643,12 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             viewModel.updateQuickDraft(it)
         },
         isSaving = isSaving || !quickDraft.ready || quickDraft.busy,
-        savedDraftPreview = quickDraft.snapshot?.takeIf { captureContent.isEmpty() && it.bytes > 0 }?.preview,
+        savedDraftPreview = quickDraft.snapshot?.takeIf { !quickDraft.pending && !quickDraft.busy && captureContent.isEmpty() && it.bytes > 0 }?.preview,
         draftError = quickDraft.error,
         onRetryDraft = viewModel::loadQuickDraft,
         hasPendingDraft = quickDraft.pending || quickDraft.snapshot != null,
         onRestoreDraft = {
-            viewModel.saveQuickDraft(emptyList(), open = true, onSaved = { showQuickNoteOverlay = false })
+            viewModel.saveQuickDraft(emptyList(), open = true, edit = true, onSaved = { showQuickNoteOverlay = false })
         },
         onSave = {
             viewModel.saveQuickDraft(emptyList()) {
