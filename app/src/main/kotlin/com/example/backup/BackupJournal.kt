@@ -33,7 +33,7 @@ class BackupJournal(private val database: AppDatabase) {
             for ((event, ref) in listOf("INSERT" to "NEW", "UPDATE" to "NEW", "DELETE" to "OLD")) {
                 val values = columns.joinToString(",") { if (event == "DELETE" && it == "isDeleted") "1" else "$ref.`$it`" }
                 val history = "(SELECT state FROM note_history_state WHERE noteId=$ref.id)"
-                val historyPins = "INSERT OR IGNORE INTO note_roots(owner,hash,root,bytes,preview,created,staged) SELECT 'backup:'||(SELECT max(sequence) FROM backup_events),hash,root,bytes,preview,created,0 FROM note_roots WHERE instr(COALESCE($history,''),hash)>0 AND owner NOT LIKE 'backup:%';"
+                val historyPins = "INSERT OR IGNORE INTO note_roots(owner,hash,root,bytes,preview,created,staged) SELECT 'backup:'||(SELECT max(sequence) FROM backup_events),hash,root,bytes,preview,created,0 FROM note_roots WHERE $history IS NOT NULL AND instr($history,hash)>0 AND owner NOT LIKE 'backup:%';"
                 db.execSQL("DROP TRIGGER IF EXISTS backup_item_${event.lowercase()}")
                 db.execSQL("CREATE TRIGGER backup_item_${event.lowercase()} AFTER $event ON saved_items WHEN (SELECT enabled FROM backup_runtime WHERE id=1)=1 BEGIN INSERT INTO backup_events(kind,entityId,operation) VALUES('item',$ref.id,'${if (event == "DELETE") "delete" else "save"}'); INSERT INTO backup_item_versions VALUES((SELECT max(sequence) FROM backup_events),$values,$history); ${pin("$ref.contentHash", "$ref.preview")} $historyPins END")
                 val folderValues = folderColumns.joinToString(",") { "$ref.`$it`" }
@@ -74,7 +74,21 @@ class BackupJournal(private val database: AppDatabase) {
         val removed = sql.query("SELECT sequence FROM backup_events WHERE kind='item' AND operation='delete' AND sequence<=?", arrayOf(boundary)).use { cursor ->
             buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) }
         }
-        return sequences(boundary).map { BackupJournalEntry(it, item(it), it in removed) }
+        val latest = sql.query("SELECT id,max(sequence) FROM backup_item_versions WHERE sequence<=? GROUP BY id", arrayOf(boundary)).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        }
+        val columns = sql.query("PRAGMA table_info(saved_items)").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow("name"))) }
+        }
+        val projection = columns.joinToString(",") { if (it == "content")
+            "CASE WHEN upper(type) IN ('TEXT','CODE') THEN '' ELSE content END AS content" else "`$it`" }
+        // One DAO query fetches the captured revisions without a query and schema lookup per item.
+        return database.savedItemDao().backupRows(SimpleSQLiteQuery(
+            "SELECT $projection FROM backup_item_versions WHERE sequence IN (SELECT max(sequence) FROM backup_item_versions WHERE sequence<=? GROUP BY id) ORDER BY sequence",
+            arrayOf(boundary))).map { entity ->
+            val sequence = latest.getValue(entity.id)
+            BackupJournalEntry(sequence, entity, sequence in removed)
+        }
     }
     suspend fun pending(after: Long, selections: List<BackupSelection>): Int = entries(boundary()).count { entry ->
         entry.sequence > after && !entry.removed && selections.any { it.includes(entry.entity.toDomainModel()) }

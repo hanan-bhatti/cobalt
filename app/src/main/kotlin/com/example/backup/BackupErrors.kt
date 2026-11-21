@@ -54,3 +54,30 @@ internal fun backupFailureMessage(failure: Throwable): String {
         } ?: "The backup could not finish. Your previous copy is safe. Check folder access and free space, then retry."
     }
 }
+
+/** After header authentication, an integrity error cannot be fixed by retyping the password. */
+internal fun restoreFailureMessage(failure: Throwable): String {
+    val chain = generateSequence(failure) { it.cause }.take(12).toList()
+    if (chain.any { it is SQLiteFullException || it is ErrnoException && it.errno == OsConstants.ENOSPC ||
+            it.message?.contains("ENOSPC", ignoreCase = true) == true ||
+            it.message?.contains("No space left", ignoreCase = true) == true })
+        return "Your phone’s storage is full. Completed items are kept. Free device storage, then resume the restore."
+    return when {
+        failure is SecurityException || failure is BackupStorageException && failure.code == "access" &&
+            !failure.message.orEmpty().contains("Cloud") ->
+            "Access to the backup folder was lost. Choose the folder again to resume. Completed items are kept."
+        failure is BackupStorageException && failure.code == "missing" ->
+            "A selected backup file is missing. Choose an older restore point or repair the backup on its original device. Completed items are kept."
+        failure is GeneralSecurityException || failure is java.util.zip.ZipException ->
+            "A selected backup file failed verification. Choose an older restore point or repair the backup on its original device. Completed items are kept."
+        else -> backupFailureMessage(failure).replace("Retry the backup.", "Resume the restore.")
+            .replace("The backup could not finish. Your previous copy is safe. Check folder access and free space, then retry.",
+                "The restore could not finish. Completed items are kept. Check folder access and device storage, then resume.")
+    }
+}
+
+internal fun backupCanRetry(failure: Throwable): Boolean = generateSequence(failure) { it.cause }.take(12).any {
+    it is BackupStorageException && it.code == "retry" || it is java.net.SocketTimeoutException ||
+        it is java.net.UnknownHostException || it is java.net.SocketException ||
+        it is java.io.InterruptedIOException && it !is javax.net.ssl.SSLException
+}

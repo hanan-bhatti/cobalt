@@ -119,7 +119,9 @@ class BackupReliabilityDeviceTest {
         assertEquals(older, reader.checkpoints(device, verifyPayloads = true).single().second)
         assertTrue(reader.warnings.isNotEmpty()); assertArrayEquals(olderBytes, storage.read(olderPath))
         assertEquals("Older complete text", text(reader, older.records.single()))
-        assertTrue(engine(repo()).run(true).complete)
+        // A known checksum failure requests repair; an ordinary unchanged backup avoids a data scan.
+        val repaired = BackupEngine(context, database, repo(), device, 1, selection, allowNoop = false).run(true)
+        assertTrue(repaired.complete); assertFalse(repaired.unchanged)
         assertEquals("Newer text to damage", text(repo(), newer.records.single()))
     } }
 

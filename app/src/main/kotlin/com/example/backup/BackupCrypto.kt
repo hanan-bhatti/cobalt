@@ -22,10 +22,21 @@ object BackupCrypto {
     fun key(): ByteArray = ByteArray(32).also(random::nextBytes)
     fun encode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     fun decode(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
-    fun sha(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+    internal fun hex(bytes: ByteArray): String {
+        val digits = "0123456789abcdef"
+        val output = CharArray(bytes.size * 2)
+        bytes.forEachIndexed { index, byte -> val value = byte.toInt() and 255
+            output[index * 2] = digits[value ushr 4]; output[index * 2 + 1] = digits[value and 15] }
+        return output.concatToString()
+    }
+    fun sha(bytes: ByteArray): String = sha(bytes, bytes.size)
+    internal fun sha(bytes: ByteArray, length: Int): String {
+        require(length in 0..bytes.size)
+        return hex(MessageDigest.getInstance("SHA-256").apply { update(bytes, 0, length) }.digest())
+    }
     fun identity(key: ByteArray, data: ByteArray): String {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
-        return mac.doFinal(data).joinToString("") { "%02x".format(it.toInt() and 255) }
+        return hex(mac.doFinal(data))
     }
     fun passwordError(password: String, common: Set<String> = emptySet()): String? {
         val normalized = Normalizer.normalize(password, Normalizer.Form.NFC)
@@ -43,18 +54,29 @@ object BackupCrypto {
             return "This password is easy to guess. Choose a longer, uncommon phrase."
         return null
     }
-    fun seal(key: ByteArray, aad: String, plain: ByteArray): ByteArray {
+    fun seal(key: ByteArray, aad: String, plain: ByteArray): ByteArray = sealBytes(key, aad, plain, plain.size)
+    internal fun sealChunk(key: ByteArray, aad: String, marker: Byte, data: ByteArray, length: Int): ByteArray =
+        sealBytes(key, aad, data, length, marker)
+    private fun sealBytes(key: ByteArray, aad: String, plain: ByteArray, length: Int, marker: Byte? = null): ByteArray {
         require(key.size == 32)
+        require(length in 0..plain.size)
         val nonce = ByteArray(12).also(random::nextBytes)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
         cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
-        return byteArrayOf(1) + nonce + cipher.doFinal(plain)
+        // Write into one bounded result buffer instead of copying a multi-megabyte ciphertext.
+        val result = ByteArray(13 + cipher.getOutputSize(length + if (marker == null) 0 else 1))
+        result[0] = 1; nonce.copyInto(result, 1)
+        var offset = 13
+        if (marker != null) offset += cipher.update(byteArrayOf(marker), 0, 1, result, offset)
+        offset += cipher.doFinal(plain, 0, length, result, offset)
+        check(offset == result.size)
+        return result
     }
     fun open(key: ByteArray, aad: String, encrypted: ByteArray): ByteArray {
         require(key.size == 32 && encrypted.size >= 29 && encrypted[0] == 1.toByte()) { "The backup file is incomplete or unsupported." }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, encrypted.copyOfRange(1, 13)))
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, encrypted, 1, 12))
         cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
         return cipher.doFinal(encrypted, 13, encrypted.size - 13)
     }

@@ -18,6 +18,48 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
             (path.startsWith('/') || path.startsWith("content://") || path.startsWith("file://"))
     }
 
+    private fun primary(source: SavedItem): String? = when (source.type) {
+        SavedItemType.IMAGE -> source.content.takeIf(::localPath)
+            ?: source.thumbnailPath?.takeIf { localPath(it) && source.content.isBlank() }
+        SavedItemType.VIDEO -> source.content.takeIf(::localPath)
+        SavedItemType.AUDIO -> source.thumbnailPath?.takeIf(::localPath) ?: source.content.takeIf(::localPath)
+        else -> null
+    }
+    private fun fingerprint(path: String?): String? = path?.takeIf { it.startsWith('/') }?.let { value ->
+        File(value).takeIf { it.isFile }?.let { file ->
+            BackupCrypto.sha("${file.canonicalPath}:${file.length()}:${file.lastModified()}".toByteArray())
+        }
+    }
+    internal fun unchanged(entity: SavedItemEntity, previous: BackupRecord, selection: BackupSelection): Boolean {
+        val path = primary(entity.toDomainModel())
+        return !selection.attachments || path == null || previous.sourceFingerprint != null &&
+            previous.sourceFingerprint == fingerprint(path)
+    }
+    /** Known source bytes make progress useful for a single large attachment. Unknown URI sizes use item counts. */
+    internal fun sourceBytes(sequence: Long, entity: SavedItemEntity, selection: BackupSelection): Long? = runCatching {
+        val source = entity.toDomainModel()
+        val note = NotePersistence.isNote(source)
+        var total = if (note) if (entity.bodyLocation == "FILE") entity.byteLength else entity.content.toByteArray(Charsets.UTF_8).size.toLong() else 0L
+        if (selection.attachments) primary(source)?.let { path ->
+            if (!path.startsWith('/')) return null
+            val file = File(path)
+            if (!file.isFile) return null
+            total = Math.addExact(total, file.length())
+        }
+        if (selection.history && note) journal.history(sequence)?.let { state ->
+            val json = JSONObject(state)
+            val seen = hashSetOf(entity.contentHash)
+            for (stack in listOf("undo", "redo")) {
+                val array = json.getJSONArray(stack)
+                repeat(array.length()) { index -> for (side in listOf("before", "after")) {
+                    val generation = array.getJSONObject(index).getJSONObject(side)
+                    if (seen.add(generation.getString("hash"))) total = Math.addExact(total, generation.getLong("bytes"))
+                } }
+            }
+        }
+        total.takeIf { it >= 0 }
+    }.getOrNull()
+
     private fun body(sequence: Long, entity: SavedItemEntity, hash: String? = entity.contentHash,
         part: String = "body"): InputStream = try {
         BackupSourceInputStream(journal.body(sequence, entity, context, hash), part)
@@ -46,13 +88,8 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
         } else null
         val assets = LinkedHashMap<String, BackupPayload>()
         val issues = ArrayList<BackupIssue>()
-        val primary = when (source.type) {
-            SavedItemType.IMAGE -> source.content.takeIf(::localPath)
-                ?: source.thumbnailPath?.takeIf { localPath(it) && source.content.isBlank() }
-            SavedItemType.VIDEO -> source.content.takeIf(::localPath)
-            SavedItemType.AUDIO -> source.thumbnailPath?.takeIf(::localPath) ?: source.content.takeIf(::localPath)
-            else -> null
-        }
+        val primary = primary(source)
+        val sourceFingerprint = fingerprint(primary)
         val field = if (source.type == SavedItemType.AUDIO) "thumbnail" else "content"
         if (selection.attachments && primary != null) {
             try {
@@ -60,6 +97,7 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
                     repo.upload(input, expectedBytes = if (primary.startsWith('/')) File(primary).length() else null)
                 }
                 if (saved.bytes == 0L) throw BackupSourceException("attachment_missing", "attachment")
+                if (sourceFingerprint != fingerprint(primary)) throw BackupSourceException("source_changed", "attachment")
                 assets[field] = saved
             } catch (failure: BackupSourceException) {
                 previous?.assets?.get(field)?.let { old ->
@@ -127,6 +165,7 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
             File(name).extension.lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,10}")) }
         }
         return BackupRecord(sequence, item, payload, assets, histories, historyState, issues = issues,
-            assetExtensions = if (extension != null && field in assets) mapOf(field to extension) else previous?.assetExtensions.orEmpty().filterKeys { it in assets })
+            assetExtensions = if (extension != null && field in assets) mapOf(field to extension) else previous?.assetExtensions.orEmpty().filterKeys { it in assets },
+            sourceFingerprint = sourceFingerprint)
     }
 }

@@ -73,6 +73,72 @@ class BackupEngineTest {
         } finally { image.delete() }
     } }
 
+    @Test fun unchangedFullBackupReadsOnlyMetadataAndPublishesNothingEvenWithDraftsEnabled() = runBlocking { fixture {
+        insert("Saved", content = "اردو English 🙂")
+        val quick = context.getSharedPreferences("quick_note_reference", Context.MODE_PRIVATE)
+        val noteStore = PrivateMarkdownStore(context, fileOperations = HostTestNoteFileOperations, database = db)
+        val draft = noteStore.writeAtomic("quick-note-draft", "Unsaved text".byteInputStream())
+        quick.edit().putString("hash", draft.hash).putString("title", "Quick title").commit()
+        try {
+            val chosen = selection.copy(drafts = true)
+            val initial = engine(selection = chosen).run(true)
+            val reads = mutableListOf<String>(); val writes = mutableListOf<String>(); val lists = mutableListOf<String>()
+            val measured = object : BackupStorage by storage {
+                override fun read(path: String, limit: Int): ByteArray { reads += path; return storage.read(path, limit) }
+                override fun write(path: String, data: ByteArray) { writes += path; storage.write(path, data) }
+                override fun list(path: String): List<BackupEntry> { lists += path; return storage.list(path) }
+            }
+            val noOp = engine(BackupRepository(measured, id, key, cacheVerifiedPayloads = true), selection = chosen).run(true)
+            assertTrue(noOp.unchanged); assertEquals(initial.checkpoint, noOp.checkpoint)
+            assertTrue(writes.isEmpty()); assertTrue(reads.none { it.startsWith("objects/") }); assertFalse("objects" in lists)
+            quick.edit().putString("title", "Changed title").commit()
+            assertFalse(engine(selection = chosen).run(true).unchanged)
+        } finally { quick.edit().clear().commit(); noteStore.deleteAll("quick-note-draft") }
+    } }
+
+    @Test fun interruptedProductionRunReusesCompletedItemsWithoutRereadingTheirPayloads() = runBlocking { fixture {
+        val first = insert("First", content = "Already verified writing")
+        insert("Second", content = "Still pending")
+        val interrupted = runCatching { engine(progress = { if (it.processed == 1) throw CancellationException("killed") }).run(true) }
+        assertTrue(interrupted.exceptionOrNull() is CancellationException)
+        val receipt = repository().recovery(BackupCheckpoint(repositoryId = id, deviceId = device, deviceName = "test",
+            created = 1, boundary = 0, complete = false, policyVersion = 1, selection = selection,
+            records = emptyList(), folders = emptyList(), preferences = emptyMap())).first { it.item.id == first.id }
+        val oldPaths = receipt.body!!.chunks.map { "objects/${it.id}" }.toSet()
+        val reads = mutableListOf<String>()
+        val measured = object : BackupStorage by storage {
+            override fun read(path: String, limit: Int): ByteArray { reads += path; return storage.read(path, limit) }
+        }
+        val resumed = engine(BackupRepository(measured, id, key, cacheVerifiedPayloads = true)).run(true)
+        assertTrue(resumed.complete); assertEquals(2, resumed.savedItems)
+        assertTrue(reads.none { it in oldPaths })
+        repository().verifyAll(resumed.checkpoint.records)
+    } }
+    @Test fun knownIntegrityDamageIsRepairedInsteadOfReportingAlreadyUpToDate()=runBlocking {fixture {
+        insert("Repair", content = "Keep this exact writing")
+        val before = engine().run(true)
+        val file = File(root, "objects/${before.checkpoint.records.single().body!!.chunks.single().id}")
+        file.writeBytes(file.readBytes().also { it[it.lastIndex] = (it.last() + 1).toByte() })
+        val repaired = BackupEngine(context, db, repository(), device, 1, selection, allowNoop = false).run(true)
+        assertTrue(repaired.complete); assertFalse(repaired.unchanged)
+        repository().verifyAll(repaired.checkpoint.records)
+        assertEquals("Keep this exact writing", text(repository(), repaired.checkpoint.records.single()))
+    }}
+
+    @Test fun changingAnExternalAttachmentInPlaceDoesNotProduceAFalseNoOp() = runBlocking { fixture {
+        val asset = File(context.cacheDir, "changing-${UUID.randomUUID()}.jpg")
+        try {
+            asset.writeBytes(ByteArray(1024) { 1 }); asset.setLastModified(1000)
+            insert("Photo", SavedItemType.IMAGE, asset.path)
+            val before = engine().run(true)
+            asset.writeBytes(ByteArray(1024) { 2 }); asset.setLastModified(2000)
+            val after = engine(BackupRepository(storage, id, key, cacheVerifiedPayloads = true)).run(true)
+            assertFalse(after.unchanged)
+            assertNotEquals(before.checkpoint.records.single().assets["content"]!!.sha256,
+                after.checkpoint.records.single().assets["content"]!!.sha256)
+        } finally { asset.delete() }
+    } }
+
     @Test fun missingPrimaryAndUnreadableNoteStillPublishOtherItemsAndKeepPreviousSnapshot() = runBlocking { fixture {
         val before = insert("Before")
         val repo = repository(); val previous = engine(repo).run(true).checkpoint
@@ -155,6 +221,29 @@ class BackupEngineTest {
         val repeated = engine(repository()).run(true)
         assertEquals(objectCount, storage.list("objects").size)
         assertEquals(retry.checkpoint.records, repeated.checkpoint.records)
+    } }
+
+    @Test fun resumedRunReusesExactDurableReceiptsAndReprocessesChangedRevisions() = runBlocking { fixture {
+        val first = insert("اردو English", content = "یہ ایک test ہے")
+        insert("Second")
+        val interrupted = runCatching {
+            engine(progress = { if (it.processed == 1) throw CancellationException("process lost") }).run(true)
+        }
+        assertTrue(interrupted.exceptionOrNull() is CancellationException)
+        val writes = mutableListOf<String>()
+        val recording = object : BackupStorage by storage {
+            override fun write(path: String, data: ByteArray) { writes += path; storage.write(path, data) }
+        }
+        val states = mutableListOf<BackupRunProgress>()
+        val resumed = engine(repository(recording), progress = states::add).run(true)
+        assertTrue(resumed.complete)
+        assertEquals(2, resumed.savedItems)
+        assertTrue(states.first().processed > 0)
+        assertEquals(1, writes.count { "/recovery/" in it })
+        assertEquals("یہ ایک test ہے", text(repository(), resumed.checkpoint.records.first { it.item.id == first.id }))
+        db.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(first.copy(content = "نئی تحریر new", updatedAt = first.updatedAt + 1)))
+        val changed = engine().run(true)
+        assertEquals("نئی تحریر new", text(repository(), changed.checkpoint.records.first { it.item.id == first.id }))
     } }
 
     @Test fun fullStorageDuringCheckpointPublicationPreservesOldBackupAndRetryRepairsCoverage() = runBlocking { fixture {
@@ -258,7 +347,7 @@ class BackupEngineTest {
         val message = backupFailureMessage(java.io.FileNotFoundException("/data/user/0/com.hanan_bhatti.cobalt/cache/share_media_secret.jpg"))
         assertFalse("/data/" in message); assertFalse("share_media" in message); assertTrue("retry" in message)
     }
-    @Test fun compressedVersionTwoAndLegacyUncompressedVersionOneBackupsBothRemainReadable() = runBlocking { fixture {
+    @Test fun legacyVersionsAndCompressedCurrentBackupsRemainReadableAndFutureFormatsAreRejected() = runBlocking { fixture {
         insert("Compatibility note", content = "Preserve this writing 🙂 اردو")
         val repo = repository(); val current = engine(repo).run(true).checkpoint
         val adapter = BackupRepository.moshi.adapter(BackupCheckpoint::class.java)
@@ -271,11 +360,14 @@ class BackupEngineTest {
         val loaded = repo.readCheckpoint(path)
         assertEquals(1, loaded.version); assertEquals(current.records, loaded.records)
         assertEquals(current.records.size, loaded.selectedItems)
-        val currentPath = repo.checkpoints(device).single { it.second.version == 2 }.first
+        val currentPath = repo.checkpoints(device).single { it.second.version == 3 }.first
         assertTrue(storage.read(currentPath).size < adapter.toJson(current).toByteArray().size)
+        val versionTwoPath = "devices/$device/checkpoints/2000-version-two.bin"
+        repo.writePrivate(versionTwoPath, adapter.toJson(current.copy(version = 2)).toByteArray())
+        assertEquals(current.records, repo.readCheckpoint(versionTwoPath).records)
         val futurePath = "devices/$device/checkpoints/9999999999999-future.bin"
-        repo.writePrivate(futurePath, adapter.toJson(current.copy(version = 3)).toByteArray())
-        assertEquals(2, repo.checkpoints(device).size)
+        repo.writePrivate(futurePath, adapter.toJson(current.copy(version = 4)).toByteArray())
+        assertEquals(3, repo.checkpoints(device).size)
         assertTrue(repo.warnings.isNotEmpty()); current.records.forEach(repo::verify)
     } }
 }

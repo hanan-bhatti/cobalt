@@ -2,39 +2,51 @@ package com.example.backup
 
 import android.os.SystemClock
 
-/** Counts request-body bytes written to the connection, separately from verified backup bytes. */
-internal class BackupTransferMeter(private val publish: (sent: Long, total: Long, rate: Long, at: Long, network: String, uploaded: Long) -> Unit) {
-    private var started = 0L
+/** Request-body traffic, including verification reads; durable uploaded bytes remain separate. */
+internal class BackupTransferMeter(private val publish: (Long, Long, Long, Long, String, Long, String) -> Unit) {
+    private data class TrafficSample(val at: Long, var bytes: Long)
+    private val samples = java.util.ArrayDeque<TrafficSample>()
+    private val startedAt = SystemClock.elapsedRealtime()
     private var lastPublished = 0L
-    private var lastSample = 0L
-    private var sampleBytes = 0L
-    private var rate = 0L
+    private var lastSample = startedAt
+    private var recentBytes = 0L
     private var uploaded = 0L
     private var requestSent = 0L
-    private var lastUploadAt = 0L
+    private var lastTransferAt = 0L
+    private var rate = 0L
+    private var direction = ""
 
-    fun update(sent: Long, total: Long, network: String) {
+    fun update(sent: Long, total: Long, activity: String) {
         val now = SystemClock.elapsedRealtime()
-        if (sent == 0L && network == "Uploading") {
-            if (started == 0L) { started = now; lastSample = now }
-            requestSent = 0L
-        }
-        if (network == "Uploading") {
-            val delta = (sent - requestSent).coerceAtLeast(0L)
-            uploaded += delta
-            if (delta > 0) lastUploadAt = now
+        val transferring = activity == "Uploading" || activity == "Downloading"
+        if (transferring) {
+            if (sent == 0L || activity != direction || sent < requestSent) requestSent = 0
+            direction = activity
+            val delta = (sent - requestSent).coerceAtLeast(0)
+            if (activity == "Uploading") uploaded += delta
+            if (delta > 0) {
+                lastTransferAt = now
+                val bucketAt = now - now % 250L
+                val bucket = samples.peekLast()
+                if (bucket?.at == bucketAt) bucket.bytes += delta else samples.addLast(TrafficSample(bucketAt, delta))
+                recentBytes += delta
+            }
             requestSent = sent
         }
-        val elapsed = now - lastSample
-        if (elapsed >= 250L && network == "Uploading") {
-            val current = ((uploaded - sampleBytes).coerceAtLeast(0) * 1000L / elapsed)
-            rate = if (rate == 0L) current else (rate + current) / 2
-            lastSample = now
-            sampleBytes = uploaded
+        while (samples.peekFirst()?.at?.let { it <= now - BACKUP_RATE_WINDOW_MILLIS } == true) {
+            recentBytes -= samples.removeFirst().bytes
         }
-        if (network != "Uploading" || sent == 0L || sent == total || now - lastPublished >= 250L) {
+        if (now - lastSample >= BACKUP_RATE_UPDATE_MILLIS ||
+            rate == 0L && recentBytes > 0L && now - startedAt >= 250L) {
+            // Keep an eight-second traffic average and refresh its value at most
+            // once a second. The first measurable traffic can appear promptly.
+            val elapsed = (now - startedAt).coerceIn(250L, BACKUP_RATE_WINDOW_MILLIS)
+            rate = recentBytes * 1000L / elapsed
+            lastSample = now
+        }
+        if (!transferring || sent == 0L || sent == total || now - lastPublished >= 250L) {
             lastPublished = now
-            publish(sent, total, if (started > 0 && now - started >= 250L) rate else 0L, lastUploadAt, network, uploaded)
+            publish(sent, total, rate, lastTransferAt, activity, uploaded, direction)
         }
     }
 }

@@ -165,7 +165,7 @@ dependencies {
   implementation(libs.retrofit)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)
-  implementation("androidx.work:work-runtime-ktx:2.9.1")
+  implementation("androidx.work:work-runtime-ktx:2.10.5")
   implementation("dev.chrisbanes.haze:haze:1.7.2")
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

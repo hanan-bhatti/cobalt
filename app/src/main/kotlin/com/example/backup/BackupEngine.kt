@@ -12,8 +12,9 @@ import kotlinx.coroutines.sync.withLock
 
 data class BackupJournalEntry(val sequence: Long, val entity: SavedItemEntity, val removed: Boolean)
 data class BackupSourceSnapshot(val boundary: Long, val entries: List<BackupJournalEntry>, val folders: List<CustomFolderEntity>)
-data class BackupRunProgress(val processed: Int, val total: Int, val saved: Int, val attention: Int)
-data class BackupRunResult(val checkpoint: BackupCheckpoint, val recoveryBoundary: Long) {
+data class BackupRunProgress(val processed: Int, val total: Int, val saved: Int, val attention: Int,
+    val processedBytes: Long = 0, val totalBytes: Long = 0, val sourceBoundary: Long = 0)
+data class BackupRunResult(val checkpoint: BackupCheckpoint, val recoveryBoundary: Long, val unchanged: Boolean = false) {
     val complete get() = checkpoint.issues.isEmpty()
     val savedItems get() = checkpoint.records.count { !it.tombstone }
     val attentionItems get() = checkpoint.issues.map { it.itemId }.distinct().size
@@ -23,6 +24,7 @@ data class BackupRunResult(val checkpoint: BackupCheckpoint, val recoveryBoundar
 class BackupEngine(private val context: Context, private val database: AppDatabase, private val repo: BackupRepository,
     private val deviceId: String, private val policyVersion: Long, private val selection: BackupSelection,
     private val progress: (BackupRunProgress) -> Unit = {}, private val beforePublish: () -> Unit = {},
+    private val allowNoop: Boolean = true,
     private val phase: (String, Int, Int) -> Unit = { _, _, _ -> }) {
     private val journal = BackupJournal(database)
     private val exporter = BackupExporter(context, journal)
@@ -42,24 +44,73 @@ class BackupEngine(private val context: Context, private val database: AppDataba
         val created = System.currentTimeMillis()
         val preferences = BackupPreferences.export(context, selection.settings)
         val selected = source.entries.filter { !it.removed && selection.includes(it.entity.toDomainModel()) }
+        val draftSource = BackupDrafts(context, database)
+        val draftFingerprint = if (selection.drafts) draftSource.fingerprint(selection) else null
         val folders = source.folders.filter { it.name !in selection.excludedFolders &&
             (selection.allFolders || it.name in selection.folders || selected.any { row -> it.name in row.entity.toDomainModel().folders }) }
         val base = BackupCheckpoint(repositoryId = repo.repositoryId, deviceId = deviceId,
             deviceName = android.os.Build.MODEL.take(100), created = created, boundary = source.boundary,
             policyVersion = policyVersion, selection = selection, records = emptyList(), folders = folders,
-            preferences = preferences, kind = if (full) "snapshot" else "recovery", selectedItems = selected.size)
+            preferences = preferences, kind = if (full) "snapshot" else "recovery", selectedItems = selected.size, draftFingerprint = draftFingerprint)
         phase("Reading saved backup index", 0, 0)
-        val previous = repo.checkpoints(deviceId, verifyPayloads = true).firstOrNull { it.second.complete }?.second
+        val previous = repo.checkpoints(deviceId, verifyPayloads = false, newestCompleteOnly = true).firstOrNull { it.second.complete }?.second
             ?.takeIf { it.policyVersion == policyVersion }
         val old = previous?.records.orEmpty().associateBy { it.item.id }
+        val learning = if ("Screening" in selection.settings)
+            com.example.media.recommendation.ScreeningStore(context).backupLearning(selected.map { it.entity.id }.toSet()) else null
+        val hasDrafts = selection.drafts && BackupDrafts(context, database).inventoryItems().any(selection::includes)
+        if (allowNoop && full && previous != null && previous.selection == selection && repo.warnings.isEmpty() &&
+            previous.records.none { it.tombstone || it.issues.isNotEmpty() } &&
+            (!selection.drafts || draftFingerprint != null) && previous.draftFingerprint == draftFingerprint &&
+            previous.records.filterNot { it.draft }.associate { it.item.id to it.sequence } == selected.associate { it.entity.id to it.sequence } &&
+            previous.folders == folders && previous.preferences == preferences && previous.learning == learning &&
+            selected.all { entry -> old[entry.entity.id]?.let { exporter.unchanged(entry.entity, it, selection) } == true }) {
+            // A no-op is not a checksum scan. The separate Check backup action reads all saved data.
+            progress(BackupRunProgress(previous.selectedItems, previous.selectedItems, previous.selectedItems, 0, sourceBoundary = source.boundary))
+            phase("Already up to date", previous.selectedItems, previous.selectedItems)
+            return BackupRunResult(previous, source.boundary, unchanged = true)
+        }
         repo.recoveryState(base)
         val work = selected.filter { full || it.sequence > after }
         val records = ArrayList<BackupRecord>()
         val issues = ArrayList<BackupIssue>()
         var done = 0
         var draftCount = 0
-        fun report() = progress(BackupRunProgress(done, work.size + draftCount, records.count { !it.tombstone },
-            issues.map { it.itemId }.distinct().size))
+        var savedCount = 0
+        val attentionItems = HashSet<String>()
+        fun addRecord(record: BackupRecord) { records.add(record); if (!record.tombstone) savedCount++ }
+        fun addIssues(newIssues: List<BackupIssue>) { issues.addAll(newIssues); newIssues.forEach { attentionItems.add(it.itemId) } }
+        var verifiedBytes = 0L
+        val sizes = if (!hasDrafts) work.map { exporter.sourceBytes(it.sequence, it.entity, selection) } else listOf(null)
+        val totalBytes = if (sizes.all { it != null }) sizes.sumOf { it!! } else 0L
+        fun report() = progress(BackupRunProgress(done, work.size + draftCount, savedCount,
+            attentionItems.size, verifiedBytes.coerceAtMost(totalBytes), totalBytes, source.boundary))
+        repo.verifiedContent = { bytes -> verifiedBytes = Math.addExact(verifiedBytes, bytes); report() }
+        // Recovery records are durable per-item receipts. Reuse only the exact journal
+        // revision under this selection policy, and authenticate it before counting it.
+        phase("Finding resumable items", 0, 0)
+        val wanted = work.filter { entry -> old[entry.entity.id]?.let {
+            it.sequence == entry.sequence && exporter.unchanged(entry.entity, it, selection) } != true }.map { it.sequence }.toSet()
+        val receipts = repo.recovery(base.copy(complete = false), sequences = wanted).filter { !it.draft && !it.tombstone && it.issues.isEmpty() }
+            .associateBy { it.item.id }
+        val resumed = HashSet<String>()
+        work.forEachIndexed { index, entry ->
+            currentCoroutineContext().ensureActive()
+            phase("Checking resumable items", index, work.size)
+            val receipt = (receipts[entry.entity.id] ?: old[entry.entity.id])?.takeIf {
+                it.sequence == entry.sequence && exporter.unchanged(entry.entity, it, selection) }
+            if (receipt != null) {
+                try {
+                    repo.reuseVerifiedRecord(receipt)
+                    addRecord(receipt)
+                    resumed.add(entry.entity.id)
+                    verifiedBytes = Math.addExact(verifiedBytes, repo.allPayloads(receipt).sumOf { it.bytes })
+                    done++
+                    report()
+                } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                catch (failure: Exception) { if (!isBackupCorruption(failure)) throw failure }
+            }
+        }
         phase("Copying items", 0, 0)
         report()
         // Removal records are invisible bookkeeping, not additional library items in progress.
@@ -70,23 +121,24 @@ class BackupEngine(private val context: Context, private val database: AppDataba
             repo.writeRecord(deviceId, policyVersion, BackupRecord(entry.sequence, item, tombstone = true))
         }
         for (entry in work) {
+            if (entry.entity.id in resumed) continue
             currentCoroutineContext().ensureActive()
             val item = entry.entity.toDomainModel()
             try {
                 val record = exporter.export(repo, entry.sequence, entry.entity, selection, old[item.id])
                 repo.verify(record)
                 repo.writeRecord(deviceId, policyVersion, record)
-                records.add(record)
-                issues.addAll(record.issues)
+                addRecord(record)
+                addIssues(record.issues)
             } catch (failure: BackupSourceException) {
                 val earlier = old[item.id]
                 val issue = exporter.issue(entry.sequence, item, failure.code, failure.part, earlier != null)
-                issues.add(issue)
+                addIssues(listOf(issue))
                 if (earlier != null) {
                     val retained = earlier.copy(sequence = entry.sequence, issues = listOf(issue))
                     repo.verify(retained)
                     repo.writeRecord(deviceId, policyVersion, retained)
-                    records.add(retained)
+                    addRecord(retained)
                 }
             }
             done++
@@ -95,16 +147,16 @@ class BackupEngine(private val context: Context, private val database: AppDataba
         if (selection.drafts) {
             phase("Copying recovery drafts", 0, 0)
             val drafts = BackupDrafts(context, database).apply { repoDevice = deviceId; repoPolicy = policyVersion }
-            records.addAll(drafts.export(repo, source.boundary, selection))
-            issues.addAll(drafts.issues)
+            drafts.export(repo, source.boundary, selection).forEach(::addRecord)
+            addIssues(drafts.issues)
             draftCount = drafts.selectedItems
             done += draftCount
             report()
         }
         val checkpoint = base.copy(complete = full && issues.isEmpty(), records = records, issues = issues,
             selectedItems = selected.size + draftCount,
-            learning = if ("Screening" in selection.settings)
-                com.example.media.recommendation.ScreeningStore(context).backupLearning(records.map { it.item.id }.toSet()) else null)
+            draftFingerprint = draftFingerprint.takeIf { !selection.drafts || it == draftSource.fingerprint(selection) },
+            learning = learning)
         beforePublish()
         currentCoroutineContext().ensureActive()
         // Authenticate all referenced content before publication; mere file existence is insufficient.

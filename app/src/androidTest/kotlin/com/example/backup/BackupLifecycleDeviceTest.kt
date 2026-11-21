@@ -223,8 +223,16 @@ class BackupLifecycleDeviceTest {
 
     private suspend fun retryService(context: Context, checkInterrupted: Boolean, damagedPoint: Boolean = false) {
         noteDatabaseReadiness(context).first { it }
+        val saved = BackupSettingsStore(context).savedProgress()
         val service = BackupService.get(context)
         if (checkInterrupted) assertTrue(service.settings.interrupted())
+        if (checkInterrupted && !damagedPoint) {
+            assertNotNull("The stopped transfer must retain its progress.", saved)
+            assertTrue(saved!!.transferRun && !saved.completed && saved.processed > 0)
+            assertTrue("Reopening the app must retain the displayed progress.",
+                backupFraction(service.progress.value) >= backupFraction(saved))
+            println("BACKUP_VALIDATION preserved ${saved.processed}/${saved.total} items and ${backupFraction(saved)} displayed progress after force-stop.")
+        }
         val destination = service.settings.state.value.destinations.single()
         val key = service.settings.key()!!
         try {
@@ -271,7 +279,7 @@ class BackupLifecycleDeviceTest {
         try {
             val repo = BackupRepository(fault, config.repositoryId, key)
             BackupEngine(context, AppDatabase.getDatabase(context), repo, config.deviceId, config.policyVersion,
-                config.destinations.single().selection).run(true)
+                config.destinations.single().selection, allowNoop = false).run(true)
         } finally { key.fill(0) }
     }
 

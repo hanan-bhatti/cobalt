@@ -22,16 +22,49 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
     private val selectedIds = LinkedHashSet<String>()
     val selectedItems get() = selectedIds.size
 
-    private fun draftItem(source: String, title: String, folders: List<String>) = SavedItem(
+    private fun draftItem(source: String, title: String, folders: List<String>, type: SavedItemType = SavedItemType.TEXT) = SavedItem(
         id = UUID.nameUUIDFromBytes("backup-draft:$source".toByteArray()).toString(), title = title,
-        type = SavedItemType.TEXT, content = "", folders = folders, timestamp = 0, updatedAt = System.currentTimeMillis())
+        type = if (type == SavedItemType.CODE) SavedItemType.CODE else SavedItemType.TEXT,
+        content = "", folders = folders, timestamp = 0, updatedAt = System.currentTimeMillis())
+
+    /** Immutable body references plus live journal revisions; cursor movement is not a content change. */
+    suspend fun fingerprint(selection: BackupSelection): String? = try {
+        NoteWriteLock.mutex.withLock {
+            val parts = sortedMapOf<String, String>()
+            for (entry in CaptureDraftRecovery(context, database).list()) {
+                val item = draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type)
+                if (!selection.includes(item)) continue
+                if (entry.problem) return@withLock null
+                val record = JSONObject(entry.record)
+                if (record.optString("editToken").let { it.isNotBlank() && it != "null" }) return@withLock null
+                val fields = listOf("hash", "bytes", "patch", "patchBytes", "diskToken", "checkpointRevision")
+                val data = JSONObject().put("title", item.title).put("folders", org.json.JSONArray(item.folders))
+                    .put("type", item.type.name).put("revision", entry.revision).put("currentBytes", entry.bytes)
+                fields.forEach { data.put(it, record.opt(it) ?: JSONObject.NULL) }
+                parts[item.id] = data.toString()
+            }
+            val quick = context.getSharedPreferences("quick_note_reference", Context.MODE_PRIVATE)
+            quick.getString("hash", null)?.let { hash ->
+                val item = draftItem("quick", quick.getString("title", "").orEmpty().ifBlank { "Quick Note" } + " (draft)", emptyList())
+                if (selection.includes(item)) parts[item.id] = JSONObject().put("hash", hash).put("title", item.title).toString()
+            }
+            for ((id, value) in context.getSharedPreferences("note_section_drafts", Context.MODE_PRIVATE).all) {
+                if (value !is String) continue
+                val original = database.savedItemDao().getItemById(id)?.toDomainModel()
+                if (original?.isDeleted == true) continue
+                val item = draftItem("section:$id", original?.title.orEmpty().ifBlank { "Note" } + " (section draft)", original?.folders.orEmpty())
+                if (selection.includes(item)) parts[item.id] = JSONObject(value).put("title", item.title)
+                    .put("folders", org.json.JSONArray(item.folders)).toString()
+            }
+            BackupCrypto.sha(JSONObject(parts as Map<*, *>).toString().toByteArray())
+        }
+    } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { null }
 
     /** Selection counts use draft references and metadata, without opening unsaved writing. */
     suspend fun inventoryItems(): List<SavedItem> = NoteWriteLock.mutex.withLock {
         buildList {
             for (entry in CaptureDraftRecovery(context, database).list()) {
-                val original = database.savedItemDao().getItemById(entry.id)?.toDomainModel()
-                add(draftItem("capture:${entry.id}", entry.title + " (draft)", original?.folders.orEmpty()))
+                add(draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type))
             }
             val quick = context.getSharedPreferences("quick_note_reference", Context.MODE_PRIVATE)
             if (quick.getString("hash", null) != null) add(draftItem("quick", "Quick Note (draft)", emptyList()))
@@ -74,8 +107,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
             NoteWriteLock.mutex.withLock {
                 val recovery = CaptureDraftRecovery(context, database)
                 for (entry in recovery.list()) {
-                    val original = database.savedItemDao().getItemById(entry.id)?.toDomainModel()
-                    val draft = draftItem("capture:${entry.id}", entry.title + " (draft)", original?.folders.orEmpty())
+                    val draft = draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type)
                     if (!selection.includes(draft)) continue
                     if (entry.problem) { recordFailure(draft); continue }
                     try { recovery.copyForBackup(entry) { source -> capture(draft, BackupSourceInputStream(source, "draft")) } }

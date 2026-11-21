@@ -1,30 +1,145 @@
 package com.example.backup
 
-import android.app.PendingIntent
-import android.content.Intent
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.work.ForegroundInfo
-import androidx.work.WorkManager
+import com.example.MainActivity
 import com.example.R
 import java.util.UUID
 
+/** The screen and both Android execution paths use the same measured progress. */
 object BackupNotifications {
-    fun foreground(context:Context,id:UUID):ForegroundInfo {
-        val manager=context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(NotificationChannel("backup_transfer","Backup transfers",NotificationManager.IMPORTANCE_LOW))
-        val notification=NotificationCompat.Builder(context,"backup_transfer").setSmallIcon(R.drawable.ic_custom_storage)
-            .setContentTitle("Saving your backup").setContentText("Selected changes are being copied securely.")
-            .setOngoing(true).setOnlyAlertOnce(true).setProgress(0,0,true)
-            .addAction(0,"Stop transfer",PendingIntent.getBroadcast(context,0,Intent(context,BackupStopReceiver::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()
-        return if(Build.VERSION.SDK_INT>=29)ForegroundInfo(7421,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)else ForegroundInfo(7421,notification)
+    const val TRANSFER_ID = 7421
+    const val RESULT_ID = 7422
+    const val SERVICE_ID = 7424
+    const val WORK_ID = 7425
+    const val CHANNEL = "backup_transfer"
+    private const val DISMISS = "com.example.backup.DISMISS"
+    private const val STOP = "com.example.backup.STOP"
+    private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
+    private fun content(context: Context) = PendingIntent.getActivity(context, TRANSFER_ID,
+        Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "backup_restore")
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    fun notification(context: Context, progress: BackupProgress): Notification {
+        if (Build.VERSION.SDK_INT >= 26) manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Backup transfers", NotificationManager.IMPORTANCE_LOW))
+        val baseTitle = when {
+            progress.paused && progress.restoreReview -> "Opening backup paused"
+            progress.paused && progress.restoreRun -> "Restore paused"
+            progress.completed && progress.restoreRun -> if (progress.restoreReview) "Backup unlocked" else "Restore complete"
+            progress.paused -> if (progress.checkRun) "Backup check paused" else "Backup paused"
+            progress.completed && progress.message.startsWith("Already up to date") -> "Backup up to date"
+            progress.completed -> if (progress.checkRun) "Backup check complete" else "Backup complete"
+            else -> progress.operation.ifBlank { "Backing up" }
+        }
+        val title = if (progress.running && progress.destination.isNotBlank()) "$baseTitle · ${progress.destination}" else baseTitle
+        val summary = when {
+            progress.completed && progress.message.isNotBlank() -> progress.message
+            progress.paused -> "Progress saved · ready to resume"
+            progress.running && progress.totalBytes > 0 -> {
+                val processedStr = android.text.format.Formatter.formatFileSize(context, progress.processedBytes)
+                val totalStr = android.text.format.Formatter.formatFileSize(context, progress.totalBytes)
+                val stageEta = backupStageEstimate(progress, SystemClock.elapsedRealtime())
+                val etaStr = stageEta?.let { " · ~${backupDuration(it)}" } ?: ""
+                "$processedStr of $totalStr$etaStr"
+            }
+            progress.running -> backupProgressSummary(progress)
+            else -> progress.message.ifBlank { backupProgressSummary(progress) }
+        }
+        val icon = when {
+            progress.completed -> R.drawable.ic_backup_verified
+            progress.restoreRun -> R.drawable.ic_backup_restore
+            progress.cloudTransfer -> R.drawable.ic_backup_cloud
+            else -> R.drawable.ic_backup_device
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(icon).setContentTitle(title).setContentText(summary)
+            .setContentIntent(content(context)).setOnlyAlertOnce(true).setOngoing(progress.running)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setShowWhen(false).setAutoCancel(!progress.running)
+            .setDeleteIntent(PendingIntent.getBroadcast(context, progress.sessionId.hashCode(),
+                Intent(context, BackupStopReceiver::class.java).setAction(DISMISS).putExtra("session", progress.sessionId),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        val known = progress.total > 0 || progress.totalBytes > 0 || progress.resumeFloor > 0 || progress.completed
+        val percent = (backupFraction(progress) * 100).toInt()
+        if (progress.running || progress.paused) {
+            builder.setProgress(100, percent, !known)
+            if (Build.VERSION.SDK_INT >= 36) builder.setStyle(NotificationCompat.ProgressStyle()
+                .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(100)))
+                .setProgress(percent).setProgressIndeterminate(!known))
+        }
+        if (progress.running) {
+            val rate = backupRate(progress, SystemClock.elapsedRealtime())
+            val detail = buildList {
+                val isGenericPhase = progress.phase.isBlank() || progress.phase == "Copying items" ||
+                    progress.phase == "Backing up items" || progress.phase == "Preparing backup" ||
+                    progress.phase == "Preparing restore"
+                if (!isGenericPhase && progress.phase != summary) add(progress.phase)
+                if (progress.cloudTransfer) add("Speed · ${android.text.format.Formatter.formatFileSize(context, rate)}/s")
+            }.joinToString(" · ")
+            if (detail.isNotBlank()) builder.setSubText(detail)
+            builder.addAction(0, "Pause", PendingIntent.getBroadcast(context, progress.sessionId.hashCode(),
+                Intent(context, BackupStopReceiver::class.java).setAction(STOP).putExtra("session", progress.sessionId),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            val dismissed = BackupService.get(context).settings.liveUpdateDismissed(progress.sessionId)
+            // A resumed user request is still the same activity. Scheduled maintenance is ordinary.
+            builder.setRequestPromotedOngoing(progress.userInitiated && !dismissed)
+            val shortText = when {
+                progress.completed -> "Done"
+                progress.paused -> "Paused"
+                known -> "$percent%"
+                progress.restoreRun -> "Restore"
+                else -> "Backup"
+            }
+            builder.setShortCriticalText(shortText)
+        } else if (progress.paused) {
+            val shortText = "Paused"
+            builder.setShortCriticalText(shortText)
+            val intent = Intent(context, BackupTransferService::class.java).setAction(BackupTransferService.RESUME)
+                .putExtra("session", progress.sessionId)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            builder.addAction(0, "Resume", if (Build.VERSION.SDK_INT >= 26)
+                PendingIntent.getForegroundService(context, progress.sessionId.hashCode(), intent, flags) else
+                PendingIntent.getService(context, progress.sessionId.hashCode(), intent, flags))
+        }
+        return builder.build()
+    }
+    fun foreground(context: Context, id: UUID): ForegroundInfo {
+        val current = BackupService.get(context).progress.value
+        val initial = if (current.running) current else BackupProgress(running = true, operation = "Backing up", sessionId = id.toString(), notificationId = WORK_ID)
+        val notification = notification(context, initial)
+        return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(initial.notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else ForegroundInfo(initial.notificationId, notification)
+    }
+    fun update(context: Context, progress: BackupProgress) {
+        if (!progress.transferRun) return
+        if (!progress.running && BackupService.get(context).settings.liveUpdateDismissed(progress.sessionId)) return
+        manager(context).notify(if (progress.running) progress.notificationId else RESULT_ID, notification(context, progress))
+    }
+    fun begin(context: Context) { manager(context).cancel(RESULT_ID) }
+    fun finished(context: Context, progress: BackupProgress) {
+        if (progress.transferRun && !progress.running && !BackupService.get(context).settings.liveUpdateDismissed(progress.sessionId))
+            manager(context).notify(RESULT_ID, notification(context, progress))
     }
 }
 
-class BackupStopReceiver:android.content.BroadcastReceiver() {
-    override fun onReceive(context:Context,intent:Intent){BackupService.get(context).cancel()}
+class BackupStopReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == "com.example.backup.DISMISS") {
+            intent.getStringExtra("session")?.let { BackupSettingsStore(context).dismissLiveUpdate(it) }
+        } else {
+            val coordinator = BackupService.get(context)
+            if (intent.getStringExtra("session") == coordinator.progress.value.sessionId) coordinator.cancel()
+        }
+    }
 }

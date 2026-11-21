@@ -266,12 +266,15 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(navDest) {
                     val dest = navDest
                     if (!dest.isNullOrBlank()) {
+                        // On a cold start the navigation graph is attached by NavHost after
+                        // this effect launches. Keep the request until that graph is ready.
+                        navController.currentBackStackEntryFlow.first()
                         try {
                             navController.navigate(dest) {
                                 launchSingleTop = true
                             }
                         } catch (_: Exception) {}
-                        pendingNavDestination.value = null
+                        if (pendingNavDestination.value == dest) pendingNavDestination.value = null
                     }
                 }
 

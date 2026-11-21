@@ -16,11 +16,30 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
-internal fun InputStream.readLimited(limit: Int): ByteArray {
+internal fun InputStream.readLimited(limit: Int, sizeHint: Long = 0, progress: (Long) -> Unit = {}): ByteArray {
+    require(limit >= 0)
+    var initial: ByteArray? = null
+    var extra = -1
+    if (sizeHint in 1..limit.toLong()) {
+        val data = ByteArray(sizeHint.toInt())
+        var offset = 0
+        while (offset < data.size) {
+            val count = read(data, offset, data.size - offset)
+            if (count < 0) return data.copyOf(offset)
+            if (count == 0) continue
+            offset += count; progress(offset.toLong())
+        }
+        extra = read()
+        if (extra < 0) return data
+        require(data.size < limit) { "This backup file exceeds the supported size." }
+        // Provider sizes and HTTP Content-Length are allocation hints, never integrity proofs.
+        initial = data
+    }
     val out = java.io.ByteArrayOutputStream(minOf(limit, 8192))
-    val buffer = ByteArray(65536)
+    if (initial != null) { out.write(initial); out.write(extra); progress(out.size().toLong()) }
+    val buffer = ByteArray(minOf(limit.toLong() + 1, 65536).toInt())
     while (true) { val n = read(buffer); if (n < 0) break; if (n == 0) continue
-        require(out.size().toLong() + n <= limit) { "This backup file exceeds the supported size." }; out.write(buffer, 0, n) }
+        require(out.size().toLong() + n <= limit) { "This backup file exceeds the supported size." }; out.write(buffer, 0, n); progress(out.size().toLong()) }
     return out.toByteArray()
 }
 internal fun safeBackupPath(path: String): List<String> {
@@ -43,12 +62,12 @@ class FileBackupStorage(private val root: File) : BackupStorage {
     override fun read(path: String, limit: Int): ByteArray {
         val target = file(path)
         if (!target.isFile) throw BackupStorageException("missing", "A backup file is missing. Try an older restore point or back up again to repair it.")
-        return target.inputStream().use { it.readLimited(limit) }
+        return target.inputStream().use { it.readLimited(limit, target.length()) }
     }
     override fun exists(path: String) = file(path).isFile
     override fun write(path: String, data: ByteArray) {
         val target = file(path); check(target.parentFile!!.isDirectory || target.parentFile!!.mkdirs())
-        check(!target.exists()) { "A backup file already exists. Check the backup before retrying." }
+        if (target.exists()) throw BackupStorageException("exists", "A backup file already exists. Check the backup before retrying.")
         val temp = File(target.parentFile, ".pending-${java.util.UUID.randomUUID()}")
         try { FileOutputStream(temp).use { it.write(data); it.fd.sync() }; check(temp.renameTo(target)) }
         finally { temp.delete() }
@@ -76,7 +95,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
     private val tree = Uri.parse(uri)
     private val root = metadata(DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)))
     private val directories = hashMapOf("" to root)
-    private val listings = HashMap<Uri, Map<String, Document>>()
+    private val listings = HashMap<Uri, MutableMap<String, Document>>()
     init {
         check(root.entry.directory) { "The save location cannot be opened. Choose the folder again, then retry." }
     }
@@ -90,7 +109,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
         if (!cursor.moveToFirst()) throw BackupStorageException("access", "The save location cannot be opened. Choose the folder again, then retry.")
         Document(uri, entry(cursor))
     } ?: throw BackupStorageException("access", "The save location cannot be opened. Choose the folder again, then retry.")
-    private fun children(dir: Document): Map<String, Document> {
+    private fun children(dir: Document): MutableMap<String, Document> {
         listings[dir.uri]?.let {return it}
         val result = LinkedHashMap<String, Document>()
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(dir.uri, DocumentsContract.getDocumentId(dir.uri))
@@ -118,7 +137,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             current = directories[prefix] ?: (children(current)[part] ?: if (create)
                 createDocument(current, DocumentsContract.Document.MIME_TYPE_DIR, part)?.let(::metadata)?.also {
                     check(it.entry.name == part) { "The backup folder could not use its requested name. Choose a separate folder." }
-                    listings[parent.uri] = children(parent) + (part to it)
+                    children(parent)[part] = it
                 } else null)?.also { directories[prefix] = it } ?: return null
             check(current.entry.directory) { "The backup folder cannot be opened. Choose it again." }
         }
@@ -127,13 +146,13 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
     private fun document(path: String): Document? { val parts = safeBackupPath(path); return directory(parts.dropLast(1), false)?.let { children(it)[parts.last()] } }
     override fun read(path: String, limit: Int): ByteArray {
         val doc = document(path) ?: throw BackupStorageException("missing", "A backup file is missing. Try an older restore point or back up again to repair it.")
-        return (resolver.openInputStream(doc.uri) ?: error("The backup file could not be opened. Choose the folder again.")).use { it.readLimited(limit) }
+        return (resolver.openInputStream(doc.uri) ?: error("The backup file could not be opened. Choose the folder again.")).use { it.readLimited(limit, doc.entry.bytes) }
     }
     override fun exists(path: String) = document(path)?.entry?.directory == false
     override fun write(path: String, data: ByteArray) {
         val parts = safeBackupPath(path); val parent = directory(parts.dropLast(1), true) ?: error("The backup folder could not be created.")
         val inventory = children(parent)
-        check(inventory[parts.last()] == null) { "A backup file already exists. Run a backup check." }
+        if (inventory[parts.last()] != null) throw BackupStorageException("exists", "A backup file already exists. Run a backup check.")
         val pending = createDocument(parent, "application/octet-stream", ".pending-${java.util.UUID.randomUUID()}")
             ?: error("The backup folder is read-only. Choose another folder.")
         var promoted = false
@@ -158,7 +177,8 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             val written = metadata(final!!)
             check(written.entry.name == parts.last() && !written.entry.directory) { "A backup file could not use its requested name. Check for duplicate files, then retry." }
             // Retain the updated inventory. Re-listing all files after every object makes a 500-item backup quadratic.
-            listings[parent.uri] = inventory + (parts.last() to written)
+            require(inventory.size < 100000) { "This backup folder has too many files. Choose a new folder." }
+            inventory[parts.last()] = written
         } catch (failure: Throwable) { runCatching { final?.let { DocumentsContract.deleteDocument(resolver, it) } }; listings.remove(parent.uri); throw failure }
         finally { if (!promoted) runCatching { DocumentsContract.deleteDocument(resolver, pending) } }
     }
@@ -170,7 +190,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
         val parent = directory(parts.dropLast(1), false) ?: return
         val inventory = children(parent)
         inventory[parts.last()]?.let { check(DocumentsContract.deleteDocument(resolver, it.uri)) { "An old backup file could not be removed. Check folder access." } }
-        listings[parent.uri] = inventory - parts.last()
+        inventory.remove(parts.last())
     }
     override fun cleanupPending(path: String, cutoff: Long, maximum: Int) {
         val parent = directory(if (path.isEmpty()) emptyList() else safeBackupPath(path), false) ?: return
@@ -178,13 +198,16 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
         val abandoned = inventory.filter { (name, file) ->
             name.startsWith(".pending-") && !file.entry.directory && file.entry.modified in 1..cutoff
         }.keys.take(maximum.coerceIn(0, 256))
-        for (name in abandoned) check(DocumentsContract.deleteDocument(resolver, inventory.getValue(name).uri)) { "Temporary backup files could not be removed. Check folder access." }
-        listings[parent.uri] = inventory - abandoned.toSet()
+        for (name in abandoned) {
+            check(DocumentsContract.deleteDocument(resolver, inventory.getValue(name).uri)) { "Temporary backup files could not be removed. Check folder access." }
+            inventory.remove(name)
+        }
     }
 }
 class WebDavBackupStorage(base: String, user: String, password: String, private val client: OkHttpClient = client(),
     private val transfer: (Long, Long, String) -> Unit = { _, _, _ -> },
-    private val checkCancelled: () -> Unit = {}
+    private val checkCancelled: () -> Unit = {},
+    private val observeCall: (okhttp3.Call, Boolean) -> Unit = { _, _ -> }
 ) : BackupStorage {
     private val root = base.trimEnd('/').toHttpUrl().also {
         require(it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.query == null && it.fragment == null) { "Use an HTTPS folder address without a password or query in the address." }
@@ -193,13 +216,26 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
     private val knownDirectories = HashSet<String>()
     companion object {
         fun client() = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
+            .writeTimeout(60, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false)
+            .addInterceptor { chain ->
+                // Login Flow v2 uses this name for the account access grant.
+                chain.proceed(chain.request().newBuilder()
+                    .header("User-Agent", "Cobalt/${com.example.BuildConfig.VERSION_NAME} (Android)").build())
+            }.build()
     }
     private fun url(path: String) = if(path.isEmpty())root else root.newBuilder().apply { safeBackupPath(path).forEach(::addPathSegment) }.build()
     private fun request(method: String, path: String, data: ByteArray? = null) = Request.Builder().url(url(path))
         .header("Authorization", authentication).method(method, data?.toRequestBody("application/octet-stream".toMediaType())).build()
+    private inline fun <T> execute(request: Request, block: (okhttp3.Response) -> T): T {
+        checkCancelled()
+        val call = client.newCall(request)
+        observeCall(call, true)
+        try { return call.execute().use(block) }
+        finally { observeCall(call, false) }
+    }
     private fun failure(code: Int, method: String = "request"): Nothing = throw BackupStorageException(
-        when (code) { 404 -> "missing"; 507 -> "full"; 401, 403 -> "access"; else -> "connection" },
+        when (code) { 404 -> "missing"; 412 -> "exists"; 507 -> "full"; 401, 403 -> "access";
+            408, 429, 500, 502, 503, 504 -> "retry"; else -> "connection" },
         when (code) {
             401 -> "Cloud sign-in expired. Connect your cloud folder again."
             403 -> "Cloud access was denied. Check your account and folder permissions."
@@ -218,8 +254,8 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
     private fun ensureDirectory(directory: okhttp3.HttpUrl, createParents: Boolean = true) {
         val text = directory.toString()
         if (text in knownDirectories) return
-        val code = client.newCall(Request.Builder().url(directory).header("Authorization", authentication)
-            .method("MKCOL", ByteArray(0).toRequestBody()).build()).execute().use { it.code }
+        val code = execute(Request.Builder().url(directory).header("Authorization", authentication)
+            .method("MKCOL", ByteArray(0).toRequestBody()).build()) { it.code }
         when (code) {
             201, 200, 204, 405 -> knownDirectories.add(text)
             409 -> {
@@ -246,15 +282,21 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
     override fun read(path: String, limit: Int): ByteArray {
         checkCancelled()
         transfer(0, 0, "Reading cloud files")
-        return client.newCall(request("GET", path)).execute().use {
+        return execute(request("GET", path)) {
             if (!it.isSuccessful) failure(it.code, "GET")
-            (it.body ?: error("The cloud file is empty. Run a backup check.")).byteStream().use { stream -> stream.readLimited(limit) }
+            val body = it.body ?: error("The cloud file is empty. Run a backup check.")
+            val size = body.contentLength().coerceAtLeast(0)
+            transfer(0, size, "Downloading")
+            body.byteStream().use { stream -> stream.readLimited(limit, size) { received ->
+                checkCancelled()
+                transfer(received, size, "Downloading")
+            } }
         }
     }
     override fun exists(path: String): Boolean {
         checkCancelled()
         transfer(0, 0, "Checking cloud files")
-        return client.newCall(request("HEAD", path)).execute().use { if (it.code == 404) false else { if (!it.isSuccessful) failure(it.code, "HEAD"); true } }
+        return execute(request("HEAD", path)) { if (it.code == 404) false else { if (!it.isSuccessful) failure(it.code, "HEAD"); true } }
     }
     override fun write(path: String, data: ByteArray) {
         checkCancelled()
@@ -278,7 +320,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
         }
         val put = Request.Builder().url(url(path)).header("Authorization", authentication)
             .header("If-None-Match", "*").put(body).build()
-        client.newCall(put).execute().use { if (!it.isSuccessful) failure(it.code, "PUT") }
+        execute(put) { if (!it.isSuccessful) failure(it.code, "PUT") }
         checkCancelled()
         transfer(data.size.toLong(), data.size.toLong(), "Verifying cloud write")
     }
@@ -287,10 +329,15 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
         transfer(0, 0, "Reading cloud folders")
         val query = Request.Builder().url(url(path)).header("Authorization", authentication).header("Depth", "1")
             .method("PROPFIND", "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>".toRequestBody("application/xml".toMediaType())).build()
-        return client.newCall(query).execute().use { response ->
+        return execute(query) { response ->
             if (response.code == 404) return emptyList()
             if (response.code != 207) failure(response.code, "PROPFIND")
-            val bytes = response.body!!.byteStream().use { it.readLimited(32 * 1024 * 1024) }
+            val body = response.body ?: error("The cloud folder listing is empty. Try again.")
+            val length = body.contentLength().coerceAtLeast(0)
+            transfer(0, length, "Downloading")
+            val bytes = body.byteStream().use { stream -> stream.readLimited(32 * 1024 * 1024, length) { received ->
+                checkCancelled(); transfer(received, length, "Downloading")
+            } }
             require(!bytes.toString(Charsets.UTF_8).contains(Regex("<!DOCTYPE|<!ENTITY",RegexOption.IGNORE_CASE))) {"The cloud folder returned an unsupported XML response."}
             val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
             parser.setInput(bytes.inputStream(), "UTF-8")
@@ -321,5 +368,5 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
             result.distinctBy { it.name }
         }
     }
-    override fun delete(path: String) { client.newCall(request("DELETE", path)).execute().use { if (!it.isSuccessful && it.code != 404) failure(it.code, "DELETE") } }
+    override fun delete(path: String) { execute(request("DELETE", path)) { if (!it.isSuccessful && it.code != 404) failure(it.code, "DELETE") } }
 }

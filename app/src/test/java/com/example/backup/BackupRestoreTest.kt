@@ -24,12 +24,16 @@ import java.util.UUID
 class BackupRestoreTest {
     private fun restorer(context:Context,db:AppDatabase)=BackupRestore(context,db,
         PrivateMarkdownStore(context,fileOperations=HostTestNoteFileOperations,database=db))
-    private suspend fun fixture(run:suspend (Context,AppDatabase,BackupRepository,BackupCheckpoint)->Unit) {
+    private suspend fun fixture(onRead: (String) -> Unit = {}, run:suspend (Context,AppDatabase,BackupRepository,BackupCheckpoint)->Unit) {
         val context=ApplicationProvider.getApplicationContext<Context>()
         org.robolectric.shadows.ShadowStatFs.registerStats(context.filesDir.path,1_000_000,900_000,900_000)
         val db=Room.inMemoryDatabaseBuilder(context,AppDatabase::class.java).allowMainThreadQueries().build()
         val root=File(context.cacheDir,"backup-fixture-${UUID.randomUUID()}").also {it.mkdirs()}
-        val repo=BackupRepository(FileBackupStorage(root),UUID.randomUUID().toString(),BackupCrypto.key())
+        val actual = FileBackupStorage(root)
+        val storage = object : BackupStorage by actual {
+            override fun read(path: String, limit: Int): ByteArray { onRead(path); return actual.read(path, limit) }
+        }
+        val repo=BackupRepository(storage,UUID.randomUUID().toString(),BackupCrypto.key())
         val body=repo.upload("restored writing 🙂 اردو".byteInputStream())
         val record=BackupRecord(1,SavedItem(id=UUID.randomUUID().toString(),type=SavedItemType.TEXT,title="Restored note",content="",folders=listOf("Research")),body)
         val checkpoint=BackupCheckpoint(repositoryId=repo.repositoryId,deviceId=UUID.randomUUID().toString(),deviceName="Phone",created=1234,boundary=1,policyVersion=1,selection=BackupSelection(),records=listOf(record),folders=listOf(CustomFolderEntity("Research"),CustomFolderEntity("Empty folder")),preferences=emptyMap())
@@ -99,6 +103,52 @@ class BackupRestoreTest {
         assertTrue(failure?.message.orEmpty().startsWith("Not enough device storage"))
         assertTrue(db.savedItemDao().getAllItems().isEmpty());assertTrue(db.customFolderDao().getAllFolders().isEmpty())
     }}
+    @Test fun aCompletedRestoreReceiptSkipsPayloadReadsOnRetry()=runBlocking {fixture {context,db,repo,point->
+        val restore = restorer(context, db)
+        assertEquals(1 to 0, restore.restore(repo, point, point.selection, false))
+        val unreadable = object : BackupStorage by repo.storage {
+            override fun read(path: String, limit: Int): ByteArray = error("A completed item must not download $path")
+        }
+        assertEquals(0 to 1, restore.restore(BackupRepository(unreadable, repo.repositoryId, BackupCrypto.key()), point, point.selection, false))
+    }}
+    @Test fun deletingAPreviouslyRestoredItemDuringPreflightProducesARecoverableError()=runBlocking {fixture {context,db,repo,point->
+        val restore = restorer(context, db)
+        assertEquals(1 to 0, restore.restore(repo, point, point.selection, false))
+        val failure = runCatching { restore.restore(repo, point, point.selection, false, phase = {
+            if (it == "Restoring items") runBlocking { db.savedItemDao().deleteById(point.records.single().item.id) }
+        }) }.exceptionOrNull()
+        assertTrue(failure?.message.orEmpty().contains("Resume to check that item again"))
+        assertEquals(1 to 0, restore.restore(repo, point, point.selection, false))
+    }}
+    @Test fun addingAttachmentsOnALaterRestoreDoesNotReuseADetailsOnlyReceipt()=runBlocking {fixture {context,db,repo,point->
+        val payload = repo.upload("chosen attachment".byteInputStream())
+        val selected = point.copy(records = point.records.map { it.copy(assets = mapOf("thumbnail" to payload)) })
+        val restore = restorer(context, db)
+        assertEquals(1 to 0, restore.restore(repo, selected, selected.selection.copy(attachments = false), false))
+        assertEquals(1 to 0, restore.restore(repo, selected, selected.selection, false))
+        val attachment = db.savedItemDao().getAllItems().mapNotNull { it.thumbnailPath }.single()
+        assertEquals("chosen attachment", File(attachment).readText())
+        assertEquals(0 to 1, restore.restore(repo, selected, selected.selection, false))
+        File(attachment).delete()
+    }}
+    @Test fun publicationFailureRetainsVerifiedAttachmentsForARetryWithoutDownloads()=runBlocking {
+        var rejectDownloads = false
+        fixture(onRead = { if (rejectDownloads && it.startsWith("objects/")) error("Verified staging must be reused") }) { context, db, repo, point ->
+            val asset = repo.upload("verified attachment".byteInputStream())
+            val selected = point.copy(records = point.records.map { it.copy(assets = mapOf("thumbnail" to asset)) })
+            val actual = PrivateMarkdownStore(context, fileOperations = HostTestNoteFileOperations, database = db)
+            val failing = object : NoteBodyStore by actual {
+                override fun writeAtomic(id: String, input: java.io.InputStream, allowOversize: Boolean, progress: (Long) -> Unit): NoteBodyRef =
+                    throw java.io.IOException("Interrupted publication")
+            }
+            assertTrue(runCatching { BackupRestore(context, db, failing).restore(repo, selected, selected.selection, false) }.isFailure)
+            assertTrue(db.savedItemDao().getAllItems().isEmpty())
+            rejectDownloads = true
+            assertEquals(1 to 0, BackupRestore(context, db, actual).restore(repo, selected, selected.selection, false))
+            val path = db.savedItemDao().getAllItems().single().thumbnailPath!!
+            assertEquals("verified attachment", File(path).readText()); File(path).delete()
+        }
+    }
     @Test fun portablePreferencesExcludeSecretsAndRestoreOnlySelectedGroups()=runBlocking<Unit> {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val settings=context.getSharedPreferences("cobalt_settings",Context.MODE_PRIVATE);settings.edit().clear().putString("theme_mode","Dark").putInt("pref_font_size",20).putString("gemini_api_key","do-not-export").commit()

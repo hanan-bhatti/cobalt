@@ -52,6 +52,13 @@ class WebDavBackupStorageTest {
         server.enqueue(MockResponse().setResponseCode(302).addHeader("Location","https://example.com/secrets"))
         assertTrue(runCatching {storage.read("file.bin")}.isFailure);assertEquals(1,server.requestCount)
     }
+    @Test fun nextcloudLoginAndCloudRequestsIdentifyCobalt() = fixture { server, storage ->
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertFalse(storage.exists("file.bin"))
+        val request = server.takeRequest()
+        assertTrue(request.getHeader("User-Agent").orEmpty().startsWith("Cobalt/"))
+        assertFalse(request.getHeader("User-Agent").orEmpty().contains("okhttp", ignoreCase = true))
+    }
     @Test fun failedTransferDoesNotPretendThatAFileExists()=fixture {server,storage->
         server.enqueue(MockResponse().setResponseCode(404));assertFalse(storage.exists("file.bin"))
         server.enqueue(MockResponse().setResponseCode(507));assertTrue(runCatching {storage.read("file.bin")}.isFailure)

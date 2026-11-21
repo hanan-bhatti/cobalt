@@ -16,14 +16,14 @@ import java.util.UUID
 internal object BackupRestoreIdentity {
     private val adapter = BackupRepository.moshi.adapter(BackupRecord::class.java)
     fun current(record: BackupRecord): String = BackupCrypto.sha(adapter.toJson(
-        record.copy(sequence = 0, item = record.item.copy(updatedAt = 0), issues = emptyList())).toByteArray())
+        record.copy(sequence = 0, item = record.item.copy(updatedAt = 0), issues = emptyList(), sourceFingerprint = null)).toByteArray())
     fun previousVersionTwo(record: BackupRecord): String = BackupCrypto.sha(adapter.toJson(
-        record.copy(sequence = 0, item = record.item.copy(updatedAt = 0))).toByteArray())
+        record.copy(sequence = 0, item = record.item.copy(updatedAt = 0), sourceFingerprint = null)).toByteArray())
     fun legacy(record: BackupRecord): String {
         val normalized = if (record.draft) record.copy(sequence = 0, item = record.item.copy(updatedAt = 0)) else record
         // Version-one retry markers predate these fields. Even empty new fields change the JSON hash.
         val fields = (adapter.toJsonValue(normalized) as Map<*, *>).filterKeys {
-            it !in setOf("issues", "assetExtensions", "tombstone")
+            it !in setOf("issues", "assetExtensions", "tombstone", "sourceFingerprint")
         }
         return BackupCrypto.sha(BackupRepository.moshi.adapter(Any::class.java).toJson(fields).toByteArray())
     }
@@ -34,34 +34,53 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
     private val noteStore:NoteBodyStore = PrivateMarkdownStore(context,database=database)) {
     suspend fun restore(repo:BackupRepository,checkpoint:BackupCheckpoint,selection:BackupSelection,preferences:Boolean,
         phase:(String)->Unit={},progress:(Int,Int)->Unit={_,_->}):Pair<Int,Int> = withContext(Dispatchers.IO) {
-        val records=checkpoint.records.filter {!it.tombstone && selection.includes(it.item) && (!it.draft || selection.drafts)}
+        // Retry identity describes what was actually restored, including selected files/history/folders.
+        val records=checkpoint.records.filter {!it.tombstone && selection.includes(it.item) && (!it.draft || selection.drafts)}.map { record ->
+            record.copy(item = record.item.copy(folders = record.item.folders.filter {
+                it !in selection.excludedFolders && (selection.allFolders || it in selection.folders) }),
+                assets = if (selection.attachments) record.assets else emptyMap(),
+                assetExtensions = if (selection.attachments) record.assetExtensions else emptyMap(),
+                history = if (selection.history) record.history else emptyList(),
+                historyState = if (selection.history) record.historyState else null)
+        }
         require(records.size<=50000)
         require(records.map { it.item.id }.distinct().size == records.size) { "This restore point contains duplicate items. Choose another restore point." }
         val session=BackupCrypto.sha("${checkpoint.repositoryId}:${checkpoint.deviceId}:${checkpoint.created}".toByteArray())
         val directory=File(context.filesDir,"backup-restore/$session")
         check(directory.isDirectory || directory.mkdirs()) {"The restore could not start. Free device storage and try again."}
+        var complete = false
         try {
         val staged=LinkedHashMap<String,File>()
         fun name(record:BackupRecord,field:String)=BackupCrypto.sha("${record.item.id}:${record.sequence}:$field".toByteArray())
-        val required=records.flatMap {record->listOfNotNull(record.body)+(if(selection.attachments)record.assets.values else emptyList())+(if(selection.history)record.history.map {it.body}else emptyList())}.fold(0L){total,payload->require(payload.bytes>=0);Math.addExact(total,payload.bytes)}
+        fun payloads(record: BackupRecord) = listOfNotNull(record.body) + (if(selection.attachments)record.assets.values else emptyList()) + (if(selection.history)record.history.map {it.body}else emptyList())
+        val sql=database.openHelper.writableDatabase
+        sql.execSQL("CREATE TABLE IF NOT EXISTS backup_restore_map (source TEXT PRIMARY KEY, destination TEXT NOT NULL)")
+        val committed = HashMap<String, String>()
+        for (record in records) {
+            val prefixes = listOf(BackupRestoreIdentity.current(record), BackupRestoreIdentity.legacy(record), BackupRestoreIdentity.previousVersionTwo(record))
+                .map { "${checkpoint.repositoryId}:${checkpoint.deviceId}:$it" }
+            val prior = sql.query("SELECT destination FROM backup_restore_map WHERE source IN (?,?,?)", prefixes.toTypedArray()).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (prior != null && database.savedItemDao().getItemById(prior)?.isDeleted == record.item.isDeleted) committed[record.item.id] = prior
+        }
+        val required=records.filterNot { it.item.id in committed }.flatMap(::payloads).fold(0L){total,payload->require(payload.bytes>=0);Math.addExact(total,payload.bytes)}
         records.forEach {record->require(!NotePersistence.isNote(record.item) || record.body!=null){"A note in this backup has no body. Try an older backup."}}
-        val workingSpace = Math.addExact(Math.multiplyExact(required, 2L), 16 * 1024 * 1024L)
+        val cached = directory.listFiles().orEmpty().filter { it.isFile }.sumOf { it.length() }.coerceAtMost(required)
+        val workingSpace = Math.addExact(Math.multiplyExact(required, 2L) - cached, 16 * 1024 * 1024L)
         require(required>=0 && android.os.StatFs(context.filesDir.path).availableBytes>workingSpace) {"Not enough device storage to verify this restore. Free space or select fewer items."}
         phase("Checking selected files")
         var prepared=0
         for(record in records) {
             currentCoroutineContext().ensureActive()
+            if (record.item.id in committed) {
+                repo.restoredContent(payloads(record).sumOf { it.bytes }); prepared++; progress(prepared, records.size); continue
+            }
             val payloads=LinkedHashMap<String,BackupPayload>()
             record.body?.let {payloads["body"]=it}
             if(selection.attachments)record.assets.forEach {(field,body)->require(field in setOf("content","thumbnail"));payloads[field]=body}
             if(selection.history)record.history.forEach {payloads["history-${it.hash}"]=it.body}
             for((field,payload) in payloads) {
-                val target=File(directory,name(record,field));val temp=File(directory,target.name+".pending")
-                try {
-                    FileOutputStream(temp).use {output->repo.restore(payload,output);output.fd.sync()}
-                    if(target.exists())check(target.delete())
-                    check(temp.renameTo(target));staged[name(record,field)]=target
-                } finally {temp.delete()}
+                val target=File(directory,name(record,field))
+                repo.restoreToFile(payload, target); staged[name(record,field)]=target
             }
             prepared++;progress(prepared,records.size)
         }
@@ -77,8 +96,6 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
         } }
         if(preferences && "Screening" in selection.settings && checkpoint.learning!=null)com.example.media.recommendation.ScreeningStore(context).validateBackupLearning(checkpoint.learning)
         if(preferences)BackupPreferences.validate(checkpoint.preferences,BackupPreferences.groups.toSet())
-        val sql=database.openHelper.writableDatabase
-        sql.execSQL("CREATE TABLE IF NOT EXISTS backup_restore_map (source TEXT PRIMARY KEY, destination TEXT NOT NULL)")
         database.withTransaction {
             checkpoint.folders.filter {it.name !in selection.excludedFolders && (selection.allFolders || it.name in selection.folders)}.forEach {folder->
                 if(database.customFolderDao().getAllFolders().none {it.name==folder.name})database.customFolderDao().insertBookmarkFolder(folder.copy(isSynced=false))
@@ -94,6 +111,9 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
             val previousSource="${checkpoint.repositoryId}:${checkpoint.deviceId}:"+BackupRestoreIdentity.previousVersionTwo(record)
             val prior=sql.query("SELECT destination FROM backup_restore_map WHERE source IN (?,?,?)",arrayOf(source,legacySource,previousSource)).use {if(it.moveToFirst())it.getString(0)else null}
             if(prior!=null && database.savedItemDao().getItemById(prior)?.let { it.isDeleted == record.item.isDeleted } == true) {mapping[record.item.id]=prior;skipped++;progress(restored+skipped,records.size);continue}
+            check(record.item.id !in committed) {
+                "An item changed or was removed while restoring. Completed items are kept. Resume to check that item again."
+            }
             if(prior!=null)sql.execSQL("DELETE FROM backup_restore_map WHERE source IN (?,?,?)",arrayOf(source,legacySource,previousSource))
             val existing=database.savedItemDao().getItemById(record.item.id)?.toDomainModel()
             if(existing!=null && existing.isDeleted == record.item.isDeleted && equivalent(existing,record)) {mapping[record.item.id]=existing.id;skipped++;progress(restored+skipped,records.size);continue}
@@ -114,10 +134,19 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                     for(field in assets.keys) {
                         val extension = record.assetExtensions[field]?.takeIf { it.matches(Regex("[a-zA-Z0-9]{1,10}")) } ?: "bin"
                         val stagedFile=staged.getValue(name(record,field));val target=File(restoredMedia,"${BackupCrypto.sha(id.toByteArray())}_${field}.$extension")
-                        check(stagedFile.renameTo(target));publishedAssets.add(target)
+                        // Keep the verified staging receipt until the whole restore succeeds.
+                        // Process death or a metadata failure must not make a large file download again.
+                        val pending = File(restoredMedia, ".pending-restore-${UUID.randomUUID()}")
+                        try {
+                            stagedFile.inputStream().use { input -> FileOutputStream(pending).use { output ->
+                                input.copyTo(output, 65536); output.fd.sync()
+                            } }
+                            check(pending.renameTo(target)) { "A restored attachment could not be saved. Free device storage and resume." }
+                        } finally { pending.delete() }
+                        publishedAssets.add(target)
                         item=if(field=="content" && item.type != SavedItemType.AUDIO)item.copy(content=target.path)else item.copy(thumbnailPath=target.path)
                     }
-                    if (item.type == SavedItemType.VIDEO && "content" in assets) {
+                    if (item.type == SavedItemType.VIDEO && "content" in assets && "thumbnail" !in assets) {
                         val preview = File(restoredMedia, "${BackupCrypto.sha(id.toByteArray())}_preview.jpg")
                         try {
                             val retriever = android.media.MediaMetadataRetriever()
@@ -176,6 +205,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
             progress(restored+skipped,records.size)
         }
         if(preferences) {
+            phase("Restoring preferences")
             BackupPreferences.restore(context,checkpoint.preferences,selection.settings)
             if("Reminders" in selection.settings) {
                 if(com.example.util.AdaptiveReminderStore(context).isRemindersEnabled)com.example.util.AdaptiveReminderWorker.schedule(context)
@@ -184,8 +214,10 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
             if("Screening" in selection.settings)com.example.media.recommendation.ScreeningWork.schedule(context,replace=true)
         }
         if(preferences && "Screening" in selection.settings && checkpoint.learning!=null)com.example.media.recommendation.ScreeningStore(context).restoreBackupLearning(checkpoint.learning,mapping)
+        phase("Finishing restore")
+        complete = true
         restored to skipped
-        } finally { directory.listFiles().orEmpty().forEach { it.delete() }; directory.delete() }
+        } finally { if (complete) { directory.listFiles().orEmpty().forEach { it.delete() }; directory.delete() } }
     }
     private fun equivalent(current:SavedItem,record:BackupRecord):Boolean {
         for((field,payload) in record.assets) {
