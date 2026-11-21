@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -66,7 +67,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier,
     header: @Composable () -> Unit, footer: @Composable () -> Unit, preview: Boolean = false,
-    localHazeState: HazeState? = null) {
+    localHazeState: HazeState? = null, bodyBottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val state by viewModel.fileEditorState.collectAsState()
     val activeItem by viewModel.activeCaptureItem.collectAsState()
     val selectionController = LocalCobaltSelectionController.current
@@ -158,6 +159,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .padding(bottom = bodyBottomPadding)
                     .hazeSource(state = editorHazeState)
             ) {
                 val body = state.generation
@@ -240,8 +242,9 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .imePadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .zIndex(10f)
+                // Capture's Scaffold already reserves the keyboard and accessory bar.
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             EditorFloatingSearchReplaceBar(
                 hazeState = editorHazeState,
@@ -305,7 +308,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
 }
 
 @Composable
-private fun EditorFloatingSearchReplaceBar(
+internal fun EditorFloatingSearchReplaceBar(
     hazeState: HazeState?,
     useBlur: Boolean = true,
     blurRadius: Int = 25,
@@ -321,13 +324,22 @@ private fun EditorFloatingSearchReplaceBar(
     var showReplace by remember { mutableStateOf(false) }
     var validation by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
+    val replaceFocusRequester = remember { FocusRequester() }
     val isDark = androidx.compose.foundation.isSystemInDarkTheme()
 
     LaunchedEffect(Unit) {
+        withFrameNanos { }
         focusRequester.requestFocus()
+    }
+    LaunchedEffect(showReplace) {
+        if (showReplace) {
+            withFrameNanos { }
+            replaceFocusRequester.requestFocus()
+        }
     }
 
     LaunchedEffect(query) {
+        if (query.isNotBlank()) kotlinx.coroutines.delay(120)
         onQueryChange(query)
     }
 
@@ -373,14 +385,14 @@ private fun EditorFloatingSearchReplaceBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Find Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_search),
@@ -390,13 +402,17 @@ private fun EditorFloatingSearchReplaceBar(
                 )
 
                 Box(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     if (query.isEmpty()) {
                         Text(
                             text = "Find in note...",
                             fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     }
@@ -412,7 +428,8 @@ private fun EditorFloatingSearchReplaceBar(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .focusRequester(focusRequester),
+                            .focusRequester(focusRequester)
+                            .testTag("editor_find_input"),
                         singleLine = true,
                         textStyle = TextStyle(
                             color = MaterialTheme.colorScheme.onSurface,
@@ -429,7 +446,7 @@ private fun EditorFloatingSearchReplaceBar(
                 IconButton(
                     onClick = { if (query.isNotEmpty()) onFind(query, true) },
                     enabled = query.isNotEmpty(),
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_chevron_up),
@@ -443,7 +460,7 @@ private fun EditorFloatingSearchReplaceBar(
                 IconButton(
                     onClick = { if (query.isNotEmpty()) onFind(query, false) },
                     enabled = query.isNotEmpty(),
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_chevron_down),
@@ -456,11 +473,11 @@ private fun EditorFloatingSearchReplaceBar(
                 // Toggle Replace Row
                 IconButton(
                     onClick = { showReplace = !showReplace },
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_sync),
-                        contentDescription = "Toggle Replace",
+                        contentDescription = "Toggle replace",
                         tint = if (showReplace) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -469,11 +486,11 @@ private fun EditorFloatingSearchReplaceBar(
                 // Close button
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = "Close search",
+                        contentDescription = "Close find and replace",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -492,9 +509,9 @@ private fun EditorFloatingSearchReplaceBar(
                         thickness = 0.5.dp
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_edit),
@@ -504,13 +521,17 @@ private fun EditorFloatingSearchReplaceBar(
                         )
 
                         Box(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             if (replacement.isEmpty()) {
                                 Text(
                                     text = "Replace with...",
                                     fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                 )
                             }
@@ -524,7 +545,10 @@ private fun EditorFloatingSearchReplaceBar(
                                         validation = "Replacement text is limited to 4,096 characters."
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(replaceFocusRequester)
+                                    .testTag("editor_replace_input"),
                                 singleLine = true,
                                 textStyle = TextStyle(
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -539,34 +563,46 @@ private fun EditorFloatingSearchReplaceBar(
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (query.isNotEmpty()) 0.8f else 0.3f),
-                            modifier = Modifier.clickable(enabled = query.isNotEmpty()) {
-                                onReplace(query, replacement, false)
-                            }
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clickable(enabled = query.isNotEmpty()) {
+                                    onReplace(query, replacement, false)
+                                }
                         ) {
-                            Text(
-                                text = "Replace",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)
+                            ) {
+                                Text(
+                                    text = "Replace",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                )
+                            }
                         }
 
                         // Replace all button
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (query.isNotEmpty()) 0.8f else 0.3f),
-                            modifier = Modifier.clickable(enabled = query.isNotEmpty()) {
-                                onReplace(query, replacement, true)
-                            }
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clickable(enabled = query.isNotEmpty()) {
+                                    onReplace(query, replacement, true)
+                                }
                         ) {
-                            Text(
-                                text = "All",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)
+                            ) {
+                                Text(
+                                    text = "All",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                )
+                            }
                         }
                     }
                 }
