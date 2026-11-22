@@ -886,70 +886,114 @@ fun AudioCapturePage(
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     rankedFolders: List<com.example.util.RankedFolder>? = null,
-    localHazeState: HazeState? = null
+    localHazeState: HazeState? = null,
+    clipboardRawText: String = ""
 ) {
     var showNewFolderCreator by remember { mutableStateOf(false) }
+    val bodyFocusRequester = remember { FocusRequester() }
+    val bodyKeyboard = LocalSoftwareKeyboardController.current
+    val bodyInputBusy by viewModel.noteInputBusy.collectAsState()
+    val captureSaving by viewModel.isSaving.collectAsState()
+    val draftStatus by viewModel.captureDraftStatus.collectAsState()
+    val bodyEmpty = textContent.text.isEmpty()
+    val showPaste = clipboardRawText.isNotEmpty() && bodyEmpty && !isKeyboardOpen && !isPreviewMode && !bodyInputBusy && !captureSaving
+    var footerHeight by remember { mutableIntStateOf(0) }
+    val footerPadding = with(LocalDensity.current) { footerHeight.toDp() }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val minContentHeight = maxHeight
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minContentHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-                .padding(bottom = bottomPadding + 24.dp)
-        ) {
-            // 1. Clean borderless Title input with 200-char limit validation
-            CaptureTitleSection(
-                title = item.title,
-                pageCategoryColor = pageCategoryColor,
-                onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } }
-            )
+    val noteHeader: @Composable () -> Unit = {
+        // 1. Clean borderless Title input with 200-char limit validation
+        CaptureTitleSection(
+            title = item.title,
+            pageCategoryColor = pageCategoryColor,
+            enabled = !bodyInputBusy && !captureSaving,
+            onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } }
+        )
 
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            // AI transcribing banner
-            if (isOcrLoading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .border(1.dp, pageCategoryColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-                        .background(pageCategoryColor.copy(alpha = 0.08f))
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.Center
+        // AI transcribing banner
+        if (isOcrLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, pageCategoryColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                    .background(pageCategoryColor.copy(alpha = 0.08f))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                        CircularWavyProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = pageCategoryColor
-                        )
-                        Text(
-                            "Transcribing audio…",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = pageCategoryColor
-                        )
-                    }
+                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    CircularWavyProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = pageCategoryColor
+                    )
+                    Text(
+                        "Transcribing audio…",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = pageCategoryColor
+                    )
                 }
             }
+        }
 
-            // 3. Transcription Notes / Markdown Preview
-            if (!isPreviewMode) {
-                    if (viewModel.noteInputBusy.collectAsState().value) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    BasicTextField(
+        // Integrated Audio Card
+        val hasAudio = !item.thumbnailPath.isNullOrBlank()
+        if (!hasAudio) {
+            AudioRecorderComponent(
+                onRecordComplete = { file: java.io.File ->
+                    viewModel.transcribeAudioMemo(file)
+                },
+                accentColor = pageCategoryColor,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            AudioPlayerComponent(
+                audioUri = item.thumbnailPath!!,
+                accentColor = pageCategoryColor,
+                onRetryTranscript = {
+                    val file = java.io.File(item.thumbnailPath)
+                    if (file.exists()) {
+                        viewModel.transcribeAudioMemo(file)
+                    }
+                },
+                onReRecord = {
+                    viewModel.updateActiveCaptureItem { it.copy(thumbnailPath = null) }
+                },
+                isOcrLoading = isOcrLoading,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        draftStatus.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        if (draftStatus.resumed && draftStatus.error == null) {
+            Text(
+                "Draft restored",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp).testTag("capture_draft_restored")
+            )
+        }
+    }
+
+    val noteEditor: @Composable () -> Unit = {
+        if (!isPreviewMode) {
+            if (bodyInputBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            com.example.ui.components.CobaltSelectionFormattingScope(textContent, onTextContentChange) {
+                BasicTextField(
                     value = textContent,
-                    enabled = !viewModel.noteInputBusy.collectAsState().value,
+                    enabled = !bodyInputBusy && !captureSaving,
                     onValueChange = onTextContentChange,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         color = MaterialTheme.colorScheme.onBackground
@@ -971,112 +1015,130 @@ fun AudioCapturePage(
                     visualTransformation = MarkdownVisualTransformation(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 140.dp)
+                        .defaultMinSize(minHeight = 180.dp)
+                        .focusRequester(bodyFocusRequester)
                         .testTag("capture_content_input")
                 )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 140.dp)
-                        .padding(vertical = 4.dp)
-                ) {
-                    if (item.content.isBlank()) {
-                        Text(
-                            text = "Nothing to preview yet. Record audio or type notes in Edit mode!",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
-                    } else {
-                        Column {
-                            if (com.example.notes.NoteEditorWindows.requiresWindow(item.content)) Text("Preview of the first part. Save to read the complete text.", style = MaterialTheme.typography.labelSmall)
-                            MarkdownText(
-                            markdown = com.example.notes.NoteEditorWindows.at(item.content, 0).text,
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 180.dp)
+                    .padding(vertical = 4.dp)
+            ) {
+                if (textContent.text.isBlank()) {
+                    Text(
+                        text = "Nothing to preview yet. Record audio or type notes in Edit mode!",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    )
+                } else {
+                    Column {
+                        MarkdownText(
+                            markdown = textContent.text,
                             color = MaterialTheme.colorScheme.onSurface,
                             onMarkdownChange = { updated ->
-                                if (com.example.notes.NoteEditorWindows.requiresWindow(item.content)) {
-                                    val window = com.example.notes.NoteEditorWindows.at(item.content, 0)
-                                    viewModel.prepareNoteWindow(item.id, window.start, window.end, updated)
-                                } else onTextContentChange(TextFieldValue(text = updated, selection = TextRange(updated.length)))
+                                onTextContentChange(TextFieldValue(updated, TextRange(updated.length)))
                             }
                         )
-                        }
                     }
                 }
             }
+        }
+    }
 
-            // 4. Bottom section: Audio recording card + folders (hidden when keyboard is open to maximize typing space, unless creating a folder)
-            if (!isKeyboardOpen || showNewFolderCreator) {
-                Spacer(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.height(16.dp))
+    val noteFooter: @Composable () -> Unit = {
+        if (!isKeyboardOpen || showNewFolderCreator) {
+            Spacer(modifier = Modifier.height(8.dp))
 
-                // Single Card for Audio at the bottom (compact & frosted)
-                val hasAudio = !item.thumbnailPath.isNullOrBlank()
-                if (!hasAudio) {
-                    AudioRecorderComponent(
-                        onRecordComplete = { file: java.io.File ->
-                            viewModel.transcribeAudioMemo(file)
-                        },
-                        accentColor = pageCategoryColor,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    AudioPlayerComponent(
-                        audioUri = item.thumbnailPath!!,
-                        accentColor = pageCategoryColor,
-                        onRetryTranscript = {
-                            val file = java.io.File(item.thumbnailPath)
-                            if (file.exists()) {
-                                viewModel.transcribeAudioMemo(file)
-                            }
-                        },
-                        onReRecord = {
-                            viewModel.updateActiveCaptureItem { it.copy(thumbnailPath = null) }
-                        },
-                        isOcrLoading = isOcrLoading,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Inline Folder Creator if opened
-                AnimatedVisibility(
-                    visible = showNewFolderCreator,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    InlineNewFolderCreator(
-                        onAddFolder = { name, icon ->
-                            viewModel.createFolder(name, iconName = icon)
-                            viewModel.updateActiveCaptureItem { it.copy(folders = it.folders + name) }
-                            showNewFolderCreator = false
-                        },
-                        onCancel = { showNewFolderCreator = false },
-                        existingFolders = customFolders,
-                        modifier = Modifier.padding(bottom = 10.dp)
-                    )
-                }
-
-                // Clean Folders Row
-                CleanFolderRow(
-                    customFolders = customFolders,
-                    folderMap = folderMap,
-                    assignedFolders = item.folders,
-                    onToggleFolder = { folderName ->
-                        viewModel.updateActiveCaptureItem { cur ->
-                            val updated = if (cur.folders.contains(folderName)) cur.folders - folderName else cur.folders + folderName
-                            cur.copy(folders = updated)
-                        }
+            // Inline Folder Creator if opened
+            AnimatedVisibility(
+                visible = showNewFolderCreator,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                InlineNewFolderCreator(
+                    onAddFolder = { name, icon ->
+                        viewModel.createFolder(name, iconName = icon)
+                        viewModel.updateActiveCaptureItem { it.copy(folders = it.folders + name) }
+                        showNewFolderCreator = false
                     },
-                    showNewFolderCreator = showNewFolderCreator,
-                    onToggleNewFolder = { showNewFolderCreator = !showNewFolderCreator },
-                    accentColor = pageCategoryColor,
-                    rankedFolders = rankedFolders, systemCategory = item.type.displayName
+                    onCancel = { showNewFolderCreator = false },
+                    existingFolders = customFolders,
+                    modifier = Modifier.padding(bottom = 10.dp)
                 )
-
-                // Minimal Info Caption
             }
+
+            // Clean Folders Row
+            CleanFolderRow(
+                customFolders = customFolders,
+                folderMap = folderMap,
+                assignedFolders = item.folders,
+                onToggleFolder = { folderName ->
+                    viewModel.updateActiveCaptureItem { cur ->
+                        val updated = if (cur.folders.contains(folderName)) cur.folders - folderName else cur.folders + folderName
+                        cur.copy(folders = updated)
+                    }
+                },
+                showNewFolderCreator = showNewFolderCreator,
+                onToggleNewFolder = { showNewFolderCreator = !showNewFolderCreator },
+                accentColor = pageCategoryColor,
+                rankedFolders = rankedFolders,
+                systemCategory = item.type.displayName
+            )
+        }
+    }
+
+    val measuredFooter: @Composable () -> Unit = {
+        Box(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }) { noteFooter() }
+    }
+
+    Box(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+                .padding(top = 10.dp, bottom = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(bottom = if (showPaste) 72.dp else 0.dp)
+                    .pointerInput(isPreviewMode, bodyInputBusy) {
+                        detectTapGestures {
+                            if (!isPreviewMode && !bodyInputBusy) {
+                                bodyFocusRequester.requestFocus()
+                                bodyKeyboard?.show()
+                            }
+                        }
+                    }
+                    .verticalScroll(rememberScrollState())
+            ) {
+                noteHeader()
+                noteEditor()
+            }
+            measuredFooter()
+        }
+
+        AnimatedVisibility(
+            visible = showPaste,
+            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = footerPadding + 20.dp)
+        ) {
+            CapturePasteButton(
+                accentColor = pageCategoryColor,
+                label = "Paste",
+                onClick = {
+                    val selection = textContent.selection
+                    val pasted = textContent.text.replaceRange(selection.min, selection.max, clipboardRawText)
+                    onTextContentChange(TextFieldValue(pasted, TextRange(selection.min + clipboardRawText.length)))
+                }
+            )
         }
     }
 }
@@ -1776,23 +1838,29 @@ fun CaptureScreen(
     val fileEditing = fileEditor.id == item.id
     var windowStart by remember(item.id) { mutableIntStateOf(0) }
     val normalWindow = remember(item.content, windowStart) { com.example.notes.NoteEditorWindows.at(item.content, windowStart) }
-    val visibleText = if (fileEditing) fileEditor.text else normalWindow.text
+    val visibleText = if (fileEditing) fileEditor.text else if (item.type == SavedItemType.AUDIO) item.content else normalWindow.text
     var textContent by remember(item.id) { mutableStateOf(TextFieldValue(visibleText, TextRange(visibleText.length))) }
     LaunchedEffect(visibleText, normalWindow.start, fileEditor.window.start) {
         if (textContent.text != visibleText) textContent = TextFieldValue(visibleText, TextRange(visibleText.length))
     }
     fun applyEditorText(incoming: TextFieldValue) {
-        val updated = if (!fileEditing && item.type == SavedItemType.TEXT)
+        val updated = if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.AUDIO))
             com.example.notes.MarkdownListEditing.adapt(textContent, incoming) else incoming
         if (fileEditing) {
             if (!com.example.notes.NoteEditorWindows.sectionNeedsStreaming(updated.text)) textContent = updated
             viewModel.editFileWindow(updated.text)
-        } else if (com.example.notes.NoteEditorWindows.requiresWindow(item.content) || com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) {
+        } else if (item.type != SavedItemType.AUDIO && (com.example.notes.NoteEditorWindows.requiresWindow(item.content) || com.example.notes.NoteEditorWindows.requiresWindow(updated.text))) {
             viewModel.prepareNoteWindow(item.id, normalWindow.start, normalWindow.end, updated.text,
                 updated.selection.min + normalWindow.start, updated.selection.max + normalWindow.start)
         } else {
             textContent = updated
-            viewModel.updateActiveCaptureItem { it.copy(content = updated.text, bodyLoaded = true) }
+            viewModel.updateActiveCaptureItem {
+                if (it.type == SavedItemType.AUDIO) {
+                    it.copy(content = updated.text, extractedText = updated.text, bodyLoaded = true)
+                } else {
+                    it.copy(content = updated.text, bodyLoaded = true)
+                }
+            }
         }
     }
     // Keep dialog commands alive when opening the dialog hides/disposes the IME toolbar.
@@ -2262,7 +2330,8 @@ fun CaptureScreen(
                         isKeyboardOpen = isKeyboardOpen,
                         bottomPadding = 0.dp,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState
+                        localHazeState = localHazeState,
+                        clipboardRawText = clipboardRawText
                     )
                 } else if (pageType == SavedItemType.AUDIO) {
                     AudioCapturePage(
@@ -2279,7 +2348,8 @@ fun CaptureScreen(
                         isKeyboardOpen = isKeyboardOpen,
                         bottomPadding = 0.dp,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState
+                        localHazeState = localHazeState,
+                        clipboardRawText = clipboardRawText
                     )
                 } else if (pageType == SavedItemType.LINK) {
                     LinkCapturePage(
