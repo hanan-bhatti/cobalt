@@ -165,7 +165,7 @@ fun DetailScreen(
     val localHazeState = remember { HazeState() }
 
     val customFolders by viewModel.customFolderEntities.collectAsState()
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val folderColor = remember(item, customFolders, isDark) {
         val firstFolder = item.folders.firstOrNull()
         val customFolder = if (firstFolder != null) {
@@ -250,7 +250,7 @@ fun DetailScreen(
     val detailHeader: @Composable () -> Unit = {
             // HEADER SECTION (Only for non-MEDIA types; MEDIA items use redesigned MediaDetailSection hero header)
             if (item.type != SavedItemType.MEDIA) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Title
                     val displayTitle = item.displayTitle(context)
                     val isTitleRtl = remember(displayTitle) { isRtlText(displayTitle) }
@@ -261,7 +261,10 @@ fun DetailScreen(
                             text = displayTitle,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
-                            style = MaterialTheme.typography.displayMedium.copy(
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = 22.sp,
+                                lineHeight = 28.sp,
+                                fontWeight = FontWeight.Bold,
                                 textDirection = androidx.compose.ui.text.style.TextDirection.Content
                             ),
                             color = MaterialTheme.colorScheme.onBackground
@@ -271,11 +274,11 @@ fun DetailScreen(
                     // Meta row
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = formattedDate,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -295,12 +298,12 @@ fun DetailScreen(
                             Icon(
                                 painter = painterResource(id = iconResId),
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = item.type.displayName,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -314,7 +317,7 @@ fun DetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             item.folders.forEach { folder ->
@@ -629,7 +632,7 @@ fun DetailScreen(
                             .padding(top = innerPadding.calculateTopPadding())
                             .padding(horizontal = 24.dp)
                             .padding(bottom = innerPadding.calculateBottomPadding() + 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(28.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
             detailHeader()
 
@@ -676,6 +679,67 @@ fun DetailScreen(
                         .clip(RoundedCornerShape(20.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                 )
+            }
+
+            // LINK PILL CARD (Directly below image)
+            if (item.type == SavedItemType.LINK && item.content.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = item.content,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    com.example.util.CobaltCustomTabsLauncher.launch(
+                                        context = context,
+                                        url = item.content,
+                                        isDarkTheme = isDark,
+                                        itemId = item.id,
+                                        itemTitle = item.displayTitle(context)
+                                    )
+                                }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        DisableSelection {
+                            IconButton(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Content", item.content)))
+                                        isLinkCopied = true
+                                        kotlinx.coroutines.delay(1800)
+                                        isLinkCopied = false
+                                    }
+                                },
+                                modifier = Modifier.size(32.dp).bounceClick()
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = if (isLinkCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
+                                    contentDescription = "Copy",
+                                    tint = if (isLinkCopied) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             if (item.type == SavedItemType.AUDIO && !item.thumbnailPath.isNullOrBlank()) {
@@ -801,8 +865,8 @@ fun DetailScreen(
                 }
             }
 
-            // RAW URL / CONTENT SNIPPET
-            if (item.type == SavedItemType.LINK || item.type == SavedItemType.CODE) {
+            // CODE SNIPPET (for Code items)
+            if (item.type == SavedItemType.CODE && item.content.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -819,78 +883,41 @@ fun DetailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (item.type == SavedItemType.LINK) "SOURCE LINK" else "CODE SNIPPET",
+                                text = "CODE SNIPPET",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             DisableSelection {
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    if (item.type == SavedItemType.LINK) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_link_external),
-                                            contentDescription = "Open Link",
-                                            modifier = Modifier
-                                                .size(20.dp)
-                                                .clickable {
-                                                    com.example.util.CobaltCustomTabsLauncher.launch(
-                                                        context = context,
-                                                        url = item.content,
-                                                        isDarkTheme = isDark,
-                                                        itemId = item.id,
-                                                        itemTitle = item.displayTitle(context)
-                                                    )
-                                                },
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                    Icon(
-                                        painter = painterResource(id = if (isLinkCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                        contentDescription = "Copy",
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clickable {
-                                                coroutineScope.launch {
-                                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Content", item.content)))
-                                                    isLinkCopied = true
-                                                    kotlinx.coroutines.delay(1800)
-                                                    isLinkCopied = false
-                                                }
-                                            },
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(id = if (isLinkCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
+                                    contentDescription = "Copy",
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable {
+                                            coroutineScope.launch {
+                                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Content", item.content)))
+                                                isLinkCopied = true
+                                                kotlinx.coroutines.delay(1800)
+                                                isLinkCopied = false
+                                            }
+                                        },
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
                             }
                         }
                         
-                        val codeText = if (item.type == SavedItemType.CODE) {
-                            val isDark = androidx.compose.foundation.isSystemInDarkTheme()
-                            remember(item.content, isDark) {
-                                com.example.ui.components.CodeHighlighter.highlight(item.content, isDark)
-                            }
-                        } else {
-                            parseMarkdown(item.content, MaterialTheme.colorScheme.primary)
+                        val codeText = remember(item.content, isDark) {
+                            com.example.ui.components.CodeHighlighter.highlight(item.content, isDark)
                         }
 
-                        val isCodeRtl = remember(item.content) { isRtlText(item.content) }
-                        CompositionLocalProvider(
-                            LocalLayoutDirection provides if (item.type != SavedItemType.CODE && isCodeRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                        ) {
-                            Text(
-                                text = codeText,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = if (item.type != SavedItemType.CODE && isCodeRtl) TextAlign.Right else TextAlign.Left,
-                                style = if (item.type == SavedItemType.CODE) {
-                                    MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                                } else {
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        textDirection = androidx.compose.ui.text.style.TextDirection.Content
-                                    )
-                                },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = codeText,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

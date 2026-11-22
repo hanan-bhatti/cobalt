@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -294,10 +295,12 @@ private fun ExpressiveBugReportContent(
     var submitSuccess by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+    val mediaPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        attachmentUri = uri
+        if (uri != null) {
+            attachmentUri = uri
+        }
     }
 
     LazyColumn(
@@ -532,6 +535,15 @@ private fun ExpressiveBugReportContent(
                 )
 
                 if (attachmentUri != null) {
+                    val isVideo = remember(attachmentUri) {
+                        attachmentUri?.let { com.example.util.FeedbackSubmissionManager.isMediaVideo(context, it) } ?: false
+                    }
+                    val fileDisplayName = remember(attachmentUri) {
+                        attachmentUri?.let { com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, it) } ?: "Media File"
+                    }
+                    val fileSizeStr = remember(attachmentUri) {
+                        attachmentUri?.let { com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, it) } ?: ""
+                    }
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
@@ -553,12 +565,18 @@ private fun ExpressiveBugReportContent(
                                     modifier = Modifier.size(40.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(painter = painterResource(id = R.drawable.ic_custom_image), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                        Icon(
+                                            painter = painterResource(id = if (isVideo) R.drawable.ic_custom_video else R.drawable.ic_custom_image),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                                 Column {
-                                    Text("Media Attached", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                    Text(attachmentUri?.lastPathSegment ?: "Media File", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (isVideo) "Video Attached" else "Screenshot Attached", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                    val subtitle = if (fileSizeStr.isNotBlank()) "$fileDisplayName • $fileSizeStr" else fileDisplayName
+                                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             IconButton(onClick = { attachmentUri = null }) {
@@ -568,7 +586,11 @@ private fun ExpressiveBugReportContent(
                     }
                 } else {
                     OutlinedButton(
-                        onClick = { photoPickerLauncher.launch("image/*") },
+                        onClick = {
+                            mediaPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                            )
+                        },
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().bounceClick().testTag("attach_media_button")
                     ) {
@@ -665,6 +687,12 @@ private fun ExpressiveBugReportContent(
                             isSubmitting = true
                             coroutineScope.launch {
                                 try {
+                                    val attachmentInfo = attachmentUri?.let { uri ->
+                                        val name = com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, uri)
+                                        val size = com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, uri)
+                                        val type = if (com.example.util.FeedbackSubmissionManager.isMediaVideo(context, uri)) "Video Recording" else "Screenshot"
+                                        "- **$type**: `$name`${if (size.isNotBlank()) " ($size)" else ""}\n- _Note: Please tap GitHub's 'Attach files' button below to upload this file._"
+                                    }
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatBugReportMarkdown(
                                         title = bugTitle,
                                         description = bugDescription,
@@ -672,7 +700,8 @@ private fun ExpressiveBugReportContent(
                                         userEmail = envReport.userEmail,
                                         deviceModel = envReport.deviceModel,
                                         osVersion = envReport.osVersion,
-                                        appVersion = envReport.appVersion
+                                        appVersion = envReport.appVersion,
+                                        attachmentInfo = attachmentInfo
                                     )
                                     viewModel.submitBugReport(
                                         context = context,
@@ -690,7 +719,8 @@ private fun ExpressiveBugReportContent(
                                         context = context,
                                         title = "[Bug]: $bugTitle",
                                         body = markdown,
-                                        labels = "bug"
+                                        labels = "bug",
+                                        hasMediaAttachment = attachmentUri != null
                                     )
                                     submitSuccess = true
                                     com.example.util.HapticManager.performSuccess(context)
@@ -728,6 +758,12 @@ private fun ExpressiveBugReportContent(
                             isSubmitting = true
                             coroutineScope.launch {
                                 try {
+                                    val attachmentInfo = attachmentUri?.let { uri ->
+                                        val name = com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, uri)
+                                        val size = com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, uri)
+                                        val type = if (com.example.util.FeedbackSubmissionManager.isMediaVideo(context, uri)) "Video Recording" else "Screenshot"
+                                        "- **$type**: `$name`${if (size.isNotBlank()) " ($size)" else ""}"
+                                    }
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatBugReportMarkdown(
                                         title = bugTitle,
                                         description = bugDescription,
@@ -735,7 +771,8 @@ private fun ExpressiveBugReportContent(
                                         userEmail = envReport.userEmail,
                                         deviceModel = envReport.deviceModel,
                                         osVersion = envReport.osVersion,
-                                        appVersion = envReport.appVersion
+                                        appVersion = envReport.appVersion,
+                                        attachmentInfo = attachmentInfo
                                     )
                                     viewModel.submitBugReport(
                                         context = context,
@@ -752,7 +789,8 @@ private fun ExpressiveBugReportContent(
                                     com.example.util.FeedbackSubmissionManager.launchEmailClient(
                                         context = context,
                                         subject = "[Cobalt Bug Report] $bugTitle",
-                                        body = markdown
+                                        body = markdown,
+                                        attachmentUri = attachmentUri
                                     )
                                     submitSuccess = true
                                     com.example.util.HapticManager.performSuccess(context)
@@ -783,6 +821,12 @@ private fun ExpressiveBugReportContent(
                             isSubmitting = true
                             coroutineScope.launch {
                                 try {
+                                    val attachmentInfo = attachmentUri?.let { uri ->
+                                        val name = com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, uri)
+                                        val size = com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, uri)
+                                        val type = if (com.example.util.FeedbackSubmissionManager.isMediaVideo(context, uri)) "Video Recording" else "Screenshot"
+                                        "- **$type**: `$name`${if (size.isNotBlank()) " ($size)" else ""}"
+                                    }
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatBugReportMarkdown(
                                         title = bugTitle,
                                         description = bugDescription,
@@ -790,7 +834,8 @@ private fun ExpressiveBugReportContent(
                                         userEmail = envReport.userEmail,
                                         deviceModel = envReport.deviceModel,
                                         osVersion = envReport.osVersion,
-                                        appVersion = envReport.appVersion
+                                        appVersion = envReport.appVersion,
+                                        attachmentInfo = attachmentInfo
                                     )
                                     viewModel.submitBugReport(
                                         context = context,
@@ -808,7 +853,8 @@ private fun ExpressiveBugReportContent(
                                         context = context,
                                         title = "[Cobalt Bug Report] $bugTitle",
                                         content = markdown,
-                                        fileName = "cobalt_bug_report.md"
+                                        fileName = "cobalt_bug_report.md",
+                                        attachmentUri = attachmentUri
                                     )
                                     submitSuccess = true
                                     com.example.util.HapticManager.performSuccess(context)

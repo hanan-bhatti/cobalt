@@ -461,7 +461,7 @@ fun NoteFloatingSearchBar(
     var isSearching by remember { mutableStateOf(false) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
 
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()

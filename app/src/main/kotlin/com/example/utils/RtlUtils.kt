@@ -26,8 +26,10 @@ import androidx.compose.ui.unit.LayoutDirection
  */
 fun isRtlText(text: String): Boolean {
     val trimmed = text.trim()
-    for (i in 0 until trimmed.length) {
+    var i = 0
+    while (i < trimmed.length) {
         val c = trimmed.codePointAt(i)
+        i += Character.charCount(c)
         val dir = Character.getDirectionality(c)
         if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
             dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) {

@@ -20,6 +20,8 @@ package com.example.ui.components
 
 import androidx.compose.ui.res.painterResource
 import com.example.R
+import com.example.util.AudioWaveformExtractor
+import android.os.SystemClock
 
 import android.media.MediaRecorder
 import android.Manifest
@@ -44,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,6 +110,7 @@ fun AudioRecorderComponent(
     }
 
     val amplitudes = remember { mutableStateListOf<Float>() }
+    val fullRecordingAmplitudes = remember { mutableListOf<Float>() }
     var recordingDurationSeconds by remember { mutableStateOf(0) }
 
     val startRecording = {
@@ -132,6 +137,7 @@ fun AudioRecorderComponent(
             isRecording = true
             recordingDurationSeconds = 0
             amplitudes.clear()
+            fullRecordingAmplitudes.clear()
             Log.d("AudioRecorder", "Recording started successfully to ${file.absolutePath}")
         } catch (e: Exception) {
             Log.e("AudioRecorder", "startRecording failed: ${e.message}", e)
@@ -144,25 +150,32 @@ fun AudioRecorderComponent(
         }
     }
 
-    // Amplitudes and Timer loop
+    // Real decibel microphone amplitudes and accurate timer loop
     LaunchedEffect(isRecording) {
         if (isRecording) {
-            var ticks = 0
+            val startTime = SystemClock.elapsedRealtime()
             while (isRecording) {
-                kotlinx.coroutines.delay(100)
-                ticks++
-                if (ticks % 10 == 0) {
-                    recordingDurationSeconds++
-                }
+                kotlinx.coroutines.delay(75)
+                val elapsedSecs = ((SystemClock.elapsedRealtime() - startTime) / 1000).toInt()
+                recordingDurationSeconds = elapsedSecs
+
                 val maxAmp = try {
                     mediaRecorder?.maxAmplitude ?: 0
                 } catch (_: Exception) {
                     0
                 }
-                // Normalize 0..32767
-                val normalized = (maxAmp / 32767f).coerceIn(0.08f, 1f)
+                // Convert raw 0..32767 linear microphone amplitude to decibels for real-world voice dynamic range
+                val normalized = if (maxAmp > 0) {
+                    val db = 20.0 * kotlin.math.log10(maxAmp.toDouble() / 32767.0)
+                    val minDb = -45.0 // Voice/ambient noise threshold in dB
+                    val factor = ((db - minDb) / (-minDb)).toFloat().coerceIn(0.1f, 1.0f)
+                    factor
+                } else {
+                    0.1f
+                }
                 amplitudes.add(normalized)
-                if (amplitudes.size > 80) {
+                fullRecordingAmplitudes.add(normalized)
+                if (amplitudes.size > 100) {
                     amplitudes.removeAt(0)
                 }
             }
@@ -190,139 +203,196 @@ fun AudioRecorderComponent(
         label = "alpha"
     )
 
-    val waveformBarColor = accentColor.copy(alpha = 0.85f)
+    val onAccent = if (accentColor.luminance() > 0.35f) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+    val mins = recordingDurationSeconds / 60
+    val secs = recordingDurationSeconds % 60
+    val timeStr = "${mins}:${if (secs < 10) "0" else ""}$secs"
+
+    val cancelRecording = {
+        if (isRecording) {
+            try { mediaRecorder?.stop() } catch (_: Exception) {}
+            try { mediaRecorder?.release() } catch (_: Exception) {}
+            mediaRecorder = null
+            isRecording = false
+            outputFile?.let { if (it.exists()) it.delete() }
+            outputFile = null
+            amplitudes.clear()
+            fullRecordingAmplitudes.clear()
+            recordingDurationSeconds = 0
+        }
+    }
+
+    val onActionClick: () -> Unit = {
+        if (isRecording) {
+            var stopSuccess = false
+            try {
+                mediaRecorder?.stop()
+                stopSuccess = true
+                Log.d("AudioRecorder", "MediaRecorder stopped cleanly. Duration: $recordingDurationSeconds s")
+            } catch (e: Exception) {
+                Log.e("AudioRecorder", "MediaRecorder.stop() failed: ${e.message}", e)
+            }
+            try {
+                mediaRecorder?.release()
+            } catch (e: Exception) {
+                Log.e("AudioRecorder", "MediaRecorder.release() failed: ${e.message}", e)
+            }
+            mediaRecorder = null
+            isRecording = false
+
+            val file = outputFile
+            if (stopSuccess && file != null && file.exists() && file.length() >= 1024) {
+                Log.d("AudioRecorder", "Recording complete: ${file.absolutePath}, size: ${file.length()} bytes")
+                AudioWaveformExtractor.cacheRecordedAmplitudes(file.absolutePath, fullRecordingAmplitudes)
+                onRecordComplete(file)
+            } else {
+                Log.w("AudioRecorder", "Recording too short or invalid. File size: ${file?.length() ?: 0} bytes")
+                if (file?.exists() == true) {
+                    file.delete()
+                }
+                Toast.makeText(context, "Recording was too short or empty. Please speak for at least 1-2 seconds.", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startRecording()
+            } else {
+                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
-            0.75.dp,
-            if (isRecording) accentColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-        )
+            if (isRecording) 1.5.dp else 1.dp,
+            if (isRecording) MaterialTheme.colorScheme.error.copy(alpha = pulseAlpha) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        ),
+        shadowElevation = 1.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+            // Action button (Record / Stop)
+            Surface(
+                onClick = onActionClick,
+                shape = CircleShape,
+                color = if (isRecording) MaterialTheme.colorScheme.error else accentColor,
+                contentColor = if (isRecording) MaterialTheme.colorScheme.onError else onAccent,
+                modifier = Modifier
+                    .size(40.dp)
+                    .bounceClick()
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(if (isRecording) accentColor.copy(alpha = pulseAlpha) else Color.Gray.copy(alpha = 0.7f))
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-
-                if (isRecording) {
-                    val mins = recordingDurationSeconds / 60
-                    val secs = recordingDurationSeconds % 60
-                    val timeStr = "${mins}:${if (secs < 10) "0" else ""}$secs"
-                    Text(
-                        text = timeStr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                        modifier = Modifier.width(38.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Canvas(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(24.dp)
-                    ) {
-                        val barWidth = 2.5.dp.toPx()
-                        val gap = 2.5.dp.toPx()
-                        val count = amplitudes.size
-
-                        for (i in 0 until count) {
-                            val amp = amplitudes[count - 1 - i]
-                            val x = size.width - (i * (barWidth + gap)) - barWidth
-                            if (x < 0) break
-
-                            val barHeight = (size.height * amp).coerceAtLeast(2.5.dp.toPx())
-                            val y = (size.height - barHeight) / 2f
-
-                            drawRoundRect(
-                                color = waveformBarColor,
-                                topLeft = Offset(x, y),
-                                size = Size(barWidth, barHeight),
-                                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
-                            )
-                        }
-                    }
-                } else {
-                    Text(
-                        text = "Tap to record voice memo",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(id = if (isRecording) R.drawable.ic_custom_stop else R.drawable.ic_custom_voice),
+                        contentDescription = if (isRecording) "Stop recording" else "Start recording",
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
-            IconButton(
-                onClick = {
-                    if (isRecording) {
-                        var stopSuccess = false
-                        try {
-                            mediaRecorder?.stop()
-                            stopSuccess = true
-                            Log.d("AudioRecorder", "MediaRecorder stopped cleanly. Duration: $recordingDurationSeconds s")
-                        } catch (e: Exception) {
-                            Log.e("AudioRecorder", "MediaRecorder.stop() failed: ${e.message}", e)
-                        }
-                        try {
-                            mediaRecorder?.release()
-                        } catch (e: Exception) {
-                            Log.e("AudioRecorder", "MediaRecorder.release() failed: ${e.message}", e)
-                        }
-                        mediaRecorder = null
-                        isRecording = false
-
-                        val file = outputFile
-                        if (stopSuccess && file != null && file.exists() && file.length() >= 1024) {
-                            Log.d("AudioRecorder", "Recording complete: ${file.absolutePath}, size: ${file.length()} bytes")
-                            onRecordComplete(file)
-                        } else {
-                            Log.w("AudioRecorder", "Recording too short or invalid. File size: ${file?.length() ?: 0} bytes")
-                            if (file?.exists() == true) {
-                                file.delete()
-                            }
-                            Toast.makeText(context, "Recording was too short or empty. Please speak for at least 1-2 seconds.", Toast.LENGTH_SHORT).show()
-                        }
-                    } else {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                            startRecording()
-                        } else {
-                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }
-                    }
-                },
+            // Waveform in the center
+            val inactiveWaveformColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
+            val recordingWaveformColor = MaterialTheme.colorScheme.error
+            Canvas(
                 modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        if (isRecording) MaterialTheme.colorScheme.error.copy(alpha = 0.15f) else accentColor.copy(alpha = 0.18f),
-                        CircleShape
-                    )
-                    .bounceClick()
+                    .weight(1f)
+                    .height(28.dp)
+                    .padding(horizontal = 2.dp)
             ) {
-                Icon(
-                    painter = painterResource(id = if (isRecording) R.drawable.ic_custom_stop else R.drawable.ic_custom_voice),
-                    contentDescription = if (isRecording) "Stop" else "Record",
-                    tint = if (isRecording) MaterialTheme.colorScheme.error else accentColor,
-                    modifier = Modifier.size(18.dp)
+                val barWidth = 3.dp.toPx()
+                val gap = 2.5.dp.toPx()
+                val slot = barWidth + gap
+                val maxBars = (size.width / slot).toInt().coerceAtLeast(1)
+
+                if (isRecording) {
+                    val count = amplitudes.size
+                    for (i in 0 until minOf(count, maxBars)) {
+                        val amp = amplitudes[count - 1 - i]
+                        val x = size.width - (i * slot) - barWidth
+                        if (x < 0) break
+
+                        val barHeight = (size.height * amp).coerceIn(3.dp.toPx(), size.height)
+                        val y = (size.height - barHeight) / 2f
+
+                        drawRoundRect(
+                            color = recordingWaveformColor,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                        )
+                    }
+                } else {
+                    val restingHeight = 3.dp.toPx()
+                    val y = (size.height - restingHeight) / 2f
+                    for (i in 0 until maxBars) {
+                        val x = i * slot
+                        if (x + barWidth > size.width) break
+
+                        drawRoundRect(
+                            color = inactiveWaveformColor,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, restingHeight),
+                            cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Duration clock or REC indicator
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(end = if (isRecording) 4.dp else 10.dp)
+            ) {
+                if (isRecording) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.error.copy(alpha = pulseAlpha))
+                    )
+                }
+                Text(
+                    text = if (isRecording) timeStr else "00:00",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ),
+                    color = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            // Cancel button when actively recording
+            if (isRecording) {
+                Surface(
+                    onClick = cancelRecording,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(28.dp)
+                        .bounceClick()
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_close),
+                            contentDescription = "Cancel recording",
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
             }
         }
     }

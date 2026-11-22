@@ -325,7 +325,7 @@ internal fun EditorFloatingSearchReplaceBar(
     var validation by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
     val replaceFocusRequester = remember { FocusRequester() }
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     LaunchedEffect(Unit) {
         withFrameNanos { }

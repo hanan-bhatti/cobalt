@@ -65,11 +65,13 @@ fun FolderBottomSheet(
     val originalName = initialFolder?.name
 
     val trimmedInput = folderNameInput.trim()
+    val isOverLimit = folderNameInput.length > 50
     val isDuplicate = remember(trimmedInput, existingFolderNames, initialFolder) {
         trimmedInput.isNotBlank() &&
         (initialFolder == null || !trimmedInput.equals(initialFolder.name.trim(), ignoreCase = true)) &&
         existingFolderNames.any { it.trim().equals(trimmedInput, ignoreCase = true) }
     }
+    val hasFolderError = isDuplicate || isOverLimit
 
     LaunchedEffect(isVisible) {
         if (isVisible && initialFolder == null) {
@@ -175,46 +177,71 @@ fun FolderBottomSheet(
                                 }
                             }
 
-                            // Simple Input Field
-                            BasicTextField(
-                                value = folderNameInput,
-                                onValueChange = { if (it.length <= 40) folderNameInput = it },
-                                textStyle = MaterialTheme.typography.headlineMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        if (folderNameInput.isNotBlank() && !isDuplicate) {
-                                            onSave(previewFolder, originalName)
-                                            onDismiss()
-                                            focusManager.clearFocus()
+                            // Simple Input Field with 50-char limit & counter
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicTextField(
+                                    value = folderNameInput,
+                                    onValueChange = { folderNameInput = it },
+                                    textStyle = MaterialTheme.typography.headlineMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = {
+                                            if (folderNameInput.isNotBlank() && !isDuplicate && !isOverLimit) {
+                                                onSave(previewFolder, originalName)
+                                                onDismiss()
+                                                focusManager.clearFocus()
+                                            }
                                         }
-                                    }
-                                ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                decorationBox = { innerTextField ->
-                                    if (folderNameInput.isEmpty()) {
-                                        Text(
-                                            text = "Folder Name",
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                                fontWeight = FontWeight.Bold
+                                    ),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    decorationBox = { innerTextField ->
+                                        if (folderNameInput.isEmpty()) {
+                                            Text(
+                                                text = "Folder Name",
+                                                style = MaterialTheme.typography.headlineMedium.copy(
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                                    fontWeight = FontWeight.Bold
+                                                )
                                             )
-                                        )
-                                    }
-                                    innerTextField()
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(titleFocusRequester)
+                                        }
+                                        innerTextField()
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .focusRequester(titleFocusRequester)
+                                )
+
+                                if (folderNameInput.isNotEmpty()) {
+                                    Text(
+                                        text = "${folderNameInput.length}/50",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.Normal
+                                        ),
+                                        color = if (isOverLimit) MaterialTheme.colorScheme.error 
+                                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+                            HorizontalDivider(
+                                thickness = if (hasFolderError) 1.5.dp else 0.75.dp,
+                                color = if (hasFolderError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                                modifier = Modifier.fillMaxWidth()
                             )
 
-                            // Inline duplicate notice
+                            // Inline duplicate / over limit notice
                             AnimatedVisibility(
-                                visible = isDuplicate,
+                                visible = hasFolderError,
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically()
                             ) {
@@ -230,7 +257,7 @@ fun FolderBottomSheet(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "A folder with this name already exists",
+                                        text = if (isDuplicate) "A folder with this name already exists" else "Folder name cannot exceed 50 characters",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.error,
                                         fontWeight = FontWeight.Medium
@@ -355,7 +382,7 @@ fun FolderBottomSheet(
                                                 focusManager.clearFocus()
                                             }
                                         },
-                                        enabled = folderNameInput.isNotBlank() && !isDuplicate,
+                                        enabled = folderNameInput.isNotBlank() && !isDuplicate && !isOverLimit,
                                         shape = CircleShape
                                     ) {
                                         Text(if (initialFolder == null) "Create" else "Save")

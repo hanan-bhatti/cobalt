@@ -331,7 +331,7 @@ fun FloatingScrollPill(
 
     val pillHeight = 76.dp
     val pillWidth = 36.dp
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     BoxWithConstraints(
         modifier = modifier

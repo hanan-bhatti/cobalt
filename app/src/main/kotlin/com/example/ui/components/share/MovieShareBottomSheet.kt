@@ -70,7 +70,7 @@ fun MovieShareBottomSheet(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val systemInDark = isSystemInDarkTheme()
+    val appInDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     // Persistent preferences
     val initialStyle = remember { SharePreferencesManager.getMovieShareStyle(context) }
@@ -85,7 +85,7 @@ fun MovieShareBottomSheet(
     val typographyPrefs = LocalCobaltTypography.current.prefs
 
     var currentTagline by remember { mutableStateOf(CobaltTaglines.getRandom()) }
-    var isPreviewDark by remember { mutableStateOf(systemInDark) }
+    var isPreviewDark by remember { mutableStateOf(appInDark) }
     var isExporting by remember { mutableStateOf(false) }
     var isCardCopied by remember { mutableStateOf(false) }
     var isDetailsCopied by remember { mutableStateOf(false) }

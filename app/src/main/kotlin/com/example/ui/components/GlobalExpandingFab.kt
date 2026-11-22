@@ -130,7 +130,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     val context = LocalContext.current
     val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     var showMoreActions by remember { mutableStateOf(false) }
     val imageAction = rememberFabImageAction(viewModel)
     val compactMenu = LocalConfiguration.current.screenHeightDp < 340 || LocalConfiguration.current.screenWidthDp < 300
@@ -263,6 +263,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         onRestoreDraft = {
             viewModel.saveQuickDraft(emptyList(), open = true, edit = true, onSaved = { showQuickNoteOverlay = false })
         },
+
         onSave = {
             viewModel.saveQuickDraft(emptyList()) {
                 showQuickNoteOverlay = false
@@ -650,6 +651,9 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         onRestoreDraft = {
             viewModel.saveQuickDraft(emptyList(), open = true, edit = true, onSaved = { showQuickNoteOverlay = false })
         },
+        onContinueInEditor = {
+            viewModel.saveQuickDraft(emptyList(), open = true, edit = true, onSaved = { showQuickNoteOverlay = false })
+        },
         onSave = {
             viewModel.saveQuickDraft(emptyList()) {
                 showQuickNoteOverlay = false
@@ -847,7 +851,7 @@ fun QuickNoteBottomSheet(
                                     onValueChange = onTitleChange,
                                     enabled = !isSaving,
                                     singleLine = true,
-                                    textStyle = MaterialTheme.typography.headlineSmall.copy(
+                                    textStyle = MaterialTheme.typography.headlineSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold
@@ -893,9 +897,11 @@ fun QuickNoteBottomSheet(
                                     TextButton(onClick = onRetryDraft) { Text("Retry loading draft") }
                                 }
                                 if (savedDraftPreview != null) {
-                                    Text("A large draft is stored privately. Restore it to continue editing.")
+                                    Text(if (locallyEdited) "Your pasted text is saved. Continue in the full editor." else "Resume your saved draft in the full editor.")
                                     Text(savedDraftPreview, maxLines = 3)
-                                    TextButton(onClick = onRestoreDraft, enabled = !isSaving) { Text("Restore draft and open") }
+                                    TextButton(onClick = onContinueInEditor ?: onRestoreDraft, enabled = !isSaving) {
+                                        Text(if (locallyEdited) "Continue editing" else "Resume draft")
+                                    }
                                 } else if (!isPreviewMode) {
                                     CobaltSelectionFormattingScope(contentValue, { updated ->
                                         if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
@@ -909,7 +915,7 @@ fun QuickNoteBottomSheet(
                                             if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
                                             submitContent(updated.text)
                                         },
-                                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             fontSize = 15.sp,
                                             lineHeight = 22.sp

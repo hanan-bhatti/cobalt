@@ -69,7 +69,7 @@ fun ImageShareBottomSheet(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val systemInDark = isSystemInDarkTheme()
+    val appInDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     // Persistent preferences
     val initialStyle = remember { SharePreferencesManager.getImageShareStyle(context) }
@@ -84,7 +84,7 @@ fun ImageShareBottomSheet(
     val typographyPrefs = LocalCobaltTypography.current.prefs
 
     var currentTagline by remember { mutableStateOf(CobaltTaglines.getRandom()) }
-    var isPreviewDark by remember { mutableStateOf(systemInDark) }
+    var isPreviewDark by remember { mutableStateOf(appInDark) }
     var isExporting by remember { mutableStateOf(false) }
     var isPhotoCopied by remember { mutableStateOf(false) }
     var isCaptionCopied by remember { mutableStateOf(false) }

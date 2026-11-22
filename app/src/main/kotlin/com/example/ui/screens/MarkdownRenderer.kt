@@ -159,7 +159,7 @@ private fun appendLink(
 @Composable
 private fun buildRichText(raw: String, onLinkClick: ((String) -> Unit)? = null): AnnotatedString {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val builder = AnnotatedString.Builder()
     var cursor = 0

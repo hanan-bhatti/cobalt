@@ -84,12 +84,14 @@ fun InlineNewFolderCreator(
     var isIconDropdownOpen by remember { mutableStateOf(false) }
 
     val trimmed = folderName.trim()
+    val isOverLimit = folderName.length > 50
     val isDuplicate = remember(trimmed, existingFolders) {
         trimmed.isNotBlank() && existingFolders.any { it.trim().equals(trimmed, ignoreCase = true) }
     }
+    val hasError = isDuplicate || isOverLimit
 
     fun submitFolder() {
-        if (trimmed.isNotEmpty() && !isDuplicate) {
+        if (trimmed.isNotEmpty() && !isDuplicate && !isOverLimit) {
             onAddFolder(trimmed, selectedIconName)
             folderName = ""
         }
@@ -112,8 +114,8 @@ fun InlineNewFolderCreator(
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                     .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        if (hasError) 1.5.dp else 1.dp,
+                        if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                         RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 6.dp),
@@ -240,6 +242,19 @@ fun InlineNewFolderCreator(
                             innerTextField()
                         }
                     )
+
+                    if (folderName.isNotEmpty()) {
+                        Text(
+                            text = "${folderName.length}/50",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.Normal
+                            ),
+                            color = if (isOverLimit) MaterialTheme.colorScheme.error 
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
                 }
             }
 
@@ -251,14 +266,14 @@ fun InlineNewFolderCreator(
                 // Button 1: + Add (outer left rounded pill, inner right 6dp)
                 Surface(
                     onClick = { submitFolder() },
-                    enabled = folderName.isNotBlank() && !isDuplicate,
+                    enabled = folderName.isNotBlank() && !isDuplicate && !isOverLimit,
                     shape = RoundedCornerShape(
                         topStart = 22.dp,
                         bottomStart = 22.dp,
                         topEnd = 6.dp,
                         bottomEnd = 6.dp
                     ),
-                    color = if (folderName.isNotBlank() && !isDuplicate) MaterialTheme.colorScheme.primary
+                    color = if (folderName.isNotBlank() && !isDuplicate && !isOverLimit) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
@@ -311,9 +326,9 @@ fun InlineNewFolderCreator(
             }
         }
 
-        // Inline duplicate info warning
+        // Inline error warning (duplicate or length limit exceeded)
         AnimatedVisibility(
-            visible = isDuplicate,
+            visible = hasError,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
@@ -329,7 +344,7 @@ fun InlineNewFolderCreator(
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
-                    text = "A folder with this name already exists",
+                    text = if (isDuplicate) "A folder with this name already exists" else "Folder name cannot exceed 50 characters",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Medium

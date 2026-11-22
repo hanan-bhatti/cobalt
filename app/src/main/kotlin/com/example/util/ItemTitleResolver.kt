@@ -55,7 +55,7 @@ data class TitleFallbacks(
  */
 object ItemTitleResolver {
 
-    const val MAX_TITLE_LENGTH = 120
+    const val MAX_TITLE_LENGTH = 200
 
     // Matches Cobalt's internal generated cache names (e.g. media_<uuid>, shared_img_<uuid>, audio_<uuid>, etc.)
     private val COBALT_CACHE_NAME_REGEX = Regex(

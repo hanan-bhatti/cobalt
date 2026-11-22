@@ -222,12 +222,10 @@ object CobaltCustomTabsLauncher {
      */
     fun normalizeUrl(rawUrl: String): String {
         val trimmed = rawUrl.trim()
-        return if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)
-        ) {
-            "https://$trimmed"
-        } else {
-            trimmed
+        return when {
+            trimmed.startsWith("https://", ignoreCase = true) -> "https://" + trimmed.substring(8)
+            trimmed.startsWith("http://", ignoreCase = true) -> "http://" + trimmed.substring(7)
+            else -> "https://$trimmed"
         }
     }
 

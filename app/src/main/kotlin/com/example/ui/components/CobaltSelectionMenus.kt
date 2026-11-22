@@ -257,9 +257,22 @@ private fun TableDimension(label: String, value: Int, maximum: Int, onChange: (I
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectionActionIcon(action: SelectionAction) {
-    TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-        positioning = TooltipAnchorPosition.Above), tooltip = { PlainTooltip { Text(action.label) } },
-        state = rememberTooltipState()) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+            positioning = TooltipAnchorPosition.Above
+        ),
+        tooltip = {
+            PlainTooltip(
+                shape = RoundedCornerShape(8.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 4.dp
+            ) {
+                Text(action.label, style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        state = rememberTooltipState()
+    ) {
         IconButton(onClick = action.run, modifier = Modifier.size(48.dp)) {
             Icon(painterResource(requireNotNull(action.icon)), contentDescription = action.label, modifier = Modifier.size(21.dp))
         }
@@ -269,9 +282,22 @@ private fun SelectionActionIcon(action: SelectionAction) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
-    TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-        positioning = TooltipAnchorPosition.Above), tooltip = { PlainTooltip { Text(action.label) } },
-        state = rememberTooltipState()) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+            positioning = TooltipAnchorPosition.Above
+        ),
+        tooltip = {
+            PlainTooltip(
+                shape = RoundedCornerShape(8.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 4.dp
+            ) {
+                Text(action.label, style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        state = rememberTooltipState()
+    ) {
         Surface(onClick = action.run, enabled = enabled, shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), modifier = Modifier.size(32.dp)) {
             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {

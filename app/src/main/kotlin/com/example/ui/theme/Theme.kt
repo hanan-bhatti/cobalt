@@ -27,7 +27,14 @@
  import androidx.compose.material3.dynamicLightColorScheme
  import androidx.compose.material3.lightColorScheme
  import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.staticCompositionLocalOf
  import androidx.compose.ui.platform.LocalContext
+
+ val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
+ @Composable
+ fun isAppInDarkTheme(): Boolean = LocalIsDarkTheme.current
 
  // Color definitions
  val DarkColorScheme = darkColorScheme(
@@ -54,7 +61,10 @@
      surfaceContainerHighest = Color(0xFF382D28),
      surfaceContainerLow = Color(0xFF1E1612),
      outline = OutlineDark,
-     outlineVariant = OutlineVariantDark
+     outlineVariant = OutlineVariantDark,
+     inverseSurface = Surface,
+     inverseOnSurface = OnSurface,
+     inversePrimary = Primary
  )
 
  // Light theme colors
@@ -82,7 +92,10 @@
      surfaceContainerHighest = Color(0xFFE4DAD0),
      surfaceContainerLow = Color(0xFFFAF5F0),
      outline = Outline,
-     outlineVariant = OutlineVariant
+     outlineVariant = OutlineVariant,
+     inverseSurface = SurfaceDark,
+     inverseOnSurface = OnSurfaceDark,
+     inversePrimary = PrimaryDark
  )
 
  @Composable
@@ -102,8 +115,10 @@
      val cobaltTypography = CobaltTypography.fromPrefs(typographyPrefs)
      val appTypography = cobaltTypography.toMaterialTypography(Typography)
      MaterialTheme(colorScheme = colorScheme, typography = appTypography, shapes = CobaltShapes) {
-         CobaltTypographyProvider(typography = cobaltTypography) {
-             com.example.ui.components.CobaltSelectionMenuHost(content)
+         CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+             CobaltTypographyProvider(typography = cobaltTypography) {
+                 com.example.ui.components.CobaltSelectionMenuHost(content)
+             }
          }
      }
  }

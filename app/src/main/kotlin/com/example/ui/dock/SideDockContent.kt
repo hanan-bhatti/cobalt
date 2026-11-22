@@ -98,9 +98,12 @@ import com.example.widget.WidgetUpdater
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.links.LinkFeedbackMessages
+import com.example.links.LinkRulesConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class SideDockMode {
     MAIN,
@@ -240,6 +243,7 @@ fun SideDockContent(
     // Room limits both result count and note preview length; no full-note IO or client sorting.
     val recentItems by repository.getRecentDockItemsFlow().collectAsState(initial = emptyList())
     val allFolderEntities by repository.getAllFolderEntitiesFlow().collectAsState(initial = emptyList())
+    val allItems by repository.getAllItemsFlow().collectAsState(initial = emptyList())
 
     // Geometry & Dynamic Morphing Bounds
     val screenWidth = configuration.screenWidthDp.dp
@@ -325,35 +329,94 @@ fun SideDockContent(
         if (dockInputMode == DockInputMode.LINK) {
             val rawUrl = linkText.trim()
             if (rawUrl.isBlank()) return
-            val cleanUrl = if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
-                "https://$rawUrl"
-            } else {
-                rawUrl
-            }
-            val hostName = try {
-                java.net.URI(cleanUrl).host?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: cleanUrl
-            } catch (_: Exception) {
-                cleanUrl
-            }
 
             dockSaving = true
             coroutineScope.launch {
                 try {
-                val newItem = SavedItem(
-                    title = hostName,
-                    content = cleanUrl,
-                    type = SavedItemType.LINK,
-                    folders = listOf("Links")
-                )
-                repository.saveItem(newItem)
-                WidgetUpdater.update(context)
-                Toast.makeText(context, "✓ Link saved", Toast.LENGTH_SHORT).show()
-                linkText = ""
-                keyboardController?.hide()
+                    val allItemsList = withContext(Dispatchers.IO) { repository.getAllItems() }
+                    val evaluation = LinkRulesConfig.evaluate(rawUrl, allItemsList)
+                    val cleanedUrl = evaluation.cleanedUrl.cleanUrl
 
+                    val hostName = try {
+                        java.net.URI(cleanedUrl).host?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: cleanedUrl
+                    } catch (_: Exception) {
+                        cleanedUrl
+                    }
+
+                    val existing = withContext(Dispatchers.IO) {
+                        repository.findExistingLink(cleanedUrl)
+                            ?: evaluation.relatedItem?.takeIf { evaluation.type == LinkRulesConfig.LinkHierarchyType.EXACT_MATCH }
+                    }
+
+                    if (existing != null) {
+                        if (!existing.isDeleted) {
+                            // Duplicate prevention: do not insert duplicate, show witty message, and open existing copy
+                            val message = LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                linkText = ""
+                                keyboardController?.hide()
+                                selectedItemForDetail = existing
+                                currentMode = SideDockMode.DETAIL
+                            }
+                            return@launch
+                        } else {
+                            // Item was in Trash: restore it
+                            val restored = withContext(Dispatchers.IO) {
+                                repository.restoreDeletedItem(existing.id)
+                                val updatedFolders = if ("Links" !in existing.folders) (existing.folders + "Links").distinct() else existing.folders
+                                val itemToRestore = existing.copy(
+                                    folders = updatedFolders,
+                                    updatedAt = System.currentTimeMillis()
+                                )
+                                repository.saveItem(itemToRestore)
+                            }
+                            val message = LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+                            withContext(Dispatchers.Main) {
+                                WidgetUpdater.update(context)
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                linkText = ""
+                                keyboardController?.hide()
+                                selectedItemForDetail = restored
+                                currentMode = SideDockMode.DETAIL
+                            }
+                            return@launch
+                        }
+                    }
+
+                    // Save new link with tracking parameters stripped
+                    val newItem = SavedItem(
+                        title = hostName,
+                        content = cleanedUrl,
+                        type = SavedItemType.LINK,
+                        folders = listOf("Links")
+                    )
+                    withContext(Dispatchers.IO) {
+                        repository.saveItem(newItem)
+                    }
+                    WidgetUpdater.update(context)
+
+                    val toastMessage = if (evaluation.type == LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS ||
+                        evaluation.type == LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
+                        LinkFeedbackMessages.resolveSaveMessage(evaluation)
+                    } else {
+                        "Link saved"
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+                        linkText = ""
+                        keyboardController?.hide()
+                    }
                 } catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { Toast.makeText(context, "Could not save the link. Input retained; retry.", Toast.LENGTH_LONG).show() }
-                finally { dockSaving = false }
+                catch (e: Exception) {
+                    com.example.util.SafeLogger.e("SideDock", "Could not save the link: ${e.message}", e)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Could not save the link. Input retained; retry.", Toast.LENGTH_LONG).show()
+                    }
+                } finally {
+                    dockSaving = false
+                }
             }
         } else {
             saveDockNote(pendingDockNote ?: noteText)
@@ -615,6 +678,8 @@ fun SideDockContent(
                                                         .fillMaxWidth()
                                                         .focusRequester(inputFocusRequester),
                                                     textStyle = TextStyle(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Normal,
@@ -680,7 +745,50 @@ fun SideDockContent(
                                             }
                                         }
 
-
+                                        if (dockInputMode == DockInputMode.LINK && linkText.isNotBlank()) {
+                                            val trimmed = linkText.trim()
+                                            val inlineEval = remember(trimmed, allItems) {
+                                                if (trimmed.isBlank()) null
+                                                else LinkRulesConfig.evaluate(trimmed, allItems)
+                                            }
+                                            if (inlineEval != null && inlineEval.type != LinkRulesConfig.LinkHierarchyType.NONE) {
+                                                val bannerNotice = when (inlineEval.type) {
+                                                    LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> "Already saved in your library"
+                                                    LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> "Inner page already saved from this site"
+                                                    LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> "Main website already in your library"
+                                                    else -> ""
+                                                }
+                                                if (bannerNotice.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .background(
+                                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                                                RoundedCornerShape(6.dp)
+                                                            )
+                                                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        Icon(
+                                                            painter = painterResource(id = R.drawable.ic_custom_link),
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(11.dp)
+                                                        )
+                                                        Text(
+                                                            text = bannerNotice,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1217,7 +1325,7 @@ private fun DockItemDetailBody(
                     if (item.folders.isNotEmpty()) {
                         val folderName = item.folders.first()
                         val folderEntity = customFolderEntities.find { it.name.equals(folderName, ignoreCase = true) }
-                        val isDark = isSystemInDarkTheme()
+                        val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                         val resolvedColor = parseHexColor(folderEntity?.colorHex, defaultColor = MaterialTheme.colorScheme.primary, isDark = isDark)
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
@@ -1462,8 +1570,20 @@ private fun DockItemDetailBody(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DockPreviewAction(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPosition.Above),
-        tooltip = { PlainTooltip { Text(label) } }, state = rememberTooltipState()) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip(
+                shape = RoundedCornerShape(8.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 4.dp
+            ) {
+                Text(label, style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        state = rememberTooltipState()
+    ) {
         IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(36.dp)) {
             Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(18.dp),
                 tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f))
@@ -1619,6 +1739,8 @@ private fun MediaHubSubpageContent(
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,

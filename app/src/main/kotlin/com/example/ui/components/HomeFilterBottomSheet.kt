@@ -57,7 +57,7 @@ fun HomeFilterBottomSheet(
     val homeSortOrder by viewModel.homeSortOrder.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
     val customFolderEntities by viewModel.customFolderEntities.collectAsState()
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     val filteredCustomFolders = remember(customFolders) { customFolders.filter { it != "Archive" } }
     val systemCategories = remember { SavedItemType.entries.map { it.displayName } }

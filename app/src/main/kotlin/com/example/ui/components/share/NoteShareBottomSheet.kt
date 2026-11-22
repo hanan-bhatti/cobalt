@@ -74,7 +74,7 @@ fun NoteShareBottomSheet(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val systemInDark = isSystemInDarkTheme()
+    val appInDark = com.example.ui.theme.LocalIsDarkTheme.current
 
     // Persistent preferences
     val initialStyle = remember { SharePreferencesManager.getNoteShareStyle(context) }
@@ -88,7 +88,7 @@ fun NoteShareBottomSheet(
     val typographyPrefs = LocalCobaltTypography.current.prefs
 
     var currentTagline by remember { mutableStateOf(CobaltTaglines.getRandom()) }
-    var isPreviewDark by remember { mutableStateOf(systemInDark) }
+    var isPreviewDark by remember { mutableStateOf(appInDark) }
     var isExporting by remember { mutableStateOf(false) }
     var isCopied by remember { mutableStateOf(false) }
     var clipboardError by remember { mutableStateOf<String?>(null) }

@@ -21,8 +21,15 @@ package com.example.ui.components
 import android.media.MediaPlayer
 import android.net.Uri
 import com.example.util.SafeLogger as Log
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,7 +38,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -39,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.util.AudioWaveformExtractor
 import kotlinx.coroutines.delay
 
 @Composable
@@ -62,6 +76,11 @@ fun AudioPlayerComponent(
     var durationMs by remember { mutableStateOf(0) }
     var positionMs by remember { mutableStateOf(0) }
     var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
+    var waveformAmplitudes by remember(audioUri) { mutableStateOf<FloatArray?>(null) }
+
+    LaunchedEffect(audioUri) {
+        waveformAmplitudes = AudioWaveformExtractor.getWaveform(context, audioUri)
+    }
 
     DisposableEffect(audioUri) {
         val player = MediaPlayer()
@@ -126,38 +145,38 @@ fun AudioPlayerComponent(
         }
     }
 
+    val onAccent = if (accentColor.luminance() > 0.35f) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
     val pos = positionMs / 1000
     val dur = durationMs / 1000
     val posStr = "${pos / 60}:${if (pos % 60 < 10) "0" else ""}${pos % 60}"
     val durStr = "${dur / 60}:${if (dur % 60 < 10) "0" else ""}${dur % 60}"
 
-    Surface(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f),
-        border = BorderStroke(0.75.dp, accentColor.copy(alpha = 0.35f))
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+        // Pill Capsule Player
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            shadowElevation = 1.dp
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Play / Pause Button: shows ic_custom_play or ic_custom_pause
-                IconButton(
+                // Play / Pause Circle Button
+                Surface(
                     onClick = {
-                        val player = mediaPlayerRef ?: return@IconButton
-                        if (!isPrepared) return@IconButton
+                        val player = mediaPlayerRef ?: return@Surface
+                        if (!isPrepared) return@Surface
                         if (isPlaying) {
-                            try {
-                                player.pause()
-                            } catch (e: Exception) {
-                                Log.e("AudioPlayer", "Pause error: ${e.message}")
-                            }
+                            try { player.pause() } catch (e: Exception) { Log.e("AudioPlayer", "Pause error: ${e.message}") }
                             isPlaying = false
                         } else {
                             try {
@@ -167,139 +186,193 @@ fun AudioPlayerComponent(
                                 }
                                 player.start()
                                 isPlaying = true
-                            } catch (e: Exception) {
-                                Log.e("AudioPlayer", "Start error: ${e.message}")
-                            }
+                            } catch (e: Exception) { Log.e("AudioPlayer", "Start error: ${e.message}") }
                         }
                     },
+                    shape = CircleShape,
+                    color = accentColor,
+                    contentColor = onAccent,
                     modifier = Modifier
-                        .size(36.dp)
-                        .background(accentColor.copy(alpha = 0.18f), CircleShape)
+                        .size(40.dp)
                         .bounceClick()
                 ) {
-                    Icon(
-                        painter = painterResource(id = if (isPlaying) R.drawable.ic_custom_pause else R.drawable.ic_custom_play),
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = accentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Crossfade(targetState = isPlaying, label = "PlayPauseCrossfade") { playing ->
+                            Icon(
+                                painter = painterResource(id = if (playing) R.drawable.ic_custom_pause else R.drawable.ic_custom_play),
+                                contentDescription = if (playing) "Pause" else "Play",
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
+                Spacer(modifier = Modifier.width(10.dp))
+
+                // Waveform Scrubber
+                val waveformProgress = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+                val inactiveWaveformColor = accentColor.copy(alpha = 0.22f)
+                Canvas(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(28.dp)
+                        .padding(horizontal = 2.dp)
+                        .pointerInput(durationMs, isPrepared) {
+                            detectTapGestures { offset ->
+                                if (durationMs > 0 && isPrepared && size.width > 0) {
+                                    val fraction = (offset.x / size.width).coerceIn(0f, 1f)
+                                    val newPos = (fraction * durationMs).toInt()
+                                    positionMs = newPos
+                                    try { mediaPlayerRef?.seekTo(newPos) } catch (_: Exception) {}
+                                }
+                            }
+                        }
+                        .pointerInput(durationMs, isPrepared) {
+                            detectHorizontalDragGestures { change, _ ->
+                                if (durationMs > 0 && isPrepared && size.width > 0) {
+                                    val fraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                                    val newPos = (fraction * durationMs).toInt()
+                                    positionMs = newPos
+                                    try { mediaPlayerRef?.seekTo(newPos) } catch (_: Exception) {}
+                                }
+                            }
+                        }
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Voice Memo",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "$posStr / $durStr",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    val barWidth = 3.dp.toPx()
+                    val gap = 2.5.dp.toPx()
+                    val slot = barWidth + gap
+                    val maxBars = (size.width / slot).toInt().coerceAtLeast(1)
+
+                    val amps = waveformAmplitudes
+                    for (i in 0 until maxBars) {
+                        val x = i * slot
+                        if (x + barWidth > size.width) break
+                        val amp = if (amps != null && amps.isNotEmpty()) {
+                            val sampleIdx = (i * amps.size) / maxBars
+                            amps[sampleIdx.coerceIn(0, amps.size - 1)]
+                        } else {
+                            0.15f
+                        }
+                        val barHeight = (size.height * amp).coerceIn(3.dp.toPx(), size.height)
+                        val y = (size.height - barHeight) / 2f
+                        val isPlayed = (x + barWidth / 2f) <= (waveformProgress * size.width)
+
+                        drawRoundRect(
+                            color = if (isPlayed) accentColor else inactiveWaveformColor,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                         )
                     }
+                }
 
-                    if (durationMs > 0) {
-                        Slider(
-                            value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat()),
-                            onValueChange = { newPos ->
-                                if (isPrepared) {
-                                    positionMs = newPos.toInt()
-                                    try {
-                                        mediaPlayerRef?.seekTo(newPos.toInt())
-                                    } catch (e: Exception) {
-                                        Log.e("AudioPlayer", "Seek error: ${e.message}")
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Time readout
+                Text(
+                    text = if (isPlaying || positionMs > 0) posStr else durStr,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Integrated Speed Micro-Pill
+                Surface(
+                    onClick = {
+                        val nextSpeed = when (playbackSpeed) {
+                            1f -> 1.25f
+                            1.25f -> 1.5f
+                            1.5f -> 2f
+                            else -> 1f
+                        }
+                        playbackSpeed = nextSpeed
+                        mediaPlayerRef?.let { mp ->
+                            try {
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M && isPrepared) {
+                                    val wasPlaying = isPlaying
+                                    mp.playbackParams = mp.playbackParams.setSpeed(nextSpeed)
+                                    // CRITICAL: MediaPlayer.setSpeed unpauses playback if was paused; pause immediately to respect stopped state
+                                    if (!wasPlaying) {
+                                        mp.pause()
                                     }
                                 }
-                            },
-                            valueRange = 0f..durationMs.toFloat(),
-                            colors = SliderDefaults.colors(
-                                thumbColor = accentColor,
-                                activeTrackColor = accentColor,
-                                inactiveTrackColor = accentColor.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(22.dp)
-                        )
-                    }
+                            } catch (_: Exception) {}
+                        }
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    color = accentColor.copy(alpha = 0.12f),
+                    border = BorderStroke(0.5.dp, accentColor.copy(alpha = 0.25f)),
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .bounceClick()
+                ) {
+                    Text(
+                        text = "${if (playbackSpeed == 1f) "1" else if (playbackSpeed == 1.25f) "1.25" else if (playbackSpeed == 1.5f) "1.5" else "2"}x",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        ),
+                        color = accentColor,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
                 }
             }
+        }
 
-            if (onRetryTranscript != null || onReRecord != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (onRetryTranscript != null) {
-                        TextButton(
-                            onClick = onRetryTranscript,
-                            enabled = !isOcrLoading,
-                            colors = ButtonDefaults.textButtonColors(contentColor = accentColor),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier
-                                .height(28.dp)
-                                .bounceClick()
+        // Action chips row (Re-record / Retry Transcript)
+        if (onRetryTranscript != null || onReRecord != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onRetryTranscript != null) {
+                    Surface(
+                        onClick = onRetryTranscript,
+                        enabled = !isOcrLoading,
+                        shape = RoundedCornerShape(10.dp),
+                        color = accentColor.copy(alpha = 0.10f),
+                        border = BorderStroke(0.75.dp, accentColor.copy(alpha = 0.25f)),
+                        modifier = Modifier.bounceClick()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             if (isOcrLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(12.dp),
-                                    strokeWidth = 1.5.dp,
-                                    color = accentColor
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text("Transcribing...", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = accentColor)
+                                Text("Transcribing…", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
                             } else {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_sync),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Retry Transcript", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                Icon(painterResource(R.drawable.ic_custom_sync), null, tint = accentColor, modifier = Modifier.size(12.dp))
+                                Text("Retry Transcript", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
                             }
                         }
                     }
-
-                    if (onRetryTranscript != null && onReRecord != null) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                    }
-
-                    if (onReRecord != null) {
-                        TextButton(
-                            onClick = onReRecord,
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier
-                                .height(28.dp)
-                                .bounceClick()
+                    if (onReRecord != null) Spacer(modifier = Modifier.width(8.dp))
+                }
+                if (onReRecord != null) {
+                    Surface(
+                        onClick = onReRecord,
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.10f),
+                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
+                        modifier = Modifier.bounceClick()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_voice),
-                                contentDescription = null,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Re-record", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(painterResource(R.drawable.ic_custom_voice), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
+                            Text("Re-record", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }

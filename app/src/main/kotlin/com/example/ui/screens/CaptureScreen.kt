@@ -18,6 +18,8 @@
 
 package com.example.ui.screens
 
+import android.content.Context
+
 import android.widget.Toast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,6 +66,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -119,6 +123,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -499,7 +505,7 @@ fun CleanFolderRow(
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
             } else {
-                val isDark = isSystemInDarkTheme()
+                val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                 displayFolders.forEach { (folderName, isSuggested) ->
                     val isAssigned = assignedFolders.contains(folderName)
                     val entity = folderMap[folderName]
@@ -607,6 +613,55 @@ fun ClipboardPasteChip(
 }
 
 @Composable
+internal fun CapturePasteButton(
+    accentColor: Color,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val onAccent = if (accentColor.luminance() > 0.179f) Color.Black else Color.White
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = accentColor,
+            contentColor = onAccent,
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .widthIn(max = 140.dp)
+                .clearAndSetSemantics { }
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        FloatingActionButton(
+            onClick = onClick,
+            shape = CircleShape,
+            containerColor = accentColor,
+            contentColor = onAccent,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+            modifier = Modifier
+                .size(52.dp)
+                .testTag("capture_paste_button")
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_custom_paste),
+                contentDescription = label,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
 fun TextCapturePage(
     item: SavedItem,
     viewModel: CobaltViewModel,
@@ -634,74 +689,25 @@ fun TextCapturePage(
     val bodyInputBusy by viewModel.noteInputBusy.collectAsState()
     val captureSaving by viewModel.isSaving.collectAsState()
     val draftStatus by viewModel.captureDraftStatus.collectAsState()
+    val bodyEmpty = if (fileEditing) (file.document?.byteLength ?: file.generation?.bytes ?: 0L) == 0L else textContent.text.isEmpty()
+    val showPaste = clipboardRawText.isNotEmpty() && bodyEmpty && !isKeyboardOpen && !isPreviewMode && !bodyInputBusy && !captureSaving && !file.busy
+    var footerHeight by remember { mutableIntStateOf(0) }
+    val footerPadding = with(LocalDensity.current) { footerHeight.toDp() }
 
     val noteHeader: @Composable () -> Unit = {
-            // 1. Clean borderless Title input
-            BasicTextField(
-                value = item.title,
+            // 1. Clean borderless Title input with 200-char limit validation
+            CaptureTitleSection(
+                title = item.title,
+                pageCategoryColor = pageCategoryColor,
                 enabled = !bodyInputBusy && !captureSaving,
-                onValueChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                ),
-                cursorBrush = SolidColor(pageCategoryColor),
-                decorationBox = { innerTextField ->
-                    if (item.title.isEmpty()) {
-                        Text(
-                            text = "Title",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            )
-                        )
-                    }
-                    innerTextField()
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("capture_title_input")
+                onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } }
             )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 2. Subtle Divider
-            HorizontalDivider(
-                thickness = 0.75.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Optional Clipboard Paste Chip
-            if (!isPreviewMode && textContent.text.isEmpty() && clipboardRawText.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                val pasteLabel = if (clipboardUrl != null) "Paste link: $clipboardDomain" else "Paste from clipboard"
-                ClipboardPasteChip(
-                    label = pasteLabel,
-                    accentColor = pageCategoryColor,
-                    onClick = {
-                        if (fileEditing) viewModel.formatContinuousEditor("paste")
-                        else {
-                            val newText = clipboardRawText
-                            onTextContentChange(TextFieldValue(text = newText, selection = TextRange(newText.length)))
-                        }
-                    }
-                )
-            }
 
             Spacer(modifier = Modifier.height(12.dp))
-            draftStatus.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            if (draftStatus.resumed && draftStatus.error == null) {
-                Text("Draft restored", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            draftStatus.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (draftStatus.resumed && draftStatus.error == null)
+                Text("Draft restored", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp).testTag("capture_draft_restored"))
-            }
 
     }
     val noteEditor: @Composable () -> Unit = {
@@ -714,6 +720,8 @@ fun TextCapturePage(
                     enabled = !bodyInputBusy && !captureSaving,
                     onValueChange = onTextContentChange,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         fontFamily = if (item.type == SavedItemType.CODE)
@@ -814,15 +822,19 @@ fun TextCapturePage(
                 // 6. Minimal Info Caption
             }
     }
+    val measuredFooter: @Composable () -> Unit = {
+        Box(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }) { noteFooter() }
+    }
+    Box(modifier.fillMaxSize()) {
     if (fileEditing) {
         ContinuousNoteEditor(viewModel, modifier.fillMaxSize().padding(horizontal = 20.dp)
-            .padding(top = 10.dp, bottom = bottomPadding + 8.dp), noteHeader, noteFooter, preview = isPreviewMode,
-            localHazeState = localHazeState)
+            .padding(top = 10.dp, bottom = bottomPadding + 8.dp), noteHeader, measuredFooter, preview = isPreviewMode,
+            localHazeState = localHazeState, bodyBottomPadding = if (showPaste) 72.dp else 0.dp)
     } else Column(modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 10.dp, bottom = 8.dp)) {
         // The short source field does not occupy the viewport. Unhandled taps in
         // the remaining body should focus it too; child title/selection gestures
         // and scrolling keep their normal handling. Preview must remain readonly.
-        Column(Modifier.weight(1f).fillMaxWidth()
+        Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (showPaste) 72.dp else 0.dp)
             .pointerInput(isPreviewMode, bodyInputBusy) {
                 detectTapGestures {
                     if (!isPreviewMode && !bodyInputBusy) {
@@ -834,7 +846,27 @@ fun TextCapturePage(
             noteHeader()
             noteEditor()
         }
-        noteFooter()
+        measuredFooter()
+    }
+    AnimatedVisibility(
+        visible = showPaste,
+        enter = fadeIn() + scaleIn(initialScale = 0.85f),
+        exit = fadeOut() + scaleOut(targetScale = 0.85f),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = footerPadding + 20.dp)
+    ) {
+        CapturePasteButton(
+            accentColor = pageCategoryColor,
+            label = "Paste",
+            onClick = {
+                if (fileEditing) viewModel.formatContinuousEditor("paste")
+                else {
+                    val selection = textContent.selection
+                    val pasted = textContent.text.replaceRange(selection.min, selection.max, clipboardRawText)
+                    onTextContentChange(TextFieldValue(pasted, TextRange(selection.min + clipboardRawText.length)))
+                }
+            }
+        )
+    }
     }
 }
 
@@ -868,43 +900,11 @@ fun AudioCapturePage(
                 .padding(horizontal = 20.dp, vertical = 10.dp)
                 .padding(bottom = bottomPadding + 24.dp)
         ) {
-            // 1. Clean borderless Title input
-            BasicTextField(
-                value = item.title,
-                onValueChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                ),
-                cursorBrush = SolidColor(pageCategoryColor),
-                decorationBox = { innerTextField ->
-                    if (item.title.isEmpty()) {
-                        Text(
-                            text = "Title",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            )
-                        )
-                    }
-                    innerTextField()
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("capture_title_input")
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 2. Subtle Divider
-            HorizontalDivider(
-                thickness = 0.75.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                modifier = Modifier.fillMaxWidth()
+            // 1. Clean borderless Title input with 200-char limit validation
+            CaptureTitleSection(
+                title = item.title,
+                pageCategoryColor = pageCategoryColor,
+                onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -948,6 +948,8 @@ fun AudioCapturePage(
                     enabled = !viewModel.noteInputBusy.collectAsState().value,
                     onValueChange = onTextContentChange,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         color = MaterialTheme.colorScheme.onBackground
@@ -1092,73 +1094,81 @@ fun LinkCapturePage(
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     rankedFolders: List<com.example.util.RankedFolder>? = null,
-    localHazeState: HazeState? = null
+    localHazeState: HazeState? = null,
+    clipboardRawText: String = ""
 ) {
     var showNewFolderCreator by remember { mutableStateOf(false) }
     val isExtracting by viewModel.isMetadataExtracting.collectAsState()
     val metadataError by viewModel.metadataError.collectAsState()
+    val saving by viewModel.isSaving.collectAsState()
+    val showPaste = clipboardUrl != null && item.content.isEmpty() && !isKeyboardOpen && !saving && !isExtracting
+    var linkFooterHeight by remember { mutableIntStateOf(0) }
+    val linkFooterPadding = with(LocalDensity.current) { linkFooterHeight.toDp() }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val minContentHeight = maxHeight
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minContentHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-                .padding(bottom = bottomPadding + 24.dp)
-        ) {
-            // 1. Clean borderless Title input
-            BasicTextField(
-                value = item.title,
-                onValueChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                ),
-                cursorBrush = SolidColor(pageCategoryColor),
-                decorationBox = { innerTextField ->
-                    if (item.title.isEmpty()) {
-                        Text(
-                            text = "Title",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            )
-                        )
-                    }
-                    innerTextField()
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("capture_title_input")
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 2. Subtle Divider
-            HorizontalDivider(
-                thickness = 0.75.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // 3. Optional Clipboard Paste Chip
-            if (item.content.isBlank() && clipboardUrl != null) {
-                Spacer(modifier = Modifier.height(10.dp))
-                ClipboardPasteChip(
-                    label = "Paste link: $clipboardDomain",
-                    accentColor = pageCategoryColor,
-                    onClick = {
-                        viewModel.updateActiveCaptureItem { it.copy(content = clipboardUrl) }
-                        viewModel.fetchLinkPreviewForActiveItem(clipboardUrl)
-                    }
+    val linkFooter: @Composable () -> Unit = {
+        if (!isKeyboardOpen || showNewFolderCreator) {
+            AnimatedVisibility(
+                visible = showNewFolderCreator,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                InlineNewFolderCreator(
+                    onAddFolder = { name, icon ->
+                        viewModel.createFolder(name, iconName = icon)
+                        viewModel.updateActiveCaptureItem { it.copy(folders = it.folders + name) }
+                        showNewFolderCreator = false
+                    },
+                    onCancel = { showNewFolderCreator = false },
+                    existingFolders = customFolders,
+                    modifier = Modifier.padding(bottom = 10.dp)
                 )
             }
+
+            CleanFolderRow(
+                customFolders = customFolders,
+                folderMap = folderMap,
+                assignedFolders = item.folders,
+                onToggleFolder = { folderName ->
+                    viewModel.updateActiveCaptureItem { cur ->
+                        val updated = if (cur.folders.contains(folderName)) cur.folders - folderName else cur.folders + folderName
+                        cur.copy(folders = updated)
+                    }
+                },
+                showNewFolderCreator = showNewFolderCreator,
+                onToggleNewFolder = { showNewFolderCreator = !showNewFolderCreator },
+                accentColor = pageCategoryColor,
+                rankedFolders = rankedFolders,
+                systemCategory = item.type.displayName
+            )
+        }
+    }
+
+    val measuredFooter: @Composable () -> Unit = {
+        Box(Modifier.fillMaxWidth().onSizeChanged { linkFooterHeight = it.height }) {
+            linkFooter()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+                .padding(top = 10.dp, bottom = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(bottom = if (showPaste) 72.dp else 0.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // 1. Clean borderless Title input with 200-char limit validation
+                CaptureTitleSection(
+                    title = item.title,
+                    pageCategoryColor = pageCategoryColor,
+                    onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } }
+                )
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -1195,6 +1205,8 @@ fun LinkCapturePage(
                             }
                         },
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         ),
@@ -1245,38 +1257,48 @@ fun LinkCapturePage(
                                 modifier = Modifier.size(14.dp)
                             )
                         }
-                    } else if (clipboardUrl != null) {
-                        Surface(
-                            onClick = {
-                                viewModel.updateActiveCaptureItem { it.copy(content = clipboardUrl) }
-                                viewModel.fetchLinkPreviewForActiveItem(clipboardUrl)
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            color = pageCategoryColor.copy(alpha = 0.15f),
-                            border = BorderStroke(0.5.dp, pageCategoryColor.copy(alpha = 0.35f)),
-                            modifier = Modifier
-                                .height(28.dp)
-                                .bounceClick()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_paste),
-                                    contentDescription = "Paste",
-                                    tint = pageCategoryColor,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = "Paste",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = pageCategoryColor
-                                )
-                            }
-                        }
+                    }
+                }
+            }
+
+            val allItems by viewModel.allItems.collectAsState()
+            val trimmedUrl = item.content.trim()
+            val linkEvaluation = remember(trimmedUrl, allItems) {
+                if (trimmedUrl.isBlank()) null
+                else com.example.links.LinkRulesConfig.evaluate(trimmedUrl, allItems, item.id)
+            }
+
+            if (linkEvaluation != null && linkEvaluation.type != com.example.links.LinkRulesConfig.LinkHierarchyType.NONE) {
+                val bannerNotice = when (linkEvaluation.type) {
+                    com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> "This link is already saved in your library"
+                    com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> "You already have an inner page saved from this site"
+                    com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> "The main website for this link is already in your library"
+                    else -> ""
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_link),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = bannerNotice,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -1500,6 +1522,8 @@ fun LinkCapturePage(
                             minLines = 3,
                             maxLines = 8,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                                 fontSize = 13.5.sp,
                                 lineHeight = 20.sp,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -1571,44 +1595,33 @@ fun LinkCapturePage(
                 }
             }
 
-            // 6. Bottom section: folders & saves caption (hidden when keyboard is open, unless creating a folder)
-            if (!isKeyboardOpen || showNewFolderCreator) {
-                Spacer(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.height(16.dp))
-
-                AnimatedVisibility(
-                    visible = showNewFolderCreator,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    InlineNewFolderCreator(
-                        onAddFolder = { name, icon ->
-                            viewModel.createFolder(name, iconName = icon)
-                            viewModel.updateActiveCaptureItem { it.copy(folders = it.folders + name) }
-                            showNewFolderCreator = false
-                        },
-                        onCancel = { showNewFolderCreator = false },
-                        existingFolders = customFolders,
-                        modifier = Modifier.padding(bottom = 10.dp)
-                    )
-                }
-
-                CleanFolderRow(
-                    customFolders = customFolders,
-                    folderMap = folderMap,
-                    assignedFolders = item.folders,
-                    onToggleFolder = { folderName ->
-                        viewModel.updateActiveCaptureItem { cur ->
-                            val updated = if (cur.folders.contains(folderName)) cur.folders - folderName else cur.folders + folderName
-                            cur.copy(folders = updated)
-                        }
-                    },
-                    showNewFolderCreator = showNewFolderCreator,
-                    onToggleNewFolder = { showNewFolderCreator = !showNewFolderCreator },
-                    accentColor = pageCategoryColor,
-                    rankedFolders = rankedFolders, systemCategory = item.type.displayName
-                )
             }
+            measuredFooter()
+        }
+
+        val effectiveFooterPadding = if (!isKeyboardOpen || showNewFolderCreator) maxOf(linkFooterPadding, 48.dp) else 0.dp
+        AnimatedVisibility(
+            visible = showPaste,
+            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 20.dp,
+                bottom = effectiveFooterPadding + 20.dp
+            )
+        ) {
+            val pasteDomain = clipboardDomain.ifBlank { "Paste" }
+            CapturePasteButton(
+                accentColor = pageCategoryColor,
+                label = pasteDomain,
+                onClick = {
+                    val urlToUse = clipboardUrl ?: clipboardRawText
+                    viewModel.updateActiveCaptureItem { it.copy(content = urlToUse) }
+                    if (urlToUse.isNotBlank() && (urlToUse.startsWith("http://") || urlToUse.startsWith("https://") || urlToUse.contains("."))) {
+                        val normalized = if (!urlToUse.startsWith("http://") && !urlToUse.startsWith("https://")) "https://$urlToUse" else urlToUse
+                        viewModel.fetchLinkPreviewForActiveItem(normalized)
+                    }
+                }
+            )
         }
     }
 }
@@ -1653,11 +1666,6 @@ fun CaptureScreen(
     val customFolders by viewModel.customFolders.collectAsState()
     val extractedLinks by viewModel.extractedLinksToReview.collectAsState()
 
-    val handleSaveClick = {
-        safeClearFocus()
-        viewModel.saveActiveItem()
-    }
-
     LaunchedEffect(ocrError) {
         ocrError?.let {
             Toast.makeText(context, com.example.util.GoogleApiErrorMapper.formatUserFriendlyError(it), Toast.LENGTH_LONG).show()
@@ -1678,18 +1686,37 @@ fun CaptureScreen(
     }
     val item = activeItem ?: lastActiveItem ?: return
 
-    var clipboardRawText by remember { mutableStateOf("", referentialEqualityPolicy()) }
-    // Read clipboard when sheet/screen mounts
-    LaunchedEffect(Unit) {
-        try {
-            val entry = clipboard.getClipEntry()
-            val text = entry?.clipData?.let { data ->
-                if (data.itemCount > 0) data.getItemAt(0).text?.toString().orEmpty() else ""
-            } ?: ""
-            clipboardRawText = text
-        } catch (_: Exception) {
-            clipboardRawText = ""
+    val handleSaveClick = {
+        if (item.title.length <= 200) {
+            safeClearFocus()
+            viewModel.saveActiveItem()
         }
+    }
+
+    var clipboardRawText by remember { mutableStateOf("", referentialEqualityPolicy()) }
+    val clipboardScope = rememberCoroutineScope()
+    val clipboardLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val clipboardManager = remember(context) { context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager }
+    fun refreshClipboard() {
+        clipboardScope.launch {
+            clipboardRawText = try {
+                clipboard.getClipEntry()?.clipData?.let { data ->
+                    if (data.itemCount > 0) data.getItemAt(0).text?.toString().orEmpty() else ""
+                }.orEmpty()
+            } catch (_: Exception) { "" }
+        }
+    }
+    DisposableEffect(clipboardManager, clipboardLifecycle) {
+        val listener = android.content.ClipboardManager.OnPrimaryClipChangedListener {
+            if (clipboardLifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) refreshClipboard()
+        }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refreshClipboard()
+        }
+        clipboardManager.addPrimaryClipChangedListener(listener)
+        clipboardLifecycle.addObserver(observer)
+        refreshClipboard()
+        onDispose { clipboardManager.removePrimaryClipChangedListener(listener); clipboardLifecycle.removeObserver(observer) }
     }
 
     val clipboardUrl = remember(clipboardRawText) {
@@ -1725,6 +1752,7 @@ fun CaptureScreen(
     val customFolderEntities by viewModel.customFolderEntities.collectAsState()
     val folderMap = remember(customFolderEntities) { customFolderEntities.associateBy { it.name } }
     val allArchiveItems by viewModel.homeItems.collectAsState()
+    val allItems by viewModel.allItems.collectAsState()
     val isFolderRankingEnabled by viewModel.isFolderRankingEnabled.collectAsState()
     val rankedFolders = remember(customFolders, customFolderEntities, allArchiveItems, item.title, item.content, item.type, isFolderRankingEnabled) {
         com.example.util.FolderRankingEngine.rankFolders(
@@ -1832,10 +1860,11 @@ fun CaptureScreen(
             val text = entry?.clipData?.let { data ->
                 if (data.itemCount > 0) data.getItemAt(0).text?.toString().orEmpty() else ""
             } ?: ""
-            if (text.isNotEmpty() && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { text != clipboardRawText }) {
+            if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { text != clipboardRawText }) {
                 clipboardRawText = text
             }
         } catch (_: Exception) {
+            clipboardRawText = ""
         }
     }
 
@@ -2141,7 +2170,7 @@ fun CaptureScreen(
                             // Save Button: right under the right thumb!
                             Button(
                                 onClick = handleSaveClick,
-                                enabled = !isSavingActive && !inputBusy && (!fileEditing || !fileEditor.busy),
+                                enabled = !isSavingActive && !inputBusy && (!fileEditing || !fileEditor.busy) && item.title.length <= 200,
                                 shape = RoundedCornerShape(20.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isSavingActive) primaryColor.copy(alpha = 0.35f) else primaryColor,
@@ -2264,7 +2293,8 @@ fun CaptureScreen(
                         isKeyboardOpen = isKeyboardOpen,
                         bottomPadding = 0.dp,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState
+                        localHazeState = localHazeState,
+                        clipboardRawText = clipboardRawText
                     )
                 } else {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -2288,41 +2318,12 @@ fun CaptureScreen(
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                     ) {
             if (pageType != SavedItemType.MEDIA) {
-                // Clean Single Title Input (no double container!)
-                BasicTextField(
-                    value = item.title,
-                    onValueChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
-                    textStyle = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    ),
-                    cursorBrush = SolidColor(pageCategoryColor),
-                    decorationBox = { innerTextField ->
-                        if (item.title.isEmpty()) {
-                            Text(
-                                text = "Title",
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                )
-                            )
-                        }
-                        innerTextField()
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .testTag("capture_title_input")
-                )
-
-                HorizontalDivider(
-                    thickness = 0.75.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)
+                // Clean Single Title Input with 200-char limit validation
+                CaptureTitleSection(
+                    title = item.title,
+                    pageCategoryColor = pageCategoryColor,
+                    onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
 
@@ -2681,6 +2682,8 @@ fun CaptureScreen(
                                         },
                                         singleLine = true,
                                         textStyle = MaterialTheme.typography.bodySmall.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                                             color = MaterialTheme.colorScheme.primary,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 12.sp
@@ -3069,7 +3072,7 @@ fun CaptureScreen(
                             } else viewModel.updateActiveCaptureItem { captured -> captured.copy(content = it) }
                         },
                         visualTransformation = if (pageType == SavedItemType.CODE) {
-                            com.example.ui.components.CodeSyntaxHighlightTransformation(androidx.compose.foundation.isSystemInDarkTheme())
+                            com.example.ui.components.CodeSyntaxHighlightTransformation(com.example.ui.theme.LocalIsDarkTheme.current)
                         } else {
                             androidx.compose.ui.text.input.VisualTransformation.None
                         },
@@ -3090,7 +3093,9 @@ fun CaptureScreen(
                         shape = RoundedCornerShape(18.dp),
                         minLines = if (isMultiLine) 5 else 1,
                         maxLines = Int.MAX_VALUE,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = editorFont),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,fontFamily = editorFont),
                         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = pageCategoryColor,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
@@ -3116,15 +3121,19 @@ fun CaptureScreen(
                 }
                 if (pageType == SavedItemType.LINK && item.content.isNotBlank()) {
                     val trimmedUrl = item.content.trim()
-                    val linkAlreadySaved = remember(trimmedUrl, allArchiveItems) {
-                        allArchiveItems.any {
-                            it.type == SavedItemType.LINK && !it.isDeleted &&
-                                (it.content.trim().equals(trimmedUrl, ignoreCase = true) ||
-                                 it.content.trim().trimEnd('/') == trimmedUrl.trimEnd('/'))
-                        }
+                    val linkEvaluation = remember(trimmedUrl, allItems) {
+                        if (trimmedUrl.isBlank()) null
+                        else com.example.links.LinkRulesConfig.evaluate(trimmedUrl, allItems, item.id)
                     }
 
-                    if (linkAlreadySaved) {
+                    if (linkEvaluation != null && linkEvaluation.type != com.example.links.LinkRulesConfig.LinkHierarchyType.NONE) {
+                        val bannerNotice = when (linkEvaluation.type) {
+                            com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> "This link is already saved in your library"
+                            com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> "You already have an inner page saved from this site"
+                            com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> "The main website for this link is already in your library"
+                            else -> ""
+                        }
+                        if (bannerNotice.isNotEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
@@ -3145,12 +3154,13 @@ fun CaptureScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "This link is already saved in your library",
+                                    text = bannerNotice,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
+                        }
                         }
                     }
 
@@ -3518,6 +3528,90 @@ fun ImageMarkingCanvas(
                     style = Stroke(width = 1.dp.toPx())
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CaptureTitleSection(
+    title: String,
+    pageCategoryColor: Color,
+    onTitleChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    imeAction: ImeAction = ImeAction.Next
+) {
+    val titleLength = title.length
+    val isTitleOverLimit = titleLength > 200
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicTextField(
+                value = title,
+                enabled = enabled,
+                onValueChange = onTitleChange,
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                ),
+                cursorBrush = SolidColor(pageCategoryColor),
+                decorationBox = { innerTextField ->
+                    if (title.isEmpty()) {
+                        Text(
+                            text = "Title",
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            )
+                        )
+                    }
+                    innerTextField()
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = imeAction),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("capture_title_input")
+            )
+
+            if (titleLength > 0) {
+                Text(
+                    text = "$titleLength/200",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = if (isTitleOverLimit) FontWeight.Bold else FontWeight.Normal
+                    ),
+                    color = if (isTitleOverLimit) MaterialTheme.colorScheme.error 
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Subtle Divider (turns red if over limit)
+        HorizontalDivider(
+            thickness = if (isTitleOverLimit) 1.5.dp else 0.75.dp,
+            color = if (isTitleOverLimit) MaterialTheme.colorScheme.error 
+                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (isTitleOverLimit) {
+            Text(
+                text = "Title cannot exceed 200 characters",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
     }
 }

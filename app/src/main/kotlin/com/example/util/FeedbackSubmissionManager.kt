@@ -103,7 +103,7 @@ object FeedbackSubmissionManager {
         return@withContext true
     }
 
-    private fun getFileSize(context: Context, uri: Uri): Long {
+    fun getFileSize(context: Context, uri: Uri): Long {
         var size = 0L
         try {
             context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
@@ -118,6 +118,37 @@ object FeedbackSubmissionManager {
             Log.e("FeedbackSubmissionManager", "Failed to get file size", e)
         }
         return size
+    }
+
+    fun getFileDisplayName(context: Context, uri: Uri): String {
+        try {
+            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex != -1) {
+                        val name = cursor.getString(nameIndex)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return uri.lastPathSegment ?: "media_attachment"
+    }
+
+    fun getFileSizeFormatted(context: Context, uri: Uri): String {
+        val bytes = getFileSize(context, uri)
+        if (bytes <= 0L) return ""
+        val mb = bytes / (1024.0 * 1024.0)
+        return if (mb >= 1.0) String.format(Locale.US, "%.1f MB", mb)
+        else String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+    }
+
+    fun isMediaVideo(context: Context, uri: Uri): Boolean {
+        val mimeType = try { context.contentResolver.getType(uri) } catch (_: Exception) { null }
+        if (mimeType?.startsWith("video/", ignoreCase = true) == true) return true
+        val name = getFileDisplayName(context, uri).lowercase(Locale.ROOT)
+        return name.endsWith(".mp4") || name.endsWith(".mkv") || name.endsWith(".webm") ||
+               name.endsWith(".mov") || name.endsWith(".avi") || name.endsWith(".3gp")
     }
 
     private fun saveLocally(context: Context, filename: String, payload: Map<String, Any?>) {
@@ -176,7 +207,8 @@ object FeedbackSubmissionManager {
         userEmail: String,
         deviceModel: String,
         osVersion: String,
-        appVersion: String
+        appVersion: String,
+        attachmentInfo: String? = null
     ): String {
         val nonBlankSteps = steps.filter { it.isNotBlank() }
         val stepsText = if (nonBlankSteps.isNotEmpty()) {
@@ -185,6 +217,10 @@ object FeedbackSubmissionManager {
             "_No specific steps provided_"
         }
 
+        val attachmentSection = if (!attachmentInfo.isNullOrBlank()) {
+            "\n\n### 📎 Attached Media\n$attachmentInfo"
+        } else ""
+
         return """
             ## 🐛 Cobalt Bug Report: $title
 
@@ -192,7 +228,7 @@ object FeedbackSubmissionManager {
             $description
 
             ### 🔄 Steps to Reproduce
-            $stepsText
+            $stepsText$attachmentSection
 
             ### 📱 Environment & Device Info
             | Parameter | Value |
@@ -341,10 +377,16 @@ object FeedbackSubmissionManager {
         context: Context,
         title: String,
         body: String,
-        labels: String = "bug"
+        labels: String = "bug",
+        hasMediaAttachment: Boolean = false
     ) {
         copyToClipboard(context, "Cobalt Issue", body)
-        Toast.makeText(context, "Issue details copied to clipboard!", Toast.LENGTH_SHORT).show()
+        val toastNotice = if (hasMediaAttachment) {
+            "Issue details copied! In GitHub, tap 'Attach files' below to upload your recording/screenshot."
+        } else {
+            "Issue details copied to clipboard!"
+        }
+        Toast.makeText(context, toastNotice, Toast.LENGTH_LONG).show()
         try {
             val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
             val encodedBody = java.net.URLEncoder.encode(body, "UTF-8")
@@ -380,17 +422,37 @@ object FeedbackSubmissionManager {
     }
 
     /**
-     * Launches the user's email client with pre-filled subject, body, and recipient.
+     * Launches the user's email client with pre-filled subject, body, recipient, and optional media attachment.
      * Guaranteed to pre-fill both URI parameters and Intent extras, with clipboard fallback.
      */
     fun launchEmailClient(
         context: Context,
         subject: String,
         body: String,
-        recipient: String = FEEDBACK_EMAIL
+        recipient: String = FEEDBACK_EMAIL,
+        attachmentUri: Uri? = null
     ): Boolean {
         copyToClipboard(context, "Cobalt Feedback", body)
         try {
+            if (attachmentUri != null) {
+                val mime = try { context.contentResolver.getType(attachmentUri) } catch (_: Exception) { null } ?: "*/*"
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
+                    putExtra(Intent.EXTRA_SUBJECT, subject)
+                    putExtra(Intent.EXTRA_TEXT, body)
+                    putExtra(Intent.EXTRA_STREAM, attachmentUri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val chooser = Intent.createChooser(sendIntent, "Send Feedback via Email").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(chooser)
+                Toast.makeText(context, "Email prepared with media attached!", Toast.LENGTH_SHORT).show()
+                return true
+            }
+
             val encodedSubject = Uri.encode(subject)
             val encodedBody = Uri.encode(body)
             val mailtoUri = Uri.parse("mailto:$recipient?subject=$encodedSubject&body=$encodedBody")
@@ -406,10 +468,14 @@ object FeedbackSubmissionManager {
         } catch (e: Exception) {
             try {
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "message/rfc822"
+                    type = if (attachmentUri != null) (try { context.contentResolver.getType(attachmentUri) } catch (_: Exception) { null } ?: "*/*") else "message/rfc822"
                     putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
                     putExtra(Intent.EXTRA_SUBJECT, subject)
                     putExtra(Intent.EXTRA_TEXT, body)
+                    if (attachmentUri != null) {
+                        putExtra(Intent.EXTRA_STREAM, attachmentUri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(Intent.createChooser(shareIntent, "Send Feedback via Email"))
@@ -425,13 +491,15 @@ object FeedbackSubmissionManager {
 
     /**
      * Exports or shares feedback/survey as a Markdown file via the Android share sheet.
+     * Bundles the attached media file when available.
      * Enables users to save to Downloads, Google Drive, or share via Telegram/Messaging apps.
      */
     fun shareOrExportFeedback(
         context: Context,
         title: String,
         content: String,
-        fileName: String = "cobalt_feedback.md"
+        fileName: String = "cobalt_feedback.md",
+        attachmentUri: Uri? = null
     ): Boolean {
         copyToClipboard(context, title, content)
         try {
@@ -440,23 +508,35 @@ object FeedbackSubmissionManager {
             val file = File(exportDir, fileName)
             file.writeText(content)
 
-            val uri = FileProvider.getUriForFile(
+            val reportUri = FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
                 file
             )
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/markdown"
-                putExtra(Intent.EXTRA_SUBJECT, title)
-                putExtra(Intent.EXTRA_TEXT, content)
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            val shareIntent = if (attachmentUri != null) {
+                Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_SUBJECT, title)
+                    putExtra(Intent.EXTRA_TEXT, content)
+                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(reportUri, attachmentUri))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            } else {
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/markdown"
+                    putExtra(Intent.EXTRA_SUBJECT, title)
+                    putExtra(Intent.EXTRA_TEXT, content)
+                    putExtra(Intent.EXTRA_STREAM, reportUri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
             }
             val chooser = Intent.createChooser(shareIntent, "Share or Save Feedback File...")
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(chooser)
-            Toast.makeText(context, "Feedback copied to clipboard and ready to share!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Feedback report ready to share!", Toast.LENGTH_SHORT).show()
             return true
         } catch (e: Exception) {
             Log.e("FeedbackSubmissionManager", "Failed to share feedback file: ${e.message}", e)

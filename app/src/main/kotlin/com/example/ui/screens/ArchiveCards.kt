@@ -103,7 +103,7 @@ fun ArchiveItemCard(
     )
 
     // Dynamic coloring based on type
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val typeColor = when (item.type) {
         SavedItemType.LINK -> ArchiveLinkColor
         SavedItemType.IMAGE, SavedItemType.VIDEO -> ArchiveImageVideoColor
@@ -259,7 +259,7 @@ fun ArchiveItemCard(
                     )
 
                     if (item.type == SavedItemType.LINK) {
-                        val isDark = isSystemInDarkTheme()
+                        val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                         IconButton(
                             onClick = {
                                 CobaltCustomTabsLauncher.launch(
@@ -417,7 +417,7 @@ fun ArchiveItemCard(
                                     }
                                 }
                                 SavedItemType.CODE -> {
-                                    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+                                    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                                     val codeText = remember(item.content, isDark) {
                                         com.example.ui.components.CodeHighlighter.highlight(item.content, isDark)
                                     }
@@ -522,7 +522,7 @@ fun ArchiveItemCard(
         ) {
             if (item.type == SavedItemType.LINK) {
                 val rowContext = LocalContext.current
-                val isDark = isSystemInDarkTheme()
+                val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                 DropdownMenuItem(
                     text = { Text("Open Link") },
                     onClick = {
@@ -613,7 +613,7 @@ fun ArchiveItemRow(
             }
         }
 
-        val isDark = isSystemInDarkTheme()
+        val isDark = com.example.ui.theme.LocalIsDarkTheme.current
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
@@ -695,7 +695,7 @@ fun ArchiveItemRow(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                 } else if (item.type == SavedItemType.CODE) {
-                    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+                    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                     val codeText = remember(item.content, isDark) {
                         com.example.ui.components.CodeHighlighter.highlight(item.content, isDark)
                     }

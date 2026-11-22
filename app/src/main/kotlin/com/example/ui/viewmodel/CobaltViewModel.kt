@@ -698,6 +698,17 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             else -> com.example.util.FeedbackSeverity.INFO
         }
         postFeedback(message, severity)
+        try {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    try {
+                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {}
+                }
+            }
+        } catch (_: Exception) {}
     }
 
     private val _extractedLinksToReview = MutableStateFlow<List<ExtractedLinkReview>>(emptyList())
@@ -1895,22 +1906,37 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         _isSaving.value = true
         viewModelScope.launch {
             try {
+                var customLinkSaveMessage: String? = null
+                val normalizedContent = if (type == SavedItemType.LINK && content.isNotBlank()) {
+                    val evaluation = com.example.links.LinkRulesConfig.evaluate(content, allItems.value)
+                    if (evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS ||
+                        evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
+                        customLinkSaveMessage = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation)
+                    }
+                    evaluation.cleanedUrl.cleanUrl
+                } else content
+
                 if (type == SavedItemType.LINK) {
-                    val existing = repository.findExistingLink(content)
+                    val evaluation = com.example.links.LinkRulesConfig.evaluate(normalizedContent, allItems.value)
+                    val existing = repository.findExistingLink(normalizedContent)
+                        ?: evaluation.relatedItem?.takeIf { evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH }
                     if (existing != null) {
                         if (!existing.isDeleted) {
-                            showToast("This link is already saved in your library.")
+                            val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+                            showToast(message)
                             onSaved()
                             return@launch
                         } else {
                             try {
                                 repository.restoreDeletedItem(existing.id)
                                 val updated = existing.copy(
+                                    content = normalizedContent,
                                     folders = if (selectedFolders.isNotEmpty()) (existing.folders + selectedFolders).distinct() else existing.folders,
                                     updatedAt = System.currentTimeMillis()
                                 )
                                 repository.saveItem(updated)
-                                showToast("Link restored from Trash to your library!")
+                                val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+                                showToast(message)
                                 onSaved()
                                 return@launch
                             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
@@ -1920,14 +1946,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 val newItem = SavedItem(
                     title = title,
-                    content = content,
+                    content = normalizedContent,
                     type = type,
                     folders = selectedFolders,
                     timestamp = System.currentTimeMillis()
                 )
                 repository.saveItem(newItem, null)
                 onSaved()
-                showToast("Item saved successfully.")
+                showToast(customLinkSaveMessage ?: "Item saved successfully.")
 
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 throw cancel
@@ -1975,34 +2001,46 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         resolvedTitle
                     }
                     finalItem = finalItem.copy(title = safeTitle)
+                    var customLinkSaveMessage: String? = null
                     val isEdit = allItems.value.any { it.id == finalItem.id } || editOriginalId != null
 
-                    if (finalItem.type == SavedItemType.LINK && !isEdit) {
-                        val existing = repository.findExistingLink(finalItem.content)
-                        if (existing != null) {
-                            if (!existing.isDeleted && existing.id != finalItem.id) {
-                                showToast("This link is already saved in your library.")
-                                _activeDetailItem.value = existing
-                                if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
-                                cancelCapture(preserveDraft = false)
-                                return@publish
-                            } else if (existing.isDeleted) {
-                                try {
-                                    repository.restoreDeletedItem(existing.id)
-                                    val updatedFolders = if (finalItem.folders.isNotEmpty()) (existing.folders + finalItem.folders).distinct() else existing.folders
-                                    val restored = existing.copy(
-                                        folders = updatedFolders,
-                                        title = if (finalItem.title.isNotBlank() && finalItem.title != "Shared Link" && finalItem.title != "Untitled Link") finalItem.title else existing.title,
-                                        updatedAt = System.currentTimeMillis()
-                                    )
-                                    val saved = repository.saveItem(restored)
-                                    _activeDetailItem.value = saved
+                    if (finalItem.type == SavedItemType.LINK && finalItem.content.isNotBlank()) {
+                        val evaluation = com.example.links.LinkRulesConfig.evaluate(finalItem.content, allItems.value, finalItem.id)
+                        finalItem = finalItem.copy(content = evaluation.cleanedUrl.cleanUrl)
+                        if (!isEdit) {
+                            if (evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS ||
+                                evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
+                                customLinkSaveMessage = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation)
+                            }
+                            val existing = repository.findExistingLink(finalItem.content)
+                                ?: evaluation.relatedItem?.takeIf { evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH }
+                            if (existing != null) {
+                                if (!existing.isDeleted && existing.id != finalItem.id) {
+                                    val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+                                    showToast(message)
+                                    _activeDetailItem.value = existing
                                     if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
                                     cancelCapture(preserveDraft = false)
-                                    showToast("Link restored from Trash to your library!")
                                     return@publish
-                                } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                                catch (_: IllegalStateException) { /* Purged or expired undo, proceed with save */ }
+                                } else if (existing.isDeleted) {
+                                    try {
+                                        repository.restoreDeletedItem(existing.id)
+                                        val updatedFolders = if (finalItem.folders.isNotEmpty()) (existing.folders + finalItem.folders).distinct() else existing.folders
+                                        val restored = existing.copy(
+                                            folders = updatedFolders,
+                                            title = if (finalItem.title.isNotBlank() && finalItem.title != "Shared Link" && finalItem.title != "Untitled Link") finalItem.title else existing.title,
+                                            updatedAt = System.currentTimeMillis()
+                                        )
+                                        val saved = repository.saveItem(restored)
+                                        _activeDetailItem.value = saved
+                                        if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
+                                        cancelCapture(preserveDraft = false)
+                                        val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+                                        showToast(message)
+                                        return@publish
+                                    } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                                    catch (_: IllegalStateException) { /* Purged or expired undo, proceed with save */ }
+                                }
                             }
                         }
                     }
@@ -2037,7 +2075,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     _lastCaptureSavedId.value = persisted.id
                     cancelCapture(preserveDraft = false)
                     editOriginalId = null
-                    showToast(if (isEdit) "Item updated successfully." else "Item saved successfully.")
+                    showToast(if (isEdit) "Item updated successfully." else (customLinkSaveMessage ?: "Item saved successfully."))
                     if (!isEdit) checkProactiveSurvey()
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) {

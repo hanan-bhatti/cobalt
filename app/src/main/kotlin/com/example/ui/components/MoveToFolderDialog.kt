@@ -74,7 +74,7 @@ fun MoveToFolderDialog(
     var searchQuery by remember { mutableStateOf("") }
     var showNewFolderCreator by remember { mutableStateOf(false) }
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val rankedFolders = remember(customFolders, customFolderEntities, allItems, rankingEnabled, currentItem) {
         FolderRankingEngine.rankFolders(
             folders = customFolders,

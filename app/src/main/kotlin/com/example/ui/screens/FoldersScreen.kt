@@ -206,7 +206,7 @@ fun FoldersScreen(
     val customFolderEntities by viewModel.customFolderEntities.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val gridHazeState = remember { HazeState() }
 
     var activeBrowseFolder by remember { mutableStateOf<String?>(null) }
@@ -604,7 +604,7 @@ fun SystemCategoryCard(
     onClick: () -> Unit
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val baseColor = when (name) {
         "Links" -> CategoryLink
         "Images" -> CategoryImage
@@ -668,7 +668,7 @@ fun PinnedFolderCard(
     onCustomize: () -> Unit
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val themeColor = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, isDark)
     val cardAlpha = if (isDark) 0.22f else 0.12f
     val borderAlpha = if (isDark) 0.55f else 0.40f
@@ -750,7 +750,7 @@ fun FolderDirectoryItem(
     onCustomize: () -> Unit
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val themeColor = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, isDark)
     val cardAlpha = if (isDark) 0.16f else 0.08f
     val borderAlpha = if (isDark) 0.35f else 0.20f
@@ -1034,7 +1034,7 @@ fun FolderBrowseItemRow(
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     var showContextMenu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }

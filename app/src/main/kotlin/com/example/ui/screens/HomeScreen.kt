@@ -1714,7 +1714,7 @@ fun FolderChipItem(
     accentColor: Color? = null
 ) {
     val chipAccentColor = accentColor ?: MaterialTheme.colorScheme.primary
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = if (isSelected) {

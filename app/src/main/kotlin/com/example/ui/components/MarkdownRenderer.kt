@@ -155,7 +155,7 @@ fun MarkdownText(
     if (markdown.isBlank() && prepared == null) return
 
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     if (markdown.length > NoteSizePolicy.MARKDOWN_BLOCK_CHARACTERS ||
         markdown.asSequence().filter { it == '\n' }.take(NoteSizePolicy.MARKDOWN_BLOCK_LINES).count() >= NoteSizePolicy.MARKDOWN_BLOCK_LINES) {
         Text("This Markdown needs large-note mode. Open the note to read or export its complete body.", modifier = modifier, color = color)
