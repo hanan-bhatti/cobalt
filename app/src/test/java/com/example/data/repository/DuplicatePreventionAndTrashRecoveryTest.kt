@@ -120,6 +120,21 @@ class DuplicatePreventionAndTrashRecoveryTest {
         assertNotNull(foundWithSlash)
         assertEquals("link-1", foundWithSlash?.id)
 
+        // Check duplicate without scheme
+        val foundSchemeless = repository.findExistingLink("github.com/example/repo")
+        assertNotNull(foundSchemeless)
+        assertEquals("link-1", foundSchemeless?.id)
+
+        // Check duplicate with http scheme
+        val foundHttp = repository.findExistingLink("http://github.com/example/repo")
+        assertNotNull(foundHttp)
+        assertEquals("link-1", foundHttp?.id)
+
+        // Check duplicate case insensitivity
+        val foundCase = repository.findExistingLink("HTTPS://GITHUB.COM/example/repo")
+        assertNotNull(foundCase)
+        assertEquals("link-1", foundCase?.id)
+
         // Delete link to Trash
         trashManager.delete(link.id)
         val inTrash = repository.findExistingLink("https://github.com/example/repo")
@@ -147,5 +162,82 @@ class DuplicatePreventionAndTrashRecoveryTest {
         assertTrue(isDuplicate("  Personal  "))
         assertFalse(isDuplicate("Work Projects"))
         assertFalse(isDuplicate("Reading"))
+    }
+
+    @Test
+    fun side_dock_link_duplicate_prevention_and_message_resolution() = runBlocking {
+        // 1. Initial saved link in library
+        val originalLink = SavedItem(
+            id = "link-insta",
+            type = SavedItemType.LINK,
+            title = "Instagram Post",
+            content = "https://instagram.com/p/C-123456789"
+        )
+        repository.saveItem(originalLink)
+
+        val allItems = repository.getAllItems()
+
+        // 2. Incoming link in SideDock with Instagram tracking parameter
+        val incomingDockUrl = "https://instagram.com/p/C-123456789/?igsh=MW123xyz"
+        val evaluation = com.example.links.LinkRulesConfig.evaluate(incomingDockUrl, allItems)
+        val cleaned = evaluation.cleanedUrl.cleanUrl
+
+        assertEquals("https://instagram.com/p/C-123456789", cleaned)
+        assertEquals(com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH, evaluation.type)
+        assertTrue(evaluation.cleanedUrl.hadTrackingParams)
+
+        // 3. Find existing link in repository using cleaned URL
+        val existing = repository.findExistingLink(cleaned)
+            ?: evaluation.relatedItem?.takeIf { evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH }
+
+        assertNotNull(existing)
+        assertEquals("link-insta", existing?.id)
+        assertFalse(existing?.isDeleted ?: true)
+
+        // 4. Message resolved should recognize tracking was stripped and it's a duplicate
+        val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+        assertTrue(com.example.links.LinkFeedbackMessages.TRACKING_STRIPPED_DUPLICATE.contains(message))
+
+        // 5. Hierarchy test in SideDock: Parent domain saved when child exists
+        val blogItem = SavedItem(
+            id = "link-blog",
+            type = SavedItemType.LINK,
+            title = "My Blog Post",
+            content = "https://myblog.io/posts/2026-update"
+        )
+        repository.saveItem(blogItem)
+        val updatedItems = repository.getAllItems()
+
+        val dockRootUrl = "https://myblog.io"
+        val rootEval = com.example.links.LinkRulesConfig.evaluate(dockRootUrl, updatedItems)
+        assertEquals(com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS, rootEval.type)
+        val childMsg = com.example.links.LinkFeedbackMessages.resolveSaveMessage(rootEval)
+        assertTrue(com.example.links.LinkFeedbackMessages.CHILD_EXISTS.contains(childMsg))
+
+        // 6. Hierarchy test in SideDock: Child page saved when root exists
+        val rootItem = SavedItem(
+            id = "link-root",
+            type = SavedItemType.LINK,
+            title = "My Blog",
+            content = "https://myblog.io"
+        )
+        repository.saveItem(rootItem)
+        val itemsWithRoot = repository.getAllItems()
+
+        val dockChildUrl = "https://myblog.io/posts/new-page"
+        val childEval = com.example.links.LinkRulesConfig.evaluate(dockChildUrl, itemsWithRoot)
+        assertEquals(com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS, childEval.type)
+        val parentMsg = com.example.links.LinkFeedbackMessages.resolveSaveMessage(childEval)
+        assertTrue(com.example.links.LinkFeedbackMessages.PARENT_EXISTS.contains(parentMsg))
+
+        // 7. Trash recovery test in SideDock
+        trashManager.delete(originalLink.id)
+        val trashedItems = repository.getAllItems()
+        val trashedExisting = repository.findExistingLink(cleaned)
+        assertNotNull(trashedExisting)
+        assertTrue(trashedExisting?.isDeleted ?: false)
+
+        val trashMsg = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+        assertTrue(com.example.links.LinkFeedbackMessages.TRASH_RECOVERY.contains(trashMsg))
     }
 }

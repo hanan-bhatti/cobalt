@@ -156,8 +156,25 @@ interface SavedItemDao {
         mediaKind: String? = null
     ): SavedItemEntity?
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE upper(type) = 'LINK' AND (content = :url OR content = :altUrl OR rtrim(content, '/') = rtrim(:url, '/') OR rtrim(content, '/') = rtrim(:altUrl, '/')) ORDER BY isDeleted ASC LIMIT 1")
-    suspend fun findLinkByUrl(url: String, altUrl: String = url): SavedItemEntity?
+    @Query("""
+        SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing 
+        FROM saved_items 
+        WHERE upper(type) = 'LINK' 
+          AND (
+              lower(content) = lower(:url) OR lower(content) = lower(:altUrl) OR lower(content) = lower(:rawUrl)
+              OR lower(rtrim(content, '/')) = lower(rtrim(:url, '/')) 
+              OR lower(rtrim(content, '/')) = lower(rtrim(:altUrl, '/'))
+              OR lower(rtrim(content, '/')) = lower(rtrim(:rawUrl, '/'))
+              OR replace(replace(lower(rtrim(content, '/')), 'https://', ''), 'http://', '') = lower(:schemelessUrl)
+          ) 
+        ORDER BY isDeleted ASC LIMIT 1
+    """)
+    suspend fun findLinkByUrl(
+        url: String, 
+        altUrl: String = url,
+        rawUrl: String = url,
+        schemelessUrl: String = url
+    ): SavedItemEntity?
 }
 
 data class OwnedMediaPaths(val path: String, val thumbnailPath: String?)

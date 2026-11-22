@@ -499,7 +499,10 @@ class CobaltRepository(
     }
 
     suspend fun saveItem(item: SavedItem, mediaBytes: ByteArray? = null, descriptionIsAi: Boolean = false, onProgress: (Float) -> Unit = {}): SavedItem = withContext(Dispatchers.IO) {
-        val guarded = sanitizeItemTitle(item)
+        val sanitized = sanitizeItemTitle(item)
+        val guarded = if (sanitized.type == SavedItemType.LINK && sanitized.content.isNotBlank()) {
+            sanitized.copy(content = com.example.util.CobaltCustomTabsLauncher.normalizeUrl(sanitized.content.trim()))
+        } else sanitized
         suspend fun persist(): SavedItem {
             val itemToSave = persistLocalMedia(guarded)
             val itemSize = when {
@@ -582,12 +585,22 @@ class CobaltRepository(
         val trimmed = url.trim()
         if (trimmed.isBlank()) return@withContext null
         val normalized = com.example.util.CobaltCustomTabsLauncher.normalizeUrl(trimmed)
+        val schemeless = when {
+            trimmed.startsWith("https://", ignoreCase = true) -> trimmed.substring(8)
+            trimmed.startsWith("http://", ignoreCase = true) -> trimmed.substring(7)
+            else -> trimmed
+        }.trimEnd('/')
         val alt = if (normalized.startsWith("https://", ignoreCase = true)) {
-            "http://" + normalized.removePrefix("https://")
-        } else if (normalized.startsWith("http://", ignoreCase = true)) {
-            "https://" + normalized.removePrefix("http://")
-        } else normalized
-        savedItemDao.findLinkByUrl(normalized, alt)?.toDomainModel()
+            "http://$schemeless"
+        } else {
+            "https://$schemeless"
+        }
+        savedItemDao.findLinkByUrl(
+            url = normalized,
+            altUrl = alt,
+            rawUrl = trimmed,
+            schemelessUrl = schemeless
+        )?.toDomainModel()
     }
 
     /** Explicit user add: checks all three IDs (tmdbId, traktId, imdbId) to prevent duplicates and recover from Trash. */
