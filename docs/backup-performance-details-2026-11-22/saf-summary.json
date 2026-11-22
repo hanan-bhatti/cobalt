@@ -1,0 +1,260 @@
+{
+  "cases": [
+    {
+      "name": "50-separate-payloads-with-metadata",
+      "items": 50,
+      "sourceBytes": 51200,
+      "elapsedMs": 14364,
+      "cpuMs": 2678,
+      "constructorNs": 3654387,
+      "passed": true,
+      "storageCalls": {
+        "list": {
+          "count": 1,
+          "totalMs": 13.99737,
+          "minMs": 13.99737,
+          "medianMs": 13.99737,
+          "p95Ms": 13.99737,
+          "maxMs": 13.99737
+        },
+        "write": {
+          "count": 100,
+          "totalMs": 12308.896717,
+          "minMs": 78.460848,
+          "medianMs": 116.26191299999999,
+          "p95Ms": 171.744189,
+          "maxMs": 486.090687
+        },
+        "read": {
+          "count": 100,
+          "totalMs": 1919.683108,
+          "minMs": 6.398195,
+          "medianMs": 17.7753865,
+          "p95Ms": 34.396449,
+          "maxMs": 42.530585
+        }
+      },
+      "storageBytes": {
+        "write": 55140,
+        "read": 55140,
+        "list": 0
+      },
+      "providerCalls": {
+        "asBinder": {
+          "count": 1634,
+          "totalMs": 20.527062,
+          "minMs": 0.001876,
+          "medianMs": 0.0055005,
+          "p95Ms": 0.041616,
+          "maxMs": 0.238272
+        },
+        "query": {
+          "count": 107,
+          "totalMs": 408.284272,
+          "minMs": 1.099119,
+          "medianMs": 3.119342,
+          "p95Ms": 8.724603,
+          "maxMs": 12.841551
+        },
+        "call:android:createDocument": {
+          "count": 103,
+          "totalMs": 3507.39112,
+          "minMs": 10.61885,
+          "medianMs": 32.411806,
+          "p95Ms": 55.256545,
+          "maxMs": 68.097017
+        },
+        "openAssetFile": {
+          "count": 100,
+          "totalMs": 685.218932,
+          "minMs": 1.804109,
+          "medianMs": 6.0002335,
+          "p95Ms": 16.085275,
+          "maxMs": 24.838621
+        },
+        "call:android:renameDocument": {
+          "count": 100,
+          "totalMs": 6834.471746,
+          "minMs": 37.432235,
+          "medianMs": 61.9147705,
+          "p95Ms": 91.088972,
+          "maxMs": 429.391303
+        },
+        "openTypedAssetFile": {
+          "count": 100,
+          "totalMs": 1787.887216,
+          "minMs": 5.815818,
+          "medianMs": 16.532179999999997,
+          "p95Ms": 33.356162,
+          "maxMs": 41.222817
+        }
+      },
+      "processIoDelta": {}
+    },
+    {
+      "name": "one-50kib-payload-with-metadata",
+      "items": 1,
+      "sourceBytes": 51200,
+      "elapsedMs": 442,
+      "cpuMs": 33,
+      "constructorNs": 4918965,
+      "passed": true,
+      "storageCalls": {
+        "list": {
+          "count": 1,
+          "totalMs": 9.733253,
+          "minMs": 9.733253,
+          "medianMs": 9.733253,
+          "p95Ms": 9.733253,
+          "maxMs": 9.733253
+        },
+        "write": {
+          "count": 2,
+          "totalMs": 380.736965,
+          "minMs": 164.41334,
+          "medianMs": 190.3684825,
+          "p95Ms": 216.323625,
+          "maxMs": 216.323625
+        },
+        "read": {
+          "count": 2,
+          "totalMs": 38.472386,
+          "minMs": 16.508109,
+          "medianMs": 19.236193,
+          "p95Ms": 21.964277,
+          "maxMs": 21.964277
+        }
+      },
+      "storageBytes": {
+        "write": 51278,
+        "read": 51278,
+        "list": 0
+      },
+      "providerCalls": {
+        "asBinder": {
+          "count": 66,
+          "totalMs": 0.687758,
+          "minMs": 0.002,
+          "medianMs": 0.0051445,
+          "p95Ms": 0.03674,
+          "maxMs": 0.060135
+        },
+        "query": {
+          "count": 9,
+          "totalMs": 46.523309,
+          "minMs": 2.226996,
+          "medianMs": 5.631067,
+          "p95Ms": 9.857787,
+          "maxMs": 9.857787
+        },
+        "call:android:createDocument": {
+          "count": 5,
+          "totalMs": 178.88171,
+          "minMs": 17.126575,
+          "medianMs": 37.694661,
+          "p95Ms": 45.856555,
+          "maxMs": 45.856555
+        },
+        "openAssetFile": {
+          "count": 2,
+          "totalMs": 24.312165,
+          "minMs": 8.979726,
+          "medianMs": 12.1560825,
+          "p95Ms": 15.332439,
+          "maxMs": 15.332439
+        },
+        "call:android:renameDocument": {
+          "count": 2,
+          "totalMs": 111.48097899999999,
+          "minMs": 51.462545,
+          "medianMs": 55.740489499999995,
+          "p95Ms": 60.018434,
+          "maxMs": 60.018434
+        },
+        "openTypedAssetFile": {
+          "count": 2,
+          "totalMs": 37.004304000000005,
+          "minMs": 15.865008,
+          "medianMs": 18.502152000000002,
+          "p95Ms": 21.139296,
+          "maxMs": 21.139296
+        }
+      },
+      "processIoDelta": {}
+    }
+  ],
+  "syncStages": {
+    "createNs": {
+      "count": 10,
+      "totalMs": 434.69093399999997,
+      "minMs": 10.205686,
+      "medianMs": 38.8535265,
+      "p95Ms": 83.374546,
+      "maxMs": 83.374546
+    },
+    "openNs": {
+      "count": 10,
+      "totalMs": 96.328489,
+      "minMs": 2.501527,
+      "medianMs": 6.7996475,
+      "p95Ms": 22.579631,
+      "maxMs": 22.579631
+    },
+    "writeNs": {
+      "count": 10,
+      "totalMs": 0.466841,
+      "minMs": 0.021948,
+      "medianMs": 0.0382315,
+      "p95Ms": 0.144321,
+      "maxMs": 0.144321
+    },
+    "flushNs": {
+      "count": 10,
+      "totalMs": 0.010549,
+      "minMs": 0.000205,
+      "medianMs": 0.0006335,
+      "p95Ms": 0.002521,
+      "maxMs": 0.002521
+    },
+    "fsyncNs": {
+      "count": 10,
+      "totalMs": 34.933139,
+      "minMs": 0.967628,
+      "medianMs": 3.285637,
+      "p95Ms": 7.095145,
+      "maxMs": 7.095145
+    },
+    "streamCloseNs": {
+      "count": 10,
+      "totalMs": 0.081268,
+      "minMs": 0.000734,
+      "medianMs": 0.0035355,
+      "p95Ms": 0.029945,
+      "maxMs": 0.029945
+    },
+    "descriptorCloseNs": {
+      "count": 10,
+      "totalMs": 17.128575,
+      "minMs": 0.348074,
+      "medianMs": 1.7514500000000002,
+      "p95Ms": 3.397979,
+      "maxMs": 3.397979
+    },
+    "renameNs": {
+      "count": 10,
+      "totalMs": 696.8985289999999,
+      "minMs": 43.474951,
+      "medianMs": 69.7379715,
+      "p95Ms": 109.980845,
+      "maxMs": 109.980845
+    },
+    "readBackNs": {
+      "count": 10,
+      "totalMs": 215.037658,
+      "minMs": 12.700382,
+      "medianMs": 18.84335,
+      "p95Ms": 31.293174,
+      "maxMs": 31.293174
+    }
+  }
+}

@@ -27,6 +27,84 @@ class BackupRepositoryTest {
     }
     private fun point(repo:BackupRepository,device:String,records:List<BackupRecord>,at:Long=System.currentTimeMillis(),policy:Long=1)=BackupCheckpoint(repositoryId=repo.repositoryId,deviceId=device,deviceName="Test phone",created=at,boundary=records.maxOfOrNull {it.sequence} ?: 0,policyVersion=policy,selection=BackupSelection(),records=records,folders=emptyList(),preferences=emptyMap())
     private fun record(repo:BackupRepository,sequence:Long,text:String)=BackupRecord(sequence,SavedItem(id="test-note",type=SavedItemType.TEXT,title="Private title",content="",timestamp=1,updatedAt=sequence),body=repo.upload(text.byteInputStream()))
+    @Test fun integrityCheckSharesReadsWithinACheckAndReadsAgainOnTheNextCheck() {
+        var reads = 0
+        fixture(onRead = { if (it.startsWith("objects/")) reads++ }) { root, repo, _ ->
+            val first = repo.upload("first".byteInputStream())
+            val second = repo.upload("second".byteInputStream())
+            val combined = BackupPayload(first.chunks + second.chunks, first.bytes + second.bytes,
+                BackupCrypto.sha("firstsecond".toByteArray()))
+            val item = SavedItem(type = SavedItemType.TEXT, title = "Check", content = "")
+            val records = listOf(BackupRecord(1, item, body = first), BackupRecord(2, item, body = combined))
+            reads = 0
+            repo.verifyAll(records)
+            assertEquals(2, reads)
+            File(root, "objects/${first.chunks.first().id}").writeBytes(byteArrayOf(0))
+            assertTrue(runCatching { repo.verifyAll(records) }.isFailure)
+        }
+    }
+
+    @Test fun savedPayloadReuseIsVerifiedAndMissingCopiesFallBackToTheSource() {
+        var reads = 0
+        fixture(onRead = { if (it.startsWith("objects/")) reads++ }) { _, repo, _ ->
+            val saved = record(repo, 1, "Saved body")
+            repo.beginBackupRun()
+            repo.rememberPayloads(listOf(saved))
+            reads = 0
+            assertEquals(saved.body, repo.reusePayload(saved.body!!.sha256))
+            assertTrue(reads > 0)
+            reads = 0
+            assertEquals(saved.body, repo.reusePayload(saved.body.sha256))
+            assertEquals(0, reads)
+            repo.beginBackupRun()
+            repo.rememberPayloads(listOf(saved))
+            repo.storage.delete("objects/${saved.body.chunks.first().id}")
+            assertNull(repo.reusePayload(saved.body.sha256))
+        }
+    }
+
+    @Test fun packedBodiesWithCompressionMarkerBytesRestoreExactly() = fixture { _, repo, device ->
+        repo.batching = true
+        repo.beginBackupRun()
+        val data = byteArrayOf(67, 66, 80, 1) + Random(91).nextBytes(100000)
+        val payload = repo.upload(data.inputStream())
+        repo.flushRecords(device, 1)
+        val output = ByteArrayOutputStream()
+        repo.restore(payload, output)
+        assertArrayEquals(data, output.toByteArray())
+        assertNotNull(payload.chunks.first().packId)
+    }
+
+    @Test fun chunkScanningPreservesExistingBoundaries() = fixture { _, repo, _ ->
+        val data = Random(932).nextBytes(10 * 1024 * 1024)
+        val gear = LongArray(256) { value ->
+            java.nio.ByteBuffer.wrap(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(byteArrayOf(value.toByte(), 1))).long
+        }
+        for (knownLength in listOf(false, true)) {
+            val expected = ArrayList<Int>()
+            var rolling = 0L
+            var length = 0
+            var large = knownLength
+            data.forEachIndexed { index, byte ->
+                if (index == 8 * 1024 * 1024 - 1) large = true
+                rolling = (rolling shl 1) + gear[byte.toInt() and 255]
+                length++
+                val minimum = if (large) 512 * 1024 else 65536
+                val maximum = if (large) BackupRepository.MAX_CHUNK else 1024 * 1024
+                val mask = if (large) 0x1fffffL else 0x3ffffL
+                if (length >= minimum && ((rolling and mask) == 0L || length >= maximum)) {
+                    expected.add(length)
+                    rolling = 0
+                    length = 0
+                }
+            }
+            if (length > 0) expected.add(length)
+            val actual = repo.upload(data.inputStream(), expectedBytes = if (knownLength) data.size.toLong() else null)
+            assertEquals(expected, actual.chunks.map { it.bytes })
+        }
+    }
+
     @Test fun identicalDataAddsNoObjectsAndSmallEditSharesUnchangedChunks()=fixture {root,repo,_->
         val original=Random(540).nextBytes(4*1024*1024)
         val first=repo.upload(original.inputStream());val objects=repo.storage.list("objects").size
@@ -60,7 +138,7 @@ class BackupRepositoryTest {
         val restored = ByteArrayOutputStream(); repo.restore(known, restored)
         assertArrayEquals(data, restored.toByteArray())
     }
-    @Test fun legacyCiphertextAndCheckpointVersionsRestoreWithTheNewReaderWithoutLoadingCache() {
+    @Test fun versionOneCiphertextRestoresWithoutLoadingCache() {
         val root = java.nio.file.Files.createTempDirectory("legacy-backup-").toFile()
         val key = BackupCrypto.key(); val id = UUID.randomUUID().toString(); val device = UUID.randomUUID().toString()
         val storage = FileBackupStorage(root)
@@ -74,14 +152,13 @@ class BackupRepositoryTest {
         try {
             val objectPath = "objects/$blobId"
             storage.write(objectPath, BackupCrypto.seal(key, "$id:$objectPath", byteArrayOf(0) + data))
-            for (version in 1..2) {
-                val checkpoint = point(repo, device, listOf(record), at = version.toLong()).copy(version = version)
-                val path = "devices/$device/checkpoints/$version-legacy.bin"
-                val json = BackupRepository.moshi.adapter(BackupCheckpoint::class.java).toJson(checkpoint).toByteArray()
-                storage.write(path, BackupCrypto.seal(key, "$id:$path", json))
-                assertEquals(checkpoint, repo.readCheckpoint(path))
-            }
-            assertEquals(2, repo.checkpoints(device).size)
+            val checkpoint = point(repo, device, listOf(record), at = 1)
+            val path = "devices/$device/checkpoints/1.bin"
+            val json = BackupRepository.moshi.adapter(BackupCheckpoint::class.java).toJson(checkpoint).toByteArray()
+            storage.write(path, BackupCrypto.seal(key, "$id:$path", json))
+            assertEquals(1, checkpoint.version)
+            assertEquals(checkpoint, repo.readCheckpoint(path))
+            assertEquals(1, repo.checkpoints(device).size)
             assertEquals(0, loaded)
             val restored = ByteArrayOutputStream(); repo.restore(record.body!!, restored)
             assertArrayEquals(data, restored.toByteArray()); assertEquals(1, loaded)

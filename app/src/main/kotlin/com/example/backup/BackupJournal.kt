@@ -29,13 +29,20 @@ class BackupJournal(private val database: AppDatabase) {
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS backup_folder_version_sequence ON backup_folder_versions(sequence)")
             val columns = db.query("PRAGMA table_info(saved_items)").use { c -> buildList { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) } }
             val folderColumns = db.query("PRAGMA table_info(custom_folders)").use { c -> buildList { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) } }
+            val itemTriggers = db.query("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('backup_item_insert','backup_item_update','backup_item_delete')").use { cursor ->
+                buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1)) }
+            }
             fun pin(hash: String, preview: String) = "INSERT OR IGNORE INTO note_roots(owner,hash,root,bytes,preview,created,staged) SELECT 'backup:'||(SELECT max(sequence) FROM backup_events),hash,root,bytes,$preview,created,0 FROM note_roots WHERE hash=$hash LIMIT 1;"
             for ((event, ref) in listOf("INSERT" to "NEW", "UPDATE" to "NEW", "DELETE" to "OLD")) {
                 val values = columns.joinToString(",") { if (event == "DELETE" && it == "isDeleted") "1" else "$ref.`$it`" }
                 val history = "(SELECT state FROM note_history_state WHERE noteId=$ref.id)"
                 val historyPins = "INSERT OR IGNORE INTO note_roots(owner,hash,root,bytes,preview,created,staged) SELECT 'backup:'||(SELECT max(sequence) FROM backup_events),hash,root,bytes,preview,created,0 FROM note_roots WHERE $history IS NOT NULL AND instr($history,hash)>0 AND owner NOT LIKE 'backup:%';"
-                db.execSQL("DROP TRIGGER IF EXISTS backup_item_${event.lowercase()}")
-                db.execSQL("CREATE TRIGGER backup_item_${event.lowercase()} AFTER $event ON saved_items WHEN (SELECT enabled FROM backup_runtime WHERE id=1)=1 BEGIN INSERT INTO backup_events(kind,entityId,operation) VALUES('item',$ref.id,'${if (event == "DELETE") "delete" else "save"}'); INSERT INTO backup_item_versions VALUES((SELECT max(sequence) FROM backup_events),$values,$history); ${pin("$ref.contentHash", "$ref.preview")} $historyPins END")
+                val triggerName = "backup_item_${event.lowercase()}"
+                val definition = "CREATE TRIGGER $triggerName AFTER $event ON saved_items WHEN (SELECT enabled FROM backup_runtime WHERE id=1)=1 BEGIN INSERT INTO backup_events(kind,entityId,operation) VALUES('item',$ref.id,'${if (event == "DELETE") "delete" else "save"}'); INSERT INTO backup_item_versions VALUES((SELECT max(sequence) FROM backup_events),$values,$history); ${pin("$ref.contentHash", "$ref.preview")} $historyPins END"
+                if (itemTriggers[triggerName] != definition) {
+                    db.execSQL("DROP TRIGGER IF EXISTS $triggerName")
+                    db.execSQL(definition)
+                }
                 val folderValues = folderColumns.joinToString(",") { "$ref.`$it`" }
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS backup_folder_${event.lowercase()} AFTER $event ON custom_folders WHEN (SELECT enabled FROM backup_runtime WHERE id=1)=1 BEGIN INSERT INTO backup_events(kind,entityId) VALUES('folder',$ref.name); INSERT INTO backup_folder_versions VALUES((SELECT max(sequence) FROM backup_events),$folderValues,${if (event == "DELETE") 1 else 0}); END")
             }
@@ -71,11 +78,24 @@ class BackupJournal(private val database: AppDatabase) {
         return database.savedItemDao().backupRows(SimpleSQLiteQuery("SELECT $projection FROM backup_item_versions WHERE sequence=?", arrayOf(sequence))).single()
     }
     suspend fun entries(boundary: Long): List<BackupJournalEntry> {
-        val removed = sql.query("SELECT sequence FROM backup_events WHERE kind='item' AND operation='delete' AND sequence<=?", arrayOf(boundary)).use { cursor ->
-            buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) }
-        }
-        val latest = sql.query("SELECT id,max(sequence) FROM backup_item_versions WHERE sequence<=? GROUP BY id", arrayOf(boundary)).use { cursor ->
-            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        val removed = HashSet<Long>()
+        val bodyBytes = HashMap<Long, Long>()
+        val withHistory = HashSet<Long>()
+        val latest = sql.query("""SELECT v.id, v.sequence, e.operation,
+                CASE WHEN upper(v.type) IN ('TEXT','CODE') THEN
+                    CASE WHEN v.bodyLocation='FILE' THEN v.byteLength ELSE length(CAST(v.content AS BLOB)) END END, v.historyState IS NOT NULL
+                FROM backup_item_versions v JOIN backup_events e ON e.sequence=v.sequence
+                WHERE v.sequence IN (SELECT max(sequence) FROM backup_item_versions WHERE sequence<=? GROUP BY id)""",
+            arrayOf(boundary)).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) {
+                    val sequence = cursor.getLong(1)
+                    put(cursor.getString(0), sequence)
+                    if (cursor.getString(2) == "delete") removed.add(sequence)
+                    if (cursor.getInt(4) != 0) withHistory.add(sequence)
+                    if (!cursor.isNull(3)) bodyBytes[sequence] = cursor.getLong(3)
+                }
+            }
         }
         val columns = sql.query("PRAGMA table_info(saved_items)").use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow("name"))) }
@@ -87,19 +107,45 @@ class BackupJournal(private val database: AppDatabase) {
             "SELECT $projection FROM backup_item_versions WHERE sequence IN (SELECT max(sequence) FROM backup_item_versions WHERE sequence<=? GROUP BY id) ORDER BY sequence",
             arrayOf(boundary))).map { entity ->
             val sequence = latest.getValue(entity.id)
-            BackupJournalEntry(sequence, entity, sequence in removed)
+            BackupJournalEntry(sequence, entity, sequence in removed, bodyBytes[sequence], sequence in withHistory)
         }
     }
-    suspend fun pending(after: Long, selections: List<BackupSelection>): Int = entries(boundary()).count { entry ->
-        entry.sequence > after && !entry.removed && selections.any { it.includes(entry.entity.toDomainModel()) }
-    }
-    suspend fun pending(destinations: List<BackupDestination>): Int = entries(boundary()).count { entry ->
-        !entry.removed && destinations.any {
-            entry.sequence > maxOf(it.acknowledged, it.recoveredSequence, it.recoveredItems[entry.entity.id] ?: 0) &&
-                it.selection.includes(entry.entity.toDomainModel())
+    private fun countPending(after: Long, includes: (Long, com.example.data.model.SavedItem) -> Boolean): Int {
+        val boundary = boundary()
+        val query = """SELECT v.sequence,v.id,v.type,v.foldersJson,v.isArchived,v.isDeleted
+            FROM backup_item_versions v JOIN backup_events e ON e.sequence=v.sequence
+            WHERE v.sequence>? AND e.operation<>'delete' AND v.sequence IN
+                (SELECT max(sequence) FROM backup_item_versions WHERE sequence<=? GROUP BY id)"""
+        return sql.query(query, arrayOf(after, boundary)).use { cursor ->
+            var count = 0
+            while (cursor.moveToNext()) {
+                val item = BackupInventoryRow(cursor.getString(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getInt(4) != 0, cursor.getInt(5) != 0).item()
+                if (includes(cursor.getLong(0), item)) count++
+            }
+            count
         }
     }
+
+    suspend fun pending(after: Long, selections: List<BackupSelection>): Int =
+        countPending(after) { _, item -> selections.any { it.includes(item) } }
+
+    suspend fun pending(destinations: List<BackupDestination>): Int {
+        val earliest = destinations.minOfOrNull { maxOf(it.acknowledged, it.recoveredSequence) } ?: return 0
+        return countPending(earliest) { sequence, item ->
+            destinations.any {
+                sequence > maxOf(it.acknowledged, it.recoveredSequence, it.recoveredItems[item.id] ?: 0) &&
+                    it.selection.includes(item)
+            }
+        }
+    }
+
     fun history(sequence: Long): String? = sql.query("SELECT historyState FROM backup_item_versions WHERE sequence=?", arrayOf(sequence)).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+    internal fun treeBody(sequence: Long, hash: String): Pair<SharedNoteTree, SharedNoteTree.Root>? {
+        val tree = SharedNoteTree(database)
+        return tree.root("backup:$sequence", hash)?.let { tree to it }
+    }
+
     fun body(sequence: Long, entity: SavedItemEntity, context: android.content.Context, hash: String? = entity.contentHash): InputStream {
         if (hash != null) {
             val tree = SharedNoteTree(database)

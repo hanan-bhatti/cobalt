@@ -3,16 +3,18 @@ package com.example.backup
 /** Item/data progress reserves the final part for verification and publication. */
 internal fun backupFraction(progress: BackupProgress): Float {
     if (progress.completed) return 1f
-    val copying = when {
-        progress.totalBytes > 0 -> progress.processedBytes.toDouble() / progress.totalBytes
-        progress.total > 0 -> progress.processed.toDouble() / progress.total
-        else -> 0.0
-    }.coerceIn(0.0, 1.0)
+    // Count each finished item as one unit of metadata work as well as its payload.
+    // A metadata-only item must advance the bar even when another item owns most bytes.
+    val itemUnit = if (progress.totalBytes > 0)
+        (progress.totalBytes.toDouble() / progress.total.coerceAtLeast(1) * 0.05).coerceIn(1.0, 65536.0) else 1.0
+    val planned = progress.totalBytes.toDouble() + progress.total * itemUnit
+    val finished = progress.processedBytes.toDouble() + progress.processed * itemUnit
+    val copying = if (planned > 0) (finished / planned).coerceIn(0.0, 1.0) else 0.0
     val stage = if (progress.phase == "Save location complete") 0.0 else if (progress.restoreRun && !progress.restoreReview) {
         when (progress.phase) {
             "Restoring items" -> 0.6 + 0.39 * (if (progress.total > 0) progress.processed.toDouble() / progress.total else 0.0)
             "Restoring preferences", "Finishing restore" -> 0.99
-            else -> 0.6 * copying
+            else -> 0.6 * (if (progress.totalBytes > 0) progress.processedBytes.toDouble() / progress.totalBytes else copying)
         }
     } else if (progress.checkRun) {
         if (progress.total > 0) 0.99 * progress.processed / progress.total else 0.0

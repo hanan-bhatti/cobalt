@@ -36,9 +36,10 @@ data class BackupConfig(val repositoryId: String = "", val deviceId: String = ja
     val wifiOnly: Boolean = true, val intervalHours: Int = 24, val destinations: List<BackupDestination> = emptyList(),
     val policyVersion: Long = 1)
 @JsonClass(generateAdapter = true)
-data class BackupBlob(val id: String, val sha256: String, val bytes: Int, val packed: Boolean = false)
+data class BackupBlob(val id: String, val sha256: String, val bytes: Int, val packed: Boolean = false, val packId: String? = null, val offset: Int = 0)
 @JsonClass(generateAdapter = true)
-data class BackupPayload(val chunks: List<BackupBlob>, val bytes: Long, val sha256: String)
+data class BackupPayload(val chunks: List<BackupBlob>, val bytes: Long, val sha256: String,
+    val treePieces: List<String> = emptyList())
 @JsonClass(generateAdapter = true)
 data class BackupHistory(val hash: String, val preview: String, val body: BackupPayload)
 @JsonClass(generateAdapter = true)
@@ -60,7 +61,7 @@ data class BackupIssue(val itemId: String, val title: String, val code: String, 
     }
 }
 @JsonClass(generateAdapter = true)
-data class BackupCheckpoint(val version: Int = 3, val complete: Boolean = true, val repositoryId: String, val deviceId: String, val deviceName: String,
+data class BackupCheckpoint(val version: Int = 1, val complete: Boolean = true, val repositoryId: String, val deviceId: String, val deviceName: String,
     val created: Long, val boundary: Long, val policyVersion: Long, val selection: BackupSelection,
     val records: List<BackupRecord>, val folders: List<CustomFolderEntity>, val preferences: Map<String, Map<String, BackupPreference>>,
     val learning: String? = null, val kind: String = if (complete) "snapshot" else "recovery",

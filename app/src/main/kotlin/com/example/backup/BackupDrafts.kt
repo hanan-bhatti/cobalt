@@ -77,7 +77,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
         }
     }
 
-    suspend fun export(repo: BackupRepository, boundary: Long, selection: BackupSelection): List<BackupRecord> {
+    suspend fun export(repo: BackupRepository, boundary: Long, selection: BackupSelection, progress: (Int, Int) -> Unit = { _, _ -> }): List<BackupRecord> {
         val cancellation = currentCoroutineContext()
         val stage = File(context.filesDir, "backup-drafts-${UUID.randomUUID()}")
         check(stage.mkdirs()) { "Drafts could not be staged. Free device storage, then retry." }
@@ -134,6 +134,8 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
                 }
             }
             val records = ArrayList<BackupRecord>()
+            var finished = selectedItems - entries.size
+            progress(finished, selectedItems)
             for ((item, file) in entries) {
                 try {
                     val payload = open { file.inputStream() }.use { repo.upload(it, expectedBytes = file.length()) }
@@ -142,6 +144,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
                     repo.writeRecord(repoDevice, repoPolicy, record)
                     records.add(record)
                 } catch (failure: BackupSourceException) { recordFailure(item) }
+                progress(++finished, selectedItems)
             }
             return records
         } finally { stage.listFiles().orEmpty().forEach { it.delete() }; stage.delete() }

@@ -215,13 +215,16 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
     private val authentication = Credentials.basic(user, password, Charsets.UTF_8)
     private val knownDirectories = HashSet<String>()
     companion object {
-        fun client() = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
+        fun client(): OkHttpClient = sharedClient
+        private val sharedClient: OkHttpClient by lazy {
+            OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false)
             .addInterceptor { chain ->
                 // Login Flow v2 uses this name for the account access grant.
                 chain.proceed(chain.request().newBuilder()
                     .header("User-Agent", "Cobalt/${com.example.BuildConfig.VERSION_NAME} (Android)").build())
             }.build()
+        }
     }
     private fun url(path: String) = if(path.isEmpty())root else root.newBuilder().apply { safeBackupPath(path).forEach(::addPathSegment) }.build()
     private fun request(method: String, path: String, data: ByteArray? = null) = Request.Builder().url(url(path))
@@ -284,6 +287,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
         transfer(0, 0, "Reading cloud files")
         return execute(request("GET", path)) {
             if (!it.isSuccessful) failure(it.code, "GET")
+            knownDirectories.add(root.toString())
             val body = it.body ?: error("The cloud file is empty. Run a backup check.")
             val size = body.contentLength().coerceAtLeast(0)
             transfer(0, size, "Downloading")
@@ -310,11 +314,12 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
                 transfer(0, data.size.toLong(), "Uploading")
                 while (offset < data.size) {
                     checkCancelled()
-                    val count = minOf(16 * 1024, data.size - offset)
+                    val count = minOf(256 * 1024, data.size - offset)
                     sink.write(data, offset, count)
                     offset += count
                     transfer(offset.toLong(), data.size.toLong(), "Uploading")
                 }
+                sink.flush()
                 transfer(offset.toLong(), data.size.toLong(), "Waiting for server")
             }
         }
@@ -332,6 +337,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
         return execute(query) { response ->
             if (response.code == 404) return emptyList()
             if (response.code != 207) failure(response.code, "PROPFIND")
+            knownDirectories.add(url(path).toString())
             val body = response.body ?: error("The cloud folder listing is empty. Try again.")
             val length = body.contentLength().coerceAtLeast(0)
             transfer(0, length, "Downloading")

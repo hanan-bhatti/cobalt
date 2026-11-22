@@ -178,6 +178,33 @@ internal class SharedNoteTree(private val database: AppDatabase) {
             override fun close() { closed=true;payloads.clear();tree.cache.clear() }
         }
     }
+    /** Traverse authenticated metadata without reading payload bytes until a caller requests them. */
+    data class BackupPiece(val identity: ByteArray, val bytes: Int, val read: () -> ByteArray)
+
+    fun backupPieces(root: Root): Sequence<BackupPiece> = sequence {
+        val tree = Tree()
+        check(tree.node(root.root).bytes == root.bytes) { "Note root length mismatch" }
+        val pending = java.util.ArrayDeque<Long>()
+        if (root.root != 0L) pending.addLast(root.root)
+        var visited = 0
+        while (pending.isNotEmpty()) {
+            check(++visited <= 200000) { "Note tree exceeds backup bounds" }
+            val node = tree.node(pending.removeLast())
+            if (node.chunk == 0L) {
+                pending.addLast(node.right)
+                pending.addLast(node.left)
+            } else {
+                check(node.length in 1..CHUNK_BYTES.toLong() &&
+                    node.offset <= CHUNK_BYTES - node.length) { "Invalid note payload range" }
+                yield(BackupPiece(node.digest.copyOf(), node.length.toInt()) {
+                    val data = readPayload(node.chunk)
+                    check(node.offset <= data.size - node.length) { "Invalid note payload range" }
+                    data.copyOfRange(node.offset.toInt(), (node.offset + node.length).toInt())
+                })
+            }
+        }
+    }
+
     fun open(root: Root): InputStream {
         val reader=reader(root)
         return object : InputStream() {

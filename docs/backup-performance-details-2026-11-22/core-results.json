@@ -1,0 +1,61 @@
+{
+  "measurements": [
+    {
+      "reads": 1250,
+      "writes": 1250,
+      "readBytes": 1317500,
+      "writeBytes": 1317500,
+      "storageReadMs": 91.746158,
+      "storageWriteSyncMs": 2637.901465,
+      "name": "tiny-payloads",
+      "items": 1250,
+      "sourceBytes": 1280000,
+      "uploadMs": 3648,
+      "uploadCpuMs": 2723,
+      "pssKb": 44307,
+      "authenticatedRestoreMs": 265,
+      "restoreReads": 1250,
+      "passed": true
+    },
+    {
+      "reads": 2500,
+      "writes": 2500,
+      "readBytes": 1411388,
+      "writeBytes": 1411388,
+      "storageReadMs": 201.128813,
+      "storageWriteSyncMs": 3536.893304,
+      "name": "tiny-with-metadata",
+      "items": 1250,
+      "sourceBytes": 1280000,
+      "uploadMs": 5627,
+      "uploadCpuMs": 4392,
+      "pssKb": 38947,
+      "authenticatedRestoreMs": 194,
+      "restoreReads": 1250,
+      "passed": true
+    },
+    {
+      "reads": 968,
+      "writes": 968,
+      "readBytes": 2147512688,
+      "writeBytes": 2147512688,
+      "storageReadMs": 2891.382625,
+      "storageWriteSyncMs": 34750.991055,
+      "name": "two-gib",
+      "items": 8,
+      "sourceBytes": 2147483648,
+      "uploadMs": 100473,
+      "uploadCpuMs": 93066,
+      "pssKb": 57376,
+      "authenticatedRestoreMs": 44835,
+      "restoreReads": 968,
+      "passed": true
+    }
+  ],
+  "apkSha256": "d32c4b6e400bebe174b76a7087bfa6372a7d1fcdbd21b75fa48e1cbe7b8fffce",
+  "scope": "Installed release repository; fsync file backend, not SAF or full BackupEngine",
+  "constructors": "[public pt(lx,java.lang.String,byte[],p42,boolean,i0,o9,cu,int)]",
+  "active": "complete",
+  "processed": 0,
+  "passed": true
+}

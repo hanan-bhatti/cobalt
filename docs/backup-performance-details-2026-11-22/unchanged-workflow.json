@@ -1,0 +1,38 @@
+{
+  "scope": "ordinary installed release manual SAF backup; SQL logging off; no in-process observer",
+  "startEpochMs": 1795336523955,
+  "samples": [
+    {
+      "atSeconds": 3.2195482600000105,
+      "labels": [
+        "Backup overview",
+        "Last complete backup \u00b7 Nov 22, 2026 1:11 PM",
+        "505",
+        "Library",
+        "505",
+        "Selected",
+        "0",
+        "Waiting",
+        "Library includes 17 archived items.",
+        "Already up to date. No files copied.",
+        "Back up now",
+        "Turn on notifications",
+        "Transfer notifications are off. Backup and restore progress stays available here.",
+        "Save location",
+        "Device folder",
+        "Cobalt-benchmark-20261122 \u00b7 Active\n505 items selected \u00b7 0.91 MB",
+        "What to back up",
+        "505 items selected",
+        "Connect cloud storage",
+        "Use Nextcloud or an HTTPS WebDAV folder.",
+        "Backup options",
+        "Automatic backups",
+        "Copy recent changes early and complete copies on schedule.",
+        "Backup & restore",
+        "Protected copies in your own storage"
+      ]
+    }
+  ],
+  "observedElapsedSeconds": 3.219575883995276,
+  "completionObserved": true
+}

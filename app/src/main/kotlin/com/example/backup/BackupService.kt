@@ -67,6 +67,7 @@ class BackupService private constructor(private val context:Context) {
         } else activeCloudCalls.remove(call)
     }
     private var catchup:Job?=null
+    private val pendingRefreshRequests = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private val catchupVersion = java.util.concurrent.atomic.AtomicLong()
     private val copiedCatchupVersion = java.util.concurrent.atomic.AtomicLong()
     private var started=false
@@ -79,6 +80,12 @@ class BackupService private constructor(private val context:Context) {
     private var databaseReady = false
     private val draftChanges = MutableStateFlow(0L)
     init {
+        scope.launch {
+            for (request in pendingRefreshRequests) {
+                delay(200)
+                runCatching { updatePending() }
+            }
+        }
         // Never debounce a constantly active transfer: persist at most one second of progress loss.
         scope.launch {
             var last: BackupProgress? = null
@@ -429,7 +436,7 @@ class BackupService private constructor(private val context:Context) {
     @Synchronized fun requestCatchup() {
         catchupVersion.incrementAndGet()
         if(NoteMigrationManager.shouldPauseBackground(context) || StartupCrashGuard.shouldPause(context))return
-        if (databaseReady) scope.launch { runCatching { updatePending() } }
+        if (databaseReady) pendingRefreshRequests.trySend(Unit)
         if (progress.value.restoreRun && !progress.value.completed) return
         if(!settings.state.value.automatic || settings.state.value.destinations.none { it.enabled })return
         if(progress.value.running) {BackupWork.catchup(context,settings.state.value);return}
@@ -446,7 +453,10 @@ class BackupService private constructor(private val context:Context) {
     private suspend fun updatePending(){
         if (!databaseReady) return
         val destinations = settings.state.value.destinations.filter { it.enabled }
-        pending.value = if (destinations.isEmpty()) 0 else journal.pending(destinations)
+        val revision = catchupVersion.get()
+        val count = if (destinations.isEmpty()) 0 else journal.pending(destinations)
+        currentCoroutineContext().ensureActive()
+        if (revision == catchupVersion.get()) pending.value = count
     }
     fun waitingReason():String {
         val config=settings.state.value
@@ -543,7 +553,7 @@ class BackupService private constructor(private val context:Context) {
                     mutable.update { it.copy(message = if (config.wifiOnly) "Waiting for Wi-Fi. Completed copies are saved." else "Waiting for a connection. Completed copies are saved.",
                         phase = if (config.wifiOnly) "Waiting for Wi-Fi" else "Waiting for a connection", cloudTransfer = true,
                         destination = "Cloud storage", processed = 0, total = 0, processedBytes = 0, totalBytes = 0,
-                        completedDestinations = completed, resumeFloor = maxOf(it.resumeFloor, completed.toFloat() / active.size)) }
+                        completedDestinations = completed, resumeFloor = maxOf(backupFraction(it), completed.toFloat() / active.size)) }
                     continue
                 }
                 val destinationKey = BackupCrypto.sha("${destination.kind}:${destination.location}:${destination.username}".toByteArray())
@@ -562,7 +572,7 @@ class BackupService private constructor(private val context:Context) {
                     uploadedBytes = 0, uploadBytesPerSecond = 0, transferUpdatedAt = 0, networkActivity = ""
                 ) }
                 fun phase(label: String, done: Int = 0, total: Int = 0) {
-                    if (!silent) mutable.update { it.copy(phase = label, phaseProcessed = done, phaseTotal = total,
+                    if (!silent) mutable.update { it.copy(resumeFloor = maxOf(it.resumeFloor, backupFraction(it)), phase = label, phaseProcessed = done, phaseTotal = total,
                         phaseStartedAt = if (it.phase == label) it.phaseStartedAt else android.os.SystemClock.elapsedRealtime(),
                         phaseStartProcessed = if (it.phase == label) it.phaseStartProcessed else it.processed,
                         phaseStartBytes = if (it.phase == label) it.phaseStartBytes else it.processedBytes) }
@@ -586,6 +596,7 @@ class BackupService private constructor(private val context:Context) {
                     val header = repo.storage.read("repository.json", 65536)
                     require(BackupCrypto.headerId(header) == config.repositoryId)
                     BackupCrypto.verifyHeader(header, key)
+                    repo.batching = !check
                     if (check) {
                         val snapshots = repo.checkpoints().map { it.second } + repo.recoveryCheckpoints(verifyPayloads = false)
                         require(snapshots.isNotEmpty()) { "Create a backup before running a check." }
@@ -606,7 +617,6 @@ class BackupService private constructor(private val context:Context) {
                     val engine = BackupEngine(context, database, repo, config.deviceId, config.policyVersion,
                         destination.selection, allowNoop = !destination.integrityAttention, progress = { update ->
                             if (!silent) {
-                                val before = progress.value
                                 mutable.update { state ->
                                     val sameSource = state.sourceBoundary == 0L || state.sourceBoundary == update.sourceBoundary
                                     state.copy(processed = if (sameSource) maxOf(state.processed, update.processed).coerceAtMost(update.total) else update.processed,
@@ -614,10 +624,8 @@ class BackupService private constructor(private val context:Context) {
                                         attention = update.attention, sourceBoundary = update.sourceBoundary,
                                         processedBytes = if (sameSource) maxOf(state.processedBytes, update.processedBytes).coerceAtMost(update.totalBytes) else update.processedBytes,
                                         totalBytes = update.totalBytes,
-                                        resumeFloor = if (sameSource) state.resumeFloor else completed.toFloat() / active.size)
+                                        resumeFloor = maxOf(state.resumeFloor, backupFraction(state)))
                                 }
-                                if (update.processed != before.processed || update.sourceBoundary != before.sourceBoundary)
-                                    settings.rememberProgress(progress.value)
                             }
                         }, beforePublish = {
                             require(settings.state.value.policyVersion == config.policyVersion) {
@@ -837,7 +845,6 @@ class BackupService private constructor(private val context:Context) {
                         phaseStartBytes = it.processedBytes, phaseStartProcessed = 0) } },
                     progress = { done, total ->
                         mutable.update { it.copy(processed = done, total = total, phaseProcessed = done, phaseTotal = total) }
-                        settings.rememberProgress(progress.value)
                     })
                 mutable.update { it.copy(restored = result.first, skipped = result.second, completed = true, paused = false,
                     available = emptyList(), restoreSource = null, phase = "Finishing restore", error = false, warning = false,

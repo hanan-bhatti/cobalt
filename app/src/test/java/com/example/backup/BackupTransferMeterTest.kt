@@ -11,6 +11,16 @@ import org.robolectric.shadows.ShadowSystemClock
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
 class BackupTransferMeterTest {
+    @Test fun preparationTimeDoesNotDiluteTheFirstTransferRate() {
+        var rate = 0L
+        val meter = BackupTransferMeter { _, _, value, _, _, _, _ -> rate = value }
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(20))
+        meter.update(0, 100000, "Uploading")
+        ShadowSystemClock.advanceBy(Duration.ofMillis(500))
+        meter.update(100000, 100000, "Uploading")
+        assertEquals(200000L, rate)
+    }
+
     @Test fun verificationDownloadsHaveSpeedWithoutInflatingUploadedBytes() {
         var speed = 0L
         var uploaded = 0L

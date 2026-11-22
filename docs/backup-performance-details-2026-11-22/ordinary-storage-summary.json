@@ -1,0 +1,22 @@
+{
+  "other": {
+    "files": 3,
+    "logicalBytes": 2145,
+    "allocatedBytes": 24576
+  },
+  "recovery": {
+    "files": 505,
+    "logicalBytes": 331371,
+    "allocatedBytes": 4136960
+  },
+  "checkpoints": {
+    "files": 1,
+    "logicalBytes": 83920,
+    "allocatedBytes": 90112
+  },
+  "objects": {
+    "files": 378,
+    "logicalBytes": 494614,
+    "allocatedBytes": 3457024
+  }
+}

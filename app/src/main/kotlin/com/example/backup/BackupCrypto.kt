@@ -117,6 +117,7 @@ object BackupCrypto {
     }
     fun verifyHeader(header:ByteArray,key:ByteArray) {
         val id=headerId(header)
-        require(open(key,"$id:proof",decode(JSONObject(header.toString(Charsets.UTF_8)).getString("proof"))).contentEquals(id.toByteArray()))
+        val json = JSONObject(header.toString(Charsets.UTF_8))
+        require(open(key, "$id:proof", decode(json.getString("proof"))).contentEquals(id.toByteArray()))
     }
 }

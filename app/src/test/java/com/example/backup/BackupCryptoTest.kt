@@ -37,6 +37,9 @@ class BackupCryptoTest {
     @Test fun freshDeviceCanUnlockWithPasswordOrRecoveryAndRejectsWrongSecrets() {
         val id=UUID.randomUUID().toString();val key=BackupCrypto.key();val recovery=BackupCrypto.recoveryKey()
         val header=BackupCrypto.header(id,key,"a quiet orchard in winter",recovery)
+        assertEquals(1, org.json.JSONObject(header.toString(Charsets.UTF_8)).getInt("version"))
+        val future = org.json.JSONObject(header.toString(Charsets.UTF_8)).put("version", 2).toString().toByteArray()
+        assertTrue(runCatching { BackupCrypto.headerId(future) }.isFailure)
         assertArrayEquals(key,BackupCrypto.unlock(header,"a quiet orchard in winter",false));assertArrayEquals(key,BackupCrypto.unlock(header,recovery,true))
         assertTrue(runCatching {BackupCrypto.unlock(header,"different uncommon words here",false)}.isFailure)
         assertTrue(runCatching {BackupCrypto.unlock(header,BackupCrypto.recoveryKey(),true)}.isFailure)

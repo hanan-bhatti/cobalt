@@ -54,6 +54,62 @@ class BackupEngineTest {
         }
     }
 
+    @Test fun treeEditReadsOnlyChangedPiecesAndRestoresAfterRestart() = runBlocking { fixture {
+        val noteId = UUID.randomUUID().toString()
+        val store = PrivateMarkdownStore(context, fileOperations = HostTestNoteFileOperations, database = db)
+        val original = kotlin.random.Random(852).nextBytes(2 * 1024 * 1024)
+        val first = store.writeAtomic(noteId, original.inputStream())
+        store.committed(noteId, first.hash)
+        fun item(ref: NoteBodyRef) = SavedItem(id = noteId, type = SavedItemType.TEXT,
+            title = "Tree backup", content = "", bodyLocation = "FILE", contentHash = ref.hash,
+            byteLength = ref.bytes, preview = ref.preview)
+        db.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(item(first)))
+        val initialRepo = BackupRepository(storage, id, key, cacheVerifiedPayloads = true).apply { batching = true }
+        val initial = engine(initialRepo).run(true).checkpoint
+        assertEquals(original.size.toLong(), initialRepo.sourceBytesRead)
+        assertTrue(initial.records.single().body!!.treePieces.isNotEmpty())
+
+        val at = 700_001
+        val insertion = byteArrayOf(42, 43, 44)
+        val changed = original.copyOfRange(0, at) + insertion + original.copyOfRange(at, original.size)
+        val pieces = listOf(SharedNotePiece(first.hash, 0, at.toLong()),
+            SharedNotePiece(null, 0, insertion.size.toLong()) { insertion.inputStream() },
+            SharedNotePiece(first.hash, at.toLong(), (original.size - at).toLong()))
+        val next = store.writePieces(noteId, changed.inputStream(), pieces)
+        store.committed(noteId, next.hash)
+        db.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(item(next)))
+        val nextRepo = BackupRepository(storage, id, key, cacheVerifiedPayloads = true).apply { batching = true }
+        val result = engine(nextRepo).run(true)
+        assertTrue(result.complete)
+        assertTrue("Read ${nextRepo.sourceBytesRead} source bytes",
+            nextRepo.sourceBytesRead <= 2L * SharedNoteTree.CHUNK_BYTES + insertion.size)
+        val fresh = repository()
+        val saved = fresh.checkpoints(device).first().second.records.single()
+        val restored = ByteArrayOutputStream()
+        fresh.restore(saved.body!!, restored)
+        assertArrayEquals(changed, restored.toByteArray())
+        fresh.verifyAll(listOf(saved))
+    } }
+
+    @Test fun smallNotesShareStorageAndRecoverFromDurableBatches() = runBlocking { fixture {
+        val notes = (1..70).associate { index ->
+            val body = "Note $index " + "x".repeat(1024)
+            insert("Item $index", content = body).id to body
+        }
+        val writer = repository().apply { batching = true }
+        val point = engine(writer).run(true).checkpoint
+        assertEquals(1, point.version)
+        val reader = repository()
+        val records = reader.recovery(point.copy(complete = false))
+        assertEquals(70, records.size)
+        assertEquals(2, storage.list("devices/$device/recovery").size)
+        assertEquals(2, storage.list("packs").size)
+        assertEquals(notes, records.associate { it.item.id to text(reader, it) })
+        val sequence = records.last().sequence
+        assertEquals(listOf(sequence), reader.recovery(point.copy(complete = false),
+            sequences = setOf(sequence)).map { it.sequence })
+    } }
+
     @Test fun expiredDuplicateShareThumbnailDoesNotStopBackupOrCopyCacheJunk() = runBlocking { fixture {
         insert("Before")
         val image = File(root.parentFile, "image-${UUID.randomUUID()}.jpg").also { it.writeBytes(ByteArray(1024) { it.toByte() }) }
@@ -347,7 +403,7 @@ class BackupEngineTest {
         val message = backupFailureMessage(java.io.FileNotFoundException("/data/user/0/com.hanan_bhatti.cobalt/cache/share_media_secret.jpg"))
         assertFalse("/data/" in message); assertFalse("share_media" in message); assertTrue("retry" in message)
     }
-    @Test fun legacyVersionsAndCompressedCurrentBackupsRemainReadableAndFutureFormatsAreRejected() = runBlocking { fixture {
+    @Test fun versionOneBackupsAcceptOptionalFieldsAndRejectFutureFormats() = runBlocking { fixture {
         insert("Compatibility note", content = "Preserve this writing 🙂 اردو")
         val repo = repository(); val current = engine(repo).run(true).checkpoint
         val adapter = BackupRepository.moshi.adapter(BackupCheckpoint::class.java)
@@ -360,14 +416,12 @@ class BackupEngineTest {
         val loaded = repo.readCheckpoint(path)
         assertEquals(1, loaded.version); assertEquals(current.records, loaded.records)
         assertEquals(current.records.size, loaded.selectedItems)
-        val currentPath = repo.checkpoints(device).single { it.second.version == 3 }.first
+        assertEquals(1, current.version)
+        val currentPath = repo.checkpoints(device).single { it.first != path }.first
         assertTrue(storage.read(currentPath).size < adapter.toJson(current).toByteArray().size)
-        val versionTwoPath = "devices/$device/checkpoints/2000-version-two.bin"
-        repo.writePrivate(versionTwoPath, adapter.toJson(current.copy(version = 2)).toByteArray())
-        assertEquals(current.records, repo.readCheckpoint(versionTwoPath).records)
         val futurePath = "devices/$device/checkpoints/9999999999999-future.bin"
-        repo.writePrivate(futurePath, adapter.toJson(current.copy(version = 4)).toByteArray())
-        assertEquals(3, repo.checkpoints(device).size)
+        repo.writePrivate(futurePath, adapter.toJson(current.copy(version = 2)).toByteArray())
+        assertEquals(2, repo.checkpoints(device).size)
         assertTrue(repo.warnings.isNotEmpty()); current.records.forEach(repo::verify)
     } }
 }
