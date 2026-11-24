@@ -25,8 +25,15 @@ import com.example.data.model.SavedItemType
 data class ScoredReminderCandidate(
     val item: SavedItem,
     val score: Double,
-    val reason: String
+    val reason: ReminderReason
 )
+
+sealed interface ReminderReason {
+    data object Unreviewed : ReminderReason
+    data object NeverOpened : ReminderReason
+    data class Inactive(val days: Int) : ReminderReason
+    data class ActiveFolder(val name: String) : ReminderReason
+}
 
 /**
  * On-Device Adaptive Knowledge Resurfacing Engine.
@@ -108,18 +115,18 @@ object AdaptiveReminderEngine {
             val notifOpenCount = itemNotifOpenCountMap(item.id)
 
             var score = 10.0
-            var primaryReason = "Unreviewed capture"
+            var primaryReason: ReminderReason = ReminderReason.Unreviewed
 
             // 1. Neglect Urgency (0 opens = high priority)
             if (openCount == 0) {
                 score += 35.0
-                primaryReason = "Never opened since saved"
+                primaryReason = ReminderReason.NeverOpened
             } else {
                 val daysInactive = timeSinceLastOpened / (1000.0 * 60.0 * 60.0 * 24.0)
                 // Curve capping at 30 days
                 val inactivityBonus = (daysInactive.coerceAtMost(30.0) / 30.0) * 20.0
                 score += inactivityBonus
-                primaryReason = "Untouched for ${daysInactive.toInt()} days"
+                primaryReason = ReminderReason.Inactive(daysInactive.toInt())
             }
 
             // 2. Folder Attention Synergy
@@ -154,7 +161,7 @@ object AdaptiveReminderEngine {
 
                 if (bestFolderSynergy > 0.0) {
                     score += bestFolderSynergy
-                    primaryReason = "Overlooked item in active folder '$synergyFolder'"
+                    primaryReason = ReminderReason.ActiveFolder(synergyFolder.orEmpty())
                 }
             }
 

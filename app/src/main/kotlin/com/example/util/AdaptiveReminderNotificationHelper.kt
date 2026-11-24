@@ -58,7 +58,7 @@ object AdaptiveReminderNotificationHelper {
     fun showReminderNotification(
         context: Context,
         item: SavedItem,
-        reason: String? = null
+        reason: ReminderReason? = null
     ): Boolean {
         ensureChannel(context)
 
@@ -80,7 +80,15 @@ object AdaptiveReminderNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
-        val subtext = item.folders.firstOrNull() ?: reason ?: context.getString(com.example.R.string.notification_reminders_source)
+        val subtext = item.folders.firstOrNull() ?: when (reason) {
+            ReminderReason.Unreviewed -> context.getString(com.example.R.string.notification_reminder_unreviewed)
+            ReminderReason.NeverOpened -> context.getString(com.example.R.string.notification_reminder_never_opened)
+            is ReminderReason.Inactive -> context.resources.getQuantityString(
+                com.example.R.plurals.notification_reminder_inactive, reason.days, reason.days
+            )
+            is ReminderReason.ActiveFolder -> context.getString(com.example.R.string.notification_reminder_active_folder, reason.name)
+            null -> context.getString(com.example.R.string.notification_reminders_source)
+        }
         val displayTitle = item.displayTitle(context)
         val rawPreviewBody = item.linkDescription?.takeIf { it.isNotBlank() }
             ?: item.extractedText?.takeIf { it.isNotBlank() }

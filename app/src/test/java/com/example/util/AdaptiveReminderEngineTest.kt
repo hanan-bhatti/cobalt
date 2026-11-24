@@ -115,7 +115,7 @@ class AdaptiveReminderEngineTest {
         assertNotNull(candidate)
         // Item B should win because it is an overlooked note in an active folder
         assertEquals("item_b", candidate!!.item.id)
-        assertTrue(candidate.reason.contains("active folder") || candidate.reason.contains("Overlooked"))
+        assertTrue(candidate.reason is ReminderReason.ActiveFolder)
     }
 
     @Test

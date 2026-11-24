@@ -24,4 +24,11 @@
     <string name="notification_reminders_channel_description">Reminders to revisit saved items</string>
     <string name="notification_reminders_source">Saved items</string>
     <string name="notification_reminders_open">Tap to open this saved item.</string>
+    <string name="notification_reminder_unreviewed">Unreviewed capture</string>
+    <string name="notification_reminder_never_opened">Never opened</string>
+    <string name="notification_reminder_active_folder">From %1$s</string>
+    <plurals name="notification_reminder_inactive">
+        <item quantity="one">Unopened for %1$d day</item>
+        <item quantity="other">Unopened for %1$d days</item>
+    </plurals>
 </resources>
