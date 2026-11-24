@@ -15,7 +15,7 @@ class ScreeningRecommendationEngineTest {
     @Test fun fiveEpisodesAndNineDaysAskNeverComplete() {
         val i = item(status = "Watching", watched = 3).copy(lastWatchedAt = now - 9 * SCREENING_DAY)
         val pick = rank(i).single()
-        assertTrue(pick.question.contains("Still watching")); assertEquals(2, pick.progress.remaining)
+        assertEquals(ScreeningQuestion.CHECK_FINISHED, pick.question); assertEquals(2, pick.progress.remaining)
         assertEquals("Watching", i.watchStatus); assertEquals(3, i.showProgress!!.totalWatched)
     }
     @Test fun unknownTotalsStayUnknown() {

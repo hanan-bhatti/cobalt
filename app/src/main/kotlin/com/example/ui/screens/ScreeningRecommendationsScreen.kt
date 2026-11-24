@@ -153,7 +153,7 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item?.let { saved ->
                     val display = remember(saved) { ScreeningPick.from(ScreeningRecommendation(saved, ScreeningRecommendationEngine.key(saved), 0.0, "", "watchlist",
-                        ScreeningRecommendationEngine.progress(saved, now = System.currentTimeMillis()), "", emptyMap())) }
+                        ScreeningRecommendationEngine.progress(saved, now = System.currentTimeMillis()), com.example.media.recommendation.ScreeningQuestion.NEW_PICK, emptyMap())) }
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         ScreeningCardPreview(ScreeningWidgetEntry(pick = display, poolSize = 1), busy, { viewModel.openItemById(saved.id) })
                     }

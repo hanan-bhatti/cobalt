@@ -49,6 +49,8 @@ data class ScreeningProgress(
     val inconsistent: Boolean,
     val unreleased: Boolean = false
 )
+enum class ScreeningQuestion { CHECK_FINISHED, CHECK_PROGRESS, FOLLOW_UP, REDISCOVER, NEW_PICK }
+
 data class ScreeningRecommendation(
     val item: SavedItem,
     val key: String,
@@ -56,7 +58,7 @@ data class ScreeningRecommendation(
     val reason: String,
     val bucket: String,
     val progress: ScreeningProgress,
-    val question: String,
+    val question: ScreeningQuestion,
     val features: Map<String, Double>,
     val diversityAdjustment: Double = 0.0,
     val generatedAt: Long = 0,
@@ -182,14 +184,13 @@ object ScreeningRecommendationEngine {
                 val leading = profile.genres.filter { it.key in item.genres && (it.weight ?: 0.0) > 0.0 }.maxByOrNull { it.weight ?: 0.0 }
                 if (leading != null) reason = "Your feedback favors ${leading.label.lowercase()}"
             }
-            val title = item.title.ifBlank { "this title" }
             val dueAfter = progress.paceDaysPerEpisode?.let { pace -> (pace * (progress.remaining ?: 1) + 2).coerceIn(5.0, 21.0) } ?: 7.0
             val question = when {
-                watching && idleDays >= dueAfter -> "Still watching $title, or have you finished?"
-                watching -> "How is $title going?"
-                signal.lastShownAt != null -> "Did you get a chance to watch $title?"
-                ageDays >= 30 -> "Still interested in watching $title?"
-                else -> "Would $title be a useful pick for you?"
+                watching && idleDays >= dueAfter -> ScreeningQuestion.CHECK_FINISHED
+                watching -> ScreeningQuestion.CHECK_PROGRESS
+                signal.lastShownAt != null -> ScreeningQuestion.FOLLOW_UP
+                ageDays >= 30 -> ScreeningQuestion.REDISCOVER
+                else -> ScreeningQuestion.NEW_PICK
             }
             ScreeningRecommendation(item, k, features.values.sum(), reason, bucket, progress, question, features, generatedAt = now)
         }.sortedWith(compareByDescending<ScreeningRecommendation> { it.score }.thenBy { it.key }).take(200)

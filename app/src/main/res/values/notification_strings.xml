@@ -31,4 +31,10 @@
         <item quantity="one">Unopened for %1$d day</item>
         <item quantity="other">Unopened for %1$d days</item>
     </plurals>
+    <string name="notification_screening_title_fallback">this title</string>
+    <string name="notification_screening_question_check_finished">Still watching %1$s, or have you finished?</string>
+    <string name="notification_screening_question_check_progress">How is %1$s going?</string>
+    <string name="notification_screening_question_follow_up">Did you get a chance to watch %1$s?</string>
+    <string name="notification_screening_question_rediscover">Still interested in watching %1$s?</string>
+    <string name="notification_screening_question_new_pick">Would you watch %1$s?</string>
 </resources>

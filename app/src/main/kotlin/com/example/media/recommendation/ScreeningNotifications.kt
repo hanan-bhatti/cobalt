@@ -44,9 +44,20 @@ object ScreeningNotifications {
                 data = Uri.parse("cobalt-screening://answer/${delivery.token}/${kind.name}")
                 putExtra(EXTRA_TOKEN, delivery.token); putExtra("FEEDBACK", kind.name)
             }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val title = pick.item.title.ifBlank { context.getString(R.string.notification_screening_title_fallback) }
+        val question = context.getString(
+            when (pick.question) {
+                ScreeningQuestion.CHECK_FINISHED -> R.string.notification_screening_question_check_finished
+                ScreeningQuestion.CHECK_PROGRESS -> R.string.notification_screening_question_check_progress
+                ScreeningQuestion.FOLLOW_UP -> R.string.notification_screening_question_follow_up
+                ScreeningQuestion.REDISCOVER -> R.string.notification_screening_question_rediscover
+                ScreeningQuestion.NEW_PICK -> R.string.notification_screening_question_new_pick
+            },
+            title
+        )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_custom_movie)
-            .setContentTitle(pick.question)
+            .setContentTitle(question)
             .setContentText(pick.reason)
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notification_screening_expanded, pick.reason)))
             .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true)
