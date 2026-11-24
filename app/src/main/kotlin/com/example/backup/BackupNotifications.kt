@@ -88,7 +88,7 @@ object BackupNotifications {
                     progress.phase == "Backing up items" || progress.phase == "Preparing backup" ||
                     progress.phase == "Preparing restore"
                 if (!isGenericPhase && progress.phase != summary) add(progress.phase)
-                if (progress.cloudTransfer) add("Speed · ${android.text.format.Formatter.formatFileSize(context, rate)}/s")
+                if (progress.cloudTransfer) add(context.getString(R.string.notification_backup_speed, android.text.format.Formatter.formatFileSize(context, rate)))
             }.joinToString(" · ")
             if (detail.isNotBlank()) builder.setSubText(detail)
             builder.addAction(0, context.getString(R.string.notification_backup_pause), PendingIntent.getBroadcast(context, progress.sessionId.hashCode(),
@@ -99,10 +99,10 @@ object BackupNotifications {
             builder.setRequestPromotedOngoing(progress.userInitiated && !dismissed)
             val shortText = when {
                 progress.completed -> "Done"
-                progress.paused -> "Paused"
-                known -> "$percent%"
-                progress.restoreRun -> "Restore"
-                else -> "Backup"
+                progress.paused -> context.getString(R.string.notification_backup_short_paused)
+                known -> context.getString(R.string.notification_backup_percent, percent)
+                progress.restoreRun -> context.getString(R.string.notification_backup_short_restore)
+                else -> context.getString(R.string.notification_backup_short_backup)
             }
             builder.setShortCriticalText(shortText)
         } else if (progress.paused) {
@@ -111,7 +111,7 @@ object BackupNotifications {
             val intent = Intent(context, BackupTransferService::class.java).setAction(BackupTransferService.RESUME)
                 .putExtra("session", progress.sessionId)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            builder.addAction(0, "Resume", if (Build.VERSION.SDK_INT >= 26)
+            builder.addAction(0, context.getString(R.string.notification_backup_resume), if (Build.VERSION.SDK_INT >= 26)
                 PendingIntent.getForegroundService(context, progress.sessionId.hashCode(), intent, flags) else
                 PendingIntent.getService(context, progress.sessionId.hashCode(), intent, flags))
         }
@@ -119,7 +119,7 @@ object BackupNotifications {
     }
     fun foreground(context: Context, id: UUID): ForegroundInfo {
         val current = BackupService.get(context).progress.value
-        val initial = if (current.running) current else BackupProgress(running = true, operation = "Backing up", sessionId = id.toString(), notificationId = WORK_ID)
+        val initial = if (current.running) current else BackupProgress(running = true, sessionId = id.toString(), notificationId = WORK_ID)
         val notification = notification(context, initial)
         return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(initial.notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else ForegroundInfo(initial.notificationId, notification)

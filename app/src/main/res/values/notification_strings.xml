@@ -53,4 +53,10 @@
     <string name="notification_backup_destination">%1$s · %2$s</string>
     <string name="notification_backup_progress">%1$s of %2$s</string>
     <string name="notification_backup_progress_eta">%1$s of %2$s · about %3$s left</string>
+    <string name="notification_backup_speed">Speed · %1$s/s</string>
+    <string name="notification_backup_percent">%1$d%%</string>
+    <string name="notification_backup_short_restore">Restore</string>
+    <string name="notification_backup_short_backup">Backup</string>
+    <string name="notification_backup_short_paused">Paused</string>
+    <string name="notification_backup_resume">Resume</string>
 </resources>
