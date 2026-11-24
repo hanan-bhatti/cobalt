@@ -39,9 +39,9 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         if (uri != null && copy != null) {
             busy = true
             scope.launch {
-                try { manager.export(copy, uri); message = "Older copy exported" }
+                try { manager.export(copy, uri); message = context.getString(com.example.R.string.storage_version_exported) }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { message = "Export did not finish. The original copy is retained; the destination may be incomplete." }
+                catch (_: Exception) { message = context.getString(com.example.R.string.storage_version_export_failed) }
                 finally { busy = false }
             }
         }
@@ -49,7 +49,7 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
     LaunchedEffect(manager) {
         try { copies = manager.olderCopies() }
         catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { message = "Older copies could not be listed. Your notes are retained." }
+        catch (_: Exception) { message = context.getString(com.example.R.string.storage_versions_load_failed) }
         finally { busy = false }
     }
     NoteSettingsPage(
@@ -62,13 +62,13 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
                 busy = true
                 try { copies = manager.olderCopies() }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { message = "Could not refresh versions." }
+                catch (_: Exception) { message = context.getString(com.example.R.string.storage_versions_refresh_failed) }
                 finally { busy = false }
             }
         },
         isRefreshing = busy
     ) {
-        item { SettingsGroupLabel("Saved versions") }
+        item { SettingsGroupLabel(stringResource(com.example.R.string.storage_saved_versions)) }
         message?.let { text -> item { Text(text, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) } }
         if (copies.isEmpty() && busy) {
             items(3) {
@@ -104,7 +104,7 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
 
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            copy.note.title.ifBlank { "Untitled note" },
+                            copy.note.title.ifBlank { stringResource(com.example.R.string.title_untitled_note) },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleLarge,
@@ -135,11 +135,11 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
                             )
                         }
                         NoteContextMenu(expanded, { expanded = false }) {
-                            NoteContextAction("Export Markdown", R.drawable.ic_custom_export) {
+                            NoteContextAction(stringResource(com.example.R.string.storage_version_export), R.drawable.ic_custom_export) {
                                 expanded = false; exporting = copy
                                 exporter.launch(copy.note.title.take(80).ifBlank { "Note" } + "-older.md")
                             }
-                            NoteContextAction("Restore this copy", R.drawable.ic_custom_undo) { expanded = false; restoring = copy }
+                            NoteContextAction(stringResource(com.example.R.string.storage_version_restore), R.drawable.ic_custom_undo) { expanded = false; restoring = copy }
                         }
                     }
                 }
@@ -149,13 +149,13 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
     restoring?.let { copy -> ExpressiveAlertDialog(onDismissRequest = { restoring = null },
         title = stringResource(com.example.R.string.storage_restore_version_title),
         text = { Text(stringResource(com.example.R.string.storage_restore_version_body, formatNoteSize(context, copy.bytes))) },
-        confirmButtonText = "Restore copy", onConfirm = {
+        confirmButtonText = stringResource(com.example.R.string.storage_version_restore), onConfirm = {
             restoring = null; busy = true
             scope.launch {
-                try { manager.restore(copy); copies = manager.olderCopies(); message = "Older copy restored" }
+                try { manager.restore(copy); copies = manager.olderCopies(); message = context.getString(com.example.R.string.storage_version_restored) }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { message = "Could not restore this copy. The note may have changed or have a recovery draft. Reopen this page after checking the note." }
+                catch (_: Exception) { message = context.getString(com.example.R.string.storage_version_restore_failed) }
                 finally { busy = false }
             }
-        }, dismissButtonText = "Cancel", onDismiss = { restoring = null }) }
+        }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { restoring = null }) }
 }
