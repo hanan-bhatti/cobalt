@@ -61,7 +61,7 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
         composable("migration") {
             NoteStorageRoute(navigation, this) {
                 NoteBackSurface(enabled = startup && !showPrompt, onBack = onBack) {
-                    NoteSettingsPage(title = "Note storage update", subtitle = "Update and verify saved notes", onBack = onBack) {
+                    NoteSettingsPage(title = stringResource(R.string.settings_storage_update), subtitle = stringResource(R.string.settings_storage_update_summary), onBack = onBack) {
                         item {
                             Text(stringResource(R.string.note_migration_screen_this_tool_is_temporary_and_will_be_removed_soon_your_sa),
                                 modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
@@ -77,28 +77,28 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                                     })
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(when {
-                                            starting -> "Preparing notes…"
+                                            starting -> stringResource(R.string.note_migration_preparing)
                                             else -> when (status.phase) {
-                                                Phase.READY -> "Ready to update"
-                                                Phase.RUNNING -> "Updating notes"
-                                                Phase.COMPLETE -> "Storage is up to date"
-                                                Phase.ATTENTION -> "Some notes need attention"
-                                                Phase.INTERRUPTED -> "Ready to resume"
+                                                Phase.READY -> stringResource(R.string.note_migration_ready)
+                                                Phase.RUNNING -> stringResource(R.string.note_migration_running)
+                                                Phase.COMPLETE -> stringResource(R.string.note_migration_complete)
+                                                Phase.ATTENTION -> stringResource(R.string.note_migration_attention)
+                                                Phase.INTERRUPTED -> stringResource(R.string.note_migration_interrupted)
                                             }
                                         }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                                         Text(when {
-                                            running && status.total > 0 -> "${checked} of ${status.total} notes checked"
-                                            running -> "Preparing your notes for verification."
-                                            complete -> "${status.verified} notes verified"
-                                            status.phase == Phase.INTERRUPTED -> "Continue the interrupted storage update."
-                                            status.phase == Phase.ATTENTION -> "Retry the notes that could not be verified."
-                                            else -> "Update note storage on this device and check the saved content."
+                                            running && status.total > 0 -> stringResource(R.string.note_migration_progress, checked, status.total)
+                                            running -> stringResource(R.string.note_migration_prepare_detail)
+                                            complete -> stringResource(R.string.note_migration_result, status.verified)
+                                            status.phase == Phase.INTERRUPTED -> stringResource(R.string.note_migration_resume_detail)
+                                            status.phase == Phase.ATTENTION -> stringResource(R.string.note_migration_retry_detail)
+                                            else -> stringResource(R.string.note_migration_ready_detail)
                                         }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     if (status.total > 0) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            MigrationCount("Verified", status.verified, Modifier.weight(1f), false)
-                                            MigrationCount("Needs attention", status.failed, Modifier.weight(1f), status.failed > 0)
+                                            MigrationCount(stringResource(R.string.note_migration_verified), status.verified, Modifier.weight(1f), false)
+                                            MigrationCount(stringResource(R.string.note_migration_attention_count), status.failed, Modifier.weight(1f), status.failed > 0)
                                         }
                                     }
                                     if (running) {
@@ -107,13 +107,13 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape))
                                     }
                                     if (running && status.bytes > 0) Text(
-                                        "${formatNoteSize(context, status.bytes)} processed · verifying content",
+                                        stringResource(R.string.note_migration_bytes, formatNoteSize(context, status.bytes)),
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (status.phase == Phase.ATTENTION) Text(
                                         stringResource(R.string.note_migration_screen_unfinished_notes_and_their_originals_are_retained_retry),
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (status.lastRun > 0) Text("Last checked " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                                        .format(Date(status.lastRun)), style = MaterialTheme.typography.bodySmall,
+                                    if (status.lastRun > 0) Text(stringResource(R.string.note_migration_last_checked, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                                        .format(Date(status.lastRun))), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -122,12 +122,12 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                             Button(onClick = { if (complete && startup) onDone() else migrate() }, enabled = !running,
                                 shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).bounceClick()) {
                                 Text(when {
-                                    running -> "Updating notes…"
-                                    complete && startup -> "Open Cobalt"
-                                    complete -> "Check notes again"
-                                    status.phase == Phase.ATTENTION -> "Retry unfinished notes"
-                                    status.phase == Phase.INTERRUPTED -> "Resume update"
-                                    else -> "Update notes"
+                                    running -> stringResource(R.string.note_migration_updating)
+                                    complete && startup -> stringResource(R.string.note_migration_open)
+                                    complete -> stringResource(R.string.note_migration_check_again)
+                                    status.phase == Phase.ATTENTION -> stringResource(R.string.note_migration_retry)
+                                    status.phase == Phase.INTERRUPTED -> stringResource(R.string.note_migration_resume)
+                                    else -> stringResource(R.string.note_migration_update)
                                 }, fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -158,18 +158,18 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
         }
     }
     if (showPrompt) ExpressiveAlertDialog(
-        onDismissRequest = { showPrompt = false; onBack() }, title = "Update note storage?",
+        onDismissRequest = { showPrompt = false; onBack() }, title = stringResource(R.string.note_migration_confirm),
         text = { Text(stringResource(R.string.note_migration_screen_cobalt_will_update_note_storage_on_this_device_and_veri),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        confirmButtonText = "Update notes", onConfirm = { showPrompt = false; migrate() },
-        dismissButtonText = "Close for now", onDismiss = { showPrompt = false; onBack() })
+        confirmButtonText = stringResource(R.string.note_migration_update), onConfirm = { showPrompt = false; migrate() },
+        dismissButtonText = stringResource(R.string.note_migration_close), onDismiss = { showPrompt = false; onBack() })
 }
 
 @Composable
 fun NoteStorageErrorScreen(onRetry: () -> Unit, onRecovery: () -> Unit, onBack: () -> Unit) {
     NoteBackSurface(enabled = true, onBack = onBack) {
-        NoteSettingsPage("Note storage", "Get back to your notes", onBack) {
-            item { NoteStorageNotice("Couldn't prepare note storage", "Your notes have not been deleted. Try again, or open recovery to read and export them.") }
+        NoteSettingsPage(stringResource(R.string.note_migration_storage), stringResource(R.string.note_migration_recovery), onBack) {
+            item { NoteStorageNotice(stringResource(R.string.note_migration_error), stringResource(R.string.note_migration_error_body)) }
             item {
                 Button(onClick = onRetry, shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).bounceClick()) { Text(stringResource(R.string.note_migration_screen_try_again)) }
