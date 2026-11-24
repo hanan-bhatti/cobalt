@@ -170,8 +170,8 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val options = listOf(
-                            false to "All (${notes.size})",
-                            true to "Large (${largeNotes.size})"
+                            false to stringResource(com.example.R.string.note_recovery_all_filter, notes.size),
+                            true to stringResource(com.example.R.string.note_recovery_large_count, largeNotes.size)
                         )
                         for ((isLarge, label) in options) {
                             val isSelected = largeOnly == isLarge
@@ -203,7 +203,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                     }
                     exportStatus()
                     message?.let { NoteStorageNotice(stringResource(com.example.R.string.note_recovery_heading), it) }
-                    SettingsGroupLabel(if (largeOnly) "Large notes · ${filtered.size}" else "All notes · ${notes.size}")
+                    SettingsGroupLabel(if (largeOnly) stringResource(com.example.R.string.note_recovery_large_heading, filtered.size) else stringResource(com.example.R.string.note_recovery_all_heading, notes.size))
                     if (largeOnly) Text(stringResource(com.example.R.string.note_recovery_large_filter, formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)),
                         Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

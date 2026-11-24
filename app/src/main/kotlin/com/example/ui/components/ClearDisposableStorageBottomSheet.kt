@@ -44,8 +44,8 @@ fun ClearDisposableStorageBottomSheet(
 ) {
     val context = LocalContext.current
     SettingsBottomSheet(
-        "Clear history & cache?",
-        "Remove up to ${formatNoteSize(context, bytes)} of reviewed data.",
+        stringResource(com.example.R.string.storage_clear_title),
+        stringResource(com.example.R.string.storage_clear_size, formatNoteSize(context, bytes)),
         onDismissRequest
     ) {
         Column(
@@ -53,7 +53,7 @@ fun ClearDisposableStorageBottomSheet(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Column {
-                SettingsGroupLabel("Will be removed")
+                SettingsGroupLabel(stringResource(com.example.R.string.storage_clear_removed))
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_reviewed_older_versions_and_temporary_preview_cache), style = MaterialTheme.typography.bodyMedium)
@@ -63,7 +63,7 @@ fun ClearDisposableStorageBottomSheet(
                 }
             }
             Column {
-                SettingsGroupLabel("Will be kept")
+                SettingsGroupLabel(stringResource(com.example.R.string.storage_clear_kept))
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_current_notes_saved_media_folders_settings_unsaved_draf),
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,

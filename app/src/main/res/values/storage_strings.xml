@@ -184,4 +184,12 @@
     <string name="note_recovery_continue">Continue</string>
     <string name="note_recovery_actions">Note actions</string>
     <string name="note_recovery_read">Read note</string>
+    <string name="note_recovery_all_filter">All (%1$d)</string>
+    <string name="note_recovery_large_count">Large (%1$d)</string>
+    <string name="note_recovery_large_heading">Large notes · %1$d</string>
+    <string name="note_recovery_all_heading">All notes · %1$d</string>
+    <string name="storage_clear_title">Clear history &amp; cache?</string>
+    <string name="storage_clear_size">Free up to %1$s.</string>
+    <string name="storage_clear_removed">Will be deleted</string>
+    <string name="storage_clear_kept">Will be kept</string>
 </resources>
