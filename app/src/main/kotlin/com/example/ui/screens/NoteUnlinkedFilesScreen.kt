@@ -81,7 +81,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                 enabled = !busy && amount > 0,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
-                Text(if (amount > 0) "Review & clean files · ${formatNoteSize(context, amount)}" else stringResource(com.example.R.string.storage_unattached_empty))
+                Text(if (amount > 0) stringResource(com.example.R.string.storage_unattached_review_size, formatNoteSize(context, amount)) else stringResource(com.example.R.string.storage_unattached_empty))
             }
         }
         notice?.let { text -> item { StorageMessage(text) } }
@@ -137,7 +137,14 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            "${formatNoteSize(context, copy.bytes)} · ${if (copy.compressed) "Compressed copy" else if (copy.media != null) "Media file" else "Markdown file"}",
+                            stringResource(
+                                when {
+                                    copy.compressed -> com.example.R.string.storage_unattached_compressed_size
+                                    copy.media != null -> com.example.R.string.storage_unattached_media_size
+                                    else -> com.example.R.string.storage_unattached_markdown_size
+                                },
+                                formatNoteSize(context, copy.bytes)
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -181,6 +188,9 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         text = { Text(stringResource(com.example.R.string.storage_clean_unattached_body, files.count, formatNoteSize(context, files.bytes))) },
         confirmButtonText = stringResource(com.example.R.string.storage_unattached_delete_files), onConfirm = { reviewing = null; perform {
             val result = manager.cleanupUnlinked(files.bytes, files)
-            "Removed ${formatNoteSize(context, result.bytes)} · ${result.files} files"
+            context.resources.getQuantityString(
+                com.example.R.plurals.storage_unattached_removed, result.files,
+                result.files, formatNoteSize(context, result.bytes)
+            )
         } }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { reviewing = null }) }
 }

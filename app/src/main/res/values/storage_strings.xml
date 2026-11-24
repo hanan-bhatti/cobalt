@@ -110,4 +110,12 @@
     <string name="storage_unattached_recover_item">Recover item</string>
     <string name="storage_unattached_export_file">Export file</string>
     <string name="storage_unattached_delete_files">Delete files</string>
+    <string name="storage_unattached_review_size">Review cleanup · %1$s</string>
+    <string name="storage_unattached_compressed_size">%1$s · Compressed copy</string>
+    <string name="storage_unattached_media_size">%1$s · Media file</string>
+    <string name="storage_unattached_markdown_size">%1$s · Markdown file</string>
+    <plurals name="storage_unattached_removed">
+        <item quantity="one">Deleted %1$d file · %2$s</item>
+        <item quantity="other">Deleted %1$d files · %2$s</item>
+    </plurals>
 </resources>
