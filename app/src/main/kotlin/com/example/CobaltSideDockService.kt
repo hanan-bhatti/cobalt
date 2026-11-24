@@ -824,10 +824,10 @@ class CobaltSideDockService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Cobalt SideDock Assistant",
+                getString(R.string.notification_dock_channel),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Keeps the Cobalt SideDock active in the background"
+                description = getString(R.string.notification_dock_channel_description)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -842,8 +842,8 @@ class CobaltSideDockService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Cobalt SideDock Active")
-            .setContentText("Swipe or tap the side dock handle to access quick OCR, notes, and recents.")
+            .setContentTitle(getString(R.string.notification_dock_active))
+            .setContentText(getString(R.string.notification_dock_body))
             .setSmallIcon(R.drawable.ic_custom_school)
             .setContentIntent(pendingIntent)
             .setOngoing(true)

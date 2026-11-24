@@ -46,10 +46,10 @@ object TraktNotificationHelper {
 
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Trakt.tv Sync",
+                context.getString(R.string.notification_trakt_channel),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Silent background synchronization of movies, TV shows, and watch progress"
+                description = context.getString(R.string.notification_trakt_channel_description)
                 setShowBadge(false)
                 enableVibration(false)
                 vibrationPattern = null
@@ -84,7 +84,7 @@ object TraktNotificationHelper {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_trakt)
             .setColor(android.graphics.Color.parseColor("#ED1C24")) // Trakt brand red
-            .setContentTitle("Syncing with Trakt.tv")
+            .setContentTitle(context.getString(R.string.notification_trakt_syncing))
             .setContentText(message)
             .setOngoing(true)
             .setAutoCancel(false)
@@ -129,7 +129,7 @@ object TraktNotificationHelper {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_trakt)
             .setColor(android.graphics.Color.parseColor("#ED1C24"))
-            .setContentTitle("Trakt.tv Sync Complete")
+            .setContentTitle(context.getString(R.string.notification_trakt_complete))
             .setContentText(summary)
             .setStyle(NotificationCompat.BigTextStyle().bigText(summary))
             .setOngoing(false)
@@ -158,7 +158,7 @@ object TraktNotificationHelper {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_trakt)
             .setColor(android.graphics.Color.parseColor("#EF4444"))
-            .setContentTitle("Trakt Sync Issue")
+            .setContentTitle(context.getString(R.string.notification_trakt_issue))
             .setContentText(errorMessage)
             .setOngoing(false)
             .setAutoCancel(true)

@@ -201,10 +201,10 @@ object WebCompanionManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "Web Companion",
+                context.getString(R.string.web_companion_title),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Status of local desktop web companion server"
+                description = context.getString(R.string.notification_web_channel_description)
                 setShowBadge(false)
                 enableVibration(false)
                 setSound(null, null)
@@ -225,8 +225,8 @@ object WebCompanionManager {
         val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_custom_globe)
             .setColor(android.graphics.Color.parseColor("#38BDF8"))
-            .setContentTitle("Web Companion Active")
-            .setContentText("$url • Open Cobalt for the PIN")
+            .setContentTitle(context.getString(R.string.notification_web_active))
+            .setContentText(context.getString(R.string.notification_web_body, url))
             .setOngoing(true)
             .setAutoCancel(false)
             .setSilent(true)

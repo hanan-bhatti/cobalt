@@ -1,0 +1,17 @@
+<resources>
+    <string name="notification_capture_channel">Screen capture</string>
+    <string name="notification_capture_active">Screen capture on</string>
+    <string name="notification_capture_body">Finding links on your screen…</string>
+    <string name="notification_dock_channel">Side Dock</string>
+    <string name="notification_dock_channel_description">Keeps Side Dock available in the background</string>
+    <string name="notification_dock_active">Side Dock on</string>
+    <string name="notification_dock_body">Swipe or tap the handle to open Side Dock.</string>
+    <string name="notification_web_channel_description">Shows when Web Companion is running</string>
+    <string name="notification_web_active">Web Companion on</string>
+    <string name="notification_web_body">%1$s · Open Cobalt for the PIN</string>
+    <string name="notification_trakt_channel">Trakt sync</string>
+    <string name="notification_trakt_channel_description">Syncs your watch activity in the background</string>
+    <string name="notification_trakt_syncing">Syncing with Trakt</string>
+    <string name="notification_trakt_complete">Trakt sync complete</string>
+    <string name="notification_trakt_issue">Trakt sync issue</string>
+</resources>
