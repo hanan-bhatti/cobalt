@@ -1062,6 +1062,7 @@ internal fun BackupAdvancedSettingsPage(
                                 Text(stringResource(R.string.backup_settings_screen_minimum_battery), style = MaterialTheme.typography.titleMedium)
                                 Text("${number(battery.toInt())}%", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             }
+                            val minimumBatteryDescription = stringResource(R.string.a11y_minimum_battery)
                             Slider(
                                 value = battery,
                                 onValueChange = { battery = it },
@@ -1069,7 +1070,7 @@ internal fun BackupAdvancedSettingsPage(
                                 valueRange = 15f..90f,
                                 steps = 14,
                                 enabled = !progress.running,
-                                modifier = Modifier.semantics { contentDescription = "Minimum battery" }
+                                modifier = Modifier.semantics { contentDescription = minimumBatteryDescription }
                             )
                         }
                     }

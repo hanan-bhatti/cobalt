@@ -72,6 +72,7 @@ internal fun HomePullSearchBar(
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1
                     )
+                    val searchDescription = stringResource(R.string.a11y_search_saved_items)
                     if (active || editProgress > 0f) BasicTextField(
                         value = query,
                         onValueChange = onQueryChange,
@@ -83,7 +84,7 @@ internal fun HomePullSearchBar(
                         keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focusRequester)
                             .graphicsLayer { alpha = editProgress }
-                            .semantics { contentDescription = "Search saved items" },
+                            .semantics { contentDescription = searchDescription },
                         decorationBox = { field ->
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (query.isEmpty()) Text(stringResource(R.string.home_pull_search_bar_search_saved_items), style = MaterialTheme.typography.bodyLarge,

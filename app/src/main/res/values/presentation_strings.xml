@@ -964,4 +964,8 @@
     <string name="text_import_split_failed">Split stopped. Parts saved: %1$d. Your source file is unchanged. Retry to finish.</string>
     <string name="text_import_batch_partial">%1$d of %2$d files imported. Import the failed files one at a time to see what went wrong. Failed: %3$d.</string>
     <string name="text_import_batch_complete">%1$d of %2$d files imported.</string>
+    <string name="a11y_search_saved_items">Search saved items</string>
+    <string name="a11y_minimum_battery">Minimum battery</string>
+    <string name="a11y_add_options">Add options</string>
+    <string name="a11y_search_saved_titles">Search saved titles</string>
 </resources>

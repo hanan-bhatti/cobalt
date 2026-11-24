@@ -325,8 +325,9 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
                 TasteIcon(R.drawable.ic_custom_back, description = "Back")
             }
             val color = MaterialTheme.colorScheme
+            val searchTitlesDescription = stringResource(R.string.a11y_search_saved_titles)
             BasicTextField(search, onSearch, modifier = Modifier.weight(1f).testTag("taste_title_search")
-                .semantics { contentDescription = "Search saved titles" }, singleLine = true,
+                .semantics { contentDescription = searchTitlesDescription }, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = color.onSurface), cursorBrush = SolidColor(color.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 decorationBox = { field ->
