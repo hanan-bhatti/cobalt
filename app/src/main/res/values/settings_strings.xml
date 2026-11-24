@@ -144,6 +144,13 @@
     <string name="settings_theme_dark_description">Always use a dark theme.</string>
     <string name="settings_wallpaper_colors">Use wallpaper colors</string>
     <string name="settings_wallpaper_colors_description">Use colors from your current wallpaper.</string>
+    <string name="settings_archive_card_style">Card layout style</string>
+    <string name="settings_archive_card_style_summary">Choose your preferred card presentation.</string>
+    <string name="settings_archive_card_style_sheet_description">Choose the layout style for Home and Archive cards.</string>
+    <string name="settings_card_style_editorial">Editorial (New)</string>
+    <string name="settings_card_style_editorial_description">Content-first presentation with natural aspect media, rich typography, and minimal chrome.</string>
+    <string name="settings_card_style_classic">Classic</string>
+    <string name="settings_card_style_classic_description">Uniform cards with category headers, media boxes, and folder chips.</string>
     <string name="settings_text_fonts_summary">Reading fonts, text size and spacing.</string>
     <string name="settings_blur">Blur effects</string>
     <string name="settings_blur_summary">Background blur and surface tint.</string>

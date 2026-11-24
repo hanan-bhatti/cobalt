@@ -199,6 +199,7 @@ fun HomeScreen(
     var showAddFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
     val isListView by viewModel.settingsRepository.isListView.collectAsState()
+    val archiveCardStyle by viewModel.archiveCardStyle.collectAsState()
     var itemToManageFolders by remember { mutableStateOf<SavedItem?>(null) }
     var isFabExpanded by remember { mutableStateOf(false) }
     val isRecentCapturesExpanded by viewModel.isRecentCapturesExpanded.collectAsState()
@@ -980,137 +981,139 @@ fun HomeScreen(
                     }
                 }
                 HomeEmptyState.CONTENT -> {
-                    AnimatedContent(
-                    targetState = isListView,
-                        transitionSpec = {
-                            (fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
-                                    scaleIn(initialScale = 0.92f, animationSpec = tween(350, easing = FastOutSlowInEasing)))
-                                .togetherWith(fadeOut(animationSpec = tween(280, easing = FastOutSlowInEasing)) +
-                                        scaleOut(targetScale = 1.05f, animationSpec = tween(280, easing = FastOutSlowInEasing)))
-                        },
-                        label = "content_view_toggle",
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    ) { targetIsList ->
-                        if (targetIsList) {
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
-                                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 100.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
-                                    item(key = "recent_captures_header") {
-                                        HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
-                                    }
-                                }
-                                items(items, key = { it.id }) { item ->
-                                    SwipeToDismissWrapper(
-                                        item = item,
-                                        enable = !isSelectionMode,
-                                        isScrolling = listState.isScrollInProgress,
-                                        isDark = isDark,
-                                        onDismissToDelete = {
-                                            itemToDelete = item
-                                        },
-                                        onDismissToArchive = {
-                                            if (item.isArchived) {
-                                                viewModel.unarchiveItem(item)
-                                            } else {
-                                                viewModel.archiveItem(item)
-                                            }
-                                        },
-                                        modifier = Modifier.animateItem(),
-                                        content = {
-                                            ArchiveItemRow(
-                                                item = item,
-                                                onClick = {
-                                                    if (isSelectionMode) {
-                                                        viewModel.toggleSelection(item.id)
-                                                    } else {
-                                                        handleItemClick(item)
-                                                    }
-                                                },
-                                                onDelete = {
-                                                    itemToDelete = item
-                                                },
-                                                onManageFolders = { itemToManageFolders = item },
-                                                onArchive = {
-                                                    if (item.isArchived) {
-                                                        viewModel.unarchiveItem(item)
-                                                    } else {
-                                                        viewModel.archiveItem(item)
-                                                    }
-                                                },
-                                                isSelected = selectedItemIds.contains(item.id),
-                                                isSelectionMode = isSelectionMode,
-                                                folderColors = folderColorsMap,
-                                                onLongClick = {
-                                                    if (isSelectionMode) {
-                                                        viewModel.toggleSelection(item.id)
-                                                    } else {
-                                                        viewModel.enterSelectionMode(item.id)
-                                                    }
-                                                },
-                                                sharedTransitionScope = sharedTransitionScope,
-                                                animatedVisibilityScope = animatedVisibilityScope
-                                            )
+                    CompositionLocalProvider(LocalArchiveCardStyle provides archiveCardStyle) {
+                        AnimatedContent(
+                            targetState = isListView,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
+                                        scaleIn(initialScale = 0.92f, animationSpec = tween(350, easing = FastOutSlowInEasing)))
+                                    .togetherWith(fadeOut(animationSpec = tween(280, easing = FastOutSlowInEasing)) +
+                                            scaleOut(targetScale = 1.05f, animationSpec = tween(280, easing = FastOutSlowInEasing)))
+                            },
+                            label = "content_view_toggle",
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        ) { targetIsList ->
+                            if (targetIsList) {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
+                                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 100.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
+                                        item(key = "recent_captures_header") {
+                                            HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
                                         }
-                                    )
-                                }
-                            }
-                        } else {
-                            LazyVerticalStaggeredGrid(
-                                columns = StaggeredGridCells.Fixed(2),
-                                state = gridState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
-                                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalItemSpacing = 12.dp
-                            ) {
-                                if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
-                                    item(key = "recent_captures_header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
-                                        HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
+                                    }
+                                    items(items, key = { it.id }) { item ->
+                                        SwipeToDismissWrapper(
+                                            item = item,
+                                            enable = !isSelectionMode,
+                                            isScrolling = listState.isScrollInProgress,
+                                            isDark = isDark,
+                                            onDismissToDelete = {
+                                                itemToDelete = item
+                                            },
+                                            onDismissToArchive = {
+                                                if (item.isArchived) {
+                                                    viewModel.unarchiveItem(item)
+                                                } else {
+                                                    viewModel.archiveItem(item)
+                                                }
+                                            },
+                                            modifier = Modifier.animateItem(),
+                                            content = {
+                                                ArchiveItemRow(
+                                                    item = item,
+                                                    onClick = {
+                                                        if (isSelectionMode) {
+                                                            viewModel.toggleSelection(item.id)
+                                                        } else {
+                                                            handleItemClick(item)
+                                                        }
+                                                    },
+                                                    onDelete = {
+                                                        itemToDelete = item
+                                                    },
+                                                    onManageFolders = { itemToManageFolders = item },
+                                                    onArchive = {
+                                                        if (item.isArchived) {
+                                                            viewModel.unarchiveItem(item)
+                                                        } else {
+                                                            viewModel.archiveItem(item)
+                                                        }
+                                                    },
+                                                    isSelected = selectedItemIds.contains(item.id),
+                                                    isSelectionMode = isSelectionMode,
+                                                    folderColors = folderColorsMap,
+                                                    onLongClick = {
+                                                        if (isSelectionMode) {
+                                                            viewModel.toggleSelection(item.id)
+                                                        } else {
+                                                            viewModel.enterSelectionMode(item.id)
+                                                        }
+                                                    },
+                                                    sharedTransitionScope = sharedTransitionScope,
+                                                    animatedVisibilityScope = animatedVisibilityScope
+                                                )
+                                            }
+                                        )
                                     }
                                 }
-                                items(items, key = { it.id }) { item ->
-                                    ArchiveItemCard(
-                                        item = item,
-                                        onClick = {
-                                            if (isSelectionMode) {
-                                                viewModel.toggleSelection(item.id)
-                                            } else {
-                                                handleItemClick(item)
-                                            }
-                                        },
-                                        onDelete = {
-                                            itemToDelete = item
-                                        },
-                                        onManageFolders = { itemToManageFolders = item },
-                                        onArchive = {
-                                            if (item.isArchived) {
-                                                viewModel.unarchiveItem(item)
-                                            } else {
-                                                viewModel.archiveItem(item)
-                                            }
-                                        },
-                                        isSelected = selectedItemIds.contains(item.id),
-                                        isSelectionMode = isSelectionMode,
-                                        folderColors = folderColorsMap,
-                                        onLongClick = {
-                                            if (isSelectionMode) {
-                                                viewModel.toggleSelection(item.id)
-                                            } else {
-                                                viewModel.enterSelectionMode(item.id)
-                                            }
-                                        },
-                                        sharedTransitionScope = sharedTransitionScope,
-                                        animatedVisibilityScope = animatedVisibilityScope,
-                                        modifier = Modifier.animateItem()
-                                    )
+                            } else {
+                                LazyVerticalStaggeredGrid(
+                                    columns = StaggeredGridCells.Fixed(2),
+                                    state = gridState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
+                                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalItemSpacing = 12.dp
+                                ) {
+                                    if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
+                                        item(key = "recent_captures_header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                                            HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
+                                        }
+                                    }
+                                    items(items, key = { it.id }) { item ->
+                                        ArchiveItemCard(
+                                            item = item,
+                                            onClick = {
+                                                if (isSelectionMode) {
+                                                    viewModel.toggleSelection(item.id)
+                                                } else {
+                                                    handleItemClick(item)
+                                                }
+                                            },
+                                            onDelete = {
+                                                itemToDelete = item
+                                            },
+                                            onManageFolders = { itemToManageFolders = item },
+                                            onArchive = {
+                                                if (item.isArchived) {
+                                                    viewModel.unarchiveItem(item)
+                                                } else {
+                                                    viewModel.archiveItem(item)
+                                                }
+                                            },
+                                            isSelected = selectedItemIds.contains(item.id),
+                                            isSelectionMode = isSelectionMode,
+                                            folderColors = folderColorsMap,
+                                            onLongClick = {
+                                                if (isSelectionMode) {
+                                                    viewModel.toggleSelection(item.id)
+                                                } else {
+                                                    viewModel.enterSelectionMode(item.id)
+                                                }
+                                            },
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            modifier = Modifier.animateItem()
+                                        )
+                                    }
                                 }
                             }
                         }

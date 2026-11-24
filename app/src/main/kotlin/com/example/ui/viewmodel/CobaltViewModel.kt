@@ -104,6 +104,11 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         settingsRepository.setFloatingOcrEnabled(enabled)
     }
 
+    val archiveCardStyle: StateFlow<String> = settingsRepository.archiveCardStyle
+    fun setArchiveCardStyle(style: String) {
+        settingsRepository.setArchiveCardStyle(style)
+    }
+
     val edgePanelHeight = settingsRepository.edgePanelHeight
     fun setEdgePanelHeight(height: Int) {
         settingsRepository.setEdgePanelHeight(height)

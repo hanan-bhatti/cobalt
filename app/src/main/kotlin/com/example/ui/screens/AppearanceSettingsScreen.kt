@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,10 +12,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -23,8 +28,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.SavedItem
+import com.example.data.model.SavedItemType
+import com.example.data.repository.SettingsRepository
 import com.example.ui.components.*
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.util.HapticManager
@@ -37,6 +46,7 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
     val repository = viewModel.settingsRepository
     val themeMode by repository.themeMode.collectAsState()
     val dynamicColor by repository.dynamicColor.collectAsState()
+    val archiveCardStyle by repository.archiveCardStyle.collectAsState()
     val hiddenRecents by repository.hideRecents.collectAsState()
     val hideSearchInBottomBar by repository.hideSearchInBottomBar.collectAsState()
     val typography by viewModel.typographyPrefs.collectAsState()
@@ -88,6 +98,51 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                             checked = dynamicColor,
                             onCheckedChange = repository::setDynamicColor,
                             shape = connectedPillShape(1, count), compact = true
+                        )
+                    }
+                }
+            }
+            item(key = "card_layout") {
+                SettingsGroupLabel(stringResource(R.string.settings_archive_card_style))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ArchiveCardLivePreview(cardStyle = archiveCardStyle)
+
+                    val cardStyleTitle = stringResource(R.string.settings_archive_card_style)
+                    val cardStyleDescription = stringResource(R.string.settings_archive_card_style_sheet_description)
+                    val cardStyleChoices = listOf(
+                        SettingsChoice(
+                            SettingsRepository.CARD_STYLE_EDITORIAL,
+                            stringResource(R.string.settings_card_style_editorial),
+                            stringResource(R.string.settings_card_style_editorial_description),
+                            R.drawable.ic_custom_grid
+                        ),
+                        SettingsChoice(
+                            SettingsRepository.CARD_STYLE_CLASSIC,
+                            stringResource(R.string.settings_card_style_classic),
+                            stringResource(R.string.settings_card_style_classic_description),
+                            R.drawable.ic_custom_list
+                        )
+                    )
+                    ExpressiveSettingsGroup {
+                        ExpressiveSettingsSelectorItem(
+                            title = cardStyleTitle,
+                            description = stringResource(R.string.settings_archive_card_style_summary),
+                            options = cardStyleChoices.associate { it.key to it.label },
+                            selectedKey = archiveCardStyle,
+                            onSelectionChanged = repository::setArchiveCardStyle,
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_grid) },
+                            shape = RoundedCornerShape(24.dp),
+                            compact = true,
+                            sheetContent = { dismiss ->
+                                SettingsChoiceSheet(
+                                    cardStyleTitle,
+                                    cardStyleDescription,
+                                    cardStyleChoices,
+                                    archiveCardStyle,
+                                    repository::setArchiveCardStyle,
+                                    dismiss
+                                )
+                            }
                         )
                     }
                 }
@@ -209,6 +264,167 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ArchiveCardLivePreview(
+    cardStyle: String,
+    modifier: Modifier = Modifier
+) {
+    var isPreviewGrid by rememberSaveable { mutableStateOf(true) }
+    val previewSampleNote = remember {
+        SavedItem(
+            id = "preview_sample_note",
+            type = SavedItemType.TEXT,
+            title = "Material 3 Expressive",
+            content = "Fluid typography, natural surface hierarchies, and content-first cards make personal archives feel effortless to read.",
+            timestamp = System.currentTimeMillis() - 3600000L * 2,
+            folders = listOf("Design", "Ideas")
+        )
+    }
+    val previewSampleLink = remember {
+        SavedItem(
+            id = "preview_sample_link",
+            type = SavedItemType.LINK,
+            title = "Cosmos · Visual Canvas",
+            content = "https://cosmos.so",
+            linkDescription = "Curate clusters, articles, quotes, and thoughts in a serene digital archive.",
+            timestamp = System.currentTimeMillis() - 3600000L * 8,
+            folders = listOf("Inspiration")
+        )
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Header: Live Preview label + Grid/List toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    )
+                    Text(
+                        text = "LIVE PREVIEW",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                // Grid / List toggle
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Surface(
+                            onClick = { isPreviewGrid = true },
+                            color = if (isPreviewGrid) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_grid),
+                                    contentDescription = "Grid preview",
+                                    tint = if (isPreviewGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        Surface(
+                            onClick = { isPreviewGrid = false },
+                            color = if (!isPreviewGrid) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_list),
+                                    contentDescription = "List preview",
+                                    tint = if (!isPreviewGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Cards Content
+            if (isPreviewGrid) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        ArchiveItemCard(
+                            item = previewSampleNote,
+                            onClick = {},
+                            onDelete = {},
+                            onManageFolders = {},
+                            onArchive = {},
+                            cardStyle = cardStyle
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        ArchiveItemCard(
+                            item = previewSampleLink,
+                            onClick = {},
+                            onDelete = {},
+                            onManageFolders = {},
+                            onArchive = {},
+                            cardStyle = cardStyle
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ArchiveItemRow(
+                        item = previewSampleNote,
+                        onClick = {},
+                        onDelete = {},
+                        onManageFolders = {},
+                        onArchive = {},
+                        cardStyle = cardStyle
+                    )
+                    ArchiveItemRow(
+                        item = previewSampleLink,
+                        onClick = {},
+                        onDelete = {},
+                        onManageFolders = {},
+                        onArchive = {},
+                        cardStyle = cardStyle
+                    )
                 }
             }
         }

@@ -181,6 +181,37 @@ class BackupEngineTest {
         assertEquals("Keep this exact writing", text(repository(), repaired.checkpoint.records.single()))
     }}
 
+    @Test fun mediaMetadataEditsKeepOneItemAndReuseAttachment() = runBlocking { fixture {
+        for (type in listOf(SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO)) {
+            val asset = File(context.cacheDir, "metadata-${UUID.randomUUID()}.bin")
+            asset.writeBytes(kotlin.random.Random(752).nextBytes(1024 * 1024))
+            try {
+                val item = insert("Before $type", type, if (type == SavedItemType.AUDIO) "" else asset.path,
+                    thumbnail = if (type == SavedItemType.AUDIO) asset.path else null)
+                val first = engine(BackupRepository(storage, id, key, cacheVerifiedPayloads = true)).run(true)
+                val previous = first.checkpoint.records.single { it.item.id == item.id }
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE saved_items SET title=?, extractedText=?, updatedAt=updatedAt+1 WHERE id=?",
+                    arrayOf("After $type", "Updated description", item.id))
+                val writes = mutableListOf<String>()
+                val measured = object : BackupStorage by storage {
+                    override fun write(path: String, data: ByteArray) {
+                        writes.add(path)
+                        storage.write(path, data)
+                    }
+                }
+                val updated = engine(BackupRepository(measured, id, key, cacheVerifiedPayloads = true)).run(true)
+                val rows = updated.checkpoint.records.filter { it.item.id == item.id }
+                assertEquals(1, rows.size)
+                assertEquals("After $type", rows.single().item.title)
+                assertEquals("Updated description", rows.single().item.extractedText)
+                assertEquals(previous.assets, rows.single().assets)
+                assertTrue(writes.none { it.startsWith("objects/") || it.startsWith("packs/") })
+                repository().verifyAll(rows)
+            } finally { asset.delete() }
+        }
+    } }
+
     @Test fun changingAnExternalAttachmentInPlaceDoesNotProduceAFalseNoOp() = runBlocking { fixture {
         val asset = File(context.cacheDir, "changing-${UUID.randomUUID()}.jpg")
         try {

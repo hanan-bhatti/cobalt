@@ -44,6 +44,9 @@ class SettingsRepository(private val context: Context) {
         if (key == "hide_search_bottom_bar") {
             _hideSearchInBottomBar.value = prefs.getBoolean("hide_search_bottom_bar", false)
         }
+        if (key == KEY_ARCHIVE_CARD_STYLE) {
+            _archiveCardStyle.value = prefs.getString(KEY_ARCHIVE_CARD_STYLE, CARD_STYLE_EDITORIAL) ?: CARD_STYLE_EDITORIAL
+        }
     }
 
     private fun loadTypographyPrefsInternal(): TypographyPrefs {
@@ -119,6 +122,9 @@ class SettingsRepository(private val context: Context) {
 
     private val _themeMode = MutableStateFlow(prefs.getString(KEY_THEME_MODE, "Light") ?: "Light")
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
+
+    private val _archiveCardStyle = MutableStateFlow(prefs.getString(KEY_ARCHIVE_CARD_STYLE, CARD_STYLE_EDITORIAL) ?: CARD_STYLE_EDITORIAL)
+    val archiveCardStyle: StateFlow<String> = _archiveCardStyle.asStateFlow()
 
     private val _isFloatingOcrEnabled = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_OCR, false))
     val isFloatingOcrEnabled: StateFlow<Boolean> = _isFloatingOcrEnabled.asStateFlow()
@@ -210,6 +216,11 @@ class SettingsRepository(private val context: Context) {
     fun setProfileArchiveStyle(style: String) {
         prefs.edit().putString(KEY_PROFILE_ARCHIVE_STYLE, style).apply()
         _profileArchiveStyle.value = style
+    }
+
+    fun setArchiveCardStyle(style: String) {
+        prefs.edit().putString(KEY_ARCHIVE_CARD_STYLE, style).apply()
+        _archiveCardStyle.value = style
     }
 
     fun setFolderRankingEnabled(enabled: Boolean) {
@@ -471,6 +482,9 @@ class SettingsRepository(private val context: Context) {
 
     companion object {
         const val KEY_PROFILE_ARCHIVE_STYLE = "profile_archive_style"
+        const val KEY_ARCHIVE_CARD_STYLE = "archive_card_style"
+        const val CARD_STYLE_EDITORIAL = "Editorial"
+        const val CARD_STYLE_CLASSIC = "Classic"
         const val KEY_FOLDER_RANKING_ENABLED = "folder_ranking_enabled"
         const val KEY_GEMINI_API_KEY = "gemini_api_key"
         const val KEY_SELECTED_MODEL = "selected_model"

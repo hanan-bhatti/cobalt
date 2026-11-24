@@ -71,6 +71,13 @@ import com.example.ui.theme.ArchiveAudioColor
 import com.example.ui.theme.ArchiveMediaColor
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.ui.theme.toThemeColor
+import android.net.Uri
+import androidx.compose.ui.text.font.FontStyle
+import com.example.data.repository.SettingsRepository
+import com.example.ui.theme.LocalCobaltTypography
+import androidx.compose.runtime.compositionLocalOf
+
+val LocalArchiveCardStyle = compositionLocalOf { SettingsRepository.CARD_STYLE_EDITORIAL }
 
 private fun Any?.isNotNullOrBlank(): Boolean {
     return this != null && this.toString().isNotBlank()
@@ -79,6 +86,57 @@ private fun Any?.isNotNullOrBlank(): Boolean {
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun ArchiveItemCard(
+    item: SavedItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onManageFolders: () -> Unit,
+    onArchive: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    folderColors: Map<String, String> = emptyMap(),
+    onLongClick: (() -> Unit)? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    cardStyle: String = LocalArchiveCardStyle.current
+) {
+    val activeStyle = cardStyle.ifBlank { LocalArchiveCardStyle.current }
+    if (activeStyle == SettingsRepository.CARD_STYLE_CLASSIC) {
+        ClassicArchiveItemCard(
+            item = item,
+            onClick = onClick,
+            onDelete = onDelete,
+            onManageFolders = onManageFolders,
+            onArchive = onArchive,
+            modifier = modifier,
+            isSelected = isSelected,
+            isSelectionMode = isSelectionMode,
+            folderColors = folderColors,
+            onLongClick = onLongClick,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope
+        )
+    } else {
+        EditorialArchiveItemCard(
+            item = item,
+            onClick = onClick,
+            onDelete = onDelete,
+            onManageFolders = onManageFolders,
+            onArchive = onArchive,
+            modifier = modifier,
+            isSelected = isSelected,
+            isSelectionMode = isSelectionMode,
+            folderColors = folderColors,
+            onLongClick = onLongClick,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
+fun ClassicArchiveItemCard(
     item: SavedItem,
     onClick: () -> Unit,
     onDelete: () -> Unit,
@@ -579,6 +637,57 @@ fun ArchiveItemRow(
     folderColors: Map<String, String> = emptyMap(),
     onLongClick: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    cardStyle: String = LocalArchiveCardStyle.current
+) {
+    val activeStyle = cardStyle.ifBlank { LocalArchiveCardStyle.current }
+    if (activeStyle == SettingsRepository.CARD_STYLE_CLASSIC) {
+        ClassicArchiveItemRow(
+            item = item,
+            onClick = onClick,
+            onDelete = onDelete,
+            onManageFolders = onManageFolders,
+            onArchive = onArchive,
+            modifier = modifier,
+            isSelected = isSelected,
+            isSelectionMode = isSelectionMode,
+            folderColors = folderColors,
+            onLongClick = onLongClick,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope
+        )
+    } else {
+        EditorialArchiveItemRow(
+            item = item,
+            onClick = onClick,
+            onDelete = onDelete,
+            onManageFolders = onManageFolders,
+            onArchive = onArchive,
+            modifier = modifier,
+            isSelected = isSelected,
+            isSelectionMode = isSelectionMode,
+            folderColors = folderColors,
+            onLongClick = onLongClick,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
+fun ClassicArchiveItemRow(
+    item: SavedItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onManageFolders: () -> Unit,
+    onArchive: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    folderColors: Map<String, String> = emptyMap(),
+    onLongClick: (() -> Unit)? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     // Similar to Card but horizontally aligned
@@ -875,6 +984,1097 @@ fun ArchiveItemRow(
                 text = { Text("Delete") },
                 onClick = { showContextMenu = false; onDelete() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = Color.Red, modifier = Modifier.size(20.dp)) }
+            )
+        }
+    }
+}
+
+private fun formatRelativeDate(timestamp: Long): String {
+    val now = System.currentTimeMillis()
+    val diff = (now - timestamp).coerceAtLeast(0)
+    val minutes = diff / (60 * 1000)
+    val hours = diff / (60 * 60 * 1000)
+    val days = diff / (24 * 60 * 60 * 1000)
+    return when {
+        minutes < 1 -> "Just now"
+        minutes < 60 -> "${minutes}m ago"
+        hours < 24 -> "${hours}h ago"
+        days < 7 -> "${days}d ago"
+        else -> SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp))
+    }
+}
+
+private fun extractDomain(url: String): String {
+    return runCatching {
+        val uri = Uri.parse(url)
+        val host = uri.host ?: url
+        host.removePrefix("www.")
+    }.getOrDefault(url)
+}
+
+private fun detectCodeLanguage(title: String, content: String): String {
+    val cleanTitle = title.trim().uppercase()
+    val known = listOf("KOTLIN", "JAVA", "PYTHON", "RUST", "GO", "SWIFT", "TYPESCRIPT", "JAVASCRIPT", "C++", "C", "HTML", "CSS", "SQL", "BASH", "JSON", "XML", "YAML")
+    for (lang in known) {
+        if (cleanTitle.contains(lang)) return lang
+    }
+    val firstLine = content.lineSequence().firstOrNull()?.trim()?.uppercase() ?: ""
+    for (lang in known) {
+        if (firstLine.contains(lang)) return lang
+    }
+    return "CODE"
+}
+
+@Composable
+private fun EditorialFolderTag(
+    folders: List<String>,
+    folderColors: Map<String, String>,
+    isDark: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (folders.isEmpty()) return
+    val primaryFolder = folders.first()
+    val isArchiveBadge = primaryFolder == "Archive"
+    val folderColor = if (isArchiveBadge) {
+        MaterialTheme.colorScheme.secondary
+    } else {
+        val hex = folderColors[primaryFolder]
+        parseHexColor(hex, MaterialTheme.colorScheme.primary, isDark = isDark)
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .background(folderColor, CircleShape)
+        )
+        Text(
+            text = primaryFolder,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 80.dp)
+        )
+        if (folders.size > 1) {
+            Text(
+                text = "+${folders.size - 1}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditorialSelectionIndicator(
+    isSelected: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.primary
+                else Color.Transparent
+            )
+            .border(
+                width = if (isSelected) 0.dp else 1.5.dp,
+                color = if (isSelected) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isSelected) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_custom_check),
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(13.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
+fun EditorialArchiveItemCard(
+    item: SavedItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onManageFolders: () -> Unit,
+    onArchive: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    folderColors: Map<String, String> = emptyMap(),
+    onLongClick: (() -> Unit)? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
+) {
+    var showContextMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.03f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "editorial_card_scale"
+    )
+
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val enableSharedBounds by remember(item.id) {
+        derivedStateOf {
+            TransitionCoordinator.isDetailTransition() ||
+                (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
+        }
+    }
+
+    val rawDesc = if (item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO || item.type == SavedItemType.AUDIO || item.type == SavedItemType.MEDIA) {
+        if (item.type == SavedItemType.MEDIA) item.mediaSynopsis() else item.extractedText?.trim() ?: ""
+    } else {
+        item.linkDescription?.trim() ?: item.content.trim()
+    }
+    val cDesc = ItemTitleResolver.getDisplaySafeDescription(rawDesc, item.type)
+
+    Box(
+        modifier = modifier
+            .padding(4.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+    ) {
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSelected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                }
+            ),
+            border = BorderStroke(
+                width = if (isSelected) 1.5.dp else 0.5.dp,
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 3.dp else 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .maybeSharedBounds(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    key = "card_${item.id}",
+                    clipShape = RoundedCornerShape(18.dp),
+                    enabled = enableSharedBounds
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = onLongClick ?: { showContextMenu = true }
+                )
+                .testTag("item_card_${item.id}")
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                when (item.type) {
+                    SavedItemType.TEXT -> {
+                        // Archetype 1: Pure Text Note
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            Text(
+                                text = relDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                            if (isSelectionMode) {
+                                EditorialSelectionIndicator(isSelected = isSelected)
+                            } else if (item.folders.isNotEmpty()) {
+                                EditorialFolderTag(folders = item.folders, folderColors = folderColors, isDark = isDark)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = item.displayTitle(context),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                                maxLines = 5,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    SavedItemType.IMAGE, SavedItemType.VIDEO -> {
+                        // Archetype 2: Visual Hero
+                        val displayImage = item.getBestImagePath()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(130.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            if (item.isUnavailable) {
+                                com.example.ui.components.UnavailableMediaPlaceholder(Modifier.fillMaxSize())
+                            } else if (displayImage.isNotNullOrBlank()) {
+                                AsyncImage(
+                                    model = displayImage,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                if (item.type == SavedItemType.VIDEO) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                            .align(Alignment.Center),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_custom_play),
+                                            contentDescription = "Video",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = if (item.type == SavedItemType.VIDEO) R.drawable.ic_custom_video else R.drawable.ic_custom_image),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
+                            }
+
+                            if (isSelectionMode) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(8.dp)
+                                ) {
+                                    EditorialSelectionIndicator(isSelected = isSelected)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = item.displayTitle(context),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (item.extractedText.isNotNullOrBlank() && item.extractedText!!.trim().lowercase() != item.displayTitle(context).trim().lowercase()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_ocr),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = item.extractedText!!.trim(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            Text(
+                                text = relDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                            if (!isSelectionMode && item.folders.isNotEmpty()) {
+                                EditorialFolderTag(folders = item.folders, folderColors = folderColors, isDark = isDark)
+                            }
+                        }
+                    }
+
+                    SavedItemType.LINK -> {
+                        // Archetype 3: Smart Bookmark
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val domain = remember(item.content) { extractDomain(item.content) }
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_custom_link),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Text(
+                                        text = domain,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 110.dp)
+                                    )
+                                }
+                            }
+
+                            if (isSelectionMode) {
+                                EditorialSelectionIndicator(isSelected = isSelected)
+                            } else {
+                                IconButton(
+                                    onClick = {
+                                        CobaltCustomTabsLauncher.launch(
+                                            context = context,
+                                            url = item.content,
+                                            isDarkTheme = isDark,
+                                            itemId = item.id,
+                                            itemTitle = item.displayTitle(context)
+                                        )
+                                    },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_custom_link_external),
+                                        contentDescription = "Open in browser",
+                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        val displayImage = item.getBestImagePath()
+                        if (displayImage.isNotNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(95.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            ) {
+                                AsyncImage(
+                                    model = displayImage,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = item.displayTitle(context),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            Text(
+                                text = relDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                            if (!isSelectionMode && item.folders.isNotEmpty()) {
+                                EditorialFolderTag(folders = item.folders, folderColors = folderColors, isDark = isDark)
+                            }
+                        }
+                    }
+
+                    SavedItemType.AUDIO -> {
+                        // Archetype 4: Voice Memo
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_custom_voice),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+
+                                val heights = listOf(6.dp, 14.dp, 20.dp, 10.dp, 22.dp, 16.dp, 18.dp, 8.dp, 16.dp, 12.dp, 19.dp, 10.dp)
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    heights.forEachIndexed { i, h ->
+                                        Box(
+                                            Modifier
+                                                .width(2.5.dp)
+                                                .height(h)
+                                                .background(
+                                                    if (i % 2 == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                                    CircleShape
+                                                )
+                                        )
+                                    }
+                                }
+
+                                if (isSelectionMode) {
+                                    EditorialSelectionIndicator(isSelected = isSelected)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = item.displayTitle(context),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (item.extractedText.isNotNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "\"${item.extractedText!!.trim()}\"",
+                                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            Text(
+                                text = relDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                            if (!isSelectionMode && item.folders.isNotEmpty()) {
+                                EditorialFolderTag(folders = item.folders, folderColors = folderColors, isDark = isDark)
+                            }
+                        }
+                    }
+
+                    SavedItemType.CODE -> {
+                        // Archetype 5: Terminal Snippet
+                        val lang = remember(item.title, item.content) { detectCodeLanguage(item.title, item.content) }
+                        val codeFont = LocalCobaltTypography.current.codeFontFamily
+
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.error.copy(alpha = 0.7f), CircleShape))
+                                        Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f), CircleShape))
+                                        Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), CircleShape))
+                                    }
+
+                                    Text(
+                                        text = lang,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                    )
+
+                                    if (isSelectionMode) {
+                                        EditorialSelectionIndicator(isSelected = isSelected)
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                val codeText = remember(item.content, isDark) {
+                                    com.example.ui.components.CodeHighlighter.highlight(item.content, isDark)
+                                }
+                                Text(
+                                    text = codeText,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = codeFont),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 7,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = item.displayTitle(context),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            Text(
+                                text = relDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                            if (!isSelectionMode && item.folders.isNotEmpty()) {
+                                EditorialFolderTag(folders = item.folders, folderColors = folderColors, isDark = isDark)
+                            }
+                        }
+                    }
+
+                    SavedItemType.MEDIA -> {
+                        // Archetype 6: Cinema & Media
+                        val displayImage = item.getBestImagePath()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(130.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            if (displayImage.isNotNullOrBlank()) {
+                                AsyncImage(
+                                    model = displayImage,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_custom_movie),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    text = mediaTypeLabel(item.mediaType),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+
+                            if (isSelectionMode) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(8.dp)
+                                ) {
+                                    EditorialSelectionIndicator(isSelected = isSelected)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = item.displayTitle(context),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        val synopsis = item.mediaSynopsis()
+                        if (synopsis.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = synopsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            Text(
+                                text = relDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                            if (!isSelectionMode && item.folders.isNotEmpty()) {
+                                EditorialFolderTag(folders = item.folders, folderColors = folderColors, isDark = isDark)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        DropdownMenu(
+            expanded = showContextMenu,
+            onDismissRequest = { showContextMenu = false }
+        ) {
+            if (item.type == SavedItemType.LINK) {
+                DropdownMenuItem(
+                    text = { Text("Open Link", style = MaterialTheme.typography.bodyMedium) },
+                    onClick = {
+                        showContextMenu = false
+                        CobaltCustomTabsLauncher.launch(
+                            context = context,
+                            url = item.content,
+                            isDarkTheme = isDark,
+                            itemId = item.id,
+                            itemTitle = item.displayTitle(context)
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_link_external),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Move to Folder", style = MaterialTheme.typography.bodyMedium) },
+                onClick = { showContextMenu = false; onManageFolders() },
+                leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
+            )
+            val isArchived = item.isArchived
+            DropdownMenuItem(
+                text = { Text(if (isArchived) "Restore from Archive" else "Archive", style = MaterialTheme.typography.bodyMedium) },
+                onClick = { showContextMenu = false; onArchive() },
+                leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
+            )
+            DropdownMenuItem(
+                text = { Text("Delete", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) },
+                onClick = { showContextMenu = false; onDelete() },
+                leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
+fun EditorialArchiveItemRow(
+    item: SavedItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onManageFolders: () -> Unit,
+    onArchive: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    folderColors: Map<String, String> = emptyMap(),
+    onLongClick: (() -> Unit)? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
+) {
+    var showContextMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.02f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "editorial_row_scale"
+    )
+
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val enableSharedBounds by remember(item.id) {
+        derivedStateOf {
+            TransitionCoordinator.isDetailTransition() ||
+                (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+    ) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSelected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                }
+            ),
+            border = BorderStroke(
+                width = if (isSelected) 1.5.dp else 0.5.dp,
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .maybeSharedBounds(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    key = "card_${item.id}",
+                    clipShape = RoundedCornerShape(16.dp),
+                    enabled = enableSharedBounds
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = onLongClick ?: { showContextMenu = true }
+                )
+                .testTag("item_row_${item.id}")
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(12.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left thumbnail (72x72dp)
+                val displayImage = item.getBestImagePath()
+                val hasImage = displayImage.isNotNullOrBlank() && item.type != SavedItemType.AUDIO
+
+                if (item.isUnavailable) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) {
+                        com.example.ui.components.UnavailableMediaPlaceholder(Modifier.fillMaxSize())
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                } else if (hasImage) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) {
+                        AsyncImage(
+                            model = displayImage,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                        if (item.type == SavedItemType.VIDEO) {
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                                    .align(Alignment.Center),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_play),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                } else if (item.type == SavedItemType.CODE) {
+                    val codeText = remember(item.content, isDark) {
+                        com.example.ui.components.CodeHighlighter.highlight(item.content, isDark)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .padding(6.dp)
+                    ) {
+                        Text(
+                            text = codeText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = LocalCobaltTypography.current.codeFontFamily
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 6,
+                            overflow = TextOverflow.Clip,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                } else {
+                    val iconResId = when (item.type) {
+                        SavedItemType.LINK -> R.drawable.ic_custom_link
+                        SavedItemType.TEXT -> R.drawable.ic_custom_text
+                        SavedItemType.AUDIO -> R.drawable.ic_custom_voice
+                        SavedItemType.VIDEO -> R.drawable.ic_custom_video
+                        SavedItemType.IMAGE -> R.drawable.ic_custom_image
+                        SavedItemType.CODE -> R.drawable.ic_custom_code
+                        SavedItemType.MEDIA -> R.drawable.ic_custom_movie
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = iconResId),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+
+                // Middle Content
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val metaLabel = when (item.type) {
+                            SavedItemType.LINK -> extractDomain(item.content)
+                            SavedItemType.CODE -> detectCodeLanguage(item.title, item.content)
+                            SavedItemType.MEDIA -> mediaTypeLabel(item.mediaType)
+                            SavedItemType.AUDIO -> "AUDIO"
+                            else -> if (item.folders.isNotEmpty()) item.folders.first() else item.type.displayName
+                        }
+                        Text(
+                            text = metaLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 140.dp)
+                        )
+
+                        val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                        Text(
+                            text = relDate,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = item.displayTitle(context),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    val rawDesc = if (item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO || item.type == SavedItemType.AUDIO || item.type == SavedItemType.MEDIA) {
+                        if (item.type == SavedItemType.MEDIA) item.mediaSynopsis() else item.extractedText?.trim() ?: ""
+                    } else {
+                        item.linkDescription?.trim() ?: item.content.trim()
+                    }
+                    val cDesc = ItemTitleResolver.getDisplaySafeDescription(rawDesc, item.type)
+                    if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (isSelectionMode) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    EditorialSelectionIndicator(isSelected = isSelected)
+                } else if (item.type == SavedItemType.LINK) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    IconButton(
+                        onClick = {
+                            CobaltCustomTabsLauncher.launch(
+                                context = context,
+                                url = item.content,
+                                isDarkTheme = isDark,
+                                itemId = item.id,
+                                itemTitle = item.displayTitle(context)
+                            )
+                        },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_link_external),
+                            contentDescription = "Open in browser",
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        DropdownMenu(
+            expanded = showContextMenu,
+            onDismissRequest = { showContextMenu = false }
+        ) {
+            if (item.type == SavedItemType.LINK) {
+                DropdownMenuItem(
+                    text = { Text("Open Link", style = MaterialTheme.typography.bodyMedium) },
+                    onClick = {
+                        showContextMenu = false
+                        CobaltCustomTabsLauncher.launch(
+                            context = context,
+                            url = item.content,
+                            isDarkTheme = isDark,
+                            itemId = item.id,
+                            itemTitle = item.displayTitle(context)
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_link_external),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Move to Folder", style = MaterialTheme.typography.bodyMedium) },
+                onClick = { showContextMenu = false; onManageFolders() },
+                leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
+            )
+            val isArchived = item.isArchived
+            DropdownMenuItem(
+                text = { Text(if (isArchived) "Restore from Archive" else "Archive", style = MaterialTheme.typography.bodyMedium) },
+                onClick = { showContextMenu = false; onArchive() },
+                leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
+            )
+            DropdownMenuItem(
+                text = { Text("Delete", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) },
+                onClick = { showContextMenu = false; onDelete() },
+                leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) }
             )
         }
     }

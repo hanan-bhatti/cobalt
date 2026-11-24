@@ -2330,8 +2330,7 @@ fun CaptureScreen(
                         isKeyboardOpen = isKeyboardOpen,
                         bottomPadding = 0.dp,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState,
-                        clipboardRawText = clipboardRawText
+                        localHazeState = localHazeState
                     )
                 } else if (pageType == SavedItemType.AUDIO) {
                     AudioCapturePage(
@@ -2348,8 +2347,7 @@ fun CaptureScreen(
                         isKeyboardOpen = isKeyboardOpen,
                         bottomPadding = 0.dp,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState,
-                        clipboardRawText = clipboardRawText
+                        localHazeState = localHazeState
                     )
                 } else if (pageType == SavedItemType.LINK) {
                     LinkCapturePage(
@@ -2363,8 +2361,7 @@ fun CaptureScreen(
                         isKeyboardOpen = isKeyboardOpen,
                         bottomPadding = 0.dp,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState,
-                        clipboardRawText = clipboardRawText
+                        localHazeState = localHazeState
                     )
                 } else {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
