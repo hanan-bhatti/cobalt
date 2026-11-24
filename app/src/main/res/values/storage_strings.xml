@@ -73,4 +73,11 @@
     <string name="storage_usage_media_types">Images, video, audio and other attachments.</string>
     <string name="storage_usage_media">Media: %1$s images · %2$s video · %3$s audio</string>
     <string name="storage_usage_media_with_attachments">Media: %1$s images · %2$s video · %3$s audio · %4$s attachments</string>
+    <string name="storage_delete_unattached_title">Delete this file?</string>
+    <string name="storage_delete_unattached_body">Permanently delete this %1$s file? It has no matching note and can’t go to Trash. Export it first if you need it.</string>
+    <string name="storage_clean_unattached_title">Delete unattached files?</string>
+    <string name="storage_clean_unattached_body">Files to delete: %1$d (up to %2$s). Your notes, Trash and protected drafts stay. You can’t undo this.</string>
+    <string name="storage_saved_versions">Saved versions</string>
+    <string name="storage_restore_version_title">Restore this version?</string>
+    <string name="storage_restore_version_body">Restore this %1$s version? Your current version stays in history until you clear it. Finish any recovery draft first.</string>
 </resources>

@@ -53,8 +53,8 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         finally { busy = false }
     }
     NoteSettingsPage(
-        title = "Saved versions",
-        subtitle = "Restore or export an earlier version",
+        title = stringResource(com.example.R.string.storage_saved_versions),
+        subtitle = stringResource(com.example.R.string.storage_restore_or_export_an_earlier_version),
         onBack = onBack,
         itemSpacing = 2.dp,
         onRefresh = {
@@ -147,8 +147,8 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         }
     }
     restoring?.let { copy -> ExpressiveAlertDialog(onDismissRequest = { restoring = null },
-        title = "Restore this copy?",
-        text = { Text("Restore this ${formatNoteSize(context, copy.bytes)} version? Your current version remains in history until you explicitly clear it. Finish any recovery draft first.") },
+        title = stringResource(com.example.R.string.storage_restore_version_title),
+        text = { Text(stringResource(com.example.R.string.storage_restore_version_body, formatNoteSize(context, copy.bytes))) },
         confirmButtonText = "Restore copy", onConfirm = {
             restoring = null; busy = true
             scope.launch {

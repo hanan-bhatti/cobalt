@@ -59,8 +59,8 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         finally { busy = false }
     }
     NoteSettingsPage(
-        title = "Unattached files",
-        subtitle = "Files without a saved item",
+        title = stringResource(com.example.R.string.storage_unattached_files),
+        subtitle = stringResource(com.example.R.string.storage_files_outside_saved_items),
         onBack = onBack,
         itemSpacing = 2.dp,
         onRefresh = { perform { refresh(); "Storage refreshed" } },
@@ -172,13 +172,13 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
             }
         }
     }
-    deleting?.let { copy -> ExpressiveAlertDialog(onDismissRequest = { deleting = null }, title = "Remove this retained file?",
-        text = { Text("Permanently remove this ${formatNoteSize(context, copy.bytes)} file? It has no matching note record and cannot be moved to Trash. Export it first if needed.") },
+    deleting?.let { copy -> ExpressiveAlertDialog(onDismissRequest = { deleting = null }, title = stringResource(com.example.R.string.storage_delete_unattached_title),
+        text = { Text(stringResource(com.example.R.string.storage_delete_unattached_body, formatNoteSize(context, copy.bytes))) },
         confirmButtonText = "Delete forever", onConfirm = { deleting = null; perform {
             if (manager.removeUnlinked(copy)) "Retained file removed" else "This file supports another version or is in use. Use Review cleanup to remove the group safely."
         } }, dismissButtonText = "Cancel", onDismiss = { deleting = null }) }
-    reviewing?.let { files -> ExpressiveAlertDialog(onDismissRequest = { reviewing = null }, title = "Clean unlinked files?",
-        text = { Text("Remove ${files.count} reviewed files, up to ${formatNoteSize(context, files.bytes)}? Current notes, Trash and protected drafts are kept. Removed files cannot be recovered.") },
+    reviewing?.let { files -> ExpressiveAlertDialog(onDismissRequest = { reviewing = null }, title = stringResource(com.example.R.string.storage_clean_unattached_title),
+        text = { Text(stringResource(com.example.R.string.storage_clean_unattached_body, files.count, formatNoteSize(context, files.bytes))) },
         confirmButtonText = "Remove files", onConfirm = { reviewing = null; perform {
             val result = manager.cleanupUnlinked(files.bytes, files)
             "Removed ${formatNoteSize(context, result.bytes)} · ${result.files} files"
