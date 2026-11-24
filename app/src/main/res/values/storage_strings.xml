@@ -161,4 +161,27 @@
     <string name="note_migration_result">Notes verified: %1$d</string>
     <string name="note_migration_bytes">Verifying content · %1$s processed</string>
     <string name="note_migration_last_checked">Last checked %1$s</string>
+    <string name="note_recovery_list_failed">Couldn’t open your notes. Reopen this page to try again.</string>
+    <string name="note_recovery_exported">Markdown exported. Your note is unchanged.</string>
+    <string name="note_recovery_export_canceled">Export canceled. The exported file may be incomplete. Your note is safe.</string>
+    <string name="note_recovery_export_failed">Export failed. The exported file may be incomplete. Your note is safe.</string>
+    <string name="note_recovery_delete_failed">Couldn’t delete this note. Try again.</string>
+    <string name="note_recovery_heading">Recovery</string>
+    <string name="note_recovery_viewer">Note viewer</string>
+    <string name="note_recovery_safe_mode">Safe mode</string>
+    <string name="note_recovery_safe_mode_subtitle">Recover or export your notes before restarting</string>
+    <string name="note_recovery_subtitle">Read, export or delete your notes</string>
+    <string name="note_recovery_safe_mode_active">Safe mode is active</string>
+    <string name="note_recovery_safe_mode_detail">Background activity is paused while you recover notes.</string>
+    <string name="note_recovery_no_large_notes">No large notes</string>
+    <string name="note_recovery_no_notes">No saved notes</string>
+    <string name="note_recovery_all_hint">Select All to see your saved notes.</string>
+    <string name="note_recovery_empty_hint">Saved notes appear here.</string>
+    <string name="note_recovery_plain_title">Plain text</string>
+    <string name="note_recovery_plain_subtitle">Your saved note</string>
+    <string name="note_recovery_loading">Loading note…</string>
+    <string name="note_recovery_unavailable">This note is no longer available.</string>
+    <string name="note_recovery_continue">Continue</string>
+    <string name="note_recovery_actions">Note actions</string>
+    <string name="note_recovery_read">Read note</string>
 </resources>

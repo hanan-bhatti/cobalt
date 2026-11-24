@@ -77,7 +77,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
     LaunchedEffect(reader) {
         try { reader.observeNotes().collect { notes = it; loading = false } }
         catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { loading = false; message = "Could not open the note list. No notes were deleted." }
+        catch (_: Exception) { loading = false; message = context.getString(com.example.R.string.note_recovery_list_failed) }
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
         val id = exportId
@@ -88,12 +88,12 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
             exportJob = scope.launch {
                 try {
                     reader.export(note, uri) { exportProgress.value = it }
-                    message = "Markdown exported. Your original note is unchanged."
+                    message = context.getString(com.example.R.string.note_recovery_exported)
                 } catch (cancel: CancellationException) {
-                    message = "Export cancelled. The selected file may be incomplete; your original is safe."
+                    message = context.getString(com.example.R.string.note_recovery_export_canceled)
                     throw cancel
                 } catch (_: Exception) {
-                    message = "Export failed. The selected file may be incomplete; your original is safe."
+                    message = context.getString(com.example.R.string.note_recovery_export_failed)
                 } finally { busy = false; exportJob = null }
             }
         }
@@ -139,29 +139,29 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(displayed.title.ifBlank { "Untitled note" }, style = MaterialTheme.typography.titleMedium,
+                                Text(displayed.title.ifBlank { stringResource(com.example.R.string.title_untitled_note) }, style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 Text(formatNoteSize(context, displayed.byteLength), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                         exportStatus()
-                        message?.let { NoteStorageNotice("Recovery", it) }
+                        message?.let { NoteStorageNotice(stringResource(com.example.R.string.note_recovery_heading), it) }
                     }
                 })
-            CollapsibleCommonTopBar("Note Viewer", bar.collapseFraction, height, ::back,
+            CollapsibleCommonTopBar(stringResource(com.example.R.string.note_recovery_viewer), bar.collapseFraction, height, ::back,
                 subtitle = stringResource(com.example.R.string.note_recovery_plain_text, formatNoteSize(context, displayed.byteLength)), actions = {
                     RecoveryNoteMenu(displayed, busy, onExport = { export(displayed) }, onDelete = { deleteId = displayed.id })
                 })
         }
     }
     val listBody: @Composable () -> Unit = {
-        val titleText = if (safeMode) "Safe Mode" else "Saved notes"
-        val subtitleText = if (safeMode) "Recover or export your notes before restarting" else "Read, export or delete your notes"
+        val titleText = if (safeMode) stringResource(com.example.R.string.note_recovery_safe_mode) else stringResource(com.example.R.string.storage_saved_notes)
+        val subtitleText = if (safeMode) stringResource(com.example.R.string.note_recovery_safe_mode_subtitle) else stringResource(com.example.R.string.note_recovery_subtitle)
         NoteSettingsPage(titleText, subtitleText, ::back, itemSpacing = 2.dp, listState = recoveryListState) {
             item {
                 Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (safeMode) {
-                        NoteStorageNotice("Safe mode is active", "Background activity is paused while you recover your notes.")
+                        NoteStorageNotice(stringResource(com.example.R.string.note_recovery_safe_mode_active), stringResource(com.example.R.string.note_recovery_safe_mode_detail))
                     }
                     // Clean single-row filter pills
                     Row(
@@ -202,7 +202,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                         }
                     }
                     exportStatus()
-                    message?.let { NoteStorageNotice("Recovery", it) }
+                    message?.let { NoteStorageNotice(stringResource(com.example.R.string.note_recovery_heading), it) }
                     SettingsGroupLabel(if (largeOnly) "Large notes · ${filtered.size}" else "All notes · ${notes.size}")
                     if (largeOnly) Text(stringResource(com.example.R.string.note_recovery_large_filter, formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)),
                         Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall,
@@ -215,8 +215,8 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                 }
             }
             if (!loading && filtered.isEmpty()) item {
-                NoteStorageNotice(if (largeOnly) "No large notes" else "No notes to manage",
-                    if (largeOnly) "Select All to see all your saved notes." else "Your saved note list will appear here.")
+                NoteStorageNotice(if (largeOnly) stringResource(com.example.R.string.note_recovery_no_large_notes) else stringResource(com.example.R.string.note_recovery_no_notes),
+                    if (largeOnly) stringResource(com.example.R.string.note_recovery_all_hint) else stringResource(com.example.R.string.note_recovery_empty_hint))
             }
             itemsIndexed(filtered, key = { _, note -> note.id }) { index, note ->
                 RecoveryNoteCard(note, index, filtered.size, busy,
@@ -233,8 +233,8 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                 NoteStorageRoute(navigation, this) {
                     val displayed = notes.firstOrNull { it.id == entry.arguments?.getString("noteId") }
                     if (displayed != null) plainBody(displayed)
-                    else NoteSettingsPage("Plain text", "Your saved note", ::back) {
-                        item { Text(if (loading) "Loading your note…" else "This note is no longer available.") }
+                    else NoteSettingsPage(stringResource(com.example.R.string.note_recovery_plain_title), stringResource(com.example.R.string.note_recovery_plain_subtitle), ::back) {
+                        item { Text(if (loading) stringResource(com.example.R.string.note_recovery_loading) else stringResource(com.example.R.string.note_recovery_unavailable)) }
                     }
                 }
             }
@@ -248,13 +248,13 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
             scope.launch {
                 try { reader.delete(id); if (selectedId == id) navigation.popBackStack() }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { message = "Could not delete this note." }
+                catch (_: Exception) { message = context.getString(com.example.R.string.note_recovery_delete_failed) }
                 finally { busy = false }
             }
         }) }
     if (confirmExit) ExpressiveConfirmationDialog(onDismissRequest = { confirmExit = false },
         title = stringResource(com.example.R.string.note_recovery_leave_safe_mode), message = stringResource(com.example.R.string.note_recovery_leave_safe_mode_body),
-        confirmButtonText = "Continue", isDestructive = false, onConfirm = onExitSafeMode)
+        confirmButtonText = stringResource(com.example.R.string.note_recovery_continue), isDestructive = false, onConfirm = onExitSafeMode)
 }
 
 @Composable
@@ -264,7 +264,7 @@ private fun RecoveryNoteMenu(note: RecoveryNote, busy: Boolean, onExport: () -> 
     Box {
         IconButton(onClick = { expanded = true }, enabled = !busy) { Icon(painterResource(R.drawable.ic_custom_more_vert), stringResource(com.example.R.string.a11y_item_options, note.title)) }
         NoteContextMenu(expanded, onDismiss = { expanded = false }) {
-            NoteContextAction("Export Markdown", R.drawable.ic_custom_export) { expanded = false; onExport() }
+            NoteContextAction(stringResource(com.example.R.string.storage_version_export), R.drawable.ic_custom_export) { expanded = false; onExport() }
             NoteContextAction(deletionAction, R.drawable.ic_custom_delete, destructive = true) { expanded = false; onDelete() }
         }
     }
@@ -294,7 +294,7 @@ private fun RecoveryNoteCard(
                 enabled = !busy,
                 onClick = onRead,
                 onLongClick = { menu = true },
-                onLongClickLabel = "Note actions"
+                onLongClickLabel = stringResource(com.example.R.string.note_recovery_actions)
             )
     ) {
         Row(
@@ -324,7 +324,7 @@ private fun RecoveryNoteCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = note.title.ifBlank { "Untitled note" },
+                    text = note.title.ifBlank { stringResource(com.example.R.string.title_untitled_note) },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -347,8 +347,8 @@ private fun RecoveryNoteCard(
                     )
                 }
                 NoteContextMenu(menu, onDismiss = { menu = false }) {
-                    NoteContextAction("Read content", R.drawable.ic_custom_text) { menu = false; onRead() }
-                    NoteContextAction("Export Markdown", R.drawable.ic_custom_export) { menu = false; onExport() }
+                    NoteContextAction(stringResource(com.example.R.string.note_recovery_read), R.drawable.ic_custom_text) { menu = false; onRead() }
+                    NoteContextAction(stringResource(com.example.R.string.storage_version_export), R.drawable.ic_custom_export) { menu = false; onExport() }
                     NoteContextAction(deletionAction, R.drawable.ic_custom_delete, destructive = true) { menu = false; onDelete() }
                 }
             }
