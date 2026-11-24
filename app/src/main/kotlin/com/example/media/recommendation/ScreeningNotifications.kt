@@ -18,8 +18,8 @@ object ScreeningNotifications {
     private const val ID = 2027
     fun available(context: Context): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(CHANNEL, "Screening questions", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Optional morning questions about your saved movies and shows"
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notification_screening_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = context.getString(R.string.notification_screening_channel_description)
         })
         return NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 26 || manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
@@ -48,12 +48,12 @@ object ScreeningNotifications {
             .setSmallIcon(R.drawable.ic_custom_movie)
             .setContentTitle(pick.question)
             .setContentText(pick.reason)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("${pick.reason}\nTap for more responses, including Finished or Paused."))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notification_screening_expanded, pick.reason)))
             .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .addAction(R.drawable.ic_custom_helpful, "Useful", action(ScreeningFeedback.USEFUL))
-            .addAction(R.drawable.ic_custom_unhelpful, "Not interested", action(ScreeningFeedback.NOT_INTERESTED))
-            .addAction(R.drawable.ic_custom_edit, "Update progress", progressTap).build()
+            .addAction(R.drawable.ic_custom_helpful, context.getString(R.string.notification_screening_useful), action(ScreeningFeedback.USEFUL))
+            .addAction(R.drawable.ic_custom_unhelpful, context.getString(R.string.notification_screening_not_interested), action(ScreeningFeedback.NOT_INTERESTED))
+            .addAction(R.drawable.ic_custom_edit, context.getString(R.string.notification_screening_update_progress), progressTap).build()
         return try {
             // Keep one visible morning question; an old action can only cancel its own tagged notification.
             context.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.id == ID && it.tag != delivery.token }

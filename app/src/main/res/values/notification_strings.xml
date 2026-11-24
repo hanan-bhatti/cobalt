@@ -14,4 +14,10 @@
     <string name="notification_trakt_syncing">Syncing with Trakt</string>
     <string name="notification_trakt_complete">Trakt sync complete</string>
     <string name="notification_trakt_issue">Trakt sync issue</string>
+    <string name="notification_screening_channel">Screening questions</string>
+    <string name="notification_screening_channel_description">Morning questions about your saved movies and shows</string>
+    <string name="notification_screening_expanded">%1$s\nTap for more options, including Finished or Paused.</string>
+    <string name="notification_screening_useful">Useful</string>
+    <string name="notification_screening_not_interested">Not interested</string>
+    <string name="notification_screening_update_progress">Update progress</string>
 </resources>
