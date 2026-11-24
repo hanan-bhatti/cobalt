@@ -65,13 +65,20 @@ internal fun backupStageEstimate(progress: BackupProgress, now: Long): Long? {
         (elapsed * (total - done) / measured / 1000).coerceAtLeast(1) else null
 }
 
-internal fun backupProgressSummary(progress: BackupProgress): String = when {
-    progress.paused && progress.total > 0 -> "${progress.processed} of ${progress.total} ${if (progress.checkRun) "files" else "items"} · progress saved"
-    progress.paused -> "Progress saved · ready to resume"
-    progress.phase == "Already up to date" -> "Already up to date · no files copied"
-    progress.phase == "Stopping backup" -> "Saving progress…"
-    progress.total > 0 -> "${progress.processed} of ${progress.total} ${if (progress.checkRun || progress.restoreRun && progress.phase != "Restoring items") "files" else "items"}"
-    else -> progress.phase.ifBlank { "Preparing backup" }
+internal fun backupProgressSummary(context: android.content.Context, progress: BackupProgress): String = when {
+    progress.paused && progress.total > 0 -> context.getString(
+        if (progress.checkRun) com.example.R.string.backup_files_paused else com.example.R.string.backup_items_paused,
+        progress.processed, progress.total
+    )
+    progress.paused -> context.getString(com.example.R.string.notification_backup_resume_ready)
+    progress.phase == "Already up to date" -> context.getString(com.example.R.string.backup_no_files_copied)
+    progress.phase == "Stopping backup" -> context.getString(com.example.R.string.backup_saving_progress)
+    progress.total > 0 -> context.getString(
+        if (progress.checkRun || progress.restoreRun && progress.phase != "Restoring items")
+            com.example.R.string.backup_files_progress else com.example.R.string.backup_items_progress,
+        progress.processed, progress.total
+    )
+    else -> progress.phase.ifBlank { context.getString(com.example.R.string.backup_preparing) }
 }
 
 internal fun backupOperationName(progress: BackupProgress): String = when {

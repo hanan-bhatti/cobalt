@@ -4,4 +4,11 @@
     <string name="backup_eta_hours_minutes">%1$d h %2$d min</string>
     <string name="backup_stage_eta">About %1$s left in this stage</string>
     <string name="backup_processed_bytes">%1$s of %2$s processed</string>
+    <string name="backup_files_paused">%1$d of %2$d files · Progress saved</string>
+    <string name="backup_items_paused">%1$d of %2$d items · Progress saved</string>
+    <string name="backup_no_files_copied">Up to date · No files copied</string>
+    <string name="backup_saving_progress">Saving progress…</string>
+    <string name="backup_files_progress">%1$d of %2$d files</string>
+    <string name="backup_items_progress">%1$d of %2$d items</string>
+    <string name="backup_preparing">Preparing backup</string>
 </resources>

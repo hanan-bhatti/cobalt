@@ -56,8 +56,8 @@ object BackupNotifications {
                     context.getString(R.string.notification_backup_progress, processedStr, totalStr)
                 }
             }
-            progress.running -> backupProgressSummary(progress)
-            else -> progress.message.ifBlank { backupProgressSummary(progress) }
+            progress.running -> backupProgressSummary(context, progress)
+            else -> progress.message.ifBlank { backupProgressSummary(context, progress) }
         }
         val icon = when {
             progress.completed -> R.drawable.ic_backup_verified
