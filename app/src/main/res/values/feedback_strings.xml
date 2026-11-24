@@ -35,4 +35,10 @@
     <string name="link_feedback_page_exists">Site saved. You already saved a page from it.</string>
     <string name="link_feedback_site_exists">Page saved. You already saved its site.</string>
     <string name="link_feedback_saved">Link saved.</string>
+    <string name="dock_note_save_failed">Couldn’t save. Retry before closing Side Dock. For files over 55 MB, use Import and split the file.</string>
+    <string name="dock_link_save_failed">Couldn’t save the link. Your text is still here. Try again.</string>
+    <string name="dock_preview_copied">Preview copied. Open Cobalt for the full note.</string>
+    <string name="dock_copied">Copied to clipboard</string>
+    <string name="dock_share_full_note">To share the full note, open Cobalt and choose Share Markdown.</string>
+    <string name="feedback_save_retry">Couldn’t save. Try again.</string>
 </resources>

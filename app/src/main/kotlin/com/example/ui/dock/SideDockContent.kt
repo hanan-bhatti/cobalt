@@ -315,11 +315,11 @@ fun SideDockContent(
                 pendingDockNote = null
                 noteText = ""
                 WidgetUpdater.update(context)
-                Toast.makeText(context, "Note saved", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.feedback_note_saved), Toast.LENGTH_SHORT).show()
                 keyboardController?.hide()
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) {
-                Toast.makeText(context, "Could not save. Retry before closing the Dock. Use file import/split above 55 MB.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.dock_note_save_failed), Toast.LENGTH_LONG).show()
             } finally { dockSaving = false }
         }
     }
@@ -401,7 +401,7 @@ fun SideDockContent(
                         evaluation.type == LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
                         context.getString(LinkFeedbackMessages.resolveSaveMessage(evaluation))
                     } else {
-                        "Link saved"
+                        context.getString(R.string.link_feedback_saved)
                     }
 
                     withContext(Dispatchers.Main) {
@@ -413,7 +413,7 @@ fun SideDockContent(
                 catch (e: Exception) {
                     com.example.util.SafeLogger.e("SideDock", "Could not save the link: ${e.message}", e)
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Could not save the link. Input retained; retry.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(R.string.dock_link_save_failed), Toast.LENGTH_LONG).show()
                     }
                 } finally {
                     dockSaving = false
@@ -1206,7 +1206,7 @@ private fun DockItemDetailBody(
         coroutineScope.launch {
             val clipData = ClipData.newPlainText(if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) "Note preview" else "Copied content", textToCopy)
             clipboard.setClipEntry(clipData.toClipEntry())
-            Toast.makeText(context, if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) "Preview copied; open Cobalt for the full note" else "Copied to clipboard", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) context.getString(R.string.dock_preview_copied) else context.getString(R.string.dock_copied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1214,7 +1214,7 @@ private fun DockItemDetailBody(
         if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) {
             // Share complete Markdown through the main app; never share a preview as a full body.
             onOpenInApp()
-            Toast.makeText(context, "Use Share Markdown in Cobalt to share the complete note", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.dock_share_full_note), Toast.LENGTH_SHORT).show()
         } else {
         onClose()
         val sendIntent = Intent().apply {
@@ -1842,7 +1842,7 @@ private fun MediaHubSubpageContent(
                                         val saved = repository.saveNewMediaItem(item.toSavedMedia())
                                         onOpenItemInApp(saved.id)
                                     } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                                    catch (_: Exception) { Toast.makeText(context, "Couldn’t save. Please retry.", Toast.LENGTH_SHORT).show() }
+                                    catch (_: Exception) { Toast.makeText(context, context.getString(R.string.feedback_save_retry), Toast.LENGTH_SHORT).show() }
                                 }
                             },
                         shape = RoundedCornerShape(10.dp),
@@ -1923,9 +1923,9 @@ private fun MediaHubSubpageContent(
                                         try {
                                             repository.saveNewMediaItem(item.toSavedMedia())
                                             isSaved = true
-                                            Toast.makeText(context, "✓ Saved ${item.title}", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.feedback_saved_title, item.title), Toast.LENGTH_SHORT).show()
                                         } catch (_: Exception) {
-                                            Toast.makeText(context, "Failed to save", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.feedback_save_retry), Toast.LENGTH_SHORT).show()
                                         }
                                     }
                                 },
