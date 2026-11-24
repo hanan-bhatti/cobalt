@@ -19,6 +19,7 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -149,17 +150,17 @@ fun AdaptiveRemindersSettingsScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             item {
-                SettingsGroupLabel("Saved items")
+                SettingsGroupLabel(stringResource(R.string.settings_archive))
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
-                        title = "Reminders",
-                        subtitle = "Revisit saved items you haven’t opened recently",
+                        title = stringResource(R.string.settings_reminders),
+                        subtitle = stringResource(R.string.reminders_revisit_saved_items_you_haven_t_opened_recent),
                         checked = isEnabled, onCheckedChange = ::checkAndToggle,
                         shape = connectedPillShape(0, 2), compact = true
                     )
                     ExpressiveSettingsNavigationItem(
-                        title = "How reminders work",
-                        subtitle = "How items are chosen and when reminders arrive",
+                        title = stringResource(R.string.reminders_how_reminders_work),
+                        subtitle = stringResource(R.string.reminders_how_items_are_chosen_and_when_reminders_arriv),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) },
                         onClick = { showHelpSheet = true },
                         shape = connectedPillShape(1, 2), compact = true
@@ -168,16 +169,16 @@ fun AdaptiveRemindersSettingsScreen(
             }
             if (isEnabled) {
                 item {
-                    SettingsGroupLabel("Schedule")
+                    SettingsGroupLabel(stringResource(R.string.reminders_schedule))
                     ExpressiveSettingsGroup {
                         ExpressiveSettingsNavigationItem(
-                            title = "Reminder time", trailingBadge = formattedTime,
-                            subtitle = "Android may delay delivery",
+                            title = stringResource(R.string.reminders_reminder_time), trailingBadge = formattedTime,
+                            subtitle = stringResource(R.string.reminders_android_may_delay_delivery),
                             onClick = { showTimeSheet = true },
                             shape = connectedPillShape(0, 2), compact = true
                         )
                         ExpressiveSettingsSwitchItem(
-                            title = "Include weekends", subtitle = "Send reminders on Saturdays and Sundays too",
+                            title = stringResource(R.string.reminders_include_weekends), subtitle = stringResource(R.string.reminders_send_reminders_on_saturdays_and_sundays_too),
                             checked = includeWeekends,
                             onCheckedChange = { includeWeekends = it; store.includeWeekends = it },
                             shape = connectedPillShape(1, 2), compact = true
@@ -185,7 +186,7 @@ fun AdaptiveRemindersSettingsScreen(
                     }
                 }
                 item {
-                    SettingsGroupLabel("Choose items")
+                    SettingsGroupLabel(stringResource(R.string.reminders_choose_items))
                     ExpressiveSettingsGroup {
                         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = connectedPillShape(0, 2)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -205,7 +206,7 @@ fun AdaptiveRemindersSettingsScreen(
                                                 onClick = { inactivityDays = days; store.inactivityDaysThreshold = days })
                                         ) {
                                             Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                                Text("$days days", style = MaterialTheme.typography.labelLarge)
+                                                Text(pluralStringResource(R.plurals.reminders_days, days, days), style = MaterialTheme.typography.labelLarge)
                                             }
                                         }
                                     }
@@ -213,8 +214,8 @@ fun AdaptiveRemindersSettingsScreen(
                             }
                         }
                         ExpressiveSettingsSwitchItem(
-                            title = "Prioritize active folders",
-                            subtitle = "Favor overlooked items in folders used recently",
+                            title = stringResource(R.string.reminders_prioritize_active_folders),
+                            subtitle = stringResource(R.string.reminders_favor_overlooked_items_in_folders_used_recent),
                             checked = prioritizeFolders,
                             onCheckedChange = { prioritizeFolders = it; store.prioritizeActiveFolders = it },
                             shape = connectedPillShape(1, 2), compact = true
@@ -222,11 +223,11 @@ fun AdaptiveRemindersSettingsScreen(
                     }
                 }
                 item {
-                    SettingsGroupLabel("Test and reset")
+                    SettingsGroupLabel(stringResource(R.string.reminders_test_and_reset))
                     ExpressiveSettingsGroup {
                         ExpressiveSettingsNavigationItem(
-                            title = "Send test reminder",
-                            subtitle = "Send a notification if an eligible item is available",
+                            title = stringResource(R.string.reminders_send_test_reminder),
+                            subtitle = stringResource(R.string.reminders_send_a_notification_if_an_eligible_item_is_av),
                         onClick = {
                                 coroutineScope.launch {
                                     val candidate = withContext(Dispatchers.Default) {
@@ -246,7 +247,7 @@ fun AdaptiveRemindersSettingsScreen(
                                     } else {
                                         Toast.makeText(
                                             context,
-                                            "No eligible items yet. Try a shorter inactivity period or wait until an item qualifies.",
+                                            context.getString(R.string.reminders_no_eligible_items_yet_try_a_shorter_inactivit),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
@@ -256,7 +257,7 @@ fun AdaptiveRemindersSettingsScreen(
                         )
                         ExpressiveSettingsNavigationItem(
                             title = stringResource(R.string.reminders_reset_history),
-                            subtitle = "Clear the activity used to choose reminders",
+                            subtitle = stringResource(R.string.reminders_clear_the_activity_used_to_choose_reminders),
                             onClick = { showResetSheet = true },
                             shape = connectedPillShape(1, 2), compact = true
                         )
@@ -264,16 +265,16 @@ fun AdaptiveRemindersSettingsScreen(
                 }
             }
             item {
-                SettingsGroupLabel("Movies and shows")
+                SettingsGroupLabel(stringResource(R.string.reminders_movies_and_shows))
                 ExpressiveSettingsNavigationItem(
-                    title = "Screening picks", subtitle = "Recommendations and morning check-ins",
+                    title = stringResource(R.string.reminders_screening_picks), subtitle = stringResource(R.string.reminders_recommendations_and_morning_check_ins),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) },
                     onClick = onScreening, compact = true
                 )
             }
         }
         CollapsibleCommonTopBar(
-            title = "Reminders", subtitle = "Revisit saved items",
+            title = stringResource(R.string.settings_reminders), subtitle = stringResource(R.string.reminders_revisit_saved_items),
             collapseFraction = topBarState.collapseFraction, headerHeight = topPadding,
             onBackClick = onNavigateBack
         )
@@ -321,19 +322,19 @@ fun AdaptiveRemindersSettingsScreen(
 
 @Composable
 private fun ReminderHelpSheet(onDismiss: () -> Unit) {
-    SettingsBottomSheet("How reminders work", "Cobalt uses activity saved on this device to choose an item to revisit.", onDismiss) {
+    SettingsBottomSheet(stringResource(R.string.reminders_how_reminders_work), stringResource(R.string.reminders_cobalt_uses_activity_saved_on_this_device_to), onDismiss) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            ReminderExplanation(R.drawable.ic_custom_history, "Items you haven’t opened",
-                "An item must be at least a day old and unopened for your chosen 3, 7 or 14 days. For items never opened, the time starts when they were saved. Archived, deleted and media items are skipped.")
-            ReminderExplanation(R.drawable.ic_custom_folder, "How items are chosen",
-                "Items never opened get extra priority. Longer inactivity, previous reminder opens and descriptive titles or content also affect the choice. With active folders enabled, recent folder activity and reminder opens from those folders also count.")
-            ReminderExplanation(R.drawable.ic_custom_history, "Space between reminders",
-                "Cobalt chooses one eligible item per scheduled check. After a reminder, that item is skipped for four days. If no item qualifies, no notification is sent.")
-            ReminderExplanation(R.drawable.ic_custom_info, "When reminders arrive",
-                "Reminders are scheduled daily around your chosen time. Android may delay them. Notifications must be allowed. Turning off weekends skips scheduled reminders on Saturdays and Sundays; a test reminder can still be sent.")
+            ReminderExplanation(R.drawable.ic_custom_history, stringResource(R.string.reminders_items_you_haven_t_opened),
+                stringResource(R.string.reminders_an_item_must_be_at_least_a_day_old_and_unopen))
+            ReminderExplanation(R.drawable.ic_custom_folder, stringResource(R.string.reminders_how_items_are_chosen),
+                stringResource(R.string.reminders_items_never_opened_get_extra_priority_longer))
+            ReminderExplanation(R.drawable.ic_custom_history, stringResource(R.string.reminders_space_between_reminders),
+                stringResource(R.string.reminders_cobalt_chooses_one_eligible_item_per_schedule))
+            ReminderExplanation(R.drawable.ic_custom_info, stringResource(R.string.reminders_when_reminders_arrive),
+                stringResource(R.string.reminders_reminders_are_scheduled_daily_around_your_cho))
         }
     }
 }

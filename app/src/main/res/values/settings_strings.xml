@@ -238,4 +238,37 @@
     <string name="reminders_reset_history_body">Clear the activity used to choose reminders. Your saved items and reminder settings stay. You can’t undo this.</string>
     <string name="reminders_reset_hold">Hold to reset (5 s)</string>
     <string name="reminders_reset_hold_description">Hold for five seconds to reset reminder history</string>
+    <string name="reminders_revisit_saved_items_you_haven_t_opened_recent">Revisit saved items you haven’t opened recently</string>
+    <string name="reminders_how_reminders_work">How reminders work</string>
+    <string name="reminders_how_items_are_chosen_and_when_reminders_arriv">How items are chosen and when reminders arrive</string>
+    <string name="reminders_schedule">Schedule</string>
+    <string name="reminders_reminder_time">Reminder time</string>
+    <string name="reminders_android_may_delay_delivery">Android may delay delivery</string>
+    <string name="reminders_include_weekends">Include weekends</string>
+    <string name="reminders_send_reminders_on_saturdays_and_sundays_too">Send reminders on Saturdays and Sundays too</string>
+    <string name="reminders_choose_items">Choose items</string>
+    <string name="reminders_prioritize_active_folders">Prioritize active folders</string>
+    <string name="reminders_favor_overlooked_items_in_folders_used_recent">Favor overlooked items in folders used recently</string>
+    <string name="reminders_test_and_reset">Test and reset</string>
+    <string name="reminders_send_test_reminder">Send test reminder</string>
+    <string name="reminders_send_a_notification_if_an_eligible_item_is_av">Send a notification if an eligible item is available</string>
+    <string name="reminders_no_eligible_items_yet_try_a_shorter_inactivit">No eligible items yet. Try a shorter inactivity period or wait until an item qualifies.</string>
+    <string name="reminders_clear_the_activity_used_to_choose_reminders">Clear the activity used to choose reminders</string>
+    <string name="reminders_movies_and_shows">Movies and shows</string>
+    <string name="reminders_screening_picks">Screening picks</string>
+    <string name="reminders_recommendations_and_morning_check_ins">Recommendations and morning check-ins</string>
+    <string name="reminders_revisit_saved_items">Revisit saved items</string>
+    <string name="reminders_cobalt_uses_activity_saved_on_this_device_to">Cobalt uses activity saved on this device to choose an item to revisit.</string>
+    <string name="reminders_items_you_haven_t_opened">Items you haven’t opened</string>
+    <string name="reminders_an_item_must_be_at_least_a_day_old_and_unopen">An item must be at least a day old and unopened for your chosen 3, 7 or 14 days. For items never opened, the time starts when they were saved. Archived, deleted and media items are skipped.</string>
+    <string name="reminders_how_items_are_chosen">How items are chosen</string>
+    <string name="reminders_items_never_opened_get_extra_priority_longer">Items never opened get extra priority. Longer inactivity, previous reminder opens and descriptive titles or content also affect the choice. With active folders enabled, recent folder activity and reminder opens from those folders also count.</string>
+    <string name="reminders_space_between_reminders">Space between reminders</string>
+    <string name="reminders_cobalt_chooses_one_eligible_item_per_schedule">Cobalt chooses one eligible item per scheduled check. After a reminder, that item is skipped for four days. If no item qualifies, no notification is sent.</string>
+    <string name="reminders_when_reminders_arrive">When reminders arrive</string>
+    <string name="reminders_reminders_are_scheduled_daily_around_your_cho">Reminders are scheduled daily around your chosen time. Android may delay them. Notifications must be allowed. Turning off weekends skips scheduled reminders on Saturdays and Sundays; a test reminder can still be sent.</string>
+    <plurals name="reminders_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>
