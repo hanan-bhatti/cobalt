@@ -110,7 +110,8 @@ class FolioWidgetProvider : AppWidgetProvider() {
                 .setData(Uri.parse("cobalt://folio/folder/$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             fun pending(intent: Intent)=PendingIntent.getActivity(context,id,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             for(v in listOf(R.id.folio_root,R.id.folio_open,R.id.folio_footer)) {
-                view.setOnClickPendingIntent(v,pending(open));view.setContentDescription(v,folder?.let { "Open ${it.name}, ${itemCount} items" } ?: "Choose a folder for Pocket Folio")
+                view.setOnClickPendingIntent(v,pending(open));view.setContentDescription(v,folder?.let { context.resources.getQuantityString(R.plurals.folio_widget_open_summary, itemCount, it.name, itemCount) }
+                    ?: context.getString(R.string.folio_widget_choose_for_widget))
             }
             val hasRows = folder != null && items.isNotEmpty()
             view.setViewVisibility(R.id.folio_list, if (hasRows) android.view.View.VISIBLE else android.view.View.GONE)
@@ -118,7 +119,7 @@ class FolioWidgetProvider : AppWidgetProvider() {
             val emptyTarget = if (folder != null && items.isEmpty()) Intent(context, MainActivity::class.java)
                 .setAction("com.example.ACTION_FOLIO_CAPTURE").putExtra("FOLIO_FOLDER", folder.name).setData(Uri.parse("cobalt://folio/capture/$id")) else open
             view.setOnClickPendingIntent(R.id.folio_empty, pending(emptyTarget))
-            view.setContentDescription(R.id.folio_empty, if (folder != null) "Add a note to ${folder.name}" else "Choose a folder")
+            view.setContentDescription(R.id.folio_empty, if (folder != null) context.getString(R.string.folio_widget_add_note, folder.name) else context.getString(R.string.folio_widget_choose_folder))
             if (hasRows) {
                 val padding = (18 * scale * density).toInt()
                 view.setViewPadding(R.id.folio_list, padding, 0, padding, 0)

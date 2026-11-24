@@ -8,4 +8,10 @@
     <string name="screening_widget_next_read">Your next read</string>
     <string name="screening_widget_empty_library">Save titles in Media to get started</string>
     <string name="screening_widget_preview">Screening Card · Your next watch in Cobalt</string>
+    <string name="screening_widget_open_details">%1$s. %2$s. View details.</string>
+    <string name="screening_widget_no_picks">No picks available. Open Media in Cobalt.</string>
+    <string name="screening_widget_like">Like</string>
+    <string name="screening_widget_dislike">Not for me</string>
+    <string name="screening_widget_feedback">%1$s: %2$s.</string>
+    <string name="screening_widget_feedback_selected">%1$s: %2$s. Selected. Tap again to clear.</string>
 </resources>

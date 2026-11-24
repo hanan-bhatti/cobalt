@@ -11,4 +11,10 @@
     <string name="folio_widget_scroll_for_more">Scroll for more. Tap an item to open.</string>
     <string name="folio_widget_open_item">Tap an item to open.</string>
     <string name="folio_widget_preview">Pocket Folio · Tap to choose a folder</string>
+    <string name="folio_widget_choose_for_widget">Choose a folder for Pocket Folio</string>
+    <string name="folio_widget_add_note">Add a note to %1$s</string>
+    <plurals name="folio_widget_open_summary">
+        <item quantity="one">Open %1$s, %2$d item</item>
+        <item quantity="other">Open %1$s, %2$d items</item>
+    </plurals>
 </resources>

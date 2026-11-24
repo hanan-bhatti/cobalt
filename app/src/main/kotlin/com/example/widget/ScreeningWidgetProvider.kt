@@ -150,7 +150,7 @@ class ScreeningWidgetProvider : AppWidgetProvider() {
             }
             val pending = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             root.setOnClickPendingIntent(R.id.screening_body, pending)
-            root.setContentDescription(R.id.screening_body, entry.pick?.let { "${it.title}. ${it.reason}. View details." } ?: "No available picks. Open Media in Cobalt.")
+            root.setContentDescription(R.id.screening_body, entry.pick?.let { context.getString(R.string.screening_widget_open_details, it.title, it.reason) } ?: context.getString(R.string.screening_widget_no_picks))
             root.setViewVisibility(R.id.screening_feedback, if (entry.pick == null) View.GONE else View.VISIBLE)
             listOf(ScreeningThumb.LIKED to R.id.screening_like, ScreeningThumb.DISLIKED to R.id.screening_dislike).forEach { (choice, viewId) ->
                 val intent = Intent(context, ScreeningThumbReceiver::class.java).apply {
@@ -162,8 +162,11 @@ class ScreeningWidgetProvider : AppWidgetProvider() {
                 root.setOnClickPendingIntent(viewId, if (entry.pick != null)
                     PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else null)
                 root.setBoolean(viewId, "setEnabled", entry.pick != null)
-                val label = if (choice == ScreeningThumb.LIKED) "Like" else "Not for me"
-                root.setContentDescription(viewId, "$label ${entry.pick?.title.orEmpty()}" + if (entry.thumb == choice) ". Selected. Tap again to clear." else ".")
+                val label = context.getString(if (choice == ScreeningThumb.LIKED) R.string.screening_widget_like else R.string.screening_widget_dislike)
+                root.setContentDescription(viewId, context.getString(
+                    if (entry.thumb == choice) R.string.screening_widget_feedback_selected else R.string.screening_widget_feedback,
+                    label, entry.pick?.title.orEmpty()
+                ))
             }
             return root
         }
