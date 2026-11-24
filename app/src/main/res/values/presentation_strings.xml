@@ -899,4 +899,19 @@
         <item quantity="one">%1$d Trakt vote</item>
         <item quantity="other">%1$d Trakt votes</item>
     </plurals>
+
+    <!-- Trakt media controls -->
+    <string name="trakt_controls_season_progress">%1$s · %2$d/%3$d</string>
+    <string name="trakt_controls_progress_percent">%1$d%%</string>
+    <string name="trakt_controls_show_watched">%1$d of %2$d episodes watched</string>
+    <string name="trakt_controls_season_page">%1$d / %2$d</string>
+    <string name="trakt_controls_season_watched">%1$d of %2$d watched</string>
+    <string name="trakt_controls_episode_number">Episode %1$d</string>
+    <string name="trakt_controls_not_rated">Not rated</string>
+    <string name="trakt_controls_clear_rating">Clear rating</string>
+    <string name="trakt_controls_remove_watchlist">Remove from watchlist</string>
+    <string name="trakt_controls_add_watchlist">Add to watchlist</string>
+    <string name="trakt_controls_previous_season">Previous season</string>
+    <string name="trakt_controls_next_season">Next season</string>
+    <string name="trakt_controls_close_episodes">Close episodes</string>
 </resources>

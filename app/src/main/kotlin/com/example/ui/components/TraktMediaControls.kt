@@ -91,10 +91,10 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.trakt_media_controls_your_rating), style = MaterialTheme.typography.titleSmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.userRating?.let { "${it / 2f} / 5" } ?: "Not rated", style = MaterialTheme.typography.labelMedium,
+                Text(item.userRating?.let { "${it / 2f} / 5" } ?: stringResource(R.string.trakt_controls_not_rated), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (item.userRating != null) IconButton(onClick = { onRate(0); onRatingCommit(0) }, enabled = !busy) {
-                    Icon(painterResource(R.drawable.ic_dock_close), "Clear rating", Modifier.size(16.dp))
+                    Icon(painterResource(R.drawable.ic_dock_close), stringResource(R.string.trakt_controls_clear_rating), Modifier.size(16.dp))
                 }
             }
         }
@@ -111,7 +111,7 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
             Icon(painterResource(if (item.inWatchlist) R.drawable.ic_custom_bookmark_filled else R.drawable.ic_custom_bookmark),
                 null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (item.inWatchlist) "Remove from watchlist" else "Add to watchlist")
+            Text(if (item.inWatchlist) stringResource(R.string.trakt_controls_remove_watchlist) else stringResource(R.string.trakt_controls_add_watchlist))
         }
         item.showProgress?.let { progress ->
             if (progress.totalAired > 0 || progress.seasons.isNotEmpty()) {
@@ -119,7 +119,7 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
                 if (progress.seasons.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(progress.seasons.sortedBy { it.seasonNumber }, key = { it.seasonNumber }) { season ->
                         AssistChip(onClick = { onSeason(season.seasonNumber) }, label = {
-                            Text("${seasonLabel(season.seasonNumber)} · ${season.watchedEpisodes}/${season.totalEpisodes}")
+                            Text(stringResource(R.string.trakt_controls_season_progress, seasonLabel(season.seasonNumber), season.watchedEpisodes, season.totalEpisodes))
                         })
                     }
                 }
@@ -154,10 +154,10 @@ internal fun MediaWatchProgress(progress: TvShowProgress) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.trakt_media_controls_watch_progress), style = MaterialTheme.typography.titleSmall)
-            Text("${progress.progressPercent}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.trakt_controls_progress_percent, progress.progressPercent), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         LinearProgressIndicator(progress = { progress.progressFraction }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)))
-        Text("${progress.totalWatched} of ${progress.totalAired} episodes watched",
+        Text(stringResource(R.string.trakt_controls_show_watched, progress.totalWatched, progress.totalAired),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -188,12 +188,12 @@ internal fun SeasonPagerContent(seasons: List<Int>, initial: Int, onChanged: (In
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(enabled = pager.currentPage > 0, onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } }) {
-                    Icon(painterResource(R.drawable.ic_custom_arrow_right), "Previous season", Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
+                    Icon(painterResource(R.drawable.ic_custom_arrow_right), stringResource(R.string.trakt_controls_previous_season), Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
                 }
-                Text("${pager.currentPage + 1} / ${seasons.size}", Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                Text(stringResource(R.string.trakt_controls_season_page, pager.currentPage + 1, seasons.size), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium)
                 IconButton(enabled = pager.currentPage < seasons.lastIndex, onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(seasons.lastIndex)) } }) {
-                    Icon(painterResource(R.drawable.ic_custom_arrow_right), "Next season", Modifier.size(20.dp))
+                    Icon(painterResource(R.drawable.ic_custom_arrow_right), stringResource(R.string.trakt_controls_next_season), Modifier.size(20.dp))
                 }
             }
             HorizontalPager(state = pager, key = { seasons[it] }, modifier = Modifier.weight(1f)) { page ->
@@ -235,12 +235,12 @@ internal fun SeasonEpisodesContent(item: SavedItem, number: Int, rows: List<Trak
                 Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_dock_close), "Close episodes", Modifier.size(20.dp)) }
+            IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_dock_close), stringResource(R.string.trakt_controls_close_episodes), Modifier.size(20.dp)) }
         }
         if (!season?.title.isNullOrBlank() && season?.title != seasonLabel(number)) Text(season!!.title!!,
             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
         val total = season?.totalEpisodes?.takeIf { it > 0 } ?: rows.size
-        Text("${season?.watchedEpisodes ?: 0} of $total watched", style = MaterialTheme.typography.labelMedium,
+        Text(stringResource(R.string.trakt_controls_season_watched, season?.watchedEpisodes ?: 0, total), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
         LinearProgressIndicator(progress = { season?.progressFraction ?: 0f }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -285,7 +285,7 @@ internal fun SeasonEpisodeRow(episode: TraktEpisodeEntity, season: TvSeasonProgr
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(episode.title?.takeIf { it.isNotBlank() } ?: "Episode ${episode.number}", style = MaterialTheme.typography.titleSmall,
+            Text(episode.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.trakt_controls_episode_number, episode.number), style = MaterialTheme.typography.titleSmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull("E${episode.number}", date)
                 .joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
