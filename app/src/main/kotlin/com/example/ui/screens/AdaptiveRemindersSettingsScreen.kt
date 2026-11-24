@@ -255,7 +255,7 @@ fun AdaptiveRemindersSettingsScreen(
                             shape = connectedPillShape(0, 2), compact = true
                         )
                         ExpressiveSettingsNavigationItem(
-                            title = "Reset reminder history",
+                            title = stringResource(R.string.reminders_reset_history),
                             subtitle = "Clear the activity used to choose reminders",
                             onClick = { showResetSheet = true },
                             shape = connectedPillShape(1, 2), compact = true
@@ -296,16 +296,16 @@ fun AdaptiveRemindersSettingsScreen(
     }
     if (showResetSheet) {
         SettingsBottomSheet(
-            "Reset reminder history",
-            "Clear reading and reminder activity used to choose reminders. Saved items and reminder settings stay unchanged. This cannot be undone.",
+            stringResource(R.string.reminders_reset_history),
+            stringResource(R.string.reminders_reset_history_body),
             { showResetSheet = false }
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.adaptive_reminders_settings_screen_press_and_hold_for_five_seconds_release_to_cancel), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HoldToConfirmButton(
-                    enabled = true, label = "Hold to reset (5s)",
-                    accessibilityLabel = "Press and hold for five seconds to reset reminder history",
+                    enabled = true, label = stringResource(R.string.reminders_reset_hold),
+                    accessibilityLabel = stringResource(R.string.reminders_reset_hold_description),
                     testTag = "reset_reminder_history_hold",
                     onConfirmed = {
                         store.resetLearningStats()

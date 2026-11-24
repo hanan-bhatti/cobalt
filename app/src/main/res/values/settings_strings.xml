@@ -234,4 +234,8 @@
     <string name="settings_code_percent_value">%1$d%%</string>
     <string name="settings_app_version">Version %1$s (%2$d)</string>
     <string name="settings_back">Go back</string>
+    <string name="reminders_reset_history">Reset reminder history</string>
+    <string name="reminders_reset_history_body">Clear the activity used to choose reminders. Your saved items and reminder settings stay. You can’t undo this.</string>
+    <string name="reminders_reset_hold">Hold to reset (5 s)</string>
+    <string name="reminders_reset_hold_description">Hold for five seconds to reset reminder history</string>
 </resources>
