@@ -315,7 +315,7 @@ object FeedbackSubmissionManager {
 
     /** Opens an email composer directly. This cannot establish whether the user sends it. */
     fun launchSurveyEmail(context: Context, appVersion: String, body: String): Boolean {
-        val subject = "Cobalt v$appVersion experience survey"
+        val subject = context.getString(com.example.R.string.feedback_survey_subject, appVersion)
         val uri = Uri.parse("mailto:$FEEDBACK_EMAIL?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
         return try {
             context.startActivity(Intent(Intent.ACTION_SENDTO, uri).apply {
@@ -445,7 +445,7 @@ object FeedbackSubmissionManager {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                val chooser = Intent.createChooser(sendIntent, "Send Feedback via Email").apply {
+                val chooser = Intent.createChooser(sendIntent, context.getString(com.example.R.string.feedback_email_chooser)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(chooser)
@@ -478,12 +478,12 @@ object FeedbackSubmissionManager {
                     }
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                context.startActivity(Intent.createChooser(shareIntent, "Send Feedback via Email"))
+                context.startActivity(Intent.createChooser(shareIntent, context.getString(com.example.R.string.feedback_email_chooser)))
                 Toast.makeText(context, com.example.R.string.toast_feedback_submission_manager_feedback_details_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                 return true
             } catch (e2: Exception) {
                 Log.e("FeedbackSubmissionManager", "Failed to launch email client: ${e2.message}", e2)
-                Toast.makeText(context, "Feedback copied to clipboard. Please email $recipient", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(com.example.R.string.feedback_copied_email, recipient), Toast.LENGTH_LONG).show()
                 return false
             }
         }
@@ -533,7 +533,7 @@ object FeedbackSubmissionManager {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             }
-            val chooser = Intent.createChooser(shareIntent, "Share or Save Feedback File...")
+            val chooser = Intent.createChooser(shareIntent, context.getString(com.example.R.string.feedback_file_chooser))
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(chooser)
             Toast.makeText(context, com.example.R.string.toast_feedback_submission_manager_feedback_report_ready_to_share, Toast.LENGTH_SHORT).show()

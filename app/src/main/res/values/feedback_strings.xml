@@ -91,4 +91,8 @@
     <string name="toast_feedback_submission_manager_feedback_details_copied_to_clipboard">Feedback details copied to clipboard</string>
     <string name="toast_feedback_submission_manager_feedback_report_ready_to_share">Feedback report ready to share</string>
     <string name="toast_feedback_submission_manager_feedback_copied_to_clipboard">Feedback copied to clipboard</string>
+    <string name="feedback_copied_email">Feedback copied. Email it to %1$s.</string>
+    <string name="feedback_email_chooser">Email feedback</string>
+    <string name="feedback_file_chooser">Share or save feedback</string>
+    <string name="feedback_survey_subject">Cobalt %1$s survey</string>
 </resources>
