@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.notes.NoteStorageManager
 
-private data class StorageSegment(val label: String, val bytes: Long, val color: Color)
+private data class StorageSegment(val label: Int, val bytes: Long, val color: Color)
 
 /** Stable content from the first frame; the last measured sizes update quietly. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -31,10 +31,10 @@ fun StorageUsageCard(report: NoteStorageManager.Report?) {
     val cacheAndSystem = (report?.cache ?: 0) + (report?.unattached ?: 0) +
         (report?.recovery ?: 0) + (report?.database ?: 0) + (report?.other ?: 0)
     val segments = listOf(
-        StorageSegment("Notes & media", (report?.current ?: 0) + (report?.media ?: 0), colors.primary),
-        StorageSegment("History", report?.older ?: 0, colors.tertiary),
-        StorageSegment("Trash", report?.trash ?: 0, colors.error),
-        StorageSegment("Cache & system", cacheAndSystem, colors.secondary)
+        StorageSegment(R.string.storage_usage_notes_media, (report?.current ?: 0) + (report?.media ?: 0), colors.primary),
+        StorageSegment(R.string.storage_note_history, report?.older ?: 0, colors.tertiary),
+        StorageSegment(R.string.trash_title, report?.trash ?: 0, colors.error),
+        StorageSegment(R.string.storage_usage_cache_system, cacheAndSystem, colors.secondary)
     )
     Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -43,9 +43,9 @@ fun StorageUsageCard(report: NoteStorageManager.Report?) {
                 Text(report?.let { formatNoteSize(context, it.total) } ?: "—",
                     style = MaterialTheme.typography.displaySmall, color = colors.primary, fontWeight = FontWeight.SemiBold)
             }
-            val description = if (report == null) "App storage breakdown" else segments.joinToString {
-                "${it.label}: ${formatNoteSize(context, it.bytes)}"
-            }
+            val description = if (report == null) stringResource(R.string.storage_usage_breakdown) else segments.map {
+                stringResource(R.string.storage_usage_accessible_segment, stringResource(it.label), formatNoteSize(context, it.bytes))
+            }.joinToString()
             Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp))
                 .background(colors.surfaceContainerHighest).testTag("storage_usage_bar")
                 .semantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -58,14 +58,24 @@ fun StorageUsageCard(report: NoteStorageManager.Report?) {
                 for (segment in segments) Row(horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).background(segment.color, CircleShape))
-                    Text("${segment.label} · ${report?.let { formatNoteSize(context, segment.bytes) } ?: "—"}",
+                    Text(stringResource(R.string.storage_usage_segment, stringResource(segment.label),
+                        report?.let { formatNoteSize(context, segment.bytes) } ?: "—"),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
-            Text(if (report == null) "Images, video, audio and other attachments." else
-                "Media: ${formatNoteSize(context, report.images)} images · ${formatNoteSize(context, report.video)} video · ${formatNoteSize(context, report.audio)} audio" +
-                    if (report.otherMedia > 0) " · ${formatNoteSize(context, report.otherMedia)} attachments" else "",
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            val mediaBreakdown = when {
+                report == null -> stringResource(R.string.storage_usage_media_types)
+                report.otherMedia > 0 -> stringResource(
+                    R.string.storage_usage_media_with_attachments,
+                    formatNoteSize(context, report.images), formatNoteSize(context, report.video),
+                    formatNoteSize(context, report.audio), formatNoteSize(context, report.otherMedia)
+                )
+                else -> stringResource(
+                    R.string.storage_usage_media, formatNoteSize(context, report.images),
+                    formatNoteSize(context, report.video), formatNoteSize(context, report.audio)
+                )
+            }
+            Text(mediaBreakdown, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             Text(stringResource(R.string.storage_usage_card_storage_used_by_cobalt_including_notes_media_and_retain),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }

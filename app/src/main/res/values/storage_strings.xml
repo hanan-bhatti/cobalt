@@ -65,4 +65,12 @@
         <item quantity="one">%1$d extra version</item>
         <item quantity="other">%1$d extra versions</item>
     </plurals>
+    <string name="storage_usage_notes_media">Notes &amp; media</string>
+    <string name="storage_usage_cache_system">Cache &amp; system</string>
+    <string name="storage_usage_breakdown">App storage breakdown</string>
+    <string name="storage_usage_accessible_segment">%1$s: %2$s</string>
+    <string name="storage_usage_segment">%1$s · %2$s</string>
+    <string name="storage_usage_media_types">Images, video, audio and other attachments.</string>
+    <string name="storage_usage_media">Media: %1$s images · %2$s video · %3$s audio</string>
+    <string name="storage_usage_media_with_attachments">Media: %1$s images · %2$s video · %3$s audio · %4$s attachments</string>
 </resources>
