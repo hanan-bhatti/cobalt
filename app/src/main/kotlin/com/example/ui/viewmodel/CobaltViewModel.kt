@@ -223,7 +223,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 withContext(Dispatchers.IO) { repository.setTmdbApiKey(key.trim()) }
                 _tmdbApiKey.value = key.trim()
                 showToast(context.getString(com.example.R.string.feedback_api_key_saved))
-            } catch (_: Exception) { showToast("Could not protect the key. Previous credential retained.") }
+            } catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_key_failed)) }
         }
     }
 
@@ -566,15 +566,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val existing = repository.findExistingMediaItem(item.tmdbId, item.traktId, item.imdbId, item.id, item.mediaType)
                 if (existing != null && !existing.isDeleted) {
-                    showToast("\"${item.title}\" is already in your library.")
+                    showToast(context.getString(com.example.R.string.feedback_already_saved, item.title))
                     return@launch
                 }
                 val isTrashRecovery = existing != null && existing.isDeleted
                 val saved = repository.saveNewMediaItem(newItem)
                 if (isTrashRecovery) {
-                    showToast("\"${item.title}\" restored from Trash to your library!")
+                    showToast(context.getString(com.example.R.string.feedback_restored_title, item.title))
                 } else {
-                    showToast("Saved ${item.title} to Cobalt!")
+                    showToast(context.getString(com.example.R.string.feedback_saved_title, item.title))
                 }
                 // Rich catalogue refresh happens when the saved title is opened.
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
@@ -1394,7 +1394,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     editOriginalId = loaded.id; _isEditingItem.value = true
                     _activeCaptureItem.value = loaded.copy(content = "", bodyLoaded = false)
                     fileEditor.open(loaded)
-                } else showToast("The body is unavailable. Original and recovery data are retained.")
+                } else showToast(context.getString(com.example.R.string.feedback_body_unavailable))
             }
             return
         }
@@ -1872,7 +1872,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         if (newItem?.type == SavedItemType.LINK &&
             (newItem.content.length > com.example.notes.NoteSizePolicy.URL_CHARACTERS || newItem.content.indexOf('\n') >= 0)) {
             newItem = newItem.copy(type = SavedItemType.TEXT, bodyLoaded = true)
-            showToast("Pasted text opened as a note so its full content is preserved.")
+            showToast(context.getString(com.example.R.string.feedback_paste_opened_note))
         }
         _activeCaptureItem.value = newItem
         if (oldItem != null) {
@@ -2105,7 +2105,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 if (repository.deleteItem(item) && generation == undoNavigationGeneration) triggerUndoToast(item)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { showToast("Could not move this item to Trash. Please retry.") }
+            catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_trash_failed)) }
         }
     }
 
@@ -2114,7 +2114,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try { repository.restoreDeletedItem(item.id) }
             catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { showToast("Undo is unavailable. Check Settings → Storage → Trash.") }
+            catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_undo_unavailable)) }
         }
     }
 
@@ -2157,7 +2157,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         if (newName.isBlank() || oldName == newName) return
         viewModelScope.launch {
             repository.renameCustomFolder(oldName, newName.trim())
-            showToast("Folder renamed to '${newName.trim()}' successfully.")
+            showToast(context.getString(com.example.R.string.feedback_folder_renamed, newName.trim()))
         }
     }
 
@@ -2386,7 +2386,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     throw cancel
                 } catch (_: Exception) {
                     withContext(Dispatchers.IO) { exportFile?.delete() }
-                    showToast("Could not prepare Markdown for sharing. Original note retained.")
+                    showToast(context.getString(com.example.R.string.feedback_markdown_share_failed))
                 }
             }
             return
@@ -2440,7 +2440,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     shareLocalFile(destFile, item, context)
                 } catch (e: Exception) {
                     _shareDownloadProgress.value = null
-                    showToast("Failed to download media for sharing: ${e.message}")
+                    showToast(context.getString(com.example.R.string.feedback_share_download_failed, e.message.orEmpty()))
                     shareAsText(item, context)
                 }
             }
@@ -2493,7 +2493,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
         context.startActivity(android.content.Intent.createChooser(shareIntent, "Share Media"))
         } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-        catch (_: Exception) { showToast("Could not prepare the shared file. Original retained.") }
+        catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_file_share_failed)) }
         }
     }
 

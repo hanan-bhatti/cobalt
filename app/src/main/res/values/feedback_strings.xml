@@ -11,4 +11,16 @@
     <string name="feedback_item_archived">Item archived</string>
     <string name="feedback_item_unarchived">Item restored from Archive</string>
     <string name="feedback_body_save_failed">Couldn’t save the change. Your saved content is unchanged.</string>
+    <string name="feedback_key_failed">Couldn’t secure the key. Your previous key still works.</string>
+    <string name="feedback_already_saved">“%1$s” is already saved.</string>
+    <string name="feedback_restored_title">“%1$s” restored from Trash.</string>
+    <string name="feedback_saved_title">“%1$s” saved.</string>
+    <string name="feedback_body_unavailable">Couldn’t open the content. Your original and recovery files are still saved.</string>
+    <string name="feedback_paste_opened_note">Opened as a note to keep all your text.</string>
+    <string name="feedback_trash_failed">Couldn’t move this item to Trash. Try again.</string>
+    <string name="feedback_undo_unavailable">Can’t undo. Check Trash in Storage.</string>
+    <string name="feedback_folder_renamed">Folder renamed to “%1$s”.</string>
+    <string name="feedback_markdown_share_failed">Couldn’t share Markdown. Your note is still saved.</string>
+    <string name="feedback_share_download_failed">Couldn’t download the media: %1$s</string>
+    <string name="feedback_file_share_failed">Couldn’t prepare the file. Your original is still saved.</string>
 </resources>
