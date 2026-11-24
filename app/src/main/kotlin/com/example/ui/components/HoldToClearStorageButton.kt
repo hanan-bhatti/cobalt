@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,8 +36,8 @@ import kotlinx.coroutines.*
 fun HoldToClearStorageButton(enabled: Boolean, onConfirmed: () -> Unit) {
     HoldToConfirmButton(
         enabled = enabled,
-        label = "Hold to clear storage (5s)",
-        accessibilityLabel = "Press and hold for five seconds to clear disposable storage",
+        label = stringResource(com.example.R.string.storage_hold_clear),
+        accessibilityLabel = stringResource(com.example.R.string.storage_hold_clear_description),
         testTag = "clear_disposable_hold",
         onConfirmed = onConfirmed
     )
@@ -88,7 +89,7 @@ fun HoldToConfirmButton(
     val shape = RoundedCornerShape(16.dp)
     val errorColor = MaterialTheme.colorScheme.error
     val text = if (progress == 0f) label
-               else "Keep holding · ${kotlin.math.ceil((1f - progress) * 5).toInt()}s"
+               else stringResource(com.example.R.string.hold_confirmation_progress, kotlin.math.ceil((1f - progress) * 5).toInt())
 
     Surface(
         shape = shape,

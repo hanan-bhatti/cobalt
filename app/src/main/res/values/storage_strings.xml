@@ -192,4 +192,7 @@
     <string name="storage_clear_size">Free up to %1$s.</string>
     <string name="storage_clear_removed">Will be deleted</string>
     <string name="storage_clear_kept">Will be kept</string>
+    <string name="storage_hold_clear">Hold to clear (5 s)</string>
+    <string name="storage_hold_clear_description">Hold for five seconds to clear history and cache</string>
+    <string name="hold_confirmation_progress">Keep holding · %1$d s</string>
 </resources>
