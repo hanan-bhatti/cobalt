@@ -42,7 +42,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         scope.launch {
             try { notice = action(); refresh() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { notice = "This action could not finish. Refresh this page before retrying; files in use remain protected." }
+            catch (_: Exception) { notice = context.getString(com.example.R.string.storage_unattached_action_failed) }
             finally { busy = false }
         }
     }
@@ -50,12 +50,12 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         val uri = if (result.resultCode == Activity.RESULT_OK) result.data?.data else null
         val copy = exporting
         exporting = null
-        if (uri != null && copy != null) perform { manager.exportUnlinked(copy, uri); if (copy.media == null) "Markdown exported" else "File exported" }
+        if (uri != null && copy != null) perform { manager.exportUnlinked(copy, uri); if (copy.media == null) context.getString(com.example.R.string.storage_unattached_markdown_exported) else context.getString(com.example.R.string.storage_unattached_file_exported) }
     }
     LaunchedEffect(manager) {
         try { refresh() }
         catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { notice = "Unlinked files could not be listed. Nothing was removed." }
+        catch (_: Exception) { notice = context.getString(com.example.R.string.storage_unattached_load_failed) }
         finally { busy = false }
     }
     NoteSettingsPage(
@@ -63,30 +63,30 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         subtitle = stringResource(com.example.R.string.storage_files_outside_saved_items),
         onBack = onBack,
         itemSpacing = 2.dp,
-        onRefresh = { perform { refresh(); "Storage refreshed" } },
+        onRefresh = { perform { refresh(); context.getString(com.example.R.string.storage_unattached_refreshed) } },
         isRefreshing = busy
     ) {
         item {
             StorageActionCard(
-                "Unattached files",
+                stringResource(com.example.R.string.storage_unattached_files),
                 report?.let { formatNoteSize(context, it.unattached) },
-                "Recover or export files you want to keep before cleaning up.",
+                stringResource(com.example.R.string.storage_unattached_keep_hint),
                 isLoading = report == null && busy
             )
         }
         item {
             val amount = report?.unlinkedRemovable ?: 0
             Button(
-                onClick = { perform { reviewing = manager.reviewUnlinked(); "Review the retained files selected for removal" } },
+                onClick = { perform { reviewing = manager.reviewUnlinked(); context.getString(com.example.R.string.storage_unattached_review_ready) } },
                 enabled = !busy && amount > 0,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
-                Text(if (amount > 0) "Review & clean files · ${formatNoteSize(context, amount)}" else "No unlinked files to clean")
+                Text(if (amount > 0) "Review & clean files · ${formatNoteSize(context, amount)}" else stringResource(com.example.R.string.storage_unattached_empty))
             }
         }
         notice?.let { text -> item { StorageMessage(text) } }
         item { Column(Modifier.padding(top = 22.dp)) {
-            SettingsGroupLabel("Files to review")
+            SettingsGroupLabel(stringResource(com.example.R.string.storage_unattached_review))
             Text(stringResource(R.string.note_unlinked_files_screen_showing_up_to_200_files_cleanup_reviews_all_eligible_fi), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
@@ -151,13 +151,13 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                             )
                         }
                         NoteContextMenu(menu, { menu = false }) {
-                            if (copy.recoverable) NoteContextAction(if (copy.media == null) "Recover as note" else "Recover item", R.drawable.ic_custom_undo) {
+                            if (copy.recoverable) NoteContextAction(if (copy.media == null) stringResource(com.example.R.string.storage_unattached_recover_note) else stringResource(com.example.R.string.storage_unattached_recover_item), R.drawable.ic_custom_undo) {
                                 menu = false; perform {
-                                    if (manager.recoverUnlinked(copy)) "Item recovered. It is available in your archive."
-                                    else "Note recovered. Its old retained file is still needed by another version."
+                                    if (manager.recoverUnlinked(copy)) context.getString(com.example.R.string.storage_unattached_item_recovered)
+                                    else context.getString(com.example.R.string.storage_unattached_note_recovered)
                                 }
                             }
-                            NoteContextAction(if (copy.media == null) "Export Markdown" else "Export file", R.drawable.ic_custom_export) {
+                            NoteContextAction(if (copy.media == null) stringResource(com.example.R.string.storage_version_export) else stringResource(com.example.R.string.storage_unattached_export_file), R.drawable.ic_custom_export) {
                                 menu = false; exporting = copy
                                 val title = copy.title.filter { it.isLetterOrDigit() || it in " -_" }.take(60).ifBlank { "Recovered note" }
                                 val mime = if (copy.media == null) "text/markdown" else
@@ -165,7 +165,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                                 exporter.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                                     .setType(mime).putExtra(Intent.EXTRA_TITLE, "$title.${copy.extension}"))
                             }
-                            NoteContextAction("Delete forever", R.drawable.ic_custom_delete, destructive = true) { menu = false; deleting = copy }
+                            NoteContextAction(stringResource(com.example.R.string.trash_delete), R.drawable.ic_custom_delete, destructive = true) { menu = false; deleting = copy }
                         }
                     }
                 }
@@ -174,13 +174,13 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
     }
     deleting?.let { copy -> ExpressiveAlertDialog(onDismissRequest = { deleting = null }, title = stringResource(com.example.R.string.storage_delete_unattached_title),
         text = { Text(stringResource(com.example.R.string.storage_delete_unattached_body, formatNoteSize(context, copy.bytes))) },
-        confirmButtonText = "Delete forever", onConfirm = { deleting = null; perform {
-            if (manager.removeUnlinked(copy)) "Retained file removed" else "This file supports another version or is in use. Use Review cleanup to remove the group safely."
-        } }, dismissButtonText = "Cancel", onDismiss = { deleting = null }) }
+        confirmButtonText = stringResource(com.example.R.string.trash_delete), onConfirm = { deleting = null; perform {
+            if (manager.removeUnlinked(copy)) context.getString(com.example.R.string.storage_unattached_file_removed) else context.getString(com.example.R.string.storage_unattached_file_in_use)
+        } }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { deleting = null }) }
     reviewing?.let { files -> ExpressiveAlertDialog(onDismissRequest = { reviewing = null }, title = stringResource(com.example.R.string.storage_clean_unattached_title),
         text = { Text(stringResource(com.example.R.string.storage_clean_unattached_body, files.count, formatNoteSize(context, files.bytes))) },
-        confirmButtonText = "Remove files", onConfirm = { reviewing = null; perform {
+        confirmButtonText = stringResource(com.example.R.string.storage_unattached_delete_files), onConfirm = { reviewing = null; perform {
             val result = manager.cleanupUnlinked(files.bytes, files)
             "Removed ${formatNoteSize(context, result.bytes)} · ${result.files} files"
-        } }, dismissButtonText = "Cancel", onDismiss = { reviewing = null }) }
+        } }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { reviewing = null }) }
 }

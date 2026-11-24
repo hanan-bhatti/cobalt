@@ -93,4 +93,21 @@
     <string name="storage_version_restore">Restore version</string>
     <string name="storage_version_restored">Version restored</string>
     <string name="storage_version_restore_failed">Couldn’t restore this version. Check for changes or a recovery draft, then reopen Saved versions.</string>
+    <string name="storage_unattached_action_failed">Couldn’t finish. Refresh this page and try again. Files in use are safe.</string>
+    <string name="storage_unattached_markdown_exported">Markdown exported</string>
+    <string name="storage_unattached_file_exported">File exported</string>
+    <string name="storage_unattached_load_failed">Couldn’t load unattached files. Refresh to try again.</string>
+    <string name="storage_unattached_refreshed">Storage refreshed</string>
+    <string name="storage_unattached_review_ready">Review files before deleting</string>
+    <string name="storage_unattached_item_recovered">Item recovered. Find it in Saved items.</string>
+    <string name="storage_unattached_note_recovered">Note recovered. Another version still uses the old file.</string>
+    <string name="storage_unattached_file_removed">File deleted</string>
+    <string name="storage_unattached_file_in_use">This file is in use or belongs to another version. Choose Review cleanup.</string>
+    <string name="storage_unattached_keep_hint">Recover or export files you want to keep.</string>
+    <string name="storage_unattached_empty">No unattached files to delete</string>
+    <string name="storage_unattached_review">Files to review</string>
+    <string name="storage_unattached_recover_note">Recover as note</string>
+    <string name="storage_unattached_recover_item">Recover item</string>
+    <string name="storage_unattached_export_file">Export file</string>
+    <string name="storage_unattached_delete_files">Delete files</string>
 </resources>
