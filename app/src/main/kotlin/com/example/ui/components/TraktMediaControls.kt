@@ -65,9 +65,9 @@ fun TraktMediaControls(item: SavedItem, notify: (String) -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
-            try { action().getOrThrow(); notify(if (connected) "Saved locally. Trakt sync queued." else "Saved on this device.") }
+            try { action().getOrThrow(); notify(if (connected) context.getString(R.string.trakt_controls_saved_queued) else context.getString(R.string.trakt_controls_saved_local)) }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { choice = item.userRating ?: 0; notify("This change could not be saved. Please retry.") }
+            catch (_: Exception) { choice = item.userRating ?: 0; notify(context.getString(R.string.trakt_controls_save_failed)) }
             finally { busy = false }
         }
     }
@@ -102,9 +102,14 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
             StarRatingInput(item.userRating ?: 0, { if (!busy) onRate(it) }, onCommit = { if (!busy) onRatingCommit(it) })
         }
         FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            listOf("Plan to Watch", "Watching", "Completed", "Dropped").forEach { status ->
+            listOf(
+                "Plan to Watch" to R.string.trakt_controls_plan_to_watch,
+                "Watching" to R.string.trakt_controls_watching,
+                "Completed" to R.string.trakt_controls_completed,
+                "Dropped" to R.string.trakt_controls_dropped
+            ).forEach { (status, label) ->
                 FilterChip(selected = item.watchStatus == status, onClick = { if (!busy && item.watchStatus != status) onStatus(status) },
-                    modifier = Modifier.weight(1f), enabled = !busy, shape = CircleShape, label = { Text(status) })
+                    modifier = Modifier.weight(1f), enabled = !busy, shape = CircleShape, label = { Text(stringResource(label)) })
             }
         }
         TextButton(onClick = onWatchlist, enabled = !busy, contentPadding = PaddingValues(horizontal = 0.dp)) {
@@ -131,7 +136,10 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
     }
 }
 
-internal fun seasonLabel(number: Int) = if (number == 0) "Specials" else "Season $number"
+@Composable
+private fun seasonLabel(number: Int): String =
+    if (number == 0) stringResource(R.string.trakt_controls_specials)
+    else stringResource(R.string.trakt_controls_season_number, number)
 
 @Composable
 internal fun MediaMoviePlaybackProgress(progress: Double?) {
@@ -217,7 +225,7 @@ private fun SeasonEpisodePage(item: SavedItem, number: Int, active: Boolean, onS
         loading = true; error = null
         try { error = TraktEpisodeCatalog.load(context, item, number, refresh) }
         catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { error = "Couldn’t refresh episodes. Your saved information is still available." }
+        catch (_: Exception) { error = context.getString(R.string.trakt_controls_refresh_failed) }
         finally { loading = false }
     }
     LaunchedEffect(item.id, number, active) { if (active) load() }
@@ -237,7 +245,9 @@ internal fun SeasonEpisodesContent(item: SavedItem, number: Int, rows: List<Trak
             }
             IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_dock_close), stringResource(R.string.trakt_controls_close_episodes), Modifier.size(20.dp)) }
         }
-        if (!season?.title.isNullOrBlank() && season?.title != seasonLabel(number)) Text(season!!.title!!,
+        // Trakt can return its English fallback as the title. Avoid showing it twice.
+        val providerFallbackTitle = if (number == 0) "Specials" else "Season $number"
+        if (!season?.title.isNullOrBlank() && season?.title != providerFallbackTitle) Text(season!!.title!!,
             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
         val total = season?.totalEpisodes?.takeIf { it > 0 } ?: rows.size
         Text(stringResource(R.string.trakt_controls_season_watched, season?.watchedEpisodes ?: 0, total), style = MaterialTheme.typography.labelMedium,
@@ -279,7 +289,7 @@ internal fun SeasonEpisodeRow(episode: TraktEpisodeEntity, season: TvSeasonProgr
             episode.runtime?.takeIf { it > 0 }?.let { duration ->
                 Surface(color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f), shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
-                    Text("$duration min", style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White,
+                    Text(stringResource(R.string.media_info_runtime_minutes, duration), style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                 }
             }
@@ -290,7 +300,10 @@ internal fun SeasonEpisodeRow(episode: TraktEpisodeEntity, season: TvSeasonProgr
             Text(listOfNotNull("E${episode.number}", date)
                 .joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (completion != null) {
-                Text(if (playback != null) "${if (watched) "Watching again" else "In progress"} · ${playback.toInt()}%" else "Watched",
+                Text(if (playback != null) stringResource(
+                    if (watched) R.string.trakt_controls_rewatch_progress else R.string.trakt_controls_episode_progress,
+                    playback.toInt()
+                ) else stringResource(R.string.trakt_controls_watched),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 LinearProgressIndicator(progress = { completion }, modifier = Modifier.fillMaxWidth().height(3.dp))
             }

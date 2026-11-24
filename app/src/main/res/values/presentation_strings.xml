@@ -914,4 +914,17 @@
     <string name="trakt_controls_previous_season">Previous season</string>
     <string name="trakt_controls_next_season">Next season</string>
     <string name="trakt_controls_close_episodes">Close episodes</string>
+    <string name="trakt_controls_saved_queued">Saved here. Trakt sync queued.</string>
+    <string name="trakt_controls_saved_local">Saved on this device.</string>
+    <string name="trakt_controls_save_failed">Couldn’t save. Try again.</string>
+    <string name="trakt_controls_refresh_failed">Couldn’t refresh episodes. Try again. Your saved details are still available.</string>
+    <string name="trakt_controls_plan_to_watch">Plan to watch</string>
+    <string name="trakt_controls_watching">Watching</string>
+    <string name="trakt_controls_completed">Completed</string>
+    <string name="trakt_controls_dropped">Dropped</string>
+    <string name="trakt_controls_specials">Specials</string>
+    <string name="trakt_controls_season_number">Season %1$d</string>
+    <string name="trakt_controls_rewatch_progress">Watching again · %1$d%%</string>
+    <string name="trakt_controls_episode_progress">In progress · %1$d%%</string>
+    <string name="trakt_controls_watched">Watched</string>
 </resources>
