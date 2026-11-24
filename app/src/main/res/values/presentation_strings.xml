@@ -950,4 +950,18 @@
         <item quantity="one">%1$d part saved</item>
         <item quantity="other">%1$d parts saved</item>
     </plurals>
+    <string name="text_import_large_saved">Note saved. You can split it into smaller notes.</string>
+    <string name="text_import_document_saved">Document saved.</string>
+    <string name="text_import_source_safe">Import canceled. Your source file is unchanged.</string>
+    <string name="text_import_size_limit">This file exceeds 55 MB. Split it to import the full text. Your source file is unchanged.</string>
+    <string name="text_import_read_failed">Couldn’t import this file. Check that it opens as text, then try again. Your source file is unchanged.</string>
+    <string name="text_import_already_running">Wait for the current import to finish, then try again.</string>
+    <string name="text_import_batch_limit">Share up to 100 files at a time. No files imported.</string>
+    <string name="text_import_batch_progress">Importing file %1$d of %2$d</string>
+    <string name="text_import_batch_canceled">Import canceled. Notes saved: %1$d. Source files are unchanged.</string>
+    <string name="text_import_split_saved">Parts saved: %1$d. Your source file is unchanged.</string>
+    <string name="text_import_split_canceled">Split canceled. Parts saved: %1$d. You can retry without duplicating saved parts.</string>
+    <string name="text_import_split_failed">Split stopped. Parts saved: %1$d. Your source file is unchanged. Retry to finish.</string>
+    <string name="text_import_batch_partial">%1$d of %2$d files imported. Import the failed files one at a time to see what went wrong. Failed: %3$d.</string>
+    <string name="text_import_batch_complete">%1$d of %2$d files imported.</string>
 </resources>

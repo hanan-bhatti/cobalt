@@ -1580,33 +1580,33 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 _markdownImport.value = MarkdownImportState(bytes = saved.byteLength,
                     canSplit = saved.byteLength > com.example.notes.NoteSizePolicy.SOFT_MAX_BYTES,
                     message = if (saved.byteLength > com.example.notes.NoteSizePolicy.SOFT_MAX_BYTES)
-                        "Your note is saved. You can keep it as one note or split it into smaller parts."
-                        else "Your document is saved and ready to open.",
+                        context.getString(com.example.R.string.text_import_large_saved)
+                        else context.getString(com.example.R.string.text_import_document_saved),
                     importedItem = saved, fileName = name, documentsSaved = 1)
                 // Keep the result visible. Navigation occurs only when Open note is tapped.
                 com.example.widget.WidgetUpdater.update(context)
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 _markdownImport.value = MarkdownImportState(bytes = _markdownImport.value.bytes,
-                    fileName = name, cancelled = true, message = "Import cancelled. Your source file is unchanged.")
+                    fileName = name, cancelled = true, message = context.getString(com.example.R.string.text_import_source_safe))
                 throw cancel
             } catch (error: Exception) {
                 val tooLarge = error is com.example.notes.NoteSizeExceededException
                 _markdownImport.value = MarkdownImportState(failed = true, canSplit = tooLarge,
                     bytes = _markdownImport.value.bytes, fileName = name,
-                    message = if (tooLarge) "This document is larger than the 55 MB limit for a new note. Split it into smaller notes to import all its text. Your source file is unchanged."
-                    else "This document could not be imported. Check that it is a readable text file, then try again. Your source file is unchanged.")
+                    message = if (tooLarge) context.getString(com.example.R.string.text_import_size_limit)
+                    else context.getString(com.example.R.string.text_import_read_failed))
             }
         }
     }
 
     fun importSharedTextFiles(uris: List<Uri>) {
-        if (markdownImportJob?.isActive == true) { showToast("An import is already running. Please retry afterwards."); return }
+        if (markdownImportJob?.isActive == true) { showToast(context.getString(com.example.R.string.text_import_already_running)); return }
         val documents = uris.distinct()
         if (documents.isEmpty()) return
         if (documents.size == 1) { importMarkdown(documents.single()); return }
         if (documents.size > 100) {
             _markdownImport.value = MarkdownImportState(failed = true,
-                message = "Share up to 100 text documents at once. Nothing was imported.")
+                message = context.getString(com.example.R.string.text_import_batch_limit))
             return
         }
         markdownImportSource = null
@@ -1619,7 +1619,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         val item = com.example.notes.TextFileImporter(context).importFile(uri) { bytes ->
                             _markdownImport.value = MarkdownImportState(running = true, bytes = bytesSaved + bytes,
                                 documentsTotal = documents.size, documentsSaved = saved,
-                                message = "Importing document ${index + 1} of ${documents.size}")
+                                message = context.getString(com.example.R.string.text_import_batch_progress, index + 1, documents.size))
                         }
                         saved++; bytesSaved += item.byteLength
                     } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
@@ -1627,13 +1627,16 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 _markdownImport.value = MarkdownImportState(bytes = bytesSaved, documentsTotal = documents.size,
                     documentsSaved = saved, failed = failed > 0,
-                    message = "$saved of ${documents.size} documents imported." + if (failed > 0)
-                        " $failed could not be imported. Import those files individually to review errors or split a large document. Source files are unchanged." else " Your notes are ready.")
+                    message = if (failed > 0) {
+                        context.getString(com.example.R.string.text_import_batch_partial, saved, documents.size, failed)
+                    } else {
+                        context.getString(com.example.R.string.text_import_batch_complete, saved, documents.size)
+                    })
                 com.example.widget.WidgetUpdater.update(context)
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 _markdownImport.value = MarkdownImportState(bytes = bytesSaved, cancelled = true,
                     documentsTotal = documents.size, documentsSaved = saved,
-                    message = "Import cancelled. $saved completed notes are kept. Source files are unchanged.")
+                    message = context.getString(com.example.R.string.text_import_batch_canceled, saved))
                 throw cancel
             }
         }
@@ -1672,15 +1675,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     } ?: throw java.io.IOException("Cannot read source document")
                 }
                 _markdownImport.value = MarkdownImportState(bytes = bytesSaved, partsSaved = partsSaved,
-                    message = "Saved $partsSaved Markdown parts. The source document was not changed.")
+                    message = context.getString(com.example.R.string.text_import_split_saved, partsSaved))
                 com.example.widget.WidgetUpdater.update(context)
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 _markdownImport.value = MarkdownImportState(canSplit = true, partsSaved = partsSaved,
-                    cancelled = true, message = "Split cancelled. $partsSaved completed parts are kept. Retry checks the same part IDs.")
+                    cancelled = true, message = context.getString(com.example.R.string.text_import_split_canceled, partsSaved))
                 throw cancel
             } catch (_: Exception) {
                 _markdownImport.value = MarkdownImportState(canSplit = true, partsSaved = partsSaved,
-                    failed = true, message = "Split stopped. $partsSaved completed parts and the original document are retained. Retry checks the same part IDs.")
+                    failed = true, message = context.getString(com.example.R.string.text_import_split_failed, partsSaved))
             }
         }
     }
