@@ -1480,7 +1480,7 @@ fun FolderBrowseItemRow(
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 val clip = android.content.ClipData.newPlainText("Cobalt Note", item.content)
                                 clipboard.setPrimaryClip(clip)
-                                android.widget.Toast.makeText(context, "Copied to clipboard", android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast.makeText(context, com.example.R.string.dock_copied, android.widget.Toast.LENGTH_SHORT).show()
                             },
                             colors = MenuDefaults.itemColors(
                                 textColor = MaterialTheme.colorScheme.onSurface,

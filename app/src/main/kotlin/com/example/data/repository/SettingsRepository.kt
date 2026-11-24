@@ -233,7 +233,7 @@ class SettingsRepository(private val context: Context) {
             secrets.putAll(mapOf(KEY_GEMINI_API_KEY to key))
             _geminiApiKey.value = key
         } catch (_: Exception) {
-            android.widget.Toast.makeText(context, "Could not protect the key. Previous value retained; retry.", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, com.example.R.string.toast_settings_repository_couldn_t_protect_the_key_previous_value_retaine, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

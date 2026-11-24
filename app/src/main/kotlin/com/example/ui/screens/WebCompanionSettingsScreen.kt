@@ -182,7 +182,7 @@ fun WebCompanionSettingsScreen(
                                         serverUrl?.let { url ->
                                             coroutineScope.launch {
                                                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Web Companion URL", url)))
-                                                Toast.makeText(context, "URL copied to clipboard", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, com.example.R.string.toast_web_companion_settings_screen_url_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     },
@@ -229,7 +229,7 @@ fun WebCompanionSettingsScreen(
                                     TextButton(
                                         onClick = {
                                             WebCompanionManager.rotatePin(context)
-                                            Toast.makeText(context, "New PIN generated", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, com.example.R.string.toast_web_companion_settings_screen_new_pin_generated, Toast.LENGTH_SHORT).show()
                                         },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
@@ -288,7 +288,7 @@ fun WebCompanionSettingsScreen(
                                 val port = selectedPort.toIntOrNull() ?: 8080
                                 val started = viewModel.startWebCompanion(port)
                                 if (!started) {
-                                    Toast.makeText(context, "Could not start server. Ensure Wi-Fi is connected.", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, com.example.R.string.toast_web_companion_settings_screen_couldn_t_start_server_ensure_wi_fi_is_connected, Toast.LENGTH_LONG).show()
                                 }
                             } else {
                                 viewModel.stopWebCompanion()
@@ -347,7 +347,7 @@ fun WebCompanionSettingsScreen(
                         onClick = {
                             if (isRunning) {
                                 viewModel.rotateWebCompanionPin()
-                                Toast.makeText(context, "PIN rotated", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, com.example.R.string.toast_web_companion_settings_screen_pin_rotated, Toast.LENGTH_SHORT).show()
                             }
                         },
                         shape = connectedPillShape(0, 3)

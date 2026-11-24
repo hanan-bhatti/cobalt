@@ -67,7 +67,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                 revision++
                 Toast.makeText(context, if (saved) "Response saved" else "This question is no longer available. Your picks have been updated.", Toast.LENGTH_SHORT).show()
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { Toast.makeText(context, "Couldn't save your response. Try again.", Toast.LENGTH_LONG).show() }
+            catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_recommendations_screen_couldn_t_save_your_response_try_again, Toast.LENGTH_LONG).show() }
             finally { busy = false }
         }
     }

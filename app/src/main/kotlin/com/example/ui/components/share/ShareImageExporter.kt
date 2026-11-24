@@ -131,7 +131,7 @@ object ShareImageExporter {
             val clip = ClipData.newPlainText(label, text)
             clipboard.setPrimaryClip(clip)
             if (showToast && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.example.R.string.dock_copied, Toast.LENGTH_SHORT).show()
             }
             CopyStatus.SUCCESS
         } catch (t: Throwable) {

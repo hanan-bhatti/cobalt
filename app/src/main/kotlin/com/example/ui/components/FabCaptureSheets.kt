@@ -78,7 +78,7 @@ internal fun rememberFabImageAction(viewModel: CobaltViewModel): () -> Unit {
     if (visible) FabActionSheet("Add image", listOf(
         RadialMenuItem(R.drawable.ic_custom_image, "Choose from gallery", MaterialTheme.colorScheme.primary) {
             try { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            catch (_: Exception) { Toast.makeText(context, "The image picker is unavailable. Try sharing an image to Cobalt.", Toast.LENGTH_LONG).show() }
+            catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_fab_capture_sheets_the_image_picker_is_unavailable_try_sharing_an, Toast.LENGTH_LONG).show() }
         },
         RadialMenuItem(R.drawable.ic_capture_camera, "Take photo", MaterialTheme.colorScheme.primary) {
             scope.launch {
@@ -94,7 +94,7 @@ internal fun rememberFabImageAction(viewModel: CobaltViewModel): () -> Unit {
                 catch (_: Exception) {
                     cameraPath?.let { path -> withContext(Dispatchers.IO) { File(path).delete() } }
                     cameraPath = null
-                    Toast.makeText(context, "The camera is unavailable. You can choose an image from your gallery.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, com.example.R.string.toast_fab_capture_sheets_the_camera_is_unavailable_you_can_choose_an_ima, Toast.LENGTH_LONG).show()
                 }
             }
         }

@@ -148,7 +148,7 @@ fun TraktSyncSettingsScreen(
             }
         }
         TraktSyncWorker.enqueueOneTimeSync(context)
-        Toast.makeText(context, "Trakt background sync started.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.example.R.string.toast_trakt_sync_settings_screen_trakt_background_sync_started, Toast.LENGTH_SHORT).show()
     }
 
     Box(
@@ -492,7 +492,7 @@ fun TraktSyncSettingsScreen(
                                     onClick = {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         clipboard.setPrimaryClip(ClipData.newPlainText("Trakt Code", authState.userCode))
-                                        Toast.makeText(context, "Code copied to clipboard", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, com.example.R.string.toast_trakt_sync_settings_screen_code_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
@@ -647,7 +647,7 @@ fun TraktSyncSettingsScreen(
                         authManager.setCustomClientId(customClientIdInput)
                         authManager.setCustomBaseUrl(customBaseUrlInput)
                         authManager.setCustomRedirectUri(customRedirectUriInput)
-                        Toast.makeText(context, "Credentials saved", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.example.R.string.toast_trakt_sync_settings_screen_credentials_saved, Toast.LENGTH_SHORT).show()
                         showAdvancedDialog = false
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -658,7 +658,7 @@ fun TraktSyncSettingsScreen(
                         customClientIdInput = ""
                         customBaseUrlInput = ""
                         customRedirectUriInput = ""
-                        Toast.makeText(context, "Reset to default credentials", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.example.R.string.toast_trakt_sync_settings_screen_reset_to_default_credentials, Toast.LENGTH_SHORT).show()
                         showAdvancedDialog = false
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

@@ -75,7 +75,7 @@ fun ScreeningCardPreview(entry: ScreeningWidgetEntry, busy: Boolean = false, onO
                     }
                 }
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { Toast.makeText(context, "Couldn't save your preference. Try again.", Toast.LENGTH_SHORT).show() }
+            catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_card_preview_couldn_t_save_your_preference_try_again, Toast.LENGTH_SHORT).show() }
             finally { voting = false }
         }
     }

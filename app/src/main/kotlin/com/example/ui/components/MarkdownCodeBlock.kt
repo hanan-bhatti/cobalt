@@ -38,7 +38,7 @@ internal fun openMarkdownLink(context: android.content.Context, url: String, dar
         try { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse(url))
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
         catch (_: android.content.ActivityNotFoundException) {
-            android.widget.Toast.makeText(context, "No email app is available", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, com.example.R.string.toast_markdown_code_block_no_email_app_is_available, android.widget.Toast.LENGTH_SHORT).show()
         }
     } else com.example.util.CobaltCustomTabsLauncher.launch(context, url, isDarkTheme = dark)
 }

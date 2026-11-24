@@ -54,7 +54,7 @@ class CobaltCustomTabsActionReceiver : BroadcastReceiver() {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     val clip = ClipData.newPlainText("URL", url)
                     clipboard?.setPrimaryClip(clip)
-                    Toast.makeText(context, "Link copied to clipboard", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.example.R.string.toast_cobalt_custom_tabs_action_receiver_link_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                 }
             }
 
@@ -71,7 +71,7 @@ class CobaltCustomTabsActionReceiver : BroadcastReceiver() {
                         }
                         context.startActivity(chooser)
                     } catch (e: Exception) {
-                        Toast.makeText(context, "Cannot share link", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.example.R.string.toast_cobalt_custom_tabs_action_receiver_cannot_share_link, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -122,7 +122,7 @@ class CobaltCustomTabsActionReceiver : BroadcastReceiver() {
                         }
                     }
                 } else if (!url.isNullOrBlank()) {
-                    Toast.makeText(context, "Link bookmarked", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.example.R.string.toast_cobalt_custom_tabs_action_receiver_link_bookmarked, Toast.LENGTH_SHORT).show()
                 }
             }
         }

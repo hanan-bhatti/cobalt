@@ -75,7 +75,7 @@ object CobaltCustomTabsLauncher {
         val uri = try {
             Uri.parse(cleanUrl)
         } catch (e: Exception) {
-            Toast.makeText(context, "Invalid URL format", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.example.R.string.toast_cobalt_custom_tabs_launcher_invalid_url_format, Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -213,7 +213,7 @@ object CobaltCustomTabsLauncher {
             }
             context.startActivity(fallbackIntent)
         } catch (e: Exception) {
-            Toast.makeText(context, "No web browser found to open link", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.example.R.string.toast_cobalt_custom_tabs_launcher_no_web_browser_found_to_open_link, Toast.LENGTH_SHORT).show()
         }
     }
 

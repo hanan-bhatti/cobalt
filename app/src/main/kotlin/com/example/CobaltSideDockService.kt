@@ -246,7 +246,7 @@ class CobaltSideDockService : Service() {
         ensureForeground()
 
         if (!com.example.utils.PermissionUtils.hasOverlayPermission(this)) {
-            Toast.makeText(this, "Enable Draw Over Other Apps permission to use Cobalt SideDock", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, com.example.R.string.toast_cobalt_side_dock_service_enable_draw_over_other_apps_permission_to_use_c, Toast.LENGTH_LONG).show()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
             } else {

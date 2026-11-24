@@ -200,7 +200,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                     } }
                 }.onFailure {
                     configOverrides = configOverrides - id
-                    Toast.makeText(context, "Couldn't save your Folio. Please try again.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, com.example.R.string.toast_widget_settings_screen_couldn_t_save_your_folio_try_again, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -280,7 +280,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                                             pendingPin = false; pinBefore = null; showLauncherHelp = true
                                         }
                                     }
-                                }.onFailure { pendingPin = false; pinBefore = null; Toast.makeText(context, "Couldn't place your Folio. Please try again.", Toast.LENGTH_LONG).show() }
+                                }.onFailure { pendingPin = false; pinBefore = null; Toast.makeText(context, com.example.R.string.toast_widget_settings_screen_couldn_t_place_your_folio_try_again, Toast.LENGTH_LONG).show() }
                                 saving = false
                             }
                         }

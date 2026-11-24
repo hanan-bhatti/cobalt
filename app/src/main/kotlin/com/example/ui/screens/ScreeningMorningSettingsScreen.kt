@@ -53,13 +53,13 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) {
                 enabled = store.enabled; hour = store.hour; minute = store.minute; weekends = store.weekends
-                Toast.makeText(context, "Couldn't update the schedule. Try again.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_couldn_t_update_the_schedule_try_again, Toast.LENGTH_LONG).show()
             }
         }
     }
     fun enable(value: Boolean) { enabled = value; schedule { store.enabled = value; if (!value) ScreeningNotifications.cancelAll(context) } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) enable(true) else Toast.makeText(context, "Allow notifications to enable morning questions.", Toast.LENGTH_LONG).show()
+        if (granted) enable(true) else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_allow_notifications_to_enable_morning_questions, Toast.LENGTH_LONG).show()
     }
     NoteSettingsPage("Morning check-in", "One gentle question, when you want it.", onNavigateBack) {
         item {
@@ -87,7 +87,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                 ExpressiveSettingsNavigationItem("Morning time", {
                     TimePickerDialog(context, { _, h, m ->
                         if (h in 5..11) { hour = h; minute = m; schedule { store.hour = h; store.minute = m } }
-                        else Toast.makeText(context, "Choose a morning time between 5:00 and 11:59.", Toast.LENGTH_LONG).show()
+                        else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_choose_a_morning_time_between_5_00_and_11_59, Toast.LENGTH_LONG).show()
                     }, hour, minute, android.text.format.DateFormat.is24HourFormat(context)).show()
                 }, trailingBadge = String.format(Locale.getDefault(), "%02d:%02d", hour, minute), subtitle = "Local time · Android may deliver a little later", shape = connectedPillShape(1, 3), enabled = enabled)
                 ExpressiveSettingsSwitchItem("Include weekends", weekends, { value -> weekends = value; schedule { store.weekends = value } }, enabled = enabled, shape = connectedPillShape(2, 3))
@@ -108,7 +108,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                         }
                         Toast.makeText(context, if (shown) "Preview question sent" else "No available pick, or Screening notifications are disabled.", Toast.LENGTH_LONG).show()
                     } catch (cancel: CancellationException) { throw cancel }
-                    catch (_: Exception) { Toast.makeText(context, "Couldn't send the preview. Try again.", Toast.LENGTH_LONG).show() }
+                    catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_couldn_t_send_the_preview_try_again, Toast.LENGTH_LONG).show() }
                 }
             }) { Text(stringResource(R.string.screening_morning_settings_screen_preview_notification)) }
         }
@@ -121,7 +121,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
             scope.launch {
                 try { withContext(Dispatchers.IO) { store.resetLearning(); ScreeningNotifications.cancelAll(context) }; WidgetUpdater.update(context) }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { Toast.makeText(context, "Couldn't reset learning. Please try again.", Toast.LENGTH_LONG).show() }
+                catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_couldn_t_reset_learning_try_again, Toast.LENGTH_LONG).show() }
                 finally { busy = false }
             }
         }) { Text(stringResource(R.string.screening_morning_settings_screen_reset)) } }, dismissButton = { TextButton(onClick = { reset = false }) { Text(stringResource(R.string.screening_morning_settings_screen_cancel)) } })

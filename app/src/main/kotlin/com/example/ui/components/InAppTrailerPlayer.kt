@@ -209,6 +209,6 @@ private fun TrailerProviderButton(url: String) {
     val context = LocalContext.current
     TextButton(onClick = {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        catch (_: android.content.ActivityNotFoundException) { android.widget.Toast.makeText(context, "No app can open this trailer", android.widget.Toast.LENGTH_SHORT).show() }
+        catch (_: android.content.ActivityNotFoundException) { android.widget.Toast.makeText(context, com.example.R.string.toast_in_app_trailer_player_no_app_can_open_this_trailer, android.widget.Toast.LENGTH_SHORT).show() }
     }) { Text(stringResource(R.string.in_app_trailer_player_open_on_provider)) }
 }

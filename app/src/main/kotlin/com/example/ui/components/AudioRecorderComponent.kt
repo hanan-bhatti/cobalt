@@ -142,7 +142,7 @@ fun AudioRecorderComponent(
             Log.d("AudioRecorder", "Recording started successfully to ${file.absolutePath}")
         } catch (e: Exception) {
             Log.e("AudioRecorder", "startRecording failed: ${e.message}", e)
-            Toast.makeText(context, "Microphone initialization failed. Please check app permissions.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, com.example.R.string.toast_audio_recorder_component_microphone_initialization_failed_please_check_a, Toast.LENGTH_LONG).show()
             try {
                 recorder.release()
             } catch (_: Exception) {}
@@ -189,7 +189,7 @@ fun AudioRecorderComponent(
         if (isGranted) {
             startRecording()
         } else {
-            Toast.makeText(context, "Audio recording permission is required to record voice notes", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.example.R.string.toast_audio_recorder_component_audio_recording_permission_is_required_to_recor, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -251,7 +251,7 @@ fun AudioRecorderComponent(
                 if (file?.exists() == true) {
                     file.delete()
                 }
-                Toast.makeText(context, "Recording was too short or empty. Please speak for at least 1-2 seconds.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.example.R.string.toast_audio_recorder_component_recording_was_too_short_or_empty_please_speak_f, Toast.LENGTH_SHORT).show()
             }
         } else {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {

@@ -114,7 +114,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                     } }
                 } catch (_: Exception) {
                     sourceOverrides = sourceOverrides - id
-                    Toast.makeText(context, "Couldn't save your card settings. Please try again.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.example.R.string.toast_screening_widget_settings_screen_couldn_t_save_your_card_settings_try_again, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -165,7 +165,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                                         pendingPin = true; pinBefore = activeIds
                                         if (!withContext(Dispatchers.IO) { ScreeningWidgetProvider.requestPin(context, entry) }) { pendingPin = false; pinBefore = null; launcherHelp = true }
                                     }
-                                } catch (_: Exception) { pendingPin = false; pinBefore = null; Toast.makeText(context, "Couldn't place your card. Please try again.", Toast.LENGTH_LONG).show() }
+                                } catch (_: Exception) { pendingPin = false; pinBefore = null; Toast.makeText(context, com.example.R.string.toast_screening_widget_settings_screen_couldn_t_place_your_card_try_again, Toast.LENGTH_LONG).show() }
                                 finally { busy = false }
                             }
                         }

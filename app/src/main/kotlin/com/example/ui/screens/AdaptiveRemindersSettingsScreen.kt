@@ -90,11 +90,11 @@ fun AdaptiveRemindersSettingsScreen(
                 store.isRemindersEnabled = true
                 isEnabled = true
                 AdaptiveReminderWorker.schedule(context)
-                Toast.makeText(context, "Reminders enabled", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.example.R.string.toast_adaptive_reminders_settings_screen_reminders_enabled, Toast.LENGTH_SHORT).show()
             } else {
                 store.isRemindersEnabled = false
                 isEnabled = false
-                Toast.makeText(context, "Reminders are off. Allow notifications for Cobalt in device settings to enable them.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, com.example.R.string.toast_adaptive_reminders_settings_screen_reminders_are_off_allow_notifications_for_cobal, Toast.LENGTH_LONG).show()
             }
         }
     )
@@ -118,7 +118,7 @@ fun AdaptiveRemindersSettingsScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    Toast.makeText(context, "Enable notifications for Cobalt in device settings.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, com.example.R.string.toast_adaptive_reminders_settings_screen_enable_notifications_for_cobalt_in_device_setti, Toast.LENGTH_LONG).show()
                 }
             }
         } else {
@@ -239,9 +239,9 @@ fun AdaptiveRemindersSettingsScreen(
                                             reason = candidate.reason
                                         )
                                         if (posted) {
-                                            Toast.makeText(context, "Reminder notification sent", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, com.example.R.string.toast_adaptive_reminders_settings_screen_reminder_notification_sent, Toast.LENGTH_SHORT).show()
                                         } else {
-                                            Toast.makeText(context, "Could not send reminder. Enable notifications for Cobalt in device settings.", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context, com.example.R.string.toast_adaptive_reminders_settings_screen_couldn_t_send_reminder_enable_notifications_for, Toast.LENGTH_LONG).show()
                                         }
                                     } else {
                                         Toast.makeText(
@@ -310,7 +310,7 @@ fun AdaptiveRemindersSettingsScreen(
                     onConfirmed = {
                         store.resetLearningStats()
                         showResetSheet = false
-                        Toast.makeText(context, "Reminder history reset", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.example.R.string.toast_adaptive_reminders_settings_screen_reminder_history_reset, Toast.LENGTH_SHORT).show()
                     }
                 )
             }

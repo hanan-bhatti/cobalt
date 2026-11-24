@@ -104,7 +104,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
     private val timeoutRunnable = Runnable {
         if (isCapturingState.value) {
             isCapturingState.value = false
-            Toast.makeText(this, "Screen capture timed out. Please try again.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, com.example.R.string.toast_ocr_capture_activity_screen_capture_timed_out_try_again, Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -123,7 +123,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                 startCaptureService(result.resultCode, result.data!!)
             }, 400)
         } else {
-            Toast.makeText(this, "Screen capture permission denied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, com.example.R.string.toast_ocr_capture_activity_screen_capture_permission_denied, Toast.LENGTH_SHORT).show()
             finish()
         }
     }
@@ -659,7 +659,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                                 onClick = {
                                                                     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                                                     clipboardManager.setPrimaryClip(ClipData.newPlainText("URL", reviewItem.url))
-                                                                    Toast.makeText(context, "URL copied", Toast.LENGTH_SHORT).show()
+                                                                    Toast.makeText(context, com.example.R.string.toast_ocr_capture_activity_url_copied, Toast.LENGTH_SHORT).show()
                                                                 },
                                                                 modifier = Modifier.size(28.dp).bounceClick()
                                                             ) {
@@ -960,7 +960,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                         Button(
                                             onClick = {
                                                 viewModel.confirmAndSaveExtractedLinks(selectedFolders.toList())
-                                                Toast.makeText(context.applicationContext, "Saved selected links to Cobalt!", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context.applicationContext, com.example.R.string.toast_ocr_capture_activity_saved_selected_links_to_cobalt, Toast.LENGTH_SHORT).show()
                                                 finish()
                                             },
                                             enabled = selectedCount > 0,
@@ -992,7 +992,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                     )
                                                 }
                                                 viewModel.saveActiveItem()
-                                                Toast.makeText(context.applicationContext, "Saved formatted note to Cobalt!", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context.applicationContext, com.example.R.string.toast_ocr_capture_activity_saved_formatted_note_to_cobalt, Toast.LENGTH_SHORT).show()
                                                 finish()
                                             },
                                             shape = RoundedCornerShape(20.dp),
