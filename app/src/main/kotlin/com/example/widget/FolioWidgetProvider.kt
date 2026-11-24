@@ -46,7 +46,7 @@ class FolioWidgetProvider : AppWidgetProvider() {
             val store = FolioConfigStore(context)
             return ids(context).filter { store.isConfigured(it) }
         }
-        fun showSaved(context: Context, status: String = "Saved preview · tap to open Cobalt.") {
+        fun showSaved(context: Context, status: String = context.getString(R.string.folio_widget_saved_preview)) {
             val manager = AppWidgetManager.getInstance(context)
             val store = FolioConfigStore(context)
             val cache = FolioSnapshotStore(context)
@@ -55,7 +55,7 @@ class FolioWidgetProvider : AppWidgetProvider() {
                 val saved = cache.get(id, config)
                 runCatching { manager.updateAppWidget(id, views(context, id, config, saved?.folder, saved?.items.orEmpty(),
                     manager.getAppWidgetOptions(id), saved?.count ?: 0,
-                    if (config.folderName == null) null else if (saved == null) "Open Cobalt to refresh this Folio." else status)) }
+                    if (config.folderName == null) null else if (saved == null) context.getString(R.string.folio_widget_refresh) else status)) }
             }
         }
         suspend fun updateAll(context: Context): Boolean = updateWithLoader(context) {
@@ -66,7 +66,7 @@ class FolioWidgetProvider : AppWidgetProvider() {
             load: suspend () -> Pair<List<CustomFolderEntity>, List<SavedItem>>): Boolean {
             val ids = ids(context); if (ids.isEmpty()) return true
             if (com.example.notes.StartupCrashGuard.shouldPause(context) || com.example.notes.NoteMigrationManager.shouldPauseBackground(context)) {
-                showSaved(context, "Open Cobalt to finish note recovery."); return true
+                showSaved(context, context.getString(R.string.widget_finish_recovery)); return true
             }
             val snapshot = try { withTimeoutOrNull(timeoutMillis) { load() } }
                 catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }

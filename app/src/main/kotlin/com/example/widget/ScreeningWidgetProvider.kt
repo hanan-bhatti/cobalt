@@ -87,12 +87,12 @@ class ScreeningWidgetProvider : AppWidgetProvider() {
             load: suspend () -> List<ScreeningRecommendation>): Boolean = refreshMutex.withLock {
             if (placedIds(context).isEmpty()) return@withLock true
             if (com.example.notes.StartupCrashGuard.shouldPause(context) || com.example.notes.NoteMigrationManager.shouldPauseBackground(context)) {
-                showSaved(context, "Open Cobalt to finish note recovery"); return@withLock true
+                showSaved(context, context.getString(R.string.widget_finish_recovery)); return@withLock true
             }
             val ranked = try { withTimeoutOrNull(timeoutMillis) { load() } }
                 catch (cancel: CancellationException) { throw cancel }
                 catch (_: Exception) { null }
-            if (ranked == null) { showSaved(context, "Saved pick · open Cobalt to refresh"); return@withLock false }
+            if (ranked == null) { showSaved(context, context.getString(R.string.screening_widget_saved_pick)); return@withLock false }
             val manager = AppWidgetManager.getInstance(context)
             val store = ScreeningWidgetStore(context)
             val session = com.example.data.remote.trakt.TraktAuthManager.getInstance(context).playbackSession.value

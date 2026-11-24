@@ -52,4 +52,5 @@
     <string name="settings_import_export_summary">Browser bookmarks and Markdown notes</string>
     <string name="settings_backup_restore">Backup &amp; restore</string>
     <string name="settings_backup_restore_summary">Encrypted copies of your library</string>
+    <string name="widget_finish_recovery">Open Cobalt to finish note recovery.</string>
 </resources>

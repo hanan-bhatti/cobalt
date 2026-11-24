@@ -17,4 +17,6 @@
         <item quantity="one">Open %1$s, %2$d item</item>
         <item quantity="other">Open %1$s, %2$d items</item>
     </plurals>
+    <string name="folio_widget_saved_preview">Saved preview. Tap to open Cobalt.</string>
+    <string name="folio_widget_refresh">Open Cobalt to refresh Pocket Folio.</string>
 </resources>
