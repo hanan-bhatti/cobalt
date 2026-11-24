@@ -43,7 +43,7 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
         scope.launch {
             try { message = action(); refresh() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { message = "Recovery could not finish. Close any open editor and retry. Original notes and recovery files are retained." }
+            catch (_: Exception) { message = context.getString(com.example.R.string.draft_recovery_failed) }
             finally { busy = false }
         }
     }
@@ -52,38 +52,38 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
         exportId = null
         if (uri != null && id != null) {
             val entry = CaptureDraftRecovery.Entry(id, exportTitle, exportBytes, exportRecord, exportToken)
-            perform { recovery.export(entry, uri); "Draft exported" }
+            perform { recovery.export(entry, uri); context.getString(com.example.R.string.draft_recovery_exported) }
         }
     }
     LaunchedEffect(recovery) {
         try { refresh() }
         catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { message = "Drafts could not be listed. No recovery files were removed." }
+        catch (_: Exception) { message = context.getString(com.example.R.string.draft_recovery_load_failed) }
         finally { busy = false }
     }
     NoteSettingsPage(
-        title = "Draft recovery",
-        subtitle = "Interrupted edits and unsaved drafts",
+        title = stringResource(com.example.R.string.storage_draft_recovery),
+        subtitle = stringResource(com.example.R.string.draft_recovery_subtitle),
         onBack = onBack,
         itemSpacing = 2.dp,
-        onRefresh = { perform { refresh(); "Drafts refreshed" } },
+        onRefresh = { perform { refresh(); context.getString(com.example.R.string.draft_recovery_refreshed) } },
         isRefreshing = busy
     ) {
         storage?.let { report -> item {
             StorageActionCard(
-                "Autosaved drafts",
+                stringResource(com.example.R.string.draft_recovery_autosaved),
                 formatNoteSize(context, report.recovery),
-                "Recover autosaved writing as a new note, or export it as Markdown. Only saved drafts can be recovered."
+                stringResource(com.example.R.string.draft_recovery_help)
             )
         } }
-        item { SettingsGroupLabel("Available drafts", Modifier.padding(top = 22.dp)) }
+        item { SettingsGroupLabel(stringResource(com.example.R.string.draft_recovery_available), Modifier.padding(top = 22.dp)) }
         message?.let { text -> item { StorageMessage(text) } }
         if (entries.isEmpty() && busy) {
             items(2) { index ->
                 SkeletonStorageRow(shape = connectedPillShape(index, 2), hasBadge = true, badgeWidth = 44.dp)
             }
         } else if (!busy && entries.isEmpty()) {
-            item { StorageActionCard("No drafts to recover", "0 drafts", "Recoverable drafts appear here if an editing session was interrupted.") }
+            item { StorageActionCard(stringResource(com.example.R.string.draft_recovery_empty), stringResource(com.example.R.string.draft_recovery_zero), stringResource(com.example.R.string.draft_recovery_empty_help)) }
         }
         itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
             var menu by remember(entry.id) { mutableStateOf(false) }
@@ -127,7 +127,7 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            if (entry.problem) "Draft needs attention" else "${formatNoteSize(context, entry.bytes)} note draft",
+                            if (entry.problem) stringResource(com.example.R.string.draft_recovery_needs_attention) else stringResource(com.example.R.string.draft_recovery_size, formatNoteSize(context, entry.bytes)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -141,10 +141,10 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
                             )
                         }
                         NoteContextMenu(menu, { menu = false }) {
-                            NoteContextAction("Recover copy", R.drawable.ic_custom_undo) {
-                                menu = false; perform { recovery.recover(entry); "Draft recovered as a new note" }
+                            NoteContextAction(stringResource(com.example.R.string.draft_recovery_recover), R.drawable.ic_custom_undo) {
+                                menu = false; perform { recovery.recover(entry); context.getString(com.example.R.string.draft_recovery_recovered) }
                             }
-                            NoteContextAction("Export Markdown", R.drawable.ic_custom_export) {
+                            NoteContextAction(stringResource(com.example.R.string.storage_version_export), R.drawable.ic_custom_export) {
                                 menu = false
                                 exportId = entry.id; exportTitle = entry.title; exportBytes = entry.bytes
                                 exportRecord = entry.record; exportToken = entry.token

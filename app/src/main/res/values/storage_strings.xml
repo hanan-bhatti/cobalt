@@ -118,4 +118,19 @@
         <item quantity="one">Deleted %1$d file · %2$s</item>
         <item quantity="other">Deleted %1$d files · %2$s</item>
     </plurals>
+    <string name="draft_recovery_failed">Couldn’t recover the draft. Close any open editor and try again. Your notes and drafts are safe.</string>
+    <string name="draft_recovery_exported">Draft exported</string>
+    <string name="draft_recovery_load_failed">Couldn’t load drafts. Refresh to try again.</string>
+    <string name="draft_recovery_refreshed">Drafts refreshed</string>
+    <string name="draft_recovery_subtitle">Drafts from interrupted edits</string>
+    <string name="draft_recovery_autosaved">Autosaved drafts</string>
+    <string name="draft_recovery_help">Recover an autosaved draft as a new note or export it as Markdown.</string>
+    <string name="draft_recovery_available">Available drafts</string>
+    <string name="draft_recovery_empty">No drafts to recover</string>
+    <string name="draft_recovery_zero">0 drafts</string>
+    <string name="draft_recovery_empty_help">Autosaved drafts appear here after an interrupted edit.</string>
+    <string name="draft_recovery_needs_attention">Draft needs attention</string>
+    <string name="draft_recovery_recover">Recover as new note</string>
+    <string name="draft_recovery_recovered">Draft recovered as a new note</string>
+    <string name="draft_recovery_size">Note draft · %1$s</string>
 </resources>
