@@ -986,4 +986,11 @@
     <string name="ai_usage_date_responses">%1$s · Recorded responses</string>
     <string name="ai_usage_bar_tokens">%1$s. Reported tokens: %2$s. Responses without counts: %3$s.</string>
     <string name="ai_usage_bar_responses">%1$s. Responses: %2$s. Responses without token counts: %3$s.</string>
+    <string name="ai_provider_api_key">%1$s API key</string>
+    <string name="ai_hide_api_key">Hide API key</string>
+    <string name="ai_show_api_key">Show API key</string>
+    <string name="ai_get_gemini_key">Get key in AI Studio</string>
+    <string name="ai_get_provider_key">Get %1$s API key</string>
+    <string name="ai_custom_endpoint">OpenAI-compatible endpoint</string>
+    <string name="ai_use_provider_key">Use your own %1$s API key</string>
 </resources>

@@ -19,4 +19,5 @@
     </plurals>
     <string name="folio_widget_saved_preview">Saved preview. Tap to open Cobalt.</string>
     <string name="folio_widget_refresh">Open Cobalt to refresh Pocket Folio.</string>
+    <string name="folio_widget_open_folder">Open folder</string>
 </resources>

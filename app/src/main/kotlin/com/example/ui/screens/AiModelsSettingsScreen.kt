@@ -158,6 +158,7 @@ internal fun AiSettingsPage(title: String, subtitle: String, onBack: () -> Unit,
 @Composable
 private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
     val context = LocalContext.current
+    val apiKeyLabel = stringResource(R.string.ai_provider_api_key, provider.label)
     var keyText by remember(provider) { mutableStateOf(store.key(provider)) }
     var endpoint by remember(provider) { mutableStateOf(store.endpoint(provider)) }
     var keyPage by remember(provider) { mutableStateOf(store.keyPage(provider).orEmpty()) }
@@ -169,7 +170,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
             OutlinedTextField(
                 value = keyText,
                 onValueChange = { keyText = it; saved = false; error = null },
-                label = { Text("${provider.label} API key") },
+                label = { Text(apiKeyLabel) },
                 placeholder = { Text(stringResource(R.string.ai_models_settings_screen_paste_api_key)) },
                 singleLine = true,
                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -178,7 +179,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                     IconButton(onClick = { visible = !visible }) {
                         Icon(
                             painter = painterResource(if (visible) R.drawable.ic_custom_eye_off else R.drawable.ic_custom_eye),
-                            contentDescription = if (visible) "Hide API key" else "Show API key"
+                            contentDescription = stringResource(if (visible) R.string.ai_hide_api_key else R.string.ai_show_api_key)
                         )
                     }
                 },
@@ -187,7 +188,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                 ),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${provider.label} API key" }
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = apiKeyLabel }
             )
             if (provider == AiProvider.CUSTOM) {
                 AiFilledField(
@@ -237,7 +238,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                         onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, link) }
                     ) {
                         Text(
-                            text = if (provider == AiProvider.GEMINI) "Get key in AI Studio" else "Get ${provider.label} API key",
+                            text = if (provider == AiProvider.GEMINI) stringResource(R.string.ai_get_gemini_key) else stringResource(R.string.ai_get_provider_key, provider.label),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -284,7 +285,7 @@ private fun AiProviderSheet(selected: AiProvider, onDismiss: () -> Unit, onSelec
                         ) {
                             Text(provider.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = foreground)
                             Text(
-                                if (provider == AiProvider.CUSTOM) "OpenAI-compatible endpoint" else "Use your own ${provider.label} API key",
+                                if (provider == AiProvider.CUSTOM) stringResource(R.string.ai_custom_endpoint) else stringResource(R.string.ai_use_provider_key, provider.label),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isSelected) foreground.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                             )
