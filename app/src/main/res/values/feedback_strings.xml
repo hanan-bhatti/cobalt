@@ -29,4 +29,10 @@
     <string name="feedback_paste_failed">Couldn’t paste. Your saved note is unchanged.</string>
     <string name="feedback_item_saved">Item saved</string>
     <string name="feedback_item_updated">Changes saved</string>
+    <string name="link_feedback_restored">Link restored from Trash.</string>
+    <string name="link_feedback_duplicate_cleaned">Tracking removed. You already saved this link.</string>
+    <string name="link_feedback_duplicate">You already saved this link.</string>
+    <string name="link_feedback_page_exists">Site saved. You already saved a page from it.</string>
+    <string name="link_feedback_site_exists">Page saved. You already saved its site.</string>
+    <string name="link_feedback_saved">Link saved.</string>
 </resources>

@@ -196,7 +196,7 @@ class DuplicatePreventionAndTrashRecoveryTest {
 
         // 4. Message resolved should recognize tracking was stripped and it's a duplicate
         val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
-        assertTrue(com.example.links.LinkFeedbackMessages.TRACKING_STRIPPED_DUPLICATE.contains(message))
+        assertEquals(com.example.R.string.link_feedback_duplicate_cleaned, message)
 
         // 5. Hierarchy test in SideDock: Parent domain saved when child exists
         val blogItem = SavedItem(
@@ -212,7 +212,7 @@ class DuplicatePreventionAndTrashRecoveryTest {
         val rootEval = com.example.links.LinkRulesConfig.evaluate(dockRootUrl, updatedItems)
         assertEquals(com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS, rootEval.type)
         val childMsg = com.example.links.LinkFeedbackMessages.resolveSaveMessage(rootEval)
-        assertTrue(com.example.links.LinkFeedbackMessages.CHILD_EXISTS.contains(childMsg))
+        assertEquals(com.example.R.string.link_feedback_page_exists, childMsg)
 
         // 6. Hierarchy test in SideDock: Child page saved when root exists
         val rootItem = SavedItem(
@@ -228,7 +228,7 @@ class DuplicatePreventionAndTrashRecoveryTest {
         val childEval = com.example.links.LinkRulesConfig.evaluate(dockChildUrl, itemsWithRoot)
         assertEquals(com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS, childEval.type)
         val parentMsg = com.example.links.LinkFeedbackMessages.resolveSaveMessage(childEval)
-        assertTrue(com.example.links.LinkFeedbackMessages.PARENT_EXISTS.contains(parentMsg))
+        assertEquals(com.example.R.string.link_feedback_site_exists, parentMsg)
 
         // 7. Trash recovery test in SideDock
         trashManager.delete(originalLink.id)
@@ -238,6 +238,6 @@ class DuplicatePreventionAndTrashRecoveryTest {
         assertTrue(trashedExisting?.isDeleted ?: false)
 
         val trashMsg = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
-        assertTrue(com.example.links.LinkFeedbackMessages.TRASH_RECOVERY.contains(trashMsg))
+        assertEquals(com.example.R.string.link_feedback_restored, trashMsg)
     }
 }

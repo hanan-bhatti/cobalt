@@ -1919,7 +1919,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     val evaluation = com.example.links.LinkRulesConfig.evaluate(content, allItems.value)
                     if (evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS ||
                         evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
-                        customLinkSaveMessage = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation)
+                        customLinkSaveMessage = context.getString(com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation))
                     }
                     evaluation.cleanedUrl.cleanUrl
                 } else content
@@ -1930,7 +1930,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         ?: evaluation.relatedItem?.takeIf { evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH }
                     if (existing != null) {
                         if (!existing.isDeleted) {
-                            val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+                            val message = context.getString(com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false))
                             showToast(message)
                             onSaved()
                             return@launch
@@ -1943,7 +1943,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                                     updatedAt = System.currentTimeMillis()
                                 )
                                 repository.saveItem(updated)
-                                val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+                                val message = context.getString(com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true))
                                 showToast(message)
                                 onSaved()
                                 return@launch
@@ -2018,13 +2018,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         if (!isEdit) {
                             if (evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS ||
                                 evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
-                                customLinkSaveMessage = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation)
+                                customLinkSaveMessage = context.getString(com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation))
                             }
                             val existing = repository.findExistingLink(finalItem.content)
                                 ?: evaluation.relatedItem?.takeIf { evaluation.type == com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH }
                             if (existing != null) {
                                 if (!existing.isDeleted && existing.id != finalItem.id) {
-                                    val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+                                    val message = context.getString(com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false))
                                     showToast(message)
                                     _activeDetailItem.value = existing
                                     if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
@@ -2043,7 +2043,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                                         _activeDetailItem.value = saved
                                         if (com.example.notes.CaptureDraftStore.supports(item.type)) captureDraftStore.clear(item.id)
                                         cancelCapture(preserveDraft = false)
-                                        val message = com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+                                        val message = context.getString(com.example.links.LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true))
                                         showToast(message)
                                         return@publish
                                     } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }

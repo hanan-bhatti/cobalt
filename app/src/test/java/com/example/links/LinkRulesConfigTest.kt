@@ -57,7 +57,7 @@ class LinkRulesConfigTest {
         assertTrue(evaluation.cleanedUrl.hadTrackingParams)
 
         val message = LinkFeedbackMessages.resolveSaveMessage(evaluation)
-        assertTrue(LinkFeedbackMessages.TRACKING_STRIPPED_DUPLICATE.contains(message))
+        assertEquals(com.example.R.string.link_feedback_duplicate_cleaned, message)
     }
 
     @Test
@@ -78,7 +78,7 @@ class LinkRulesConfigTest {
         assertEquals("item-child", evaluation.relatedItem?.id)
 
         val message = LinkFeedbackMessages.resolveSaveMessage(evaluation)
-        assertTrue(LinkFeedbackMessages.CHILD_EXISTS.contains(message))
+        assertEquals(com.example.R.string.link_feedback_page_exists, message)
     }
 
     @Test
@@ -99,7 +99,7 @@ class LinkRulesConfigTest {
         assertEquals("item-parent", evaluation.relatedItem?.id)
 
         val message = LinkFeedbackMessages.resolveSaveMessage(evaluation)
-        assertTrue(LinkFeedbackMessages.PARENT_EXISTS.contains(message))
+        assertEquals(com.example.R.string.link_feedback_site_exists, message)
     }
 
     @Test
@@ -119,20 +119,4 @@ class LinkRulesConfigTest {
         assertEquals(LinkRulesConfig.LinkHierarchyType.NONE, evaluation.type)
     }
 
-    @Test
-    fun message_picker_returns_lively_human_messages() {
-        assertTrue(LinkFeedbackMessages.EXACT_DUPLICATE.size >= 7)
-        assertTrue(LinkFeedbackMessages.TRACKING_STRIPPED_DUPLICATE.size >= 7)
-        assertTrue(LinkFeedbackMessages.CHILD_EXISTS.size >= 8)
-        assertTrue(LinkFeedbackMessages.PARENT_EXISTS.size >= 7)
-        assertTrue(LinkFeedbackMessages.TRASH_RECOVERY.size >= 5)
-
-        val totalMessages = LinkFeedbackMessages.EXACT_DUPLICATE.size +
-            LinkFeedbackMessages.TRACKING_STRIPPED_DUPLICATE.size +
-            LinkFeedbackMessages.CHILD_EXISTS.size +
-            LinkFeedbackMessages.PARENT_EXISTS.size +
-            LinkFeedbackMessages.TRASH_RECOVERY.size
-
-        assertTrue(totalMessages >= 34)
-    }
 }

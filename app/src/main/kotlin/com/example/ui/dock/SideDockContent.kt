@@ -352,7 +352,7 @@ fun SideDockContent(
                     if (existing != null) {
                         if (!existing.isDeleted) {
                             // Duplicate prevention: do not insert duplicate, show witty message, and open existing copy
-                            val message = LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false)
+                            val message = context.getString(LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false))
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                 linkText = ""
@@ -372,7 +372,7 @@ fun SideDockContent(
                                 )
                                 repository.saveItem(itemToRestore)
                             }
-                            val message = LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true)
+                            val message = context.getString(LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = true))
                             withContext(Dispatchers.Main) {
                                 WidgetUpdater.update(context)
                                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -399,7 +399,7 @@ fun SideDockContent(
 
                     val toastMessage = if (evaluation.type == LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS ||
                         evaluation.type == LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS) {
-                        LinkFeedbackMessages.resolveSaveMessage(evaluation)
+                        context.getString(LinkFeedbackMessages.resolveSaveMessage(evaluation))
                     } else {
                         "Link saved"
                     }
