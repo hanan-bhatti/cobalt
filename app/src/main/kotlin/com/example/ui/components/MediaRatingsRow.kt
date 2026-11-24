@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,9 +59,10 @@ internal fun MediaRatingsRow(progress: TvShowProgress?, modifier: Modifier = Mod
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         badges.forEach { badge ->
+            val badgeDescription = stringResource(com.example.R.string.a11y_rating_badge, badge.source, badge.score)
             Row(Modifier
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
-                .semantics(mergeDescendants = true) { contentDescription = "${badge.source}: ${badge.score}" }
+                .semantics(mergeDescendants = true) { contentDescription = badgeDescription }
                 .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {

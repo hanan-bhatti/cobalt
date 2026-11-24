@@ -973,4 +973,8 @@
     <string name="a11y_collapsed">Collapsed</string>
     <string name="a11y_item_options">Options for %1$s</string>
     <string name="a11y_about_setting">About %1$s</string>
+    <string name="a11y_details_expanded">Details expanded</string>
+    <string name="a11y_details_collapsed">Details collapsed</string>
+    <string name="a11y_rating_badge">%1$s: %2$s</string>
+    <string name="a11y_media_backdrop">Backdrop for %1$s</string>
 </resources>

@@ -420,7 +420,7 @@ fun MediaSearchResultCard(
                 if (!item.backdropUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = item.backdropUrl,
-                        contentDescription = "${item.title} Backdrop",
+                        contentDescription = stringResource(com.example.R.string.a11y_media_backdrop, item.title),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()

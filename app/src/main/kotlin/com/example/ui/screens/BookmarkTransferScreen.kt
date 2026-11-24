@@ -447,9 +447,10 @@ private fun count(value: Int) = NumberFormat.getIntegerInstance().format(value)
 
 @Composable
 private fun TransferHelpTopic(title: String, summary: String, details: String, expanded: Boolean, onToggle: () -> Unit) {
+    val helpState = stringResource(if (expanded) com.example.R.string.a11y_expanded else com.example.R.string.a11y_collapsed)
     Column {
         Surface(onClick = onToggle, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }) {
+            modifier = Modifier.fillMaxWidth().semantics { stateDescription = helpState }) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)

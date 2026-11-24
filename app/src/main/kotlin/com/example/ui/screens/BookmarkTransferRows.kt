@@ -34,10 +34,11 @@ internal fun BookmarkPreviewRow(entry: BookmarkHtml.Entry) {
     var expanded by rememberSaveable(entry.url, entry.title, entry.path) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val host = remember(entry.url) { runCatching { java.net.URI(entry.url).host }.getOrNull() ?: entry.url }
+    val detailsState = stringResource(if (expanded) com.example.R.string.a11y_details_expanded else com.example.R.string.a11y_details_collapsed)
     Surface(
         onClick = { expanded = !expanded }, shape = RoundedCornerShape(24.dp),
         color = colors.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (expanded) "Details expanded" else "Details collapsed" }
+        modifier = Modifier.fillMaxWidth().semantics { stateDescription = detailsState }
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
