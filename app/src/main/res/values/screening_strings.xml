@@ -1,4 +1,11 @@
 <resources>
     <string name="screening_widget_name">Screening Card</string>
     <string name="screening_widget_description">A movie or show from your Cobalt library, with artwork, progress and a fresh next pick.</string>
+    <string name="screening_widget_next_watch">Your next watch</string>
+    <string name="screening_widget_next_movie">Your next movie</string>
+    <string name="screening_widget_next_show">Your next show</string>
+    <string name="screening_widget_next_anime">Your next anime</string>
+    <string name="screening_widget_next_read">Your next read</string>
+    <string name="screening_widget_empty_library">Save titles in Media to get started</string>
+    <string name="screening_widget_preview">Screening Card · Your next watch in Cobalt</string>
 </resources>

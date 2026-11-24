@@ -63,18 +63,18 @@ object ScreeningRenderer {
             canvas.drawRect(0f, 0f, logicalW, logicalH, paint); paint.shader = null
         }
         val title = entry.pick?.title ?: when (entry.config.source) {
-            ScreeningSource.ALL -> "Your next watch"
-            ScreeningSource.MOVIES -> "Your next movie"
-            ScreeningSource.SHOWS -> "Your next show"
-            ScreeningSource.ANIME -> "Your next anime"
-            ScreeningSource.MANGA -> "Your next read"
+            ScreeningSource.ALL -> context.getString(R.string.screening_widget_next_watch)
+            ScreeningSource.MOVIES -> context.getString(R.string.screening_widget_next_movie)
+            ScreeningSource.SHOWS -> context.getString(R.string.screening_widget_next_show)
+            ScreeningSource.ANIME -> context.getString(R.string.screening_widget_next_anime)
+            ScreeningSource.MANGA -> context.getString(R.string.screening_widget_next_read)
         }
         val hasPick = entry.pick != null
         val copyWidth = (logicalW - 32f - if (hasPick) 124f else 0f).toInt()
         val ink = if (artwork != null) Color.WHITE else colors.onSurface.toArgb()
         val secondaryInk = if (artwork != null) 0xDDFFFFFF.toInt() else colors.onSurfaceVariant.toArgb()
         text(title, 16f, logicalH - 70f, copyWidth, 34, if (logicalW < 300f) 23f else 27f, ink, serif = true)
-        text(status ?: entry.pick?.metadata ?: "Save titles in Media to get started", 16f, logicalH - 32f, copyWidth, 16, 11f, secondaryInk)
+        text(status ?: entry.pick?.metadata ?: context.getString(R.string.screening_widget_empty_library), 16f, logicalH - 32f, copyWidth, 16, 11f, secondaryInk)
         if (hasPick) {
             val x = logicalW - 124f; val y = logicalH - 72f
             val background = if (artwork != null) 0xFA191A21.toInt() else colors.surfaceContainerHighest.toArgb()

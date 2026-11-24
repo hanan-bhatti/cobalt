@@ -1,4 +1,14 @@
 <resources>
     <string name="folio_widget_name">Pocket Folio</string>
     <string name="folio_widget_description">Your chosen Cobalt folder, with two saved items ready to open.</string>
+    <string name="folio_widget_pinned_folder">PINNED FOLDER</string>
+    <string name="folio_widget_folder_removed">Folder removed</string>
+    <string name="folio_widget_choose_folder">Choose folder</string>
+    <string name="folio_widget_choose_in_app">Choose a folder in Cobalt</string>
+    <string name="folio_widget_empty_folder">No saved items</string>
+    <string name="folio_widget_customize">Tap to set up Pocket Folio.</string>
+    <string name="folio_widget_add_items">Save an item to this folder.</string>
+    <string name="folio_widget_scroll_for_more">Scroll for more. Tap an item to open.</string>
+    <string name="folio_widget_open_item">Tap an item to open.</string>
+    <string name="folio_widget_preview">Pocket Folio · Tap to choose a folder</string>
 </resources>

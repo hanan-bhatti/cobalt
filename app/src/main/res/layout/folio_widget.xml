@@ -4,7 +4,7 @@
     <ImageView android:id="@+id/folio_image" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitXY" android:importantForAccessibility="no" android:src="@drawable/widget_folio_shape" />
     <TextView android:id="@+id/folio_initial_message" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:gravity="center" android:padding="24dp" android:text="Pocket Folio · Tap to choose a folder" android:textColor="#674632" />
+        android:gravity="center" android:padding="24dp" android:text="@string/folio_widget_preview" android:textColor="#674632" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
         <TextView android:id="@+id/folio_open" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="88"
             android:contentDescription="Open folder" />

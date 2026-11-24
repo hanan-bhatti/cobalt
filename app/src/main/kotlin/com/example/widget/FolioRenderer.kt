@@ -64,13 +64,13 @@ object FolioRenderer {
             val d=ContextCompat.getDrawable(context,res)?.mutate() ?: return
             d.setTint(color);d.setBounds(x,y,x+size,y+size);d.draw(canvas)
         }
-        label("PINNED FOLDER",28f,10f,110,14,10f,14f,coverInk,weight=500)
+        label(context.getString(R.string.folio_widget_pinned_folder),28f,10f,110,14,10f,14f,coverInk,weight=500)
         glyph(if(folder?.iconName.isNullOrBlank() || folder?.iconName=="folder") R.drawable.ic_custom_folder_open else getFolderIconRes(folder?.iconName),18,47,24,coverInk)
-        label(folder?.name ?: if(config.removedFolder!=null) "Folder removed" else "Choose folder",50f,42f,174,34,27f,34f,coverInk,true,500)
+        label(folder?.name ?: if(config.removedFolder!=null) context.getString(R.string.folio_widget_folder_removed) else context.getString(R.string.folio_widget_choose_folder),50f,42f,174,34,27f,34f,coverInk,true,500)
         label(if(folder!=null) itemCount.toString().padStart(2,'0') else "—",232f,44f,66,30,23f,30f,coverInk,true)
         if(folder==null || items.isEmpty()) {
             rect(18f,88f,280f,108f,12f,paper)
-            label(if(folder==null) status ?: "Choose a folder in Cobalt" else "Your next good idea goes here.",36f,100f,244,72,13f,18f,ink,weight=500,lines=2)
+            label(if(folder==null) status ?: context.getString(R.string.folio_widget_choose_in_app) else context.getString(R.string.folio_widget_empty_folder),36f,100f,244,72,13f,18f,ink,weight=500,lines=2)
         } else if (drawItems) items.take(2).forEachIndexed { index,item ->
             val y=88+60*index
             rect(18f,y.toFloat(),280f,48f,12f,paper)
@@ -85,7 +85,7 @@ object FolioRenderer {
             glyph(res,26,y+14,20,scheme.primary.toArgb())
             label(item.displayTitle(context),56f,y+8f,224,32,13f,16f,ink,weight=500,lines=2)
         }
-        label(status ?: if(folder==null) "Tap to customize your Folio." else if(items.isEmpty()) "Add something to this folder." else if (items.size > 2) "Scroll for more · tap an item to open" else "Your little collection of good things.",18f,208f,248,22,11f,16f,coverInk)
+        label(status ?: if(folder==null) context.getString(R.string.folio_widget_customize) else if(items.isEmpty()) context.getString(R.string.folio_widget_add_items) else if (items.size > 2) context.getString(R.string.folio_widget_scroll_for_more) else context.getString(R.string.folio_widget_open_item),18f,208f,248,22,11f,16f,coverInk)
         glyph(R.drawable.ic_custom_arrow_right,278,209,20,coverInk)
         return bitmap
     }

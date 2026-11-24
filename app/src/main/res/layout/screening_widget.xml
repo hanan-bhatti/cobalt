@@ -4,7 +4,7 @@
     <ImageView android:id="@+id/screening_image" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitXY" android:importantForAccessibility="no" android:src="@drawable/widget_screening_shape" />
     <TextView android:id="@+id/screening_initial_message" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:gravity="center" android:padding="24dp" android:text="Screening Card · Your next watch in Cobalt" android:textColor="#442B1F" />
+        android:gravity="center" android:padding="24dp" android:text="@string/screening_widget_preview" android:textColor="#442B1F" />
     <TextView android:id="@+id/screening_body" android:layout_width="match_parent" android:layout_height="match_parent" />
     <LinearLayout android:id="@+id/screening_feedback" android:layout_width="108dp" android:layout_height="56dp"
         android:layout_gravity="bottom|right" android:layout_margin="16dp" android:orientation="horizontal" android:padding="4dp">
