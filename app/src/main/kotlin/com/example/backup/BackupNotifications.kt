@@ -32,26 +32,29 @@ object BackupNotifications {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun notification(context: Context, progress: BackupProgress): Notification {
-        if (Build.VERSION.SDK_INT >= 26) manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Backup transfers", NotificationManager.IMPORTANCE_LOW))
+        if (Build.VERSION.SDK_INT >= 26) manager(context).createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notification_backup_channel), NotificationManager.IMPORTANCE_LOW))
         val baseTitle = when {
-            progress.paused && progress.restoreReview -> "Opening backup paused"
-            progress.paused && progress.restoreRun -> "Restore paused"
-            progress.completed && progress.restoreRun -> if (progress.restoreReview) "Backup unlocked" else "Restore complete"
-            progress.paused -> if (progress.checkRun) "Backup check paused" else "Backup paused"
-            progress.completed && progress.message.startsWith("Already up to date") -> "Backup up to date"
-            progress.completed -> if (progress.checkRun) "Backup check complete" else "Backup complete"
-            else -> progress.operation.ifBlank { "Backing up" }
+            progress.paused && progress.restoreReview -> context.getString(R.string.notification_backup_opening_paused)
+            progress.paused && progress.restoreRun -> context.getString(R.string.notification_backup_restore_paused)
+            progress.completed && progress.restoreRun -> if (progress.restoreReview) context.getString(R.string.notification_backup_unlocked) else context.getString(R.string.notification_backup_restore_complete)
+            progress.paused -> if (progress.checkRun) context.getString(R.string.notification_backup_check_paused) else context.getString(R.string.notification_backup_paused)
+            progress.completed && progress.message.startsWith("Already up to date") -> context.getString(R.string.notification_backup_up_to_date)
+            progress.completed -> if (progress.checkRun) context.getString(R.string.notification_backup_check_complete) else context.getString(R.string.notification_backup_complete)
+            else -> progress.operation.ifBlank { context.getString(R.string.notification_backup_running) }
         }
-        val title = if (progress.running && progress.destination.isNotBlank()) "$baseTitle · ${progress.destination}" else baseTitle
+        val title = if (progress.running && progress.destination.isNotBlank()) context.getString(R.string.notification_backup_destination, baseTitle, progress.destination) else baseTitle
         val summary = when {
             progress.completed && progress.message.isNotBlank() -> progress.message
-            progress.paused -> "Progress saved · ready to resume"
+            progress.paused -> context.getString(R.string.notification_backup_resume_ready)
             progress.running && progress.totalBytes > 0 -> {
                 val processedStr = android.text.format.Formatter.formatFileSize(context, progress.processedBytes)
                 val totalStr = android.text.format.Formatter.formatFileSize(context, progress.totalBytes)
                 val stageEta = backupStageEstimate(progress, SystemClock.elapsedRealtime())
-                val etaStr = stageEta?.let { " · ~${backupDuration(it)}" } ?: ""
-                "$processedStr of $totalStr$etaStr"
+                if (stageEta != null) {
+                    context.getString(R.string.notification_backup_progress_eta, processedStr, totalStr, backupDuration(stageEta))
+                } else {
+                    context.getString(R.string.notification_backup_progress, processedStr, totalStr)
+                }
             }
             progress.running -> backupProgressSummary(progress)
             else -> progress.message.ifBlank { backupProgressSummary(progress) }
@@ -88,7 +91,7 @@ object BackupNotifications {
                 if (progress.cloudTransfer) add("Speed · ${android.text.format.Formatter.formatFileSize(context, rate)}/s")
             }.joinToString(" · ")
             if (detail.isNotBlank()) builder.setSubText(detail)
-            builder.addAction(0, "Pause", PendingIntent.getBroadcast(context, progress.sessionId.hashCode(),
+            builder.addAction(0, context.getString(R.string.notification_backup_pause), PendingIntent.getBroadcast(context, progress.sessionId.hashCode(),
                 Intent(context, BackupStopReceiver::class.java).setAction(STOP).putExtra("session", progress.sessionId),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             val dismissed = BackupService.get(context).settings.liveUpdateDismissed(progress.sessionId)

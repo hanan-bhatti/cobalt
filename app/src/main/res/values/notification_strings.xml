@@ -37,4 +37,20 @@
     <string name="notification_screening_question_follow_up">Did you get a chance to watch %1$s?</string>
     <string name="notification_screening_question_rediscover">Still interested in watching %1$s?</string>
     <string name="notification_screening_question_new_pick">Would you watch %1$s?</string>
+    <string name="notification_backup_channel">Backup transfers</string>
+    <string name="notification_backup_opening_paused">Opening backup paused</string>
+    <string name="notification_backup_restore_paused">Restore paused</string>
+    <string name="notification_backup_unlocked">Backup unlocked</string>
+    <string name="notification_backup_restore_complete">Restore complete</string>
+    <string name="notification_backup_check_paused">Backup check paused</string>
+    <string name="notification_backup_paused">Backup paused</string>
+    <string name="notification_backup_up_to_date">Backup up to date</string>
+    <string name="notification_backup_check_complete">Backup check complete</string>
+    <string name="notification_backup_complete">Backup complete</string>
+    <string name="notification_backup_running">Backing up</string>
+    <string name="notification_backup_resume_ready">Progress saved · ready to resume</string>
+    <string name="notification_backup_pause">Pause</string>
+    <string name="notification_backup_destination">%1$s · %2$s</string>
+    <string name="notification_backup_progress">%1$s of %2$s</string>
+    <string name="notification_backup_progress_eta">%1$s of %2$s · about %3$s left</string>
 </resources>
