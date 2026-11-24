@@ -968,4 +968,9 @@
     <string name="a11y_minimum_battery">Minimum battery</string>
     <string name="a11y_add_options">Add options</string>
     <string name="a11y_search_saved_titles">Search saved titles</string>
+    <string name="a11y_star_rating">%1$s of 5 stars, %2$d of 10</string>
+    <string name="a11y_expanded">Expanded</string>
+    <string name="a11y_collapsed">Collapsed</string>
+    <string name="a11y_item_options">Options for %1$s</string>
+    <string name="a11y_about_setting">About %1$s</string>
 </resources>

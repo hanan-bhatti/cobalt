@@ -262,7 +262,7 @@ private fun RecoveryNoteMenu(note: RecoveryNote, busy: Boolean, onExport: () -> 
     val deletionAction = recoveryDeletionAction()
     var expanded by remember(note.id) { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }, enabled = !busy) { Icon(painterResource(R.drawable.ic_custom_more_vert), "Options for ${note.title}") }
+        IconButton(onClick = { expanded = true }, enabled = !busy) { Icon(painterResource(R.drawable.ic_custom_more_vert), stringResource(com.example.R.string.a11y_item_options, note.title)) }
         NoteContextMenu(expanded, onDismiss = { expanded = false }) {
             NoteContextAction("Export Markdown", R.drawable.ic_custom_export) { expanded = false; onExport() }
             NoteContextAction(deletionAction, R.drawable.ic_custom_delete, destructive = true) { expanded = false; onDelete() }
@@ -342,7 +342,7 @@ private fun RecoveryNoteCard(
                 IconButton(onClick = { menu = true }, enabled = !busy) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_more_vert),
-                        contentDescription = "Options for ${note.title}",
+                        contentDescription = stringResource(com.example.R.string.a11y_item_options, note.title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
                 }

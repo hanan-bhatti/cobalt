@@ -633,10 +633,10 @@ internal fun AiInfoLabel(label: String, explanation: String, modifier: Modifier 
         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         Box {
             IconButton(onClick = { expanded = !expanded }, modifier = Modifier.size(40.dp)) {
-                Icon(painterResource(R.drawable.ic_custom_info), contentDescription = "About $label",
+                Icon(painterResource(R.drawable.ic_custom_info), contentDescription = stringResource(com.example.R.string.a11y_about_setting, label),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
-            if (expanded) RoundedInfoPopup("About $label", explanation) { expanded = false }
+            if (expanded) RoundedInfoPopup(stringResource(com.example.R.string.a11y_about_setting, label), explanation) { expanded = false }
         }
     }
 }

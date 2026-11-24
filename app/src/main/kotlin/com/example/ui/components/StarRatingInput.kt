@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -51,6 +52,8 @@ internal fun StarRatingInput(value: Int, onChange: (Int) -> Unit, modifier: Modi
     val selected = MaterialTheme.colorScheme.primary
     val empty = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
     fun pick(x: Float, width: Float): Int = kotlin.math.ceil(x / width * 10).toInt().coerceIn(1, 10).also(latestChange)
+    val stars = java.text.NumberFormat.getNumberInstance().format(value / 2f)
+    val ratingDescription = stringResource(com.example.R.string.a11y_star_rating, stars, value)
     Row(modifier.width(240.dp).testTag("media-rating-stars")
         .pointerInput(Unit) {
             var selectedValue = value
@@ -60,7 +63,7 @@ internal fun StarRatingInput(value: Int, onChange: (Int) -> Unit, modifier: Modi
                 onDragEnd = { latestCommit?.invoke(selectedValue) }, onDragCancel = { latestChange(originalValue) })
         }
         .semantics(mergeDescendants = true) {
-        stateDescription = "${value / 2f} of 5 stars, $value of 10"
+        stateDescription = ratingDescription
         progressBarRangeInfo = ProgressBarRangeInfo(value / 2f, 0f..5f, 9)
         setProgress { val selectedValue = (it * 2).roundToInt().coerceIn(1, 10); latestChange(selectedValue); latestCommit?.invoke(selectedValue); true }
     }, horizontalArrangement = Arrangement.Center) {

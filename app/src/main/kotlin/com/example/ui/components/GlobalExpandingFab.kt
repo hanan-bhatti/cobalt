@@ -334,11 +334,12 @@ fun GestureRadialFab(
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             }
         }
+        val expandedDescription = stringResource(if (isExpanded) R.string.a11y_expanded else R.string.a11y_collapsed)
         val addOptionsDescription = stringResource(R.string.a11y_add_options)
         Box(Modifier.size(56.dp).testTag("fab_expand").then(fabBaseModifier)
             .semantics {
                 contentDescription = addOptionsDescription
-                stateDescription = if (isExpanded) "Expanded" else "Collapsed"
+                stateDescription = expandedDescription
                 role = androidx.compose.ui.semantics.Role.Button
                 onClick { toggle(!currentExpanded); true }
             }
