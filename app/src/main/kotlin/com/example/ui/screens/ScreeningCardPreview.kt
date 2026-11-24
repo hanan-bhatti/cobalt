@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -90,11 +91,11 @@ fun ScreeningCardPreview(entry: ScreeningWidgetEntry, busy: Boolean = false, onO
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.4f to Color.Transparent, .61f to Color(0x44000000), 1f to Color(0xED101116))))
         }
         val title = display.pick?.title ?: when (display.config.source) {
-            ScreeningSource.ALL -> "Your next watch"
-            ScreeningSource.MOVIES -> "Your next movie"
-            ScreeningSource.SHOWS -> "Your next show"
-            ScreeningSource.ANIME -> "Your next anime"
-            ScreeningSource.MANGA -> "Your next read"
+            ScreeningSource.ALL -> stringResource(R.string.screening_widget_next_watch)
+            ScreeningSource.MOVIES -> stringResource(R.string.screening_widget_next_movie)
+            ScreeningSource.SHOWS -> stringResource(R.string.screening_widget_next_show)
+            ScreeningSource.ANIME -> stringResource(R.string.screening_widget_next_anime)
+            ScreeningSource.MANGA -> stringResource(R.string.screening_widget_next_read)
         }
         val copyWidth = (cardWidth - 32.dp - if (display.pick != null) 124.dp else 0.dp).coerceAtLeast(1.dp)
         Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp).width(copyWidth).height(54.dp)) {
@@ -104,12 +105,15 @@ fun ScreeningCardPreview(entry: ScreeningWidgetEntry, busy: Boolean = false, onO
             }
             Spacer(Modifier.height(4.dp))
             Box(Modifier.height(16.dp).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                Text(display.pick?.metadata ?: "Save titles in Media to get started", color = secondary,
+                Text(display.pick?.metadata ?: stringResource(R.string.screening_widget_empty_library), color = secondary,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = metadataSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        val openDescription = display.pick?.let {
+            stringResource(R.string.screening_widget_open_details, it.title, it.reason)
+        } ?: stringResource(R.string.screening_widget_no_picks)
         Box(Modifier.fillMaxSize().clickable(enabled = !busy, onClick = onOpen).semantics {
-            contentDescription = display.pick?.let { "${it.title}. ${it.reason}. View details." } ?: "Open Media in Cobalt"
+            contentDescription = openDescription
             role = Role.Button
         })
         display.pick?.let { pick ->
@@ -119,10 +123,16 @@ fun ScreeningCardPreview(entry: ScreeningWidgetEntry, busy: Boolean = false, onO
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(ScreeningThumb.LIKED to R.drawable.ic_custom_helpful, ScreeningThumb.DISLIKED to R.drawable.ic_custom_unhelpful).forEach { (choice, res) ->
                     val selected = display.thumb == choice
+                    val label = stringResource(
+                        if (choice == ScreeningThumb.LIKED) R.string.screening_widget_like else R.string.screening_widget_dislike
+                    )
+                    val description = stringResource(
+                        if (selected) R.string.screening_widget_feedback_selected else R.string.screening_widget_feedback,
+                        label, pick.title
+                    )
                     Box(Modifier.size(48.dp).clip(CircleShape).background(if (selected) accent else Color.Transparent)
                         .clickable(enabled = !busy && !voting, onClick = { vote(choice) }).semantics {
-                            contentDescription = "${if (choice == ScreeningThumb.LIKED) "Like" else "Not for me"} ${pick.title}" +
-                                if (selected) ". Selected. Tap again to clear." else "."
+                            contentDescription = description
                             role = Role.Button
                         }, contentAlignment = Alignment.Center) {
                         Icon(painterResource(res), null, Modifier.size(22.dp), tint = if (selected) {
