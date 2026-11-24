@@ -226,7 +226,7 @@ internal fun SurveySheetContent(
                             modifier = Modifier.size(18.dp))
                         TextButton(onClick = { preview = !preview }) { Text(if (preview) "Hide email preview" else "Preview email") }
                         Spacer(Modifier.weight(1f))
-                        Text("v$version", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.survey_version, version), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(stringResource(R.string.survey_bottom_sheet_your_email_app_handles_sending_the_response_includes_ap),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -327,7 +327,7 @@ private fun OptionalSurveySlider(
     var gestureValue by remember { mutableFloatStateOf(value?.toFloat() ?: 1f) }
     LaunchedEffect(value) { gestureValue = value?.toFloat() ?: 1f }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(value?.let { "$it / 10" } ?: "Not answered", style = MaterialTheme.typography.titleSmall,
+        Text(value?.let { stringResource(R.string.survey_rating_score, it) } ?: stringResource(R.string.survey_rating_unanswered), style = MaterialTheme.typography.titleSmall,
             color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f))
         if (value != null) TextButton(onClick = { onChange(null) }, modifier = Modifier.testTag(tag + "_clear")) {
@@ -336,6 +336,8 @@ private fun OptionalSurveySlider(
             Text(stringResource(R.string.survey_bottom_sheet_clear))
         }
     }
+    val ratingDescription = value?.let { stringResource(R.string.survey_rating_description, it) }
+        ?: stringResource(R.string.survey_rating_choose)
     Slider(value = value?.toFloat() ?: 1f, onValueChange = {
         gestureValue = it
         onChange(it.roundToInt().coerceIn(1, 10))
@@ -343,7 +345,7 @@ private fun OptionalSurveySlider(
         onValueChangeFinished = { onChange(gestureValue.roundToInt().coerceIn(1, 10)) },
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
             sliderTestTag = tag
-            stateDescription = value?.let { "$it out of 10" } ?: "Not answered. Adjust to choose a rating."
+            stateDescription = ratingDescription
             progressBarRangeInfo = ProgressBarRangeInfo(value?.toFloat() ?: 1f, 1f..10f, 8)
             setProgress { score -> onChange(score.roundToInt().coerceIn(1, 10)); true }
         },
@@ -355,7 +357,7 @@ private fun OptionalSurveySlider(
             else SliderDefaults.Track(sliderState = state)
         })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("1 · $lowLabel", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("10 · $highLabel", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.survey_rating_scale_label, 1, lowLabel), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.survey_rating_scale_label, 10, highLabel), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

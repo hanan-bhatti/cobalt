@@ -993,4 +993,10 @@
     <string name="ai_get_provider_key">Get %1$s API key</string>
     <string name="ai_custom_endpoint">OpenAI-compatible endpoint</string>
     <string name="ai_use_provider_key">Use your own %1$s API key</string>
+    <string name="survey_version">v%1$s</string>
+    <string name="survey_rating_score">%1$d / 10</string>
+    <string name="survey_rating_unanswered">Not answered</string>
+    <string name="survey_rating_description">%1$d out of 10</string>
+    <string name="survey_rating_choose">Not answered. Adjust to choose a rating.</string>
+    <string name="survey_rating_scale_label">%1$d · %2$s</string>
 </resources>
