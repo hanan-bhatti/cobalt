@@ -982,4 +982,8 @@
     <string name="backup_inventory_waiting">Waiting</string>
     <string name="backup_inventory_loading">Loading</string>
     <string name="backup_inventory_metric">%1$s: %2$s</string>
+    <string name="ai_usage_date_tokens">%1$s · Reported tokens</string>
+    <string name="ai_usage_date_responses">%1$s · Recorded responses</string>
+    <string name="ai_usage_bar_tokens">%1$s. Reported tokens: %2$s. Responses without counts: %3$s.</string>
+    <string name="ai_usage_bar_responses">%1$s. Responses: %2$s. Responses without token counts: %3$s.</string>
 </resources>

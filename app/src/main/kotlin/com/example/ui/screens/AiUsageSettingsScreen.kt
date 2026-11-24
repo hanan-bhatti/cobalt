@@ -69,14 +69,19 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
                     val chosen = days[selectedDay]
                     val value = if (tokenMode) chosen.tokens else chosen.requests.toLong()
                     Text(numbers.format(value), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
-                    Text(SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(Date(chosen.time)) + if (tokenMode) " · reported tokens" else " · recorded responses",
+                    val selectedDate = SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(Date(chosen.time))
+                    Text(stringResource(if (tokenMode) R.string.ai_usage_date_tokens else R.string.ai_usage_date_responses, selectedDate),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val maxValue = days.maxOf { if (tokenMode) it.tokens else it.requests.toLong() }.coerceAtLeast(1L)
                     Row(Modifier.fillMaxWidth().height(180.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
                         days.forEachIndexed { index, day ->
                             val amount = if (tokenMode) day.tokens else day.requests.toLong()
+                            val description = stringResource(
+                                if (tokenMode) R.string.ai_usage_bar_tokens else R.string.ai_usage_bar_responses,
+                                day.label, numbers.format(amount), numbers.format(day.unknown)
+                            )
                             Column(Modifier.weight(1f).fillMaxHeight().clickable { selectedDay = index }
-                                .semantics { contentDescription = "${day.label}, ${numbers.format(amount)} ${if (tokenMode) "reported tokens" else "responses"}, ${day.unknown} responses without token counts" },
+                                .semantics { contentDescription = description },
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                                     if (amount > 0) Box(Modifier.fillMaxWidth().fillMaxHeight((amount.toFloat() / maxValue).coerceIn(0.025f, 1f))
