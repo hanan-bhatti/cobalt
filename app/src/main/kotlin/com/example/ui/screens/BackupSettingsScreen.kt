@@ -624,34 +624,41 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BackupStatusPills(inventory: BackupInventory, selected: Int, pending: Int) {
+    val loading = stringResource(R.string.backup_inventory_loading)
+    val libraryLabel = stringResource(R.string.backup_inventory_library)
+    val libraryDescription = stringResource(R.string.backup_inventory_metric, libraryLabel, if (inventory.ready) number(inventory.libraryCount) else loading)
+    val selectedLabel = stringResource(R.string.backup_inventory_selected)
+    val selectedDescription = stringResource(R.string.backup_inventory_metric, selectedLabel, if (inventory.ready) number(selected) else loading)
+    val waitingLabel = stringResource(R.string.backup_inventory_waiting)
+    val waitingDescription = stringResource(R.string.backup_inventory_metric, waitingLabel, if (inventory.ready) number(pending) else loading)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         BackupMetricPill(
-            label = "Library",
+            label = libraryLabel,
             count = inventory.libraryCount,
             ready = inventory.ready,
             modifier = Modifier.semantics(mergeDescendants = true) {
-                contentDescription = "Library: ${if (inventory.ready) number(inventory.libraryCount) else "Loading"}"
+                contentDescription = libraryDescription
             }
         )
         BackupMetricPill(
-            label = "Selected",
+            label = selectedLabel,
             count = selected,
             ready = inventory.ready,
             modifier = Modifier.semantics(mergeDescendants = true) {
-                contentDescription = "Selected: ${if (inventory.ready) number(selected) else "Loading"}"
+                contentDescription = selectedDescription
             }
         )
         BackupMetricPill(
-            label = "Waiting",
+            label = waitingLabel,
             count = pending,
             ready = inventory.ready,
             isAccent = pending > 0,
             modifier = Modifier.semantics(mergeDescendants = true) {
-                contentDescription = "Waiting: ${if (inventory.ready) number(pending) else "Loading"}"
+                contentDescription = waitingDescription
             }
         )
     }

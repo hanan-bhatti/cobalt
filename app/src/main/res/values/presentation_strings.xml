@@ -977,4 +977,9 @@
     <string name="a11y_details_collapsed">Details collapsed</string>
     <string name="a11y_rating_badge">%1$s: %2$s</string>
     <string name="a11y_media_backdrop">Backdrop for %1$s</string>
+    <string name="backup_inventory_library">Library</string>
+    <string name="backup_inventory_selected">Selected</string>
+    <string name="backup_inventory_waiting">Waiting</string>
+    <string name="backup_inventory_loading">Loading</string>
+    <string name="backup_inventory_metric">%1$s: %2$s</string>
 </resources>
