@@ -51,7 +51,7 @@ object BackupNotifications {
                 val totalStr = android.text.format.Formatter.formatFileSize(context, progress.totalBytes)
                 val stageEta = backupStageEstimate(progress, SystemClock.elapsedRealtime())
                 if (stageEta != null) {
-                    context.getString(R.string.notification_backup_progress_eta, processedStr, totalStr, backupDuration(stageEta))
+                    context.getString(R.string.notification_backup_progress_eta, processedStr, totalStr, backupDuration(context, stageEta))
                 } else {
                     context.getString(R.string.notification_backup_progress, processedStr, totalStr)
                 }

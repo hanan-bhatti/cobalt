@@ -1,0 +1,7 @@
+<resources>
+    <string name="backup_eta_seconds">%1$d s</string>
+    <string name="backup_eta_minutes">%1$d min</string>
+    <string name="backup_eta_hours_minutes">%1$d h %2$d min</string>
+    <string name="backup_stage_eta">About %1$s left in this stage</string>
+    <string name="backup_processed_bytes">%1$s of %2$s processed</string>
+</resources>

@@ -1389,7 +1389,7 @@ private fun BackupLiveTransferProgress(progress: BackupProgress, itemSummary: St
             Text(itemSummary, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (progress.cloudTransfer && progress.running) {
-                Text("Speed · ${android.text.format.Formatter.formatFileSize(context, rate)}/s",
+                Text(stringResource(R.string.notification_backup_speed, android.text.format.Formatter.formatFileSize(context, rate)),
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -1405,7 +1405,11 @@ private fun BackupLiveTransferProgress(progress: BackupProgress, itemSummary: St
             ) {
                 if (progress.totalBytes > 0) {
                     Text(
-                        "${android.text.format.Formatter.formatFileSize(context, progress.processedBytes)} of ${android.text.format.Formatter.formatFileSize(context, progress.totalBytes)} processed",
+                        stringResource(
+                            R.string.backup_processed_bytes,
+                            android.text.format.Formatter.formatFileSize(context, progress.processedBytes),
+                            android.text.format.Formatter.formatFileSize(context, progress.totalBytes)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1414,7 +1418,7 @@ private fun BackupLiveTransferProgress(progress: BackupProgress, itemSummary: St
                 }
                 if (stageEta != null) {
                     Text(
-                        "Est. this stage · about ${backupDuration(stageEta)}",
+                        stringResource(R.string.backup_stage_eta, backupDuration(context, stageEta)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

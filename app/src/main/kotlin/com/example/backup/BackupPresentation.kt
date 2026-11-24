@@ -81,10 +81,10 @@ internal fun backupOperationName(progress: BackupProgress): String = when {
     else -> "Backing up"
 }
 
-internal fun backupDuration(seconds: Long): String = when {
-    seconds < 60 -> "${seconds}s"
-    seconds < 3600 -> "${(seconds + 59) / 60} min"
-    else -> "${seconds / 3600} h ${(seconds % 3600) / 60} min"
+internal fun backupDuration(context: android.content.Context, seconds: Long): String = when {
+    seconds < 60 -> context.getString(com.example.R.string.backup_eta_seconds, seconds)
+    seconds < 3600 -> context.getString(com.example.R.string.backup_eta_minutes, (seconds + 59) / 60)
+    else -> context.getString(com.example.R.string.backup_eta_hours_minutes, seconds / 3600, (seconds % 3600) / 60)
 }
 
 /** Elapsed time is measured, so it must not use the estimate's upward rounding. */
