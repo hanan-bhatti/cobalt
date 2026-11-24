@@ -118,7 +118,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.note_recovery_screen_exporting_markdown), style = MaterialTheme.typography.titleSmall)
-                        Text("${formatNoteSize(context, exported)} of ${formatNoteSize(context, exportBytes)}",
+                        Text(stringResource(com.example.R.string.note_recovery_export_progress, formatNoteSize(context, exported), formatNoteSize(context, exportBytes)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = { exportJob?.cancel() }) { Text(stringResource(R.string.note_recovery_screen_cancel)) }
@@ -149,7 +149,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                     }
                 })
             CollapsibleCommonTopBar("Note Viewer", bar.collapseFraction, height, ::back,
-                subtitle = "Raw note content (${formatNoteSize(context, displayed.byteLength)})", actions = {
+                subtitle = stringResource(com.example.R.string.note_recovery_plain_text, formatNoteSize(context, displayed.byteLength)), actions = {
                     RecoveryNoteMenu(displayed, busy, onExport = { export(displayed) }, onDelete = { deleteId = displayed.id })
                 })
         }
@@ -204,7 +204,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                     exportStatus()
                     message?.let { NoteStorageNotice("Recovery", it) }
                     SettingsGroupLabel(if (largeOnly) "Large notes · ${filtered.size}" else "All notes · ${notes.size}")
-                    if (largeOnly) Text("Larger than ${formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)}",
+                    if (largeOnly) Text(stringResource(com.example.R.string.note_recovery_large_filter, formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)),
                         Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -253,7 +253,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
             }
         }) }
     if (confirmExit) ExpressiveConfirmationDialog(onDismissRequest = { confirmExit = false },
-        title = "Leave safe mode?", message = "Background features will be allowed again. Your notes stay on this device.",
+        title = stringResource(com.example.R.string.note_recovery_leave_safe_mode), message = stringResource(com.example.R.string.note_recovery_leave_safe_mode_body),
         confirmButtonText = "Continue", isDestructive = false, onConfirm = onExitSafeMode)
 }
 

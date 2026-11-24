@@ -80,4 +80,9 @@
     <string name="storage_saved_versions">Saved versions</string>
     <string name="storage_restore_version_title">Restore this version?</string>
     <string name="storage_restore_version_body">Restore this %1$s version? Your current version stays in history until you clear it. Finish any recovery draft first.</string>
+    <string name="note_recovery_export_progress">%1$s of %2$s</string>
+    <string name="note_recovery_plain_text">Plain text (%1$s)</string>
+    <string name="note_recovery_large_filter">Larger than %1$s</string>
+    <string name="note_recovery_leave_safe_mode">Leave safe mode?</string>
+    <string name="note_recovery_leave_safe_mode_body">Background features can run again. Your notes stay on this device.</string>
 </resources>
