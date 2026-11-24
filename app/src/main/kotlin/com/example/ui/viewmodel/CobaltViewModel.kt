@@ -222,7 +222,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 withContext(Dispatchers.IO) { repository.setTmdbApiKey(key.trim()) }
                 _tmdbApiKey.value = key.trim()
-                showToast("TMDb API Key saved successfully")
+                showToast(context.getString(com.example.R.string.feedback_api_key_saved))
             } catch (_: Exception) { showToast("Could not protect the key. Previous credential retained.") }
         }
     }
@@ -365,7 +365,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             }
             clearSelection()
             if (generation == undoNavigationGeneration) triggerUndoToast(deleted)
-            if (failed > 0) showToast("Some items could not be deleted. They remain in your archive; try again.")
+            if (failed > 0) showToast(context.getString(com.example.R.string.feedback_delete_partial))
         }
     }
 
@@ -578,7 +578,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 // Rich catalogue refresh happens when the saved title is opened.
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { showToast("Could not save this media item. Please retry.") }
+            catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_media_save_failed)) }
         }
     }
 
@@ -1264,7 +1264,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 } catch (cancel: kotlinx.coroutines.CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
-                    showToast("Could not save a selected link. It remains in the review list for retry.")
+                    showToast(context.getString(com.example.R.string.feedback_link_save_failed))
                 }
             }
         }
@@ -1371,7 +1371,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
                 catch (_: Exception) { failed++ }
             }
-            if (failed > 0) showToast("Some items could not be restored. Check Storage → Trash.")
+            if (failed > 0) showToast(context.getString(com.example.R.string.feedback_restore_partial))
         }
     }
 
@@ -1782,7 +1782,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 onSaved()
                 if (edit) startEditItem(saved) else if (open) showDetailItem(saved)
                 com.example.widget.WidgetUpdater.update(context)
-                showToast("Note saved.")
+                showToast(context.getString(com.example.R.string.feedback_note_saved))
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (_: Exception) {
                 _quickDraft.update { it.copy(busy = false, error = "Could not save. Your draft is retained; retry.") }
@@ -1799,7 +1799,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try { com.example.notes.SectionDraftStore(context).save(id, hash, start, end, replacement) }
             catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { showToast("Could not journal the edit. Keep the editor open and retry saving.") }
+            catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_edit_journal_failed)) }
         }
     }
     private val windowHistories = object : LinkedHashMap<String, com.example.notes.WindowEditHistory>(8, 0.75f, true) {
@@ -1966,7 +1966,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                showToast("Could not save. Your draft has been retained; please retry.")
+                showToast(context.getString(com.example.R.string.feedback_draft_safe))
             } finally {
                 _isSaving.value = false
             }
@@ -2090,7 +2090,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 throw cancel
             } catch (e: Exception) {
                 _activeCaptureItem.value?.let { queueCaptureDraft(it) }
-                showToast("Could not save. Your draft is retained; keep the editor open and retry.")
+                showToast(context.getString(com.example.R.string.feedback_draft_safe_retry_open))
             } finally {
                 _isSaving.value = false
                 _saveProgress.value = null
@@ -2122,7 +2122,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val updatedFolders = item.folders.filter { it != "Archive" }
             repository.saveItem(item.copy(isArchived = true, folders = updatedFolders))
-            showToast("Item archived successfully.")
+            showToast(context.getString(com.example.R.string.feedback_item_archived))
         }
     }
 
@@ -2130,7 +2130,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val updatedFolders = item.folders.filter { it != "Archive" }
             repository.saveItem(item.copy(isArchived = false, folders = updatedFolders))
-            showToast("Item unarchived successfully.")
+            showToast(context.getString(com.example.R.string.feedback_item_unarchived))
         }
     }
 
@@ -2178,7 +2178,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 val saved = repository.saveItem(item, null)
                 if (_activeDetailItem.value?.id == item.id) _activeDetailItem.value = saved
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { showToast("Could not save this change. The saved body is unchanged.") }
+            catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_body_save_failed)) }
         }
     }
 

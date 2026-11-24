@@ -1,0 +1,14 @@
+<resources>
+    <string name="feedback_api_key_saved">TMDB API key saved</string>
+    <string name="feedback_delete_partial">Couldn’t delete some items. Try again.</string>
+    <string name="feedback_media_save_failed">Couldn’t save this item. Try again.</string>
+    <string name="feedback_link_save_failed">Couldn’t save a link. Retry from the review list.</string>
+    <string name="feedback_restore_partial">Couldn’t restore some items. Check Trash in Storage.</string>
+    <string name="feedback_note_saved">Note saved</string>
+    <string name="feedback_edit_journal_failed">Couldn’t record your edit. Keep the editor open and try saving again.</string>
+    <string name="feedback_draft_safe">Couldn’t save. Your draft is safe. Try again.</string>
+    <string name="feedback_draft_safe_retry_open">Couldn’t save. Your draft is safe. Keep the editor open and try again.</string>
+    <string name="feedback_item_archived">Item archived</string>
+    <string name="feedback_item_unarchived">Item restored from Archive</string>
+    <string name="feedback_body_save_failed">Couldn’t save the change. Your saved content is unchanged.</string>
+</resources>
