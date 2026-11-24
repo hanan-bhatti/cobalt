@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import com.example.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -58,13 +59,13 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
     var confirmSplit by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val title = when {
-        state.running -> if (state.partsSaved > 0) "Splitting document" else "Importing document"
-        state.cancelled -> "Import cancelled"
-        state.failed && state.documentsSaved > 0 -> "Some files weren't imported"
-        state.failed && state.canSplit -> "Document too large"
-        state.failed -> "Couldn't finish importing"
-        state.partsSaved > 0 -> "Notes imported"
-        else -> "Import complete"
+        state.running -> if (state.partsSaved > 0) stringResource(R.string.text_import_splitting) else stringResource(R.string.text_import_importing)
+        state.cancelled -> stringResource(R.string.text_import_cancelled)
+        state.failed && state.documentsSaved > 0 -> stringResource(R.string.text_import_partial)
+        state.failed && state.canSplit -> stringResource(R.string.text_import_too_large)
+        state.failed -> stringResource(R.string.text_import_failed)
+        state.partsSaved > 0 -> stringResource(R.string.text_import_imported_notes)
+        else -> stringResource(R.string.text_import_complete)
     }
     ModalBottomSheet(onDismissRequest = { if (!running) onDismiss() }, sheetState = sheetState,
         containerColor = colors.background, contentColor = colors.onSurface,
@@ -79,28 +80,28 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
             }
             Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SettingsGroupLabel(if (state.running) "Progress" else "Result")
+                SettingsGroupLabel(if (state.running) stringResource(R.string.text_import_progress) else stringResource(R.string.text_import_result))
                 Surface(color = if (state.failed) colors.errorContainer else colors.surfaceContainerLow,
                     shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (state.running) {
                             LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp).testTag("import_progress"))
-                            Text(if (state.documentsTotal > 1) state.message ?: "Importing documents…"
-                                else if (state.partsSaved > 0) "Saving part ${state.partsSaved + 1}…" else "Reading and saving your document…",
+                            Text(if (state.documentsTotal > 1) state.message ?: stringResource(R.string.text_import_importing_many)
+                                else if (state.partsSaved > 0) stringResource(R.string.text_import_saving_part, state.partsSaved + 1) else stringResource(R.string.text_import_reading),
                                 style = MaterialTheme.typography.bodyMedium)
                         } else {
-                            Text(state.message ?: "Your document is ready.", Modifier.testTag("import_result_message"),
+                            Text(state.message ?: stringResource(R.string.text_import_ready), Modifier.testTag("import_result_message"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (state.failed) colors.onErrorContainer else colors.onSurface)
                         }
                         if (state.bytes > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (state.running) "Processed" else if (state.failed) "Read before import stopped" else "Imported",
+                            Text(if (state.running) stringResource(R.string.text_import_processed) else if (state.failed) stringResource(R.string.text_import_read_before_stop) else stringResource(R.string.text_import_imported),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (state.failed) colors.onErrorContainer else colors.onSurfaceVariant)
                             Text(formatImportSize(state.bytes), style = MaterialTheme.typography.labelLarge,
                                 color = if (state.failed) colors.onErrorContainer else colors.primary)
                         }
-                        if (state.partsSaved > 0) Text("${state.partsSaved} parts saved", style = MaterialTheme.typography.labelLarge)
+                        if (state.partsSaved > 0) Text(pluralStringResource(R.plurals.text_import_parts_saved, state.partsSaved, state.partsSaved), style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 if (confirmSplit && !state.running) {

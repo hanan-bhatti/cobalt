@@ -927,4 +927,27 @@
     <string name="trakt_controls_rewatch_progress">Watching again · %1$d%%</string>
     <string name="trakt_controls_episode_progress">In progress · %1$d%%</string>
     <string name="trakt_controls_watched">Watched</string>
+
+    <!-- Text import -->
+    <string name="text_import_splitting">Splitting document</string>
+    <string name="text_import_importing">Importing document</string>
+    <string name="text_import_cancelled">Import canceled</string>
+    <string name="text_import_partial">Some files couldn’t be imported</string>
+    <string name="text_import_too_large">Document too large</string>
+    <string name="text_import_failed">Couldn’t finish importing</string>
+    <string name="text_import_imported_notes">Notes imported</string>
+    <string name="text_import_complete">Import complete</string>
+    <string name="text_import_progress">Progress</string>
+    <string name="text_import_result">Result</string>
+    <string name="text_import_importing_many">Importing documents…</string>
+    <string name="text_import_reading">Reading and saving…</string>
+    <string name="text_import_ready">Document imported.</string>
+    <string name="text_import_processed">Processed</string>
+    <string name="text_import_read_before_stop">Read before import stopped</string>
+    <string name="text_import_imported">Imported</string>
+    <string name="text_import_saving_part">Saving part %1$d…</string>
+    <plurals name="text_import_parts_saved">
+        <item quantity="one">%1$d part saved</item>
+        <item quantity="other">%1$d parts saved</item>
+    </plurals>
 </resources>
