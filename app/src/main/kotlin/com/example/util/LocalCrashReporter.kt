@@ -124,7 +124,7 @@ object LocalCrashReporter {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
-            val chooser = Intent.createChooser(intent, "Send Crash Report via Email...")
+            val chooser = Intent.createChooser(intent, context.getString(com.example.R.string.email_crash_report))
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(chooser)
         } catch (e: Exception) {

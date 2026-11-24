@@ -66,7 +66,7 @@ class CobaltCustomTabsActionReceiver : BroadcastReceiver() {
                             putExtra(Intent.EXTRA_TEXT, url)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
-                        val chooser = Intent.createChooser(shareIntent, "Share link via").apply {
+                        val chooser = Intent.createChooser(shareIntent, context.getString(com.example.R.string.share_link)).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
                         context.startActivity(chooser)

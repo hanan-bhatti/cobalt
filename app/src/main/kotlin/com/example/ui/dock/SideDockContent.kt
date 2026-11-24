@@ -1223,7 +1223,7 @@ private fun DockItemDetailBody(
             type = "text/plain"
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(Intent.createChooser(sendIntent, "Share").apply {
+        context.startActivity(Intent.createChooser(sendIntent, context.getString(com.example.R.string.detail_screen_a11y_share)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         })
         }

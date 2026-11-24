@@ -95,4 +95,7 @@
     <string name="feedback_email_chooser">Email feedback</string>
     <string name="feedback_file_chooser">Share or save feedback</string>
     <string name="feedback_survey_subject">Cobalt %1$s survey</string>
+    <string name="share_link">Share link</string>
+    <string name="share_media">Share media</string>
+    <string name="email_crash_report">Email crash report</string>
 </resources>

@@ -2491,7 +2491,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             putExtra(android.content.Intent.EXTRA_STREAM, uri)
             addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(android.content.Intent.createChooser(shareIntent, "Share Media"))
+        context.startActivity(android.content.Intent.createChooser(shareIntent, context.getString(com.example.R.string.share_media)))
         } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
         catch (_: Exception) { showToast(context.getString(com.example.R.string.feedback_file_share_failed)) }
         }
@@ -2519,7 +2519,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             }
             putExtra(android.content.Intent.EXTRA_TEXT, shareText)
         }
-        context.startActivity(android.content.Intent.createChooser(shareIntent, "Share Memory"))
+        context.startActivity(android.content.Intent.createChooser(shareIntent, context.getString(com.example.R.string.detail_screen_a11y_share_item)))
     }
 
     suspend fun submitBugReport(

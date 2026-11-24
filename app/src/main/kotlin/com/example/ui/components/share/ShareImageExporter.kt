@@ -101,7 +101,7 @@ object ShareImageExporter {
             }
             putExtra(Intent.EXTRA_TEXT, shareText)
         }
-        val chooser = Intent.createChooser(shareIntent, "Share Link").apply {
+        val chooser = Intent.createChooser(shareIntent, context.getString(com.example.R.string.share_link)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
