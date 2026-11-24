@@ -20,4 +20,8 @@
     <string name="notification_screening_useful">Useful</string>
     <string name="notification_screening_not_interested">Not interested</string>
     <string name="notification_screening_update_progress">Update progress</string>
+    <string name="notification_reminders_channel">Saved item reminders</string>
+    <string name="notification_reminders_channel_description">Reminders to revisit saved items</string>
+    <string name="notification_reminders_source">Saved items</string>
+    <string name="notification_reminders_open">Tap to open this saved item.</string>
 </resources>

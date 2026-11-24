@@ -42,10 +42,10 @@ object AdaptiveReminderNotificationHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Archive Reminders",
+                context.getString(com.example.R.string.notification_reminders_channel),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Self-learning resurfacing notifications for forgotten notes and captures"
+                description = context.getString(com.example.R.string.notification_reminders_channel_description)
                 enableLights(true)
                 lightColor = android.graphics.Color.parseColor("#F59E0B")
                 enableVibration(true)
@@ -80,7 +80,7 @@ object AdaptiveReminderNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
-        val subtext = item.folders.firstOrNull() ?: reason ?: "From your archive"
+        val subtext = item.folders.firstOrNull() ?: reason ?: context.getString(com.example.R.string.notification_reminders_source)
         val displayTitle = item.displayTitle(context)
         val rawPreviewBody = item.linkDescription?.takeIf { it.isNotBlank() }
             ?: item.extractedText?.takeIf { it.isNotBlank() }
@@ -90,7 +90,7 @@ object AdaptiveReminderNotificationHelper {
                 item.content.lines().firstOrNull { it.isNotBlank() }
             }
         val previewBody = ItemTitleResolver.getDisplaySafeDescription(rawPreviewBody.orEmpty(), item.type).takeIf { it.isNotBlank() }
-            ?: "Tap to review this item from your Cobalt archive."
+            ?: context.getString(com.example.R.string.notification_reminders_open)
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_custom_reminder)
