@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -71,7 +72,7 @@ fun CobaltWelcomeIllustration(
                 .rotate(-13f),
             iconRes = R.drawable.ic_custom_link,
             iconSize = 26.dp,
-            contentDescription = "Links"
+            contentDescription = stringResource(R.string.welcome_links)
         )
 
         // Middle/Top Card: Image (ic_custom_image) (Elevated & top-aligned so icon is fully visible above Cobalt tile)
@@ -81,7 +82,7 @@ fun CobaltWelcomeIllustration(
                 .rotate(-1f),
             iconRes = R.drawable.ic_custom_image,
             iconSize = 26.dp,
-            contentDescription = "Images",
+            contentDescription = stringResource(R.string.welcome_images),
             contentAlignment = Alignment.TopCenter,
             containerPadding = PaddingValues(top = 8.dp)
         )
@@ -93,7 +94,7 @@ fun CobaltWelcomeIllustration(
                 .rotate(12f),
             iconRes = R.drawable.ic_custom_text,
             iconSize = 26.dp,
-            contentDescription = "Notes"
+            contentDescription = stringResource(R.string.welcome_notes)
         )
 
         // 4. Center Foreground Tile: Visually Dominant Cobalt Logo
@@ -118,7 +119,7 @@ fun CobaltWelcomeIllustration(
                 // The monogram occupies ~70-75% of usable container width
                 Icon(
                     painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                    contentDescription = "Cobalt",
+                    contentDescription = stringResource(R.string.app_name),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(54.dp)
                 )

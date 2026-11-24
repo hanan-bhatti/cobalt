@@ -79,7 +79,7 @@ class QuickShareActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (item != null) {
                         Column {
-                            if (count > 1) Text("Shared item ${index + 1} of $count", Modifier.statusBarsPadding().padding(16.dp),
+                            if (count > 1) Text(stringResource(R.string.quick_share_item_position, index + 1, count), Modifier.statusBarsPadding().padding(16.dp),
                                 style = MaterialTheme.typography.labelLarge)
                             CaptureScreen(viewModel = viewModel)
                         }
