@@ -863,4 +863,40 @@
     <string name="welcome_links">Links</string>
     <string name="welcome_images">Images</string>
     <string name="welcome_notes">Notes</string>
+
+    <!-- Media details -->
+    <string name="media_info_premiered">Premiered</string>
+    <string name="media_info_status">Status</string>
+    <string name="media_info_episodes">Episodes</string>
+    <string name="media_info_chapters">Chapters</string>
+    <string name="media_info_volumes">Volumes</string>
+    <string name="media_info_ending">Ending</string>
+    <string name="media_info_runtime">Runtime</string>
+    <string name="media_info_total_runtime">Total runtime</string>
+    <string name="media_info_network">Network</string>
+    <string name="media_info_country">Country</string>
+    <string name="media_info_language">Language</string>
+    <string name="media_info_age_rating">Age rating</string>
+    <string name="media_info_seasons">Seasons</string>
+    <string name="media_info_plays">Plays</string>
+    <string name="media_info_watchers">Watchers</string>
+    <string name="media_info_lists">Lists</string>
+    <string name="media_info_favorites">Favorites</string>
+    <string name="media_info_trakt">Trakt</string>
+    <string name="media_info_tmdb">TMDB</string>
+    <string name="media_info_imdb">IMDb</string>
+    <string name="media_info_myanimelist">MyAnimeList</string>
+    <string name="media_info_official_website">Official website</string>
+    <string name="media_info_runtime_minutes">%1$d min</string>
+    <string name="media_info_score_out_of_ten">%1$.1f/10</string>
+    <string name="media_info_trakt_score">Trakt %1$d%%</string>
+    <string name="media_info_tmdb_score">TMDB %1$.1f/10</string>
+    <string name="media_info_metacritic_score">Metacritic %1$.0f/100</string>
+    <string name="media_info_season_score">S%1$d · %2$d%%</string>
+    <string name="media_info_budget">Budget · %1$s</string>
+    <string name="media_info_revenue">Revenue · %1$s</string>
+    <plurals name="media_info_trakt_votes">
+        <item quantity="one">%1$d Trakt vote</item>
+        <item quantity="other">%1$d Trakt votes</item>
+    </plurals>
 </resources>
