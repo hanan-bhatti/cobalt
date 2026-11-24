@@ -726,7 +726,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 _availableModels.value = com.example.data.remote.ai.AiGateway(context).discover(store.connection()).map { it.id }
                 _availableAudioModels.value = store.cachedModels(store.provider(audio = true)).map { it.id }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
-            } catch (e: Exception) { if (isUserTriggered) showToast(e.message ?: "Could not load models. Try again.") }
+            } catch (e: Exception) { if (isUserTriggered) showToast(e.message ?: context.getString(com.example.R.string.feedback_models_failed)) }
         }
     }
 
@@ -864,7 +864,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     fun cancelCapture(preserveDraft: Boolean) {
         if (preserveDraft && (_captureDraftStatus.value.error != null && _captureDraftStatus.value.pending || _noteInputBusy.value || _isSaving.value)) {
             flushCaptureDraft()
-            showToast(if (_noteInputBusy.value || _isSaving.value) "Wait for your writing to finish saving." else "Your latest draft could not be saved yet. Free storage and retry before closing.")
+            showToast(if (_noteInputBusy.value || _isSaving.value) context.getString(com.example.R.string.feedback_wait_for_save) else context.getString(com.example.R.string.feedback_draft_storage_full))
             return
         }
         if (preserveDraft) flushCaptureDraft()
@@ -1851,7 +1851,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (error: Exception) { showToast(error.message ?: "Paste could not be applied. Saved note unchanged.") }
+            catch (error: Exception) { showToast(error.message ?: context.getString(com.example.R.string.feedback_paste_failed)) }
             finally {
                 if (revision == noteTextRevision) {
                     captureStagingId = null
@@ -1961,7 +1961,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 )
                 repository.saveItem(newItem, null)
                 onSaved()
-                showToast(customLinkSaveMessage ?: "Item saved successfully.")
+                showToast(customLinkSaveMessage ?: context.getString(com.example.R.string.feedback_item_saved))
 
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 throw cancel
@@ -2083,7 +2083,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     _lastCaptureSavedId.value = persisted.id
                     cancelCapture(preserveDraft = false)
                     editOriginalId = null
-                    showToast(if (isEdit) "Item updated successfully." else (customLinkSaveMessage ?: "Item saved successfully."))
+                    showToast(if (isEdit) context.getString(com.example.R.string.feedback_item_updated) else (customLinkSaveMessage ?: context.getString(com.example.R.string.feedback_item_saved)))
                     if (!isEdit) checkProactiveSurvey()
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) {
