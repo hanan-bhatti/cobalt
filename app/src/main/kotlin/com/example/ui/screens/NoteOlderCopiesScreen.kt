@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.combinedClickable
@@ -74,7 +75,7 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
                 SkeletonStorageRow(shape = RoundedCornerShape(16.dp), hasBadge = true, badgeWidth = 52.dp)
             }
         } else if (copies.isEmpty() && !busy) {
-            item { Text("No older copies available", Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
+            item { Text(stringResource(R.string.note_older_copies_screen_no_older_copies_available), Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         itemsIndexed(copies, key = { _, copy -> copy.note.id + copy.hash }) { index, copy ->
             var expanded by remember(copy.hash) { mutableStateOf(false) }
@@ -129,7 +130,7 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
                         IconButton(onClick = { expanded = true }, enabled = !busy) {
                             Icon(
                                 painterResource(R.drawable.ic_custom_more_vert),
-                                contentDescription = "Copy actions",
+                                contentDescription = stringResource(R.string.note_older_copies_screen_a11y_copy_actions),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                         }

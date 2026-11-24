@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -126,13 +127,13 @@ fun HomeFilterBottomSheet(
                     }
                     Column {
                         Text(
-                            text = "Filter & Sort",
+                            text = stringResource(R.string.home_filter_bottom_sheet_filter_sort),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "ORGANIZATION & ARCHIVE",
+                            text = stringResource(R.string.home_filter_bottom_sheet_organization_archive),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.secondary,
@@ -147,7 +148,7 @@ fun HomeFilterBottomSheet(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Reset",
+                            text = stringResource(R.string.home_filter_bottom_sheet_reset),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

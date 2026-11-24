@@ -7,6 +7,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +96,7 @@ fun HowToCaptureBottomSheet(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                        contentDescription = "Cobalt",
+                        contentDescription = stringResource(R.string.how_to_capture_bottom_sheet_a11y_cobalt),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
                     )
@@ -106,7 +107,7 @@ fun HowToCaptureBottomSheet(
 
             // Title & Subtitle
             Text(
-                text = "Keep it with Cobalt",
+                text = stringResource(R.string.how_to_capture_bottom_sheet_keep_it_with_cobalt),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -115,7 +116,7 @@ fun HowToCaptureBottomSheet(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Save something from any app in two taps.",
+                text = stringResource(R.string.how_to_capture_bottom_sheet_save_something_from_any_app_in_two_taps),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -216,7 +217,7 @@ fun HowToCaptureBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Got it",
+                        text = stringResource(R.string.how_to_capture_bottom_sheet_got_it),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -249,7 +250,7 @@ fun HowToCaptureBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Create a note instead",
+                        text = stringResource(R.string.how_to_capture_bottom_sheet_create_a_note_instead),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )

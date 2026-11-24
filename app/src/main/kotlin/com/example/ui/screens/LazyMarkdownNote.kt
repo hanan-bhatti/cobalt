@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -259,7 +261,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
             // scanner batches insert real blocks before it. Start the list with content.
             Column(Modifier.fillMaxSize().padding(contentPadding)) {
                 header?.invoke()
-                Text("Loading note content…", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.lazy_markdown_note_loading_note_content), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                 NoteBodySkeleton()
             }
@@ -286,7 +288,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                         val wraps = ((block.end - block.start + columns - 1) / columns).toInt()
                         val lines = maxOf(block.lines, wraps).coerceIn(1, lineLimit * 2)
                         Box(Modifier.fillMaxWidth().height((lines * lineBaseDp * fontScale).dp)) {
-                            Text("Loading note content…", style = MaterialTheme.typography.bodySmall,
+                            Text(stringResource(R.string.lazy_markdown_note_loading_note_content), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -329,16 +331,16 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                 }
             }
             if (session.finished && session.blocks.isEmpty() && !failure) item(key = "note_empty") {
-                Text("This note has no text.", style = MaterialTheme.typography.bodyMedium,
+                Text(stringResource(R.string.lazy_markdown_note_this_note_has_no_text), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!session.finished && !failure) item(key = "note_loading") {
                 Box(Modifier.fillMaxWidth().height(maxHeight)) {
-                    Text("Loading more of this note…", style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(R.string.lazy_markdown_note_loading_more_of_this_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (failure) item(key = "note_error") { Text("This note could not be rendered. Use plain text or Export; its body is retained.") }
+            if (failure) item(key = "note_error") { Text(stringResource(R.string.lazy_markdown_note_this_note_could_not_be_rendered_use_plain_text_or_expor)) }
         }
     }
 }

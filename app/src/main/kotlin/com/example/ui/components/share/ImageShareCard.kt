@@ -18,6 +18,7 @@
 
 package com.example.ui.components.share
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -276,7 +277,7 @@ private fun PolaroidStyleCard(
                         if (isLoadError) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Image unavailable",
+                                text = stringResource(R.string.image_share_card_image_unavailable),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -325,7 +326,7 @@ private fun PolaroidStyleCard(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                                    contentDescription = "Cobalt",
+                                    contentDescription = stringResource(R.string.image_share_card_a11y_cobalt),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(11.dp)
                                 )
@@ -413,7 +414,7 @@ private fun MinimalStyleCard(
                         if (isLoadError) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Image unavailable",
+                                text = stringResource(R.string.image_share_card_image_unavailable),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -460,7 +461,7 @@ private fun MinimalStyleCard(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                                    contentDescription = "Cobalt",
+                                    contentDescription = stringResource(R.string.image_share_card_a11y_cobalt),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(11.dp)
                                 )

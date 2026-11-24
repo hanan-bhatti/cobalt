@@ -324,7 +324,7 @@ fun ArchiveCardLivePreview(
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     )
                     Text(
-                        text = "LIVE PREVIEW",
+                        text = stringResource(R.string.appearance_settings_screen_live_preview),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -350,7 +350,7 @@ fun ArchiveCardLivePreview(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_grid),
-                                    contentDescription = "Grid preview",
+                                    contentDescription = stringResource(R.string.appearance_settings_screen_a11y_grid_preview),
                                     tint = if (isPreviewGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -367,7 +367,7 @@ fun ArchiveCardLivePreview(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_list),
-                                    contentDescription = "List preview",
+                                    contentDescription = stringResource(R.string.appearance_settings_screen_a11y_list_preview),
                                     tint = if (!isPreviewGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )

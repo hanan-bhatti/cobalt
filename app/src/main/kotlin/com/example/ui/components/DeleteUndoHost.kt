@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -78,7 +79,7 @@ fun DeleteUndoHost(viewModel: CobaltViewModel, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_custom_delete), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
                 Text(if (viewModel.trashEnabled()) "Moved to Trash" else "Item deleted", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                TextButton(onClick = { viewModel.restoreLastDeletedItems() }, modifier = Modifier.testTag("undo_button")) { Text("Undo") }
+                TextButton(onClick = { viewModel.restoreLastDeletedItems() }, modifier = Modifier.testTag("undo_button")) { Text(stringResource(R.string.delete_undo_host_undo)) }
             }
         }
     }

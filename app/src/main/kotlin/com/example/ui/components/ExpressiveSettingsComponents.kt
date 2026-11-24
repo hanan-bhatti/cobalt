@@ -123,7 +123,7 @@ fun SettingsSubsectionHeader(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_info),
-                        contentDescription = "More information",
+                        contentDescription = stringResource(R.string.expressive_settings_components_a11y_more_information),
                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
                         modifier = Modifier.size(16.dp)
                     )
@@ -160,7 +160,7 @@ fun SettingsSubsectionHeader(
             },
             confirmButton = {
                 TextButton(onClick = { showTooltipDialog = false }) {
-                    Text("Got it")
+                    Text(stringResource(R.string.expressive_settings_components_got_it))
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -233,7 +233,7 @@ fun ExpressiveSettingsSectionHeader(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_info),
-                        contentDescription = "More information",
+                        contentDescription = stringResource(R.string.expressive_settings_components_a11y_more_information),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -271,7 +271,7 @@ fun ExpressiveSettingsSectionHeader(
             },
             confirmButton = {
                 TextButton(onClick = { showTooltipDialog = false }) {
-                    Text("Got it")
+                    Text(stringResource(R.string.expressive_settings_components_got_it))
                 }
             }
         )
@@ -635,7 +635,7 @@ fun ExpressiveSettingsSelectorItem(
                                 if (isSelected) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_check),
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(R.string.expressive_settings_components_a11y_selected),
                                         tint = contentColor
                                     )
                                 }
@@ -765,12 +765,12 @@ fun ExpressiveSearchableModelSelectorItem(
                             } else {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_sync),
-                                    contentDescription = "Refresh models",
+                                    contentDescription = stringResource(R.string.expressive_settings_components_a11y_refresh_models),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Refresh")
+                            Text(stringResource(R.string.expressive_settings_components_refresh))
                         }
                     }
                 }
@@ -778,11 +778,11 @@ fun ExpressiveSearchableModelSelectorItem(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search Gemini models...") },
+                    placeholder = { Text(stringResource(R.string.expressive_settings_components_search_gemini_models)) },
                     leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_custom_search),
-                            contentDescription = "Search"
+                            contentDescription = stringResource(R.string.expressive_settings_components_a11y_search)
                         )
                     },
                     trailingIcon = {
@@ -790,7 +790,7 @@ fun ExpressiveSearchableModelSelectorItem(
                             IconButton(onClick = { searchQuery = "" }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_custom_close),
-                                    contentDescription = "Clear search"
+                                    contentDescription = stringResource(R.string.expressive_settings_components_a11y_clear_search)
                                 )
                             }
                         }
@@ -872,7 +872,7 @@ fun ExpressiveSearchableModelSelectorItem(
                                     if (isSelected) {
                                         Icon(
                                             painter = painterResource(R.drawable.ic_custom_success_circle),
-                                            contentDescription = "Selected",
+                                            contentDescription = stringResource(R.string.expressive_settings_components_a11y_selected),
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
@@ -1327,14 +1327,14 @@ fun FloatingScrollbarSettingsItem(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Floating Scrollbar",
+                        text = stringResource(R.string.expressive_settings_components_floating_scrollbar),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Tactile glassmorphic pill for rapid drag-scrubbing and jumps",
+                        text = stringResource(R.string.expressive_settings_components_tactile_glassmorphic_pill_for_rapid_drag_scrubbing_and),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1378,13 +1378,13 @@ fun FloatingScrollbarSettingsItem(
                     .padding(bottom = 32.dp)
             ) {
                 Text(
-                    text = "Floating Scrollbar",
+                    text = stringResource(R.string.expressive_settings_components_floating_scrollbar),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                 )
                 Text(
-                    text = "Configure fast-scroll pill appearance and destinations",
+                    text = stringResource(R.string.expressive_settings_components_configure_fast_scroll_pill_appearance_and_destinations),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp)
@@ -1416,7 +1416,7 @@ fun FloatingScrollbarSettingsItem(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "ACTIVE DESTINATIONS",
+                                text = stringResource(R.string.expressive_settings_components_active_destinations),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -1493,7 +1493,7 @@ fun FloatingScrollbarSettingsItem(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Floating scrollbar is never displayed in Settings to keep preferences clean and distraction-free.",
+                                text = stringResource(R.string.expressive_settings_components_floating_scrollbar_is_never_displayed_in_settings_to_ke),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

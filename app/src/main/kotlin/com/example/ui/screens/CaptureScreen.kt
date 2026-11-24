@@ -468,12 +468,12 @@ fun CleanFolderRow(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_plus),
-                    contentDescription = "New Folder",
+                    contentDescription = stringResource(R.string.capture_screen_a11y_new_folder),
                     tint = if (showNewFolderCreator) accentColor else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
-                    text = "New",
+                    text = stringResource(R.string.capture_screen_new),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (showNewFolderCreator) accentColor else MaterialTheme.colorScheme.primary
@@ -500,7 +500,7 @@ fun CleanFolderRow(
 
             if (displayFolders.isEmpty()) {
                 Text(
-                    text = "No custom folders yet",
+                    text = stringResource(R.string.capture_screen_no_custom_folders_yet),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -566,11 +566,11 @@ fun CleanFolderRow(
         }
     }
     if (showDestinationInfo) AlertDialog(onDismissRequest = { showDestinationInfo = false },
-        title = { Text("Save destination") },
+        title = { Text(stringResource(R.string.capture_screen_save_destination)) },
         text = { Text("Saved in the ${systemCategory.orEmpty()} system category. " +
             if (assignedFolders.isEmpty()) "Choose a custom folder to organize it as well."
             else "Also saved in: ${assignedFolders.joinToString()}. You can change folders before saving.") },
-        confirmButton = { TextButton(onClick = { showDestinationInfo = false }) { Text("Got it") } })
+        confirmButton = { TextButton(onClick = { showDestinationInfo = false }) { Text(stringResource(R.string.capture_screen_got_it)) } })
 
 }
 
@@ -597,7 +597,7 @@ fun ClipboardPasteChip(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_custom_paste),
-                contentDescription = "Paste",
+                contentDescription = stringResource(R.string.capture_screen_a11y_paste),
                 tint = accentColor,
                 modifier = Modifier.size(13.dp)
             )
@@ -707,7 +707,7 @@ fun TextCapturePage(
             Spacer(modifier = Modifier.height(12.dp))
             draftStatus.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (draftStatus.resumed && draftStatus.error == null)
-                Text("Draft restored", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(stringResource(R.string.capture_screen_draft_restored), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp).testTag("capture_draft_restored"))
 
     }
@@ -733,7 +733,7 @@ fun TextCapturePage(
                     decorationBox = { innerTextField ->
                         if (textContent.text.isEmpty()) {
                             Text(
-                                text = "Capture your thoughts or paste clipboard contents...",
+                                text = stringResource(R.string.capture_screen_capture_your_thoughts_or_paste_clipboard_contents),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontSize = 16.sp,
                                     lineHeight = 24.sp,
@@ -760,7 +760,7 @@ fun TextCapturePage(
                 ) {
                     if (textContent.text.isBlank()) {
                         Text(
-                            text = "Nothing to preview yet. Start typing in Edit mode!",
+                            text = stringResource(R.string.capture_screen_nothing_to_preview_yet_start_typing_in_edit_mode),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
@@ -934,7 +934,7 @@ fun AudioCapturePage(
                         color = pageCategoryColor
                     )
                     Text(
-                        "Transcribing audio…",
+                        stringResource(R.string.capture_screen_transcribing_audio),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = pageCategoryColor
@@ -976,7 +976,7 @@ fun AudioCapturePage(
         draftStatus.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (draftStatus.resumed && draftStatus.error == null) {
             Text(
-                "Draft restored",
+                stringResource(R.string.capture_screen_draft_restored),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp).testTag("capture_draft_restored")
@@ -1003,7 +1003,7 @@ fun AudioCapturePage(
                     decorationBox = { innerTextField ->
                         if (textContent.text.isEmpty() && !isOcrLoading) {
                             Text(
-                                text = "Audio transcription will appear here, or you can type your notes...",
+                                text = stringResource(R.string.capture_screen_audio_transcription_will_appear_here_or_you_can_type_yo),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontSize = 16.sp,
                                     lineHeight = 24.sp,
@@ -1030,7 +1030,7 @@ fun AudioCapturePage(
             ) {
                 if (textContent.text.isBlank()) {
                     Text(
-                        text = "Nothing to preview yet. Record audio or type notes in Edit mode!",
+                        text = stringResource(R.string.capture_screen_nothing_to_preview_yet_record_audio_or_type_notes_in_ed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
@@ -1253,7 +1253,7 @@ fun LinkCapturePage(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_link),
-                        contentDescription = "Link",
+                        contentDescription = stringResource(R.string.capture_screen_a11y_link),
                         tint = pageCategoryColor,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1315,7 +1315,7 @@ fun LinkCapturePage(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = "Clear URL",
+                                contentDescription = stringResource(R.string.capture_screen_a11y_clear_url),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -1390,7 +1390,7 @@ fun LinkCapturePage(
                                 color = pageCategoryColor
                             )
                             Text(
-                                text = "Extracting real-time link preview...",
+                                text = stringResource(R.string.capture_screen_extracting_real_time_link_preview),
                                 fontSize = 13.sp,
                                 color = pageCategoryColor,
                                 fontWeight = FontWeight.Medium
@@ -1421,12 +1421,12 @@ fun LinkCapturePage(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_warning_triangle),
-                                        contentDescription = "Error",
+                                        contentDescription = stringResource(R.string.capture_screen_a11y_error),
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Extraction Failed",
+                                        text = stringResource(R.string.capture_screen_extraction_failed),
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.error
@@ -1445,13 +1445,13 @@ fun LinkCapturePage(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_sync),
-                                        contentDescription = "Retry",
+                                        contentDescription = stringResource(R.string.capture_screen_a11y_retry),
                                         tint = pageCategoryColor,
                                         modifier = Modifier.size(12.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Retry",
+                                        text = stringResource(R.string.capture_screen_retry),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = pageCategoryColor
@@ -1529,13 +1529,13 @@ fun LinkCapturePage(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_sync),
-                                    contentDescription = "Refresh",
+                                    contentDescription = stringResource(R.string.capture_screen_a11y_refresh),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Refresh",
+                                    text = stringResource(R.string.capture_screen_refresh),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -1558,7 +1558,7 @@ fun LinkCapturePage(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "DESCRIPTION",
+                                text = stringResource(R.string.capture_screen_description),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp,
@@ -1574,7 +1574,7 @@ fun LinkCapturePage(
                             },
                             placeholder = {
                                 Text(
-                                    text = "Add or edit link description...",
+                                    text = stringResource(R.string.capture_screen_add_or_edit_link_description),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontSize = 13.5.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -1618,7 +1618,7 @@ fun LinkCapturePage(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "SOURCE LINK",
+                                        text = stringResource(R.string.capture_screen_source_link),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.sp,
@@ -1647,7 +1647,7 @@ fun LinkCapturePage(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_link_external),
-                                        contentDescription = "Open Link",
+                                        contentDescription = stringResource(R.string.capture_screen_a11y_open_link),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -2198,12 +2198,12 @@ fun CaptureScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = "Cancel",
+                                contentDescription = stringResource(R.string.capture_screen_a11y_cancel),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Cancel",
+                                text = stringResource(R.string.capture_screen_cancel),
                                 fontWeight = FontWeight.SemiBold,
                                 style = MaterialTheme.typography.labelLarge
                             )
@@ -2225,12 +2225,12 @@ fun CaptureScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_edit),
-                                    contentDescription = "Edit Mode",
+                                    contentDescription = stringResource(R.string.capture_screen_a11y_edit_mode),
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Edit Note",
+                                    text = stringResource(R.string.capture_screen_edit_note),
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.labelLarge
                                 )
@@ -2460,7 +2460,7 @@ fun CaptureScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_delete),
-                                contentDescription = "Delete File",
+                                contentDescription = stringResource(R.string.capture_screen_a11y_delete_file),
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -2475,7 +2475,7 @@ fun CaptureScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Shared Image OCR",
+                            text = stringResource(R.string.capture_screen_shared_image_ocr),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.secondary
@@ -2484,7 +2484,7 @@ fun CaptureScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Draw Mode", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.capture_screen_draw_mode), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                             Switch(
                                 checked = isDrawMode,
                                 onCheckedChange = { isDrawMode = it },
@@ -2519,7 +2519,7 @@ fun CaptureScreen(
                     ) {
                         AsyncImage(
                             model = mediaUrl,
-                            contentDescription = "Selected Image",
+                            contentDescription = stringResource(R.string.capture_screen_a11y_selected_image),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -2562,7 +2562,7 @@ fun CaptureScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Extracting text…",
+                                stringResource(R.string.capture_screen_extracting_text),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -2610,7 +2610,7 @@ fun CaptureScreen(
 
                 if (extractedLinks.isNotEmpty()) {
                     Text(
-                        text = "Review Extracted Links",
+                        text = stringResource(R.string.capture_screen_review_extracted_links),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -2725,7 +2725,7 @@ fun CaptureScreen(
                                         ) {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.ic_custom_copy),
-                                                contentDescription = "Copy URL",
+                                                contentDescription = stringResource(R.string.capture_screen_a11y_copy_url),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(15.dp)
                                             )
@@ -2783,7 +2783,7 @@ fun CaptureScreen(
                                 .bounceClick()
                                 .testTag("confirm_save_extracted_links_button")
                         ) {
-                            Text("Confirm & Save Selected Links", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.capture_screen_confirm_save_selected_links), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2804,7 +2804,7 @@ fun CaptureScreen(
                 if (item.title.isBlank()) {
                     // Show search bar and results list
                     Text(
-                        text = "Search Movies, TV Shows & Anime",
+                        text = stringResource(R.string.capture_screen_search_movies_tv_shows_anime),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary,
@@ -2816,7 +2816,7 @@ fun CaptureScreen(
                         onValueChange = { searchQuery = it },
                         placeholder = {
                             Text(
-                                text = "Search movies, TV shows, anime...",
+                                text = stringResource(R.string.capture_screen_search_movies_tv_shows_anime_2),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -2825,7 +2825,7 @@ fun CaptureScreen(
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_search),
-                                contentDescription = "Search",
+                                contentDescription = stringResource(R.string.capture_screen_a11y_search),
                                 modifier = Modifier.size(20.dp)
                             )
                         },
@@ -2834,7 +2834,7 @@ fun CaptureScreen(
                                 IconButton(onClick = { searchQuery = "" }) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_close),
-                                        contentDescription = "Clear search",
+                                        contentDescription = stringResource(R.string.capture_screen_a11y_clear_search),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -2958,7 +2958,7 @@ fun CaptureScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Selected Media Preview",
+                            text = stringResource(R.string.capture_screen_selected_media_preview),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -2988,11 +2988,11 @@ fun CaptureScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_custom_edit),
-                                contentDescription = "Change",
+                                contentDescription = stringResource(R.string.capture_screen_a11y_change),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Change", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.capture_screen_change), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -3078,7 +3078,7 @@ fun CaptureScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    "Transcribing audio…",
+                                    stringResource(R.string.capture_screen_transcribing_audio),
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -3086,7 +3086,7 @@ fun CaptureScreen(
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                     } else {
-                        Text("Transcription / Notes:", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.capture_screen_transcription_notes), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(4.dp))
                         RichTextEditor(
                             documentKey = item.id,
@@ -3094,7 +3094,7 @@ fun CaptureScreen(
                             onWindowChange = { start, end, text -> viewModel.prepareNoteWindow(item.id, start, end, text) },
                             value = item.content,
                             onValueChange = { newContent -> viewModel.updateActiveCaptureItem { it.copy(content = newContent) } },
-                            placeholder = { Text("Audio transcription will appear here, or you can type your notes...") },
+                            placeholder = { Text(stringResource(R.string.capture_screen_audio_transcription_will_appear_here_or_you_can_type_yo)) },
                             minLines = 4,
                             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
                         )
@@ -3112,7 +3112,7 @@ fun CaptureScreen(
                                 )
                             }
                         },
-                        placeholder = { Text("Capture your thoughts or paste clipboard contents...") },
+                        placeholder = { Text(stringResource(R.string.capture_screen_capture_your_thoughts_or_paste_clipboard_contents)) },
                         minLines = if (isMultiLine) 5 else 1,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -3175,7 +3175,7 @@ fun CaptureScreen(
                                 IconButton(onClick = { viewModel.updateActiveCaptureItem { it.copy(content = "") } }) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_close),
-                                        contentDescription = "Clear",
+                                        contentDescription = stringResource(R.string.capture_screen_a11y_clear),
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -3257,13 +3257,13 @@ fun CaptureScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_sync),
-                            contentDescription = "Retry Extraction",
+                            contentDescription = stringResource(R.string.capture_screen_a11y_retry_extraction),
                             tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Retry Extraction",
+                            text = stringResource(R.string.capture_screen_retry_extraction),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.secondary
@@ -3291,7 +3291,7 @@ fun CaptureScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Extracting real-time link preview...",
+                                    text = stringResource(R.string.capture_screen_extracting_real_time_link_preview),
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.secondary,
                                     fontWeight = FontWeight.Medium
@@ -3311,12 +3311,12 @@ fun CaptureScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_warning_triangle),
-                                        contentDescription = "Error",
+                                        contentDescription = stringResource(R.string.capture_screen_a11y_error),
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Extraction Failed",
+                                        text = stringResource(R.string.capture_screen_extraction_failed),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.error
@@ -3416,13 +3416,13 @@ fun CaptureScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "No preview available",
+                                        text = stringResource(R.string.capture_screen_no_preview_available),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Click to attempt metadata extraction",
+                                        text = stringResource(R.string.capture_screen_click_to_attempt_metadata_extraction),
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -3557,7 +3557,7 @@ fun ImageMarkingCanvas(
     ) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = "Shared visual asset",
+            contentDescription = stringResource(R.string.capture_screen_a11y_shared_visual_asset),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds
         )
@@ -3632,7 +3632,7 @@ private fun CaptureTitleSection(
                 decorationBox = { innerTextField ->
                     if (title.isEmpty()) {
                         Text(
-                            text = "Title",
+                            text = stringResource(R.string.capture_screen_title),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
@@ -3675,7 +3675,7 @@ private fun CaptureTitleSection(
 
         if (isTitleOverLimit) {
             Text(
-                text = "Title cannot exceed 200 characters",
+                text = stringResource(R.string.capture_screen_title_cannot_exceed_200_characters),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                 modifier = Modifier.padding(top = 4.dp)

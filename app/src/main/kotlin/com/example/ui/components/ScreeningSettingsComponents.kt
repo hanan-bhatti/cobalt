@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,14 +40,14 @@ private fun ScreeningSourceSheet(selected: ScreeningSource, onSelected: (Screeni
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface, sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            Text("Recommend", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            Text(stringResource(R.string.screening_settings_components_recommend), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            Text("Choose the titles this card can suggest.", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.screening_settings_components_choose_the_titles_this_card_can_suggest), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp))
             Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SourceRow(ScreeningSource.ALL, selected == ScreeningSource.ALL, { onSelected(ScreeningSource.ALL) }, RoundedCornerShape(20.dp))
-                Text("TITLE TYPES", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.screening_settings_components_title_types), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val sources = ScreeningSource.entries.filter { it != ScreeningSource.ALL }
@@ -58,7 +59,7 @@ private fun ScreeningSourceSheet(selected: ScreeningSource, onSelected: (Screeni
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(painterResource(R.drawable.ic_custom_info), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                        Text("One choice per card. Only your saved titles are included.", style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(R.string.screening_settings_components_one_choice_per_card_only_your_saved_titles_are_included), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                     }
                 }
@@ -87,7 +88,7 @@ fun ScreeningFeedbackSheet(title: String, busy: Boolean, onAnswer: (ScreeningFee
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface,
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            Text("What do you think?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            Text(stringResource(R.string.screening_settings_components_what_do_you_think), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             Text("About $title", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp))

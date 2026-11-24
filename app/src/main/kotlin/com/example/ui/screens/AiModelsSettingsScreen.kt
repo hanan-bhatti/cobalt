@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -169,7 +170,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                 value = keyText,
                 onValueChange = { keyText = it; saved = false; error = null },
                 label = { Text("${provider.label} API key") },
-                placeholder = { Text("Paste API key") },
+                placeholder = { Text(stringResource(R.string.ai_models_settings_screen_paste_api_key)) },
                 singleLine = true,
                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -205,7 +206,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                 )
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            if (saved) Text("Settings saved", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            if (saved) Text(stringResource(R.string.ai_models_settings_screen_settings_saved), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = {
@@ -224,7 +225,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
             ) {
-                Text("Save", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.ai_models_settings_screen_save), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
             val link = store.keyPage(provider)
             if (link != null) {
@@ -361,12 +362,12 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search models...") },
+                placeholder = { Text(stringResource(R.string.ai_models_settings_screen_search_models)) },
                 singleLine = true,
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_search),
-                        contentDescription = "Search",
+                        contentDescription = stringResource(R.string.ai_models_settings_screen_a11y_search),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -381,7 +382,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                             IconButton(onClick = { query = "" }, modifier = Modifier.size(32.dp)) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_custom_close),
-                                    contentDescription = "Clear search",
+                                    contentDescription = stringResource(R.string.ai_models_settings_screen_a11y_clear_search),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -396,7 +397,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                             } else {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_custom_sync),
-                                    contentDescription = "Refresh model list",
+                                    contentDescription = stringResource(R.string.ai_models_settings_screen_a11y_refresh_model_list),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -440,7 +441,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                     }
                 }
                 TextButton(onClick = onProvider) {
-                    Text("Change provider")
+                    Text(stringResource(R.string.ai_models_settings_screen_change_provider))
                 }
             }
 
@@ -456,7 +457,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                 item {
                     if (audio && provider == AiProvider.OPENROUTER) {
                         Text(
-                            text = "Choose another provider for voice notes. Cobalt does not support audio uploads here yet.",
+                            text = stringResource(R.string.ai_models_settings_screen_choose_another_provider_for_voice_notes_cobalt_does_not),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(bottom = 8.dp)
@@ -555,7 +556,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.padding(top = 4.dp)
                             ) {
-                                Text("Apply")
+                                Text(stringResource(R.string.ai_models_settings_screen_apply))
                             }
                         }
                     }

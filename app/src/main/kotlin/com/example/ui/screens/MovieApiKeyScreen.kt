@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -153,8 +154,8 @@ fun MovieApiKeyScreen(
                         OutlinedTextField(
                             value = tmdbKeyInput,
                             onValueChange = { tmdbKeyInput = it },
-                            label = { Text("API key") },
-                            placeholder = { Text("TMDB v3 API key") },
+                            label = { Text(stringResource(R.string.movie_api_key_screen_api_key)) },
+                            placeholder = { Text(stringResource(R.string.movie_api_key_screen_tmdb_v3_api_key)) },
                             singleLine = true,
                             visualTransformation = if (keyVisibility) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
@@ -192,7 +193,7 @@ fun MovieApiKeyScreen(
                                 .bounceClick()
                         ) {
                             Text(
-                                text = "Save API key",
+                                text = stringResource(R.string.movie_api_key_screen_save_api_key),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -201,7 +202,7 @@ fun MovieApiKeyScreen(
                             onClick = { CobaltCustomTabsLauncher.launch(context, "https://www.themoviedb.org/settings/api") },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Text("Get a free TMDB API key")
+                            Text(stringResource(R.string.movie_api_key_screen_get_a_free_tmdb_api_key))
                         }
                     }
                 }
@@ -324,7 +325,7 @@ private fun MediaActivityLineChart(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Saved media", style = MaterialTheme.typography.titleLarge,
+            Text(stringResource(R.string.movie_api_key_screen_saved_media), style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
 
             // Minimal Pill Selector

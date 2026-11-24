@@ -433,7 +433,7 @@ fun KnowledgeHeatmap(
             }
             if (!compact && selectedDay == null) {
                 Text(
-                    text = "Tap any day to view activity",
+                    text = stringResource(R.string.knowledge_heatmap_tap_any_day_to_view_activity),
                     style = MaterialTheme.typography.labelSmall,
                     color = onSurfaceVariant.copy(alpha = 0.5f)
                 )

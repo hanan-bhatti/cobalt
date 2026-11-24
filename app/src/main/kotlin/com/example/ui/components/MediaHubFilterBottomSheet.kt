@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -139,13 +140,13 @@ fun MediaHubFilterBottomSheet(
                     }
                     Column {
                         Text(
-                            text = "Media Hub Filters",
+                            text = stringResource(R.string.media_hub_filter_bottom_sheet_media_hub_filters),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "MOVIES, TV, ANIME & MANGA",
+                            text = stringResource(R.string.media_hub_filter_bottom_sheet_movies_tv_anime_manga),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.secondary,
@@ -160,7 +161,7 @@ fun MediaHubFilterBottomSheet(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Reset",
+                            text = stringResource(R.string.media_hub_filter_bottom_sheet_reset),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

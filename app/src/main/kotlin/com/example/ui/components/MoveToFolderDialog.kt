@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
@@ -159,7 +160,7 @@ fun MoveToFolderDialog(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_close),
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.move_to_folder_dialog_a11y_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
@@ -286,7 +287,7 @@ fun MoveToFolderDialog(
                                                         color = folderColor.copy(alpha = 0.12f)
                                                     ) {
                                                         Text(
-                                                            text = "Suggested",
+                                                            text = stringResource(R.string.move_to_folder_dialog_suggested),
                                                             fontSize = 9.sp,
                                                             fontWeight = FontWeight.SemiBold,
                                                             color = folderColor,
@@ -392,7 +393,7 @@ fun MoveToFolderDialog(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Create New Folder",
+                                        text = stringResource(R.string.move_to_folder_dialog_create_new_folder),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -420,7 +421,7 @@ fun MoveToFolderDialog(
                             .testTag("dialog_cancel_button")
                     ) {
                         Text(
-                            text = "Cancel",
+                            text = stringResource(R.string.move_to_folder_dialog_cancel),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

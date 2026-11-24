@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -216,16 +217,16 @@ fun TraktSyncSettingsScreen(
                                 Text(if (syncStatus is TraktSyncStatus.Syncing) "Syncing…" else "Sync now")
                             }
                             TextButton(onClick = { showDisconnectDialog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text("Disconnect account", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.trakt_sync_settings_screen_disconnect_account), color = MaterialTheme.colorScheme.error)
                             }
                         } else {
-                            Text("Sign in securely in your browser. Your password stays with Trakt.",
+                            Text(stringResource(R.string.trakt_sync_settings_screen_sign_in_securely_in_your_browser_your_password_stays_wi),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Button(onClick = { authManager.startPkceAuth(context) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text("Connect with Trakt")
+                                Text(stringResource(R.string.trakt_sync_settings_screen_connect_with_trakt))
                             }
                             TextButton(onClick = { authManager.startDeviceAuth() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text("Sign in with a device code")
+                                Text(stringResource(R.string.trakt_sync_settings_screen_sign_in_with_a_device_code))
                             }
                         }
                     }
@@ -362,7 +363,7 @@ fun TraktSyncSettingsScreen(
                     }
 
                     Text(
-                        text = "Connect Trakt",
+                        text = stringResource(R.string.trakt_sync_settings_screen_connect_trakt),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -377,20 +378,20 @@ fun TraktSyncSettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Requesting secure code from Trakt...",
+                                text = stringResource(R.string.trakt_sync_settings_screen_requesting_secure_code_from_trakt),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             TextButton(onClick = { authManager.cancelAuth() }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.outline)
+                                Text(stringResource(R.string.trakt_sync_settings_screen_cancel), color = MaterialTheme.colorScheme.outline)
                             }
                         }
 
                         is TraktDeviceAuthState.AuthorizingBrowser -> {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Please approve access in your web browser. Cobalt will automatically connect when authorized.",
+                                text = stringResource(R.string.trakt_sync_settings_screen_please_approve_access_in_your_web_browser_cobalt_will_a),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -420,7 +421,7 @@ fun TraktSyncSettingsScreen(
                                     onClick = { authManager.cancelAuth() },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Cancel", color = MaterialTheme.colorScheme.outline)
+                                    Text(stringResource(R.string.trakt_sync_settings_screen_cancel), color = MaterialTheme.colorScheme.outline)
                                 }
                                 Button(
                                     onClick = {
@@ -430,7 +431,7 @@ fun TraktSyncSettingsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Open Browser", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                                    Text(stringResource(R.string.trakt_sync_settings_screen_open_browser), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
                         }
@@ -443,7 +444,7 @@ fun TraktSyncSettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Exchanging authorization code with Trakt...",
+                                text = stringResource(R.string.trakt_sync_settings_screen_exchanging_authorization_code_with_trakt),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -452,7 +453,7 @@ fun TraktSyncSettingsScreen(
 
                         is TraktDeviceAuthState.PendingApproval -> {
                             Text(
-                                text = "Enter this activation code at the link below to connect Cobalt:",
+                                text = stringResource(R.string.trakt_sync_settings_screen_enter_this_activation_code_at_the_link_below_to_connect),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -496,7 +497,7 @@ fun TraktSyncSettingsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Copy code", fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.trakt_sync_settings_screen_copy_code), fontWeight = FontWeight.SemiBold)
                                 }
 
                                 Button(
@@ -507,7 +508,7 @@ fun TraktSyncSettingsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Open Trakt", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                                    Text(stringResource(R.string.trakt_sync_settings_screen_open_trakt), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
 
@@ -532,7 +533,7 @@ fun TraktSyncSettingsScreen(
                                 onClick = { authManager.cancelAuth() },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.outline)
+                                Text(stringResource(R.string.trakt_sync_settings_screen_cancel), color = MaterialTheme.colorScheme.outline)
                             }
                         }
 
@@ -545,7 +546,7 @@ fun TraktSyncSettingsScreen(
                                 modifier = Modifier.size(48.dp)
                             )
                             Text(
-                                text = "Trakt connected",
+                                text = stringResource(R.string.trakt_sync_settings_screen_trakt_connected),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -574,7 +575,7 @@ fun TraktSyncSettingsScreen(
                                     onClick = { authManager.cancelAuth() },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Dismiss", color = MaterialTheme.colorScheme.outline)
+                                    Text(stringResource(R.string.trakt_sync_settings_screen_dismiss), color = MaterialTheme.colorScheme.outline)
                                 }
                                 Button(
                                     onClick = { authManager.startPkceAuth(context) },
@@ -582,7 +583,7 @@ fun TraktSyncSettingsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Try again", color = MaterialTheme.colorScheme.onPrimary)
+                                    Text(stringResource(R.string.trakt_sync_settings_screen_try_again), color = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
                         }
@@ -614,8 +615,8 @@ fun TraktSyncSettingsScreen(
                 OutlinedTextField(
                     value = customClientIdInput,
                     onValueChange = { customClientIdInput = it },
-                    label = { Text("Client ID") },
-                    placeholder = { Text("Default Cobalt Client ID") },
+                    label = { Text(stringResource(R.string.trakt_sync_settings_screen_client_id)) },
+                    placeholder = { Text(stringResource(R.string.trakt_sync_settings_screen_default_cobalt_client_id)) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -624,8 +625,8 @@ fun TraktSyncSettingsScreen(
                 OutlinedTextField(
                     value = customBaseUrlInput,
                     onValueChange = { customBaseUrlInput = it },
-                    label = { Text("Base URL") },
-                    placeholder = { Text("https://api.trakt.tv/") },
+                    label = { Text(stringResource(R.string.trakt_sync_settings_screen_base_url)) },
+                    placeholder = { Text(stringResource(R.string.trakt_sync_settings_screen_https_api_trakt_tv)) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -634,8 +635,8 @@ fun TraktSyncSettingsScreen(
                 OutlinedTextField(
                     value = customRedirectUriInput,
                     onValueChange = { customRedirectUriInput = it },
-                    label = { Text("Redirect URI") },
-                    placeholder = { Text("https://cobalt.hanan-bhatti.site/callback") },
+                    label = { Text(stringResource(R.string.trakt_sync_settings_screen_redirect_uri)) },
+                    placeholder = { Text(stringResource(R.string.trakt_sync_settings_screen_https_cobalt_hanan_bhatti_site_callback)) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -650,7 +651,7 @@ fun TraktSyncSettingsScreen(
                         showAdvancedDialog = false
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text("Save credentials") }
+                ) { Text(stringResource(R.string.trakt_sync_settings_screen_save_credentials)) }
                 TextButton(
                     onClick = {
                         authManager.resetToDefaults()
@@ -661,9 +662,9 @@ fun TraktSyncSettingsScreen(
                         showAdvancedDialog = false
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text("Use default credentials") }
+                ) { Text(stringResource(R.string.trakt_sync_settings_screen_use_default_credentials)) }
                 TextButton(onClick = { showAdvancedDialog = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.trakt_sync_settings_screen_cancel))
                 }
             }
         }
@@ -680,9 +681,9 @@ fun TraktSyncSettingsScreen(
             onDismissRequest = {
                 if (!isDisconnectingInProgress) showDisconnectDialog = false
             },
-            title = { Text("Disconnect Trakt?", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.trakt_sync_settings_screen_disconnect_trakt), fontWeight = FontWeight.Bold) },
             text = {
-                Text("This will remove your Trakt account session from Cobalt and attempt server-side token revocation. Your existing saved movies and shows in Cobalt will remain intact.")
+                Text(stringResource(R.string.trakt_sync_settings_screen_this_will_remove_your_trakt_account_session_from_cobalt))
             },
             confirmButton = {
                 TextButton(
@@ -704,7 +705,7 @@ fun TraktSyncSettingsScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                     } else {
-                        Text("Disconnect", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.trakt_sync_settings_screen_disconnect), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -713,7 +714,7 @@ fun TraktSyncSettingsScreen(
                     enabled = !isDisconnectingInProgress,
                     onClick = { showDisconnectDialog = false }
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.trakt_sync_settings_screen_cancel))
                 }
             }
         )

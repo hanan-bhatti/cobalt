@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Intent
 import android.webkit.MimeTypeMap
@@ -86,7 +87,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         notice?.let { text -> item { StorageMessage(text) } }
         item { Column(Modifier.padding(top = 22.dp)) {
             SettingsGroupLabel("Files to review")
-            Text("Showing up to 200 files. Cleanup reviews all eligible files.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            Text(stringResource(R.string.note_unlinked_files_screen_showing_up_to_200_files_cleanup_reviews_all_eligible_fi), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
         if (copies.isEmpty() && busy) {
@@ -145,7 +146,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                         IconButton(onClick = { menu = true }, enabled = !busy) {
                             Icon(
                                 painterResource(R.drawable.ic_custom_more_vert),
-                                contentDescription = "File actions",
+                                contentDescription = stringResource(R.string.note_unlinked_files_screen_a11y_file_actions),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                         }

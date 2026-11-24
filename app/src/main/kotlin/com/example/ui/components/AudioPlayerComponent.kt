@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.media.MediaPlayer
 import android.net.Uri
 import com.example.util.SafeLogger as Log
@@ -349,10 +350,10 @@ fun AudioPlayerComponent(
                         ) {
                             if (isOcrLoading) {
                                 CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = accentColor)
-                                Text("Transcribing…", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
+                                Text(stringResource(R.string.audio_player_component_transcribing), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
                             } else {
                                 Icon(painterResource(R.drawable.ic_custom_sync), null, tint = accentColor, modifier = Modifier.size(12.dp))
-                                Text("Retry Transcript", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
+                                Text(stringResource(R.string.audio_player_component_retry_transcript), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
                             }
                         }
                     }
@@ -372,7 +373,7 @@ fun AudioPlayerComponent(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(painterResource(R.drawable.ic_custom_voice), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
-                            Text("Re-record", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.audio_player_component_re_record), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }

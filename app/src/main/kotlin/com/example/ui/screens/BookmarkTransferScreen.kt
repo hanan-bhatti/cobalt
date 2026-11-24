@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -152,7 +153,7 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(if (state.phase == Phase.IMPORTING) "${count(state.processed)} of ${count(state.parsed?.entries?.size ?: 0)} entries processed"
                         else "This may take a moment.", style = MaterialTheme.typography.bodyMedium)
-                    if (state.phase == Phase.IMPORTING) Text("Completed batches are kept if you cancel.",
+                    if (state.phase == Phase.IMPORTING) Text(stringResource(R.string.bookmark_transfer_screen_completed_batches_are_kept_if_you_cancel),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -164,12 +165,12 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
             action = {
                 if (state.failed || state.cancelled) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = transfer::dismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text("Done") }
+                        OutlinedButton(onClick = transfer::dismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
                         Button(onClick = {
                             if (state.exporting) transfer.prepareExport() else transfer.retryImport()
-                        }, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text("Try again") }
+                        }, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_try_again)) }
                     }
-                } else Button(onClick = transfer::dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text("Done") }
+                } else Button(onClick = transfer::dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
             }
         ) {
             if (!state.exporting && state.parsed != null) item {
@@ -199,7 +200,7 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
     if (section == "links") {
         TransferSheet("Review links", if (parsed.entries.size > 100) "Showing the first 100 entries. All supported entries will be imported." else "Titles, addresses and descriptions from your file.",
             onDismiss = { section = "overview" }, action = {
-                FilledTonalButton(onClick = { section = "overview" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text("Done") }
+                FilledTonalButton(onClick = { section = "overview" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
             }) {
             items(parsed.entries.take(100)) { entry -> BookmarkPreviewRow(entry) }
             if (parsed.entries.isEmpty()) item { TransferExplanation("No supported links", "This file may contain empty folders or unsupported addresses.") }
@@ -210,11 +211,11 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
     TransferReviewSheet("Review bookmarks", transfer::dismiss, footer = {
         Button(onClick = transfer::startImport,
             enabled = names.none { it.isBlank() } && (parsed.entries.isNotEmpty() || parsed.folders.isNotEmpty()),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text("Import bookmarks") }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_import_bookmarks)) }
         Text(state.fileName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         TextButton(onClick = transfer::chooseBookmarks, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-            Text("Choose another file", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.bookmark_transfer_screen_choose_another_file), style = MaterialTheme.typography.labelMedium)
         }
     }) {
         item { TransferOverviewCounts(listOf("Links" to count(parsed.entries.size), "Folders" to count(parsed.folders.size), "Already saved" to count(state.existingLinks))) }
@@ -233,7 +234,7 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
                 if (parsed.skipped > 0) CountLine("Unsupported entries skipped", parsed.skipped)
             }
         }
-        item { Text("Existing titles and descriptions stay. Previews load in the background after links are saved.",
+        item { Text(stringResource(R.string.bookmark_transfer_screen_existing_titles_and_descriptions_stay_previews_load_in),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -246,12 +247,12 @@ private fun BookmarkImportFolders(state: BookmarkTransferController.State, trans
     var destinationPath by remember { mutableStateOf<List<String>?>(null) }
     val names = state.mapping.values.map { it.trim() }
     TransferSheet("Review folders", "Keep the file's folders or put all links in one destination.", onBack, action = {
-        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text("Done") }
+        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
     }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!state.singleFolder, { transfer.singleFolder(false) }, label = { Text("Keep folders") }, shape = CircleShape, modifier = Modifier.weight(1f))
-                FilterChip(state.singleFolder, { transfer.singleFolder(true) }, label = { Text("One folder") }, shape = CircleShape, modifier = Modifier.weight(1f))
+                FilterChip(!state.singleFolder, { transfer.singleFolder(false) }, label = { Text(stringResource(R.string.bookmark_transfer_screen_keep_folders)) }, shape = CircleShape, modifier = Modifier.weight(1f))
+                FilterChip(state.singleFolder, { transfer.singleFolder(true) }, label = { Text(stringResource(R.string.bookmark_transfer_screen_one_folder)) }, shape = CircleShape, modifier = Modifier.weight(1f))
             }
         }
         if (state.singleFolder) item {
@@ -264,10 +265,10 @@ private fun BookmarkImportFolders(state: BookmarkTransferController.State, trans
             }
         } else {
             item {
-                Text("Use a spaced slash ( / ) between folder levels. Matching destination names combine links.",
+                Text(stringResource(R.string.bookmark_transfer_screen_use_a_spaced_slash_between_folder_levels_matching_desti),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (parsed.entries.any { it.path.isEmpty() }) Text("Bookmarks outside folders stay ungrouped.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
-                if (names.distinct().size != names.size) Text("Some destinations share a name and will be combined.", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.primary)
+                if (parsed.entries.any { it.path.isEmpty() }) Text(stringResource(R.string.bookmark_transfer_screen_bookmarks_outside_folders_stay_ungrouped), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
+                if (names.distinct().size != names.size) Text(stringResource(R.string.bookmark_transfer_screen_some_destinations_share_a_name_and_will_be_combined), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.primary)
             }
             items(state.mapping.entries.toList(), key = { it.key.joinToString("") { segment -> "${segment.length}:$segment" } }) { (path, name) ->
                 TransferCard {
@@ -297,10 +298,10 @@ private fun BookmarkExportReview(state: BookmarkTransferController.State, transf
     }
     TransferReviewSheet("Export bookmarks", transfer::dismiss, footer = {
         Button(onClick = transfer::chooseExportFile, enabled = state.exportCount > 0,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text("Save HTML file") }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_save_html_file)) }
         Text("cobalt-bookmarks-${LocalDate.now()}.html", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Choose where to save in the next step", style = MaterialTheme.typography.labelSmall,
+        Text(stringResource(R.string.bookmark_transfer_screen_choose_where_to_save_in_the_next_step), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }) {
         item { TransferOverviewCounts(listOf("Links selected" to count(state.exportCount), "Folders" to if (state.allFolders) "All" else count(state.selectedFolders.size))) }
@@ -311,8 +312,8 @@ private fun BookmarkExportReview(state: BookmarkTransferController.State, transf
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsIconBadge(R.drawable.ic_transfer_export)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Bookmarks HTML", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
-                        Text("URLs, titles, dates and descriptions", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.bookmark_transfer_screen_bookmarks_html), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.bookmark_transfer_screen_urls_titles_dates_and_descriptions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Text("Names with \" / \" become nested folders. Notes, attachments and Trash are excluded.",
@@ -331,12 +332,12 @@ private fun BookmarkExportSelection(state: BookmarkTransferController.State, tra
     val details = remember(folders) { folders.associateBy { it.name } }
     val visible = remember(state.exportFolders, search) { state.exportFolders.filter { it.contains(search.trim(), ignoreCase = true) } }
     TransferSheet("Choose links & folders", "${count(state.exportCount)} links selected for export", onBack, action = {
-        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text("Done") }
+        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
     }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(state.allFolders, { transfer.updateExportOptions(all = true) }, label = { Text("All links") }, shape = CircleShape, modifier = Modifier.weight(1f))
-                FilterChip(!state.allFolders, { transfer.updateExportOptions(all = false) }, label = { Text("Choose folders") }, shape = CircleShape, modifier = Modifier.weight(1f))
+                FilterChip(state.allFolders, { transfer.updateExportOptions(all = true) }, label = { Text(stringResource(R.string.bookmark_transfer_screen_all_links)) }, shape = CircleShape, modifier = Modifier.weight(1f))
+                FilterChip(!state.allFolders, { transfer.updateExportOptions(all = false) }, label = { Text(stringResource(R.string.bookmark_transfer_screen_choose_folders)) }, shape = CircleShape, modifier = Modifier.weight(1f))
             }
         }
         item { TransferToggle("Archived links", "Include links you've archived", state.includeArchived) { transfer.updateExportOptions(archived = it) } }

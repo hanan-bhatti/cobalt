@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
@@ -113,7 +114,7 @@ fun SearchScreen(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_back),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.search_screen_a11y_back),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp)
                     )
@@ -152,7 +153,7 @@ fun SearchScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_search),
-                                contentDescription = "Search",
+                                contentDescription = stringResource(R.string.search_screen_a11y_search),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -160,7 +161,7 @@ fun SearchScreen(
                             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                 if (searchQuery.isEmpty()) {
                                     Text(
-                                        text = "Search...",
+                                        text = stringResource(R.string.search_screen_search),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                         fontSize = 16.sp,
                                         maxLines = 1,
@@ -178,7 +179,7 @@ fun SearchScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_close),
-                                        contentDescription = "Clear search",
+                                        contentDescription = stringResource(R.string.search_screen_a11y_clear_search),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -191,7 +192,7 @@ fun SearchScreen(
                 Spacer(modifier = Modifier.width(16.dp))
 
                 Text(
-                    text = "Cancel",
+                    text = stringResource(R.string.search_screen_cancel),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
                     fontSize = 16.sp,
@@ -220,7 +221,7 @@ fun SearchScreen(
                     FilterChip(
                         selected = selectedFilter == null,
                         onClick = { selectedFilter = null },
-                        label = { Text("All") },
+                        label = { Text(stringResource(R.string.search_screen_all)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -258,7 +259,7 @@ fun SearchScreen(
                     if (historyList.isNotEmpty()) {
                         item {
                             Text(
-                                text = "RECENT SEARCHES",
+                                text = stringResource(R.string.search_screen_recent_searches),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -298,7 +299,7 @@ fun SearchScreen(
                                 },
                                 modifier = Modifier.padding(horizontal = 8.dp)
                             ) {
-                                Text("Clear History")
+                                Text(stringResource(R.string.search_screen_clear_history))
                             }
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
@@ -317,7 +318,7 @@ fun SearchScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "SUGGESTED ITEMS",
+                                text = stringResource(R.string.search_screen_suggested_items),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -346,7 +347,7 @@ fun SearchScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_list),
-                                        contentDescription = "Sort",
+                                        contentDescription = stringResource(R.string.search_screen_a11y_sort),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -364,7 +365,7 @@ fun SearchScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "No items saved yet",
+                                    text = stringResource(R.string.search_screen_no_items_saved_yet),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -422,7 +423,7 @@ fun SearchScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_list),
-                                contentDescription = "Sort",
+                                contentDescription = stringResource(R.string.search_screen_a11y_sort),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -444,13 +445,13 @@ fun SearchScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "No results found",
+                                text = stringResource(R.string.search_screen_no_results_found),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Try adjusting your search or filters",
+                                text = stringResource(R.string.search_screen_try_adjusting_your_search_or_filters),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

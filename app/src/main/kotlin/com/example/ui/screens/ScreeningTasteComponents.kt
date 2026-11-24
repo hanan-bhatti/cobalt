@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,7 +87,7 @@ internal fun TasteMediaHero(item: SavedItem, onOpen: () -> Unit) {
                 }
             }
             FilledTonalButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Open saved title")
+                Text(stringResource(R.string.screening_taste_components_open_saved_title))
             }
         }
     }
@@ -247,8 +248,8 @@ internal fun TasteScoreCard(trace: ScreeningScoreTrace, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Ranking points", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Score details", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.screening_taste_components_ranking_points), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.screening_taste_components_score_details), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
             Text(tastePoints(trace.rawPoints), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -284,7 +285,7 @@ internal fun TasteKeyValue(label: String, value: String) {
 
 @Composable
 internal fun TasteScoreDetails(trace: ScreeningScoreTrace) {
-    Text("Ranking points compare your saved titles. They are not an enjoyment percentage.",
+    Text(stringResource(R.string.screening_taste_components_ranking_points_compare_your_saved_titles_they_are_not_a),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     TasteGroup {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -334,7 +335,7 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         TasteIcon(R.drawable.ic_custom_search)
                         Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
-                            if (search.isEmpty()) Text("Search saved titles", style = MaterialTheme.typography.bodyLarge, color = color.onSurfaceVariant)
+                            if (search.isEmpty()) Text(stringResource(R.string.screening_taste_components_search_saved_titles), style = MaterialTheme.typography.bodyLarge, color = color.onSurfaceVariant)
                             field()
                         }
                         if (search.isNotEmpty()) IconButton(onClick = { onSearch("") }) { TasteIcon(R.drawable.ic_custom_close, description = "Clear search") }
@@ -347,7 +348,7 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Saved titles", style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.screening_taste_components_saved_titles), style = MaterialTheme.typography.headlineSmall)
                     Text("${filtered.size} ${if (filtered.size == 1) "title" else "titles"} · ${source.label}",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

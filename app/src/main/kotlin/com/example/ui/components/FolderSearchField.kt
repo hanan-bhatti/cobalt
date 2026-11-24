@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -15,7 +16,7 @@ import com.example.R
 fun FolderSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(value = value, onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("folder_search_input"),
-        placeholder = { Text("Search folders...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
+        placeholder = { Text(stringResource(R.string.folder_search_field_search_folders), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_custom_search), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         trailingIcon = if (value.isNotEmpty()) ({ IconButton(onClick = { onValueChange("") }) { Icon(painterResource(R.drawable.ic_custom_close), "Clear search", Modifier.size(14.dp)) } }) else null,
         singleLine = true, shape = RoundedCornerShape(14.dp),

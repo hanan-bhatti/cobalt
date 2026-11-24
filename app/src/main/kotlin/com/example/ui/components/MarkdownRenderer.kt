@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -158,7 +159,7 @@ fun MarkdownText(
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     if (markdown.length > NoteSizePolicy.MARKDOWN_BLOCK_CHARACTERS ||
         markdown.asSequence().filter { it == '\n' }.take(NoteSizePolicy.MARKDOWN_BLOCK_LINES).count() >= NoteSizePolicy.MARKDOWN_BLOCK_LINES) {
-        Text("This Markdown needs large-note mode. Open the note to read or export its complete body.", modifier = modifier, color = color)
+        Text(stringResource(R.string.markdown_renderer_this_markdown_needs_large_note_mode_open_the_note_to_re), modifier = modifier, color = color)
         return
     }
     val parsed by produceState<SafeMarkdownDocument?>(prepared, markdown, prepared) {

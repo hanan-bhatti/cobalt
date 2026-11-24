@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -320,13 +321,13 @@ fun VideoPlayer(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_media_unavailable),
-                        contentDescription = "Playback Error",
+                        contentDescription = stringResource(R.string.video_player_a11y_playback_error),
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(44.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Unable to play video",
+                        text = stringResource(R.string.video_player_unable_to_play_video),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -364,11 +365,11 @@ fun VideoPlayer(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_custom_sync),
-                            contentDescription = "Retry",
+                            contentDescription = stringResource(R.string.video_player_a11y_retry),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Retry", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.video_player_retry), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

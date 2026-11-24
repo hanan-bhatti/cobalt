@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -92,7 +94,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                     SettingsSubsectionHeader("Your feedback", description = "Help improve the next recommendation.",
                         tooltipText = "Good pick asks for similar recommendations. Not interested hides this title. Maybe later skips it for 7 days. Update watching or reading progress in the saved title’s details.")
                     Button(onClick = { feedbackTarget = ScreeningFeedbackTarget(current) },
-                        enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("What do you think?") }
+                        enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_recommendations_screen_what_do_you_think)) }
                     ExpressiveSettingsNavigationItem(if (reading) "Update reading progress" else "Update watch progress",
                         onClick = { viewModel.openItemById(current.item.id) }, subtitle = "Open this title’s existing details")
                 } else {
@@ -101,11 +103,11 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                         else "No picks available for this source. Choose another source or update your saved titles in Media.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ExpressiveSettingsNavigationItem("Saved titles", ::openMedia, subtitle = "Open your collection in Media")
-                    if (excluded.isNotEmpty()) TextButton(onClick = { excluded.clear(); retained = null; revision++ }) { Text("Start again") }
+                    if (excluded.isNotEmpty()) TextButton(onClick = { excluded.clear(); retained = null; revision++ }) { Text(stringResource(R.string.screening_recommendations_screen_start_again)) }
                 }
                 (state.error ?: publicationError)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { publicationRevision++; viewModel.screening.refresh() }) { Text("Try again") }
+                    TextButton(onClick = { publicationRevision++; viewModel.screening.refresh() }) { Text(stringResource(R.string.screening_recommendations_screen_try_again)) }
                 }
             }
         }
@@ -157,7 +159,7 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
                     }
                     if (usable) {
                         SettingsSubsectionHeader("Your feedback", description = "Help improve the next recommendation.", tooltipText = "These choices tune recommendations. Watching and reading progress belongs in the title’s details.")
-                        Button(onClick = { feedbackOpen = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("What do you think?") }
+                        Button(onClick = { feedbackOpen = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_recommendations_screen_what_do_you_think)) }
                     }
                     ExpressiveSettingsNavigationItem(if (reading) "Update reading progress" else "Update watch progress", { viewModel.openItemById(saved.id) }, subtitle = "Open this title’s existing details")
                 }

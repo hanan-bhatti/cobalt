@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
@@ -147,8 +148,8 @@ internal fun SurveySheetContent(
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Make Cobalt better", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("A few taps. Your honest take.", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.survey_bottom_sheet_make_cobalt_better), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.survey_bottom_sheet_a_few_taps_your_honest_take), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = onDismissRequest) {
@@ -203,7 +204,7 @@ internal fun SurveySheetContent(
                 item(key = "details") {
                     SurveyQuestionCard("Anything we should know?", "What happened, and what did you expect?", R.drawable.ic_custom_feedback) {
                         OutlinedTextField(response.details, onValueChange = { onResponseChange(response.copy(details = it)) },
-                            placeholder = { Text("A small annoyance, a bug, or an idea…", style = MaterialTheme.typography.bodyMedium) },
+                            placeholder = { Text(stringResource(R.string.survey_bottom_sheet_a_small_annoyance_a_bug_or_an_idea), style = MaterialTheme.typography.bodyMedium) },
                             minLines = 3, maxLines = 5, shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -227,7 +228,7 @@ internal fun SurveySheetContent(
                         Spacer(Modifier.weight(1f))
                         Text("v$version", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("Your email app handles sending. The response includes app, device and Android versions.",
+                    Text(stringResource(R.string.survey_bottom_sheet_your_email_app_handles_sending_the_response_includes_ap),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (preview || emailError) Surface(shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 12.dp)) {
@@ -262,7 +263,7 @@ internal fun SurveySheetContent(
                         Text(if (step == 1) "Next · your ideas" else "Send via email", fontWeight = FontWeight.SemiBold)
                     }
                 }
-                if (step == 1) Text("All questions are optional. Nothing is selected for you.",
+                if (step == 1) Text(stringResource(R.string.survey_bottom_sheet_all_questions_are_optional_nothing_is_selected_for_you),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -332,7 +333,7 @@ private fun OptionalSurveySlider(
         if (value != null) TextButton(onClick = { onChange(null) }, modifier = Modifier.testTag(tag + "_clear")) {
             Icon(painterResource(R.drawable.ic_custom_close), null, Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Clear")
+            Text(stringResource(R.string.survey_bottom_sheet_clear))
         }
     }
     Slider(value = value?.toFloat() ?: 1f, onValueChange = {

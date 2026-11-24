@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -37,7 +38,7 @@ fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean,
         val hash = item.contentHash
         if (item.bodyMissing || hash == null) LazyColumn(Modifier.fillMaxSize(), state = noteListState, contentPadding = contentPadding) {
             item { header() }
-            item { Text("The note body is unavailable. Its record is retained. See Settings → Data Migration.") }
+            item { Text(stringResource(R.string.unified_note_body_the_note_body_is_unavailable_its_record_is_retained_see)) }
         } else key(item.id, plain) {
             if (!plain) LazyMarkdownNote(item.id, hash,
                 item.byteLength, jump, Modifier.weight(1f).fillMaxWidth(), header = header,
@@ -129,7 +130,7 @@ fun NoteDetailActions(
         enabled = !busy,
         modifier = Modifier.bounceClick().testTag("detail_find_in_note_button")
     ) {
-        Icon(painterResource(R.drawable.ic_custom_search), contentDescription = "Find in note",
+        Icon(painterResource(R.drawable.ic_custom_search), contentDescription = stringResource(R.string.unified_note_body_a11y_find_in_note),
             modifier = Modifier.size(22.dp))
     }
 
@@ -140,7 +141,7 @@ fun NoteDetailActions(
     ) {
         Icon(
             painter = painterResource(id = R.drawable.ic_custom_more_vert),
-            contentDescription = "Note actions",
+            contentDescription = stringResource(R.string.unified_note_body_a11y_note_actions),
             modifier = Modifier.size(22.dp)
         )
     }
@@ -199,7 +200,7 @@ fun NoteDetailActions(
         AlertDialog(
             onDismissRequest = { failureMessage = null },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { failureMessage = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { failureMessage = null }) { Text(stringResource(R.string.unified_note_body_ok)) } }
         )
     }
 }

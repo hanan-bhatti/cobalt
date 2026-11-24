@@ -10,6 +10,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,12 +68,12 @@ fun AboutScreen(
                 title = {
                     Column {
                         Text(
-                            text = "About Cobalt",
+                            text = stringResource(R.string.about_screen_about_cobalt),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Universal local archive",
+                            text = stringResource(R.string.about_screen_universal_local_archive),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -82,7 +83,7 @@ fun AboutScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.about_screen_a11y_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -93,7 +94,7 @@ fun AboutScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_github),
-                            contentDescription = "GitHub Repository",
+                            contentDescription = stringResource(R.string.about_screen_a11y_github_repository),
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -134,14 +135,14 @@ fun AboutScreen(
                 }
 
                 Text(
-                    text = "Cobalt",
+                    text = stringResource(R.string.about_screen_cobalt),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp
                 )
 
                 Text(
-                    text = "A universal capture tool and private knowledge archive.",
+                    text = stringResource(R.string.about_screen_a_universal_capture_tool_and_private_knowledge_archive),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -163,7 +164,7 @@ fun AboutScreen(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
                         Text(
-                            text = "AGPL-3.0",
+                            text = stringResource(R.string.about_screen_agpl_3_0),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -189,7 +190,7 @@ fun AboutScreen(
                         color = MaterialTheme.colorScheme.tertiaryContainer
                     ) {
                         Text(
-                            text = "Zero Trackers",
+                            text = stringResource(R.string.about_screen_zero_trackers),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -220,7 +221,7 @@ fun AboutScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Made with love for personal knowledge freedom!",
+                                text = stringResource(R.string.about_screen_made_with_love_for_personal_knowledge_freedom),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -299,12 +300,12 @@ fun AboutScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Why Cobalt was built",
+                                    text = stringResource(R.string.about_screen_why_cobalt_was_built),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Crafted by Hanan Bhatti",
+                                    text = stringResource(R.string.about_screen_crafted_by_hanan_bhatti),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -365,13 +366,13 @@ fun AboutScreen(
                     .padding(vertical = 12.dp)
             ) {
                 Text(
-                    text = "Cobalt uses Trakt and the TMDB API for metadata but is not certified or endorsed by Trakt or TMDB.",
+                    text = stringResource(R.string.about_screen_cobalt_uses_trakt_and_the_tmdb_api_for_metadata_but_is),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Built with Jetpack Compose · Cobalt 2026",
+                    text = stringResource(R.string.about_screen_built_with_jetpack_compose_cobalt_2026),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     textAlign = TextAlign.Center

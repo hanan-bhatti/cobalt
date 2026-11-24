@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.BackHandler
 import android.content.Intent
@@ -463,7 +464,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = "Clear selection",
+                                contentDescription = stringResource(R.string.home_screen_a11y_clear_selection),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
@@ -494,7 +495,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_folder),
-                                contentDescription = "Bulk tag folders",
+                                contentDescription = stringResource(R.string.home_screen_a11y_bulk_tag_folders),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -504,7 +505,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_delete),
-                                contentDescription = "Bulk delete selected",
+                                contentDescription = stringResource(R.string.home_screen_a11y_bulk_delete_selected),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -522,7 +523,7 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "Cobalt",
+                                    text = stringResource(R.string.home_screen_cobalt),
                                     fontSize = 28.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.SansSerif,
@@ -554,7 +555,7 @@ fun HomeScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_filter),
-                                    contentDescription = "Filter and Sort",
+                                    contentDescription = stringResource(R.string.home_screen_a11y_filter_and_sort),
                                     tint = if (hasActiveFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                                 )
                                 if (hasActiveFilters) {
@@ -689,7 +690,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "No matching items",
+                                text = stringResource(R.string.home_screen_no_matching_items),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onBackground,
@@ -697,7 +698,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Try a different search.",
+                                text = stringResource(R.string.home_screen_try_a_different_search),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -707,7 +708,7 @@ fun HomeScreen(
                                 onClick = { viewModel.setSearchQuery("") }
                             ) {
                                 Text(
-                                    text = "Clear search",
+                                    text = stringResource(R.string.home_screen_clear_search),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -775,7 +776,7 @@ fun HomeScreen(
                                 )
                             ) {
                                 Text(
-                                    text = "Clear filter",
+                                    text = stringResource(R.string.home_screen_clear_filter),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -820,7 +821,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Text(
-                                text = "Nothing saved yet",
+                                text = stringResource(R.string.home_screen_nothing_saved_yet),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
@@ -830,7 +831,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             Text(
-                                text = "Your saved items will appear here.",
+                                text = stringResource(R.string.home_screen_your_saved_items_will_appear_here),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -860,7 +861,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Add something",
+                                        text = stringResource(R.string.home_screen_add_something),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -891,7 +892,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(22.dp))
 
                             Text(
-                                text = "Welcome to Cobalt",
+                                text = stringResource(R.string.home_screen_welcome_to_cobalt),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 22.sp,
@@ -902,7 +903,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             Text(
-                                text = "Save links, notes, images, code, and anything worth keeping.",
+                                text = stringResource(R.string.home_screen_save_links_notes_images_code_and_anything_worth_keeping),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontSize = 14.sp,
                                 lineHeight = 20.sp,
@@ -938,7 +939,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Add your first item",
+                                        text = stringResource(R.string.home_screen_add_your_first_item),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -971,7 +972,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "How to capture",
+                                        text = stringResource(R.string.home_screen_how_to_capture),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -1523,13 +1524,13 @@ fun OnboardingSharingGuide(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Your Cobalt is Ready!",
+                        text = stringResource(R.string.home_screen_your_cobalt_is_ready),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Share from any app or add notes manually.",
+                        text = stringResource(R.string.home_screen_share_from_any_app_or_add_notes_manually),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1542,7 +1543,7 @@ fun OnboardingSharingGuide(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = "Dismiss guide",
+                        contentDescription = stringResource(R.string.home_screen_a11y_dismiss_guide),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp)
                     )
@@ -1550,7 +1551,7 @@ fun OnboardingSharingGuide(
             }
 
             Text(
-                text = "Capture links, photos, code, and notes in seconds.",
+                text = stringResource(R.string.home_screen_capture_links_photos_code_and_notes_in_seconds),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth()
@@ -1563,7 +1564,7 @@ fun OnboardingSharingGuide(
             )
 
             Text(
-                text = "HOW TO GET STARTED",
+                text = stringResource(R.string.home_screen_how_to_get_started),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -1617,7 +1618,7 @@ fun SharingGuideVisualMockup() {
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "Any App",
+                    text = stringResource(R.string.home_screen_any_app),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1653,7 +1654,7 @@ fun SharingGuideVisualMockup() {
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "Cobalt",
+                    text = stringResource(R.string.home_screen_cobalt),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,

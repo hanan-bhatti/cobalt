@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -109,13 +110,13 @@ fun ReleaseUpdatesScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Updates & Changelog",
+                            text = stringResource(R.string.release_updates_screen_updates_changelog),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "VERSION HISTORY & RELEASES",
+                            text = stringResource(R.string.release_updates_screen_version_history_releases),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -130,7 +131,7 @@ fun ReleaseUpdatesScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.release_updates_screen_a11y_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -173,7 +174,7 @@ fun ReleaseUpdatesScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Cobalt",
+                                        text = stringResource(R.string.release_updates_screen_cobalt),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -244,7 +245,7 @@ fun ReleaseUpdatesScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = "You're on the latest version",
+                                                text = stringResource(R.string.release_updates_screen_you_re_on_the_latest_version),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface
@@ -275,7 +276,7 @@ fun ReleaseUpdatesScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ReleaseApkActions(activeUpdate.latestVersionName, activeUpdate.apkAssets, activeUpdate.releaseUrl)
                                 OutlinedButton(onClick = { checkForUpdates() }, enabled = !isCheckingUpdates) {
-                                    Text("Check Again", fontSize = 13.sp)
+                                    Text(stringResource(R.string.release_updates_screen_check_again), fontSize = 13.sp)
                                 }
                             }
                         } else {
@@ -294,7 +295,7 @@ fun ReleaseUpdatesScreen(
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Checking GitHub...", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.release_updates_screen_checking_github), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 } else {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_sync),
@@ -302,7 +303,7 @@ fun ReleaseUpdatesScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Check for Updates", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.release_updates_screen_check_for_updates), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -327,14 +328,14 @@ fun ReleaseUpdatesScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Auto-check on startup",
+                                text = stringResource(R.string.release_updates_screen_auto_check_on_startup),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Queries GitHub releases on launch. Disabled by default for F-Droid compliance.",
+                                text = stringResource(R.string.release_updates_screen_queries_github_releases_on_launch_disabled_by_default_f),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -358,7 +359,7 @@ fun ReleaseUpdatesScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "VERSION HISTORY",
+                        text = stringResource(R.string.release_updates_screen_version_history),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -386,7 +387,7 @@ fun ReleaseUpdatesScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                         }
-                        Text("Refresh", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.release_updates_screen_refresh), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -442,7 +443,7 @@ fun ReleaseUpdatesScreen(
                                         color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
-                                            text = "Current",
+                                            text = stringResource(R.string.release_updates_screen_current),
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -455,7 +456,7 @@ fun ReleaseUpdatesScreen(
                                         color = MaterialTheme.colorScheme.secondaryContainer
                                     ) {
                                         Text(
-                                            text = "New",
+                                            text = stringResource(R.string.release_updates_screen_new),
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,

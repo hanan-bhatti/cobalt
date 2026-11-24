@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -245,10 +246,10 @@ fun FoldersScreen(
     if (shareDownloadProgress != null) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Preparing Share...", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.folders_screen_preparing_share), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Downloading the saved media so it can be shared.")
+                    Text(stringResource(R.string.folders_screen_downloading_the_saved_media_so_it_can_be_shared))
                     LinearProgressIndicator(
                         progress = { shareDownloadProgress ?: 0f },
                         modifier = Modifier.fillMaxWidth(),
@@ -296,7 +297,7 @@ fun FoldersScreen(
                         TopAppBar(
                             title = {
                                 Text(
-                                    text = "Folders",
+                                    text = stringResource(R.string.folders_screen_folders),
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground
@@ -329,11 +330,11 @@ fun FoldersScreen(
                         OutlinedTextField(
                             value = folderSearchQuery,
                             onValueChange = { folderSearchQuery = it },
-                            placeholder = { Text("Search folders...", style = MaterialTheme.typography.bodyMedium) },
+                            placeholder = { Text(stringResource(R.string.folders_screen_search_folders), style = MaterialTheme.typography.bodyMedium) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_search),
-                                    contentDescription = "Search icon",
+                                    contentDescription = stringResource(R.string.folders_screen_a11y_search_icon),
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
@@ -342,7 +343,7 @@ fun FoldersScreen(
                                     IconButton(onClick = { folderSearchQuery = "" }) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_close),
-                                            contentDescription = "Clear search",
+                                            contentDescription = stringResource(R.string.folders_screen_a11y_clear_search),
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -375,7 +376,7 @@ fun FoldersScreen(
                             // System Built-in Categories Section
                             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                                 Text(
-                                    text = "System Categories",
+                                    text = stringResource(R.string.folders_screen_system_categories),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.secondary,
@@ -410,7 +411,7 @@ fun FoldersScreen(
                         if (pinnedFolders.isNotEmpty()) {
                             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                                 Text(
-                                    text = "Pinned Folders",
+                                    text = stringResource(R.string.folders_screen_pinned_folders),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.secondary,
@@ -436,7 +437,7 @@ fun FoldersScreen(
                         // Custom Folders Directory Section
                         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                             Text(
-                                text = "Custom Folders",
+                                text = stringResource(R.string.folders_screen_custom_folders),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.secondary,
@@ -461,7 +462,7 @@ fun FoldersScreen(
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            text = "No custom folders yet",
+                                            text = stringResource(R.string.folders_screen_no_custom_folders_yet),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.secondary
                                         )
@@ -554,7 +555,7 @@ fun FoldersScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_add_folder),
-                            contentDescription = "New Folder",
+                            contentDescription = stringResource(R.string.folders_screen_a11y_new_folder),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -703,7 +704,7 @@ fun PinnedFolderCard(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_settings),
-                        contentDescription = "Customize",
+                        contentDescription = stringResource(R.string.folders_screen_a11y_customize),
                         tint = themeColor.copy(alpha = 0.6f),
                         modifier = Modifier.size(26.dp)
                     )
@@ -726,7 +727,7 @@ fun PinnedFolderCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_pin),
-                        contentDescription = "Pinned",
+                        contentDescription = stringResource(R.string.folders_screen_a11y_pinned),
                         tint = themeColor,
                         modifier = Modifier.size(18.dp)
                     )
@@ -816,7 +817,7 @@ fun FolderDirectoryItem(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_settings),
-                    contentDescription = "Customize",
+                    contentDescription = stringResource(R.string.folders_screen_a11y_customize),
                     tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f),
                     modifier = Modifier.size(26.dp)
                 )
@@ -885,7 +886,7 @@ fun FolderContentsBrowser(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.folders_screen_a11y_back),
 
                             )
                     }
@@ -962,7 +963,7 @@ fun FolderContentsBrowser(
                 }
                 Icon(
                     painter = painterResource(id = iconRes),
-                    contentDescription = "Capture",
+                    contentDescription = stringResource(R.string.folders_screen_a11y_capture),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -987,14 +988,14 @@ fun FolderContentsBrowser(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "This Folder is empty",
+                            text = stringResource(R.string.folders_screen_this_folder_is_empty),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Save links or files, then assign them to this folder to organize.",
+                            text = stringResource(R.string.folders_screen_save_links_or_files_then_assign_them_to_this_folder_to),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.secondary,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -1298,7 +1299,7 @@ fun FolderBrowseItemRow(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Voice Memo Transcription",
+                                                text = stringResource(R.string.folders_screen_voice_memo_transcription),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -1380,7 +1381,7 @@ fun FolderBrowseItemRow(
                                 modifier = Modifier.height(28.dp)
                             ) {
                                 Text(
-                                    text = "Full Details",
+                                    text = stringResource(R.string.folders_screen_full_details),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -1446,7 +1447,7 @@ fun FolderBrowseItemRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            text = { Text("Open in Browser", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                            text = { Text(stringResource(R.string.folders_screen_open_in_browser), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                             onClick = {
                                 showContextMenu = false
                                 com.example.util.CobaltCustomTabsLauncher.launch(
@@ -1473,7 +1474,7 @@ fun FolderBrowseItemRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            text = { Text("Copy to Clipboard", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                            text = { Text(stringResource(R.string.folders_screen_copy_to_clipboard), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                             onClick = {
                                 showContextMenu = false
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -1497,7 +1498,7 @@ fun FolderBrowseItemRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            text = { Text("Listen / Play Audio", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                            text = { Text(stringResource(R.string.folders_screen_listen_play_audio), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                             onClick = {
                                 showContextMenu = false
                                 onClick()
@@ -1523,7 +1524,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text("Move / Assign Folders", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(R.string.folders_screen_move_assign_folders), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                     onClick = {
                         showContextMenu = false
                         showMoveDialog = true
@@ -1570,7 +1571,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text("Share", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(R.string.folders_screen_share), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                     onClick = {
                         showContextMenu = false
                         viewModel.shareItem(item, context)
@@ -1661,7 +1662,7 @@ fun FolderCustomizerDialog(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Folder") },
+            title = { Text(stringResource(R.string.folders_screen_delete_folder)) },
             text = { Text("Are you sure you want to delete the folder \"${folder.name}\"? This won't delete saved items in it, only the folder itself.") },
             confirmButton = {
                 TextButton(
@@ -1672,12 +1673,12 @@ fun FolderCustomizerDialog(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.folders_screen_delete), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.folders_screen_cancel))
                 }
             }
         )

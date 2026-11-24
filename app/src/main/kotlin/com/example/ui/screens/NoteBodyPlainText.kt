@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,11 +78,11 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
             }
         }
         if (count > Int.MAX_VALUE) {
-            Text("This note is too large for recovery display. Use Export to preserve the complete body.")
+            Text(stringResource(R.string.note_body_plain_text_this_note_is_too_large_for_recovery_display_use_export))
         } else LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             if (header != null) item { header(); Spacer(Modifier.height(28.dp)) }
             if (metadata == null && !unavailable) item { NoteBodySkeleton() }
-            if (unavailable) item { Text("This note could not be read. Its saved record is retained.") }
+            if (unavailable) item { Text(stringResource(R.string.note_body_plain_text_this_note_could_not_be_read_its_saved_record_is_retaine)) }
             val snapshot = metadata
             if (snapshot != null) items(count.toInt(), key = { it }, contentType = { "plain_note_chunk" }) { index ->
                 val chunk by produceState(reader.cachedChunk(note, index, chunkBytes, snapshot), reader, snapshot, index, chunkBytes) {

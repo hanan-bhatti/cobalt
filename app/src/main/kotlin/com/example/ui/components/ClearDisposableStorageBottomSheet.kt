@@ -18,6 +18,8 @@
 
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,8 +56,8 @@ fun ClearDisposableStorageBottomSheet(
                 SettingsGroupLabel("Will be removed")
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Reviewed older versions and temporary preview cache.", style = MaterialTheme.typography.bodyMedium)
-                        Text("Saved Undo / Redo history will reset. Removed versions cannot be restored.",
+                        Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_reviewed_older_versions_and_temporary_preview_cache), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_saved_undo_redo_history_will_reset_removed_versions_can),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -63,17 +65,17 @@ fun ClearDisposableStorageBottomSheet(
             Column {
                 SettingsGroupLabel("Will be kept")
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Text("Current notes, saved media, folders, settings, unsaved drafts, active edits and recovery files.",
+                    Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_current_notes_saved_media_folders_settings_unsaved_draf),
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Hold for five seconds to clear. Release early to cancel.",
+                Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_hold_for_five_seconds_to_clear_release_early_to_cancel),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HoldToClearStorageButton(enabled = !busy, onConfirmed = onConfirm)
                 TextButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_cancel))
                 }
             }
         }

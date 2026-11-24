@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -127,7 +128,7 @@ fun NoteActionsBottomSheet(
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "NOTE ACTIONS",
+                    text = stringResource(R.string.note_actions_bottom_sheet_note_actions),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp,
@@ -324,7 +325,7 @@ fun NoteOutlineBottomSheet(
                     }
                     Column {
                         Text(
-                            text = "Note outline",
+                            text = stringResource(R.string.note_actions_bottom_sheet_note_outline),
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -340,7 +341,7 @@ fun NoteOutlineBottomSheet(
                 IconButton(onClick = onDismissRequest) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.note_actions_bottom_sheet_a11y_close),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -361,13 +362,13 @@ fun NoteOutlineBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "No headings found",
+                            text = stringResource(R.string.note_actions_bottom_sheet_no_headings_found),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Add markdown headings like '# Heading' or '## Subheading' to see an outline here.",
+                            text = stringResource(R.string.note_actions_bottom_sheet_add_markdown_headings_like_heading_or_subheading_to_see),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -587,7 +588,7 @@ fun NoteFloatingSearchBar(
             ) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "Find in note…",
+                        text = stringResource(R.string.note_actions_bottom_sheet_find_in_note),
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
@@ -645,7 +646,7 @@ fun NoteFloatingSearchBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_chevron_up),
-                    contentDescription = "Previous match",
+                    contentDescription = stringResource(R.string.note_actions_bottom_sheet_a11y_previous_match),
                     tint = if (matches.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                     modifier = Modifier.size(18.dp)
                 )
@@ -659,7 +660,7 @@ fun NoteFloatingSearchBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                    contentDescription = "Next match",
+                    contentDescription = stringResource(R.string.note_actions_bottom_sheet_a11y_next_match),
                     tint = if (matches.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                     modifier = Modifier.size(18.dp)
                 )
@@ -685,7 +686,7 @@ fun NoteFloatingSearchBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_close),
-                    contentDescription = "Close search",
+                    contentDescription = stringResource(R.string.note_actions_bottom_sheet_a11y_close_search),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )

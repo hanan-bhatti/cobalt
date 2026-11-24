@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -624,13 +625,13 @@ fun SettingsCategoryDetailScreen(
 
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Grant Overlay Permission",
+                                                text = stringResource(R.string.profile_settings_grant_overlay_permission),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Text(
-                                                text = "Required by Android to display the handle over other apps. Tap to open Settings.",
+                                                text = stringResource(R.string.profile_settings_required_by_android_to_display_the_handle_over_other_ap),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

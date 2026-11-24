@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -116,11 +117,11 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Exporting Markdown", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.note_recovery_screen_exporting_markdown), style = MaterialTheme.typography.titleSmall)
                         Text("${formatNoteSize(context, exported)} of ${formatNoteSize(context, exportBytes)}",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { exportJob?.cancel() }) { Text("Cancel") }
+                    TextButton(onClick = { exportJob?.cancel() }) { Text(stringResource(R.string.note_recovery_screen_cancel)) }
                 }
                 LinearProgressIndicator(progress = { exportFraction }, modifier = Modifier.fillMaxWidth().height(6.dp))
             }

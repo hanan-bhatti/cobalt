@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.ui.res.painterResource
 import android.content.Context
@@ -78,13 +79,13 @@ fun ExpressiveCrashReportDialog(
                 }
                 Column {
                     Text(
-                        text = "App Crash Detected",
+                        text = stringResource(R.string.expressive_crash_report_dialog_app_crash_detected),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "HELP US FIX THIS BUG",
+                        text = stringResource(R.string.expressive_crash_report_dialog_help_us_fix_this_bug),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.error,
@@ -99,7 +100,7 @@ fun ExpressiveCrashReportDialog(
                 modifier = Modifier.animateContentSize()
             ) {
                 Text(
-                    text = "Cobalt encountered an unexpected error on its previous run. You can email the stack trace directly to the developer to get it resolved in the next release.",
+                    text = stringResource(R.string.expressive_crash_report_dialog_cobalt_encountered_an_unexpected_error_on_its_previous),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -141,7 +142,7 @@ fun ExpressiveCrashReportDialog(
             ) {
                 Icon(painter = painterResource(R.drawable.ic_custom_mail), contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Send Report Email", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.expressive_crash_report_dialog_send_report_email), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -156,14 +157,14 @@ fun ExpressiveCrashReportDialog(
                 ) {
                     Icon(painter = painterResource(R.drawable.ic_custom_copy), contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Copy", fontSize = 12.sp)
+                    Text(stringResource(R.string.expressive_crash_report_dialog_copy), fontSize = 12.sp)
                 }
 
                 TextButton(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("Dismiss")
+                    Text(stringResource(R.string.expressive_crash_report_dialog_dismiss))
                 }
             }
         },

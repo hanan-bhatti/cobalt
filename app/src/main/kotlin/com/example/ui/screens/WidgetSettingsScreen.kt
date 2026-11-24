@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.appwidget.AppWidgetManager
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -251,15 +252,15 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(24.dp).background(parseHexColor(folder.colorHex, isDark = FolioRenderer.isDark(context)), CircleShape))
                                 Column {
-                                    Text("Folder color", style = MaterialTheme.typography.titleMedium)
-                                    Text("Folio follows this folder's color", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(stringResource(R.string.widget_settings_screen_folder_color), style = MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(R.string.widget_settings_screen_folio_follows_this_folder_s_color), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
                         ExpressiveSettingsSelectorItem("Item order", FolioOrder.entries.associate { it.name to it.label }, config.order.name,
                             { change(config.copy(order = FolioOrder.valueOf(it))) }, description = "Choose which two items appear first", shape = connectedPillShape(2, 3))
                     }
-                    if (folder != null && selectedItems.isEmpty()) Text("This folder is empty. Tap the widget to add your first note.",
+                    if (folder != null && selectedItems.isEmpty()) Text(stringResource(R.string.widget_settings_screen_this_folder_is_empty_tap_the_widget_to_add_your_first_n),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = {
                         if (configurationId == null && !creating) { creating = true; preferredId = -1 }
@@ -289,13 +290,13 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                     if (configurationId != null || creating) Text(
                         if (configurationId != null) "Save to apply your choices. Back keeps the current widget settings." else "Confirm placement in your launcher’s dialog.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text("Cancel new widget") }
+                    if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text(stringResource(R.string.widget_settings_screen_cancel_new_widget)) }
                 } else {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         FolioLivePreview(config, folder, selectedItems, typography, theme, dynamic,
                             onChooseFolder = { creating = true; preferredId = -1; showFolders = true }, onItem = { viewModel.openItemById(it.id) })
                         Button(onClick = { creating = true; preferredId = -1; showFolders = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text("Choose a folder")
+                            Text(stringResource(R.string.widget_settings_screen_choose_a_folder))
                         }
                     }
                 }
@@ -306,17 +307,17 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
         onSelect = { change(config.copy(folderName = it.name, removedFolder = null)); showFolders = false },
         onCreate = { name, icon -> viewModel.createFolder(name, iconName = icon) })
     removeId?.let { id ->
-        AlertDialog(onDismissRequest = { removeId = null }, title = { Text("Remove this Folio from Cobalt?") },
-            text = { Text("Remove the widget from your home screen first. This clears its saved widget settings. Your folder and notes stay.") },
+        AlertDialog(onDismissRequest = { removeId = null }, title = { Text(stringResource(R.string.widget_settings_screen_remove_this_folio_from_cobalt)) },
+            text = { Text(stringResource(R.string.widget_settings_screen_remove_the_widget_from_your_home_screen_first_this_clea)) },
             confirmButton = { TextButton(onClick = {
                 removeId = null
                 scope.launch { withContext(Dispatchers.IO) { store.delete(id); FolioSnapshotStore(context).delete(id) }; viewModel.widgets.refresh() }
-            }) { Text("Remove saved Folio") } },
-            dismissButton = { TextButton(onClick = { removeId = null }) { Text("Keep Folio") } })
+            }) { Text(stringResource(R.string.widget_settings_screen_remove_saved_folio)) } },
+            dismissButton = { TextButton(onClick = { removeId = null }) { Text(stringResource(R.string.widget_settings_screen_keep_folio)) } })
     }
-    if (showLauncherHelp) AlertDialog(onDismissRequest = { showLauncherHelp = false }, title = { Text("Add from your home screen") },
-        text = { Text("Long-press an empty space on your home screen, open Widgets, and choose Cobalt → Pocket Folio. You'll choose its folder before placing it.") },
-        confirmButton = { TextButton(onClick = { showLauncherHelp = false }) { Text("Got it") } })
+    if (showLauncherHelp) AlertDialog(onDismissRequest = { showLauncherHelp = false }, title = { Text(stringResource(R.string.widget_settings_screen_add_from_your_home_screen)) },
+        text = { Text(stringResource(R.string.widget_settings_screen_long_press_an_empty_space_on_your_home_screen_open_widg)) },
+        confirmButton = { TextButton(onClick = { showLauncherHelp = false }) { Text(stringResource(R.string.widget_settings_screen_got_it)) } })
 }
 
 @Composable
@@ -366,7 +367,7 @@ private fun FolioFolderPicker(folders: List<CustomFolderEntity>, items: List<Sav
     val counts = remember(items) { items.filter { !it.isDeleted && !it.isArchived }.flatMap { it.folders }.groupingBy { it }.eachCount() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Choose folder", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.widget_settings_screen_choose_folder), style = MaterialTheme.typography.titleLarge)
             FolderSearchField(search, { search = it })
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(filtered, key = { it.name }) { folder ->
@@ -383,8 +384,8 @@ private fun FolioFolderPicker(folders: List<CustomFolderEntity>, items: List<Sav
             }
             if (awaiting != null) LinearProgressIndicator(Modifier.fillMaxWidth())
             else if (creating) InlineNewFolderCreator(onAddFolder = { name, icon -> awaiting = name; createError = false; onCreate(name, icon) }, onCancel = { creating = false }, existingFolders = folders.map { it.name })
-            else TextButton(onClick = { creating = true }) { Icon(painterResource(R.drawable.ic_custom_add_folder), null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("New folder") }
-            if (createError) Text("Couldn't create the folder. Please try again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            else TextButton(onClick = { creating = true }) { Icon(painterResource(R.drawable.ic_custom_add_folder), null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.widget_settings_screen_new_folder)) }
+            if (createError) Text(stringResource(R.string.widget_settings_screen_couldn_t_create_the_folder_please_try_again), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

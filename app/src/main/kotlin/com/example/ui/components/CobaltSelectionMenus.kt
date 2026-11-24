@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -230,18 +231,18 @@ internal fun CobaltSelectionMenuHost(content: @Composable () -> Unit) {
         var rows by remember(create) { mutableIntStateOf(3) }
         var columns by remember(create) { mutableIntStateOf(3) }
         AlertDialog(onDismissRequest = { controller.createTable = null },
-            title = { Text("Insert table") },
+            title = { Text(stringResource(R.string.cobalt_selection_menus_insert_table)) },
             text = { Column {
-                Text("Choose the number of body rows and columns. You can add more later.")
+                Text(stringResource(R.string.cobalt_selection_menus_choose_the_number_of_body_rows_and_columns_you_can_add))
                 TableDimension("Rows", rows, 20) { rows = it }
                 TableDimension("Columns", columns, MarkdownTableEdits.MAX_COLUMNS) { columns = it }
             } },
-            confirmButton = { TextButton(onClick = { controller.createTable = null; create(rows, columns) }) { Text("Insert") } },
-            dismissButton = { TextButton(onClick = { controller.createTable = null }) { Text("Cancel") } })
+            confirmButton = { TextButton(onClick = { controller.createTable = null; create(rows, columns) }) { Text(stringResource(R.string.cobalt_selection_menus_insert)) } },
+            dismissButton = { TextButton(onClick = { controller.createTable = null }) { Text(stringResource(R.string.cobalt_selection_menus_cancel)) } })
     }
     controller.error?.let { error -> AlertDialog(onDismissRequest = { controller.error = null },
-        title = { Text("Table unchanged") }, text = { Text(error) },
-        confirmButton = { TextButton(onClick = { controller.error = null }) { Text("OK") } }) }
+        title = { Text(stringResource(R.string.cobalt_selection_menus_table_unchanged)) }, text = { Text(error) },
+        confirmButton = { TextButton(onClick = { controller.error = null }) { Text(stringResource(R.string.cobalt_selection_menus_ok)) } }) }
 }
 
 @Composable

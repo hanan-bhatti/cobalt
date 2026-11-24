@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -138,10 +139,10 @@ internal fun BookmarkDestinationPicker(
             .imePadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Choose a folder", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.bookmark_transfer_rows_choose_a_folder), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 IconButton(onClick = onDismiss, enabled = !saving) { Icon(painterResource(R.drawable.ic_custom_close), "Close") }
             }
-            Text("Select a folder or create one below.", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.bookmark_transfer_rows_select_a_folder_or_create_one_below), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             FolderSearchField(search, { search = it })
             LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -157,7 +158,7 @@ internal fun BookmarkDestinationPicker(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             if (saving) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Creating folder…", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.bookmark_transfer_rows_creating_folder), style = MaterialTheme.typography.bodySmall)
             } else if (creating) InlineNewFolderCreator(
                 onAddFolder = { name, icon ->
                     saving = true
@@ -173,7 +174,7 @@ internal fun BookmarkDestinationPicker(
             ) else TextButton(onClick = { creating = true; error = null }, modifier = Modifier.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_custom_add_folder), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("New folder")
+                Text(stringResource(R.string.bookmark_transfer_rows_new_folder))
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }

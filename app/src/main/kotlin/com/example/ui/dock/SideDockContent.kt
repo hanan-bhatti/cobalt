@@ -18,6 +18,7 @@
 
 package com.example.ui.dock
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
@@ -529,7 +530,7 @@ fun SideDockContent(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Cobalt SideDock",
+                                            text = stringResource(R.string.side_dock_content_cobalt_sidedock),
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -544,7 +545,7 @@ fun SideDockContent(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_dock_close),
-                                        contentDescription = "Close",
+                                        contentDescription = stringResource(R.string.side_dock_content_a11y_close),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -796,7 +797,7 @@ fun SideDockContent(
 
                         val dockRecentsSection: @Composable ColumnScope.() -> Unit = {
                             Text(
-                                text = "RECENTS",
+                                text = stringResource(R.string.side_dock_content_recents),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp,
@@ -813,7 +814,7 @@ fun SideDockContent(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "No recent items yet",
+                                        text = stringResource(R.string.side_dock_content_no_recent_items_yet),
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                         )
@@ -1240,7 +1241,7 @@ private fun DockItemDetailBody(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_back),
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.side_dock_content_a11y_back),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1282,7 +1283,7 @@ private fun DockItemDetailBody(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_dock_close),
-                    contentDescription = "Close",
+                    contentDescription = stringResource(R.string.side_dock_content_a11y_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1525,7 +1526,7 @@ private fun DockItemDetailBody(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        Text("Preview · open Cobalt for the complete note", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.side_dock_content_preview_open_cobalt_for_the_complete_note), style = MaterialTheme.typography.labelSmall)
 
                     }
                 }
@@ -1635,7 +1636,7 @@ private fun MediaHubSubpageContent(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = { retrySearch++ }) { Text("Retry") }
+                TextButton(onClick = { retrySearch++ }) { Text(stringResource(R.string.side_dock_content_retry)) }
             }
         }
     }
@@ -1650,7 +1651,7 @@ private fun MediaHubSubpageContent(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_back),
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.side_dock_content_a11y_back),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1664,7 +1665,7 @@ private fun MediaHubSubpageContent(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Media Hub",
+                text = stringResource(R.string.side_dock_content_media_hub),
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1677,7 +1678,7 @@ private fun MediaHubSubpageContent(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_link_external),
-                    contentDescription = "Open Full Media Hub",
+                    contentDescription = stringResource(R.string.side_dock_content_a11y_open_full_media_hub),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(15.dp)
                 )
@@ -1688,7 +1689,7 @@ private fun MediaHubSubpageContent(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_dock_close),
-                    contentDescription = "Close",
+                    contentDescription = stringResource(R.string.side_dock_content_a11y_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1713,7 +1714,7 @@ private fun MediaHubSubpageContent(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_search),
-                    contentDescription = "Search",
+                    contentDescription = stringResource(R.string.side_dock_content_a11y_search),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(17.dp)
                 )
@@ -1724,7 +1725,7 @@ private fun MediaHubSubpageContent(
                 ) {
                     if (query.isEmpty()) {
                         Text(
-                            text = "Search movies, TV shows, anime...",
+                            text = stringResource(R.string.side_dock_content_search_movies_tv_shows_anime),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                                 fontSize = 12.5.sp,
@@ -1770,7 +1771,7 @@ private fun MediaHubSubpageContent(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_dock_close),
-                            contentDescription = "Clear",
+                            contentDescription = stringResource(R.string.side_dock_content_a11y_clear),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(12.dp)
                         )
@@ -1802,7 +1803,7 @@ private fun MediaHubSubpageContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Type a title to search...",
+                    text = stringResource(R.string.side_dock_content_type_a_title_to_search),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         fontSize = 11.sp
@@ -1817,7 +1818,7 @@ private fun MediaHubSubpageContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No results found",
+                    text = stringResource(R.string.side_dock_content_no_results_found),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         fontSize = 11.sp

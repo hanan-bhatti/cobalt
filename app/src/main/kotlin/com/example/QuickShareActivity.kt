@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -84,16 +85,16 @@ class QuickShareActivity : ComponentActivity() {
                         }
                     } else {
                         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                            Text("Review shared content", style = MaterialTheme.typography.headlineSmall)
-                            if (count > 100) Text("Share up to 100 items at once. Nothing was saved.")
+                            Text(stringResource(R.string.quick_share_activity_review_shared_content), style = MaterialTheme.typography.headlineSmall)
+                            if (count > 100) Text(stringResource(R.string.quick_share_activity_share_up_to_100_items_at_once_nothing_was_saved))
                             else if (preparing.error != null) {
                                 Text(preparing.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                                Button(onClick = { retry++ }) { Text("Try again") }
+                                Button(onClick = { retry++ }) { Text(stringResource(R.string.quick_share_activity_try_again)) }
                             } else {
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                                Text("Preparing a preview. Save it when you're ready.")
+                                Text(stringResource(R.string.quick_share_activity_preparing_a_preview_save_it_when_you_re_ready))
                             }
-                            OutlinedButton(onClick = { viewModel.cancelCapture(); finish() }) { Text("Cancel") }
+                            OutlinedButton(onClick = { viewModel.cancelCapture(); finish() }) { Text(stringResource(R.string.quick_share_activity_cancel)) }
                         }
                     }
                 }

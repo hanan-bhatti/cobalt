@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -85,7 +86,7 @@ internal fun HomePullSearchBar(
                             .semantics { contentDescription = "Search saved items" },
                         decorationBox = { field ->
                             Box(contentAlignment = Alignment.CenterStart) {
-                                if (query.isEmpty()) Text("Search saved items", style = MaterialTheme.typography.bodyLarge,
+                                if (query.isEmpty()) Text(stringResource(R.string.home_pull_search_bar_search_saved_items), style = MaterialTheme.typography.bodyLarge,
                                     color = colors.onSurfaceVariant)
                                 field()
                             }
@@ -115,7 +116,7 @@ internal fun HomeRecentCapturesHeader(expanded: Boolean, onToggle: () -> Unit) {
     Surface(onClick = onToggle, color = MaterialTheme.colorScheme.background) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Recent captures", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
+            Text(stringResource(R.string.home_pull_search_bar_recent_captures), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
             Icon(painterResource(if (expanded) R.drawable.ic_custom_chevron_up else R.drawable.ic_custom_chevron_down),
                 if (expanded) "Collapse recent captures" else "Expand recent captures", Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.secondary)

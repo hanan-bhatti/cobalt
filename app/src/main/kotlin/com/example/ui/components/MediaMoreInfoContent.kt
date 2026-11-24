@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +21,7 @@ internal fun MediaMoreInfoContent(item: SavedItem) {
     val context = LocalContext.current
     val progress = item.showProgress
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text("Additional information", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.media_more_info_content_additional_information), style = MaterialTheme.typography.headlineSmall)
         item.tagline?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         val facts = listOfNotNull(
             progress?.premiered?.let { TraktDates.displayDate(it) }?.let { "Premiered" to it },
@@ -52,13 +54,13 @@ internal fun MediaMoreInfoContent(item: SavedItem) {
             }
         }
         if (item.mediaFacts?.source == "Jikan" && item.rating?.let { it.isFinite() && it in 0.0..10.0 } == true) {
-            Text("MyAnimeList rating", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.media_more_info_content_myanimelist_rating), style = MaterialTheme.typography.titleMedium)
             Text("${String.format(java.util.Locale.US, "%.1f", item.rating)}/10", style = MaterialTheme.typography.bodyLarge)
         }
         if (progress != null) {
             val metacritic = progress.metacriticScore?.trim()?.substringBefore('/')?.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100.0 }
             if (progress.traktRatingPercent != null || progress.tmdbRating != null || externalRatingBadges(progress).isNotEmpty() || metacritic != null) {
-                Text("Ratings", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.media_more_info_content_ratings), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     progress.traktRatingPercent?.let { SuggestionChip(onClick = {}, label = { Text("Trakt $it%") }) }
                     progress.tmdbRating?.let { SuggestionChip(onClick = {}, label = { Text("TMDB ${String.format(java.util.Locale.US, "%.1f", it)}/10") }) }
@@ -71,7 +73,7 @@ internal fun MediaMoreInfoContent(item: SavedItem) {
                 val values = (1..10).map { progress.ratingDistribution[it.toString()] ?: 0 }
                 val maximum = values.maxOrNull()?.coerceAtLeast(1) ?: 1
                 val primary = MaterialTheme.colorScheme.primary
-                Text("Trakt rating distribution", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.media_more_info_content_trakt_rating_distribution), style = MaterialTheme.typography.labelLarge)
                 Canvas(Modifier.fillMaxWidth().height(80.dp)) {
                     val unit = size.width / 10
                     values.forEachIndexed { i, value ->
@@ -83,7 +85,7 @@ internal fun MediaMoreInfoContent(item: SavedItem) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { (1..10).forEach { Text(it.toString(), style = MaterialTheme.typography.labelSmall) } }
             }
             if (progress.seasonRatings.size > 1) {
-                Text("Quality across seasons", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.media_more_info_content_quality_across_seasons), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     progress.seasonRatings.forEach { point -> SuggestionChip(onClick = {}, label = { Text("S${point.seasonNumber} · ${point.ratingPercent}%") }) }
                 }
@@ -91,14 +93,14 @@ internal fun MediaMoreInfoContent(item: SavedItem) {
             val stats = listOfNotNull(progress.plays?.let { "Plays" to it }, progress.watchers?.let { "Watchers" to it },
                 progress.listsCount?.let { "Lists" to it }, progress.favoritesCount?.let { "Favorites" to it })
             if (stats.isNotEmpty()) {
-                Text("Community", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.media_more_info_content_community), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     stats.forEach { (label, value) -> Column { Text(value.toString(), style = MaterialTheme.typography.titleMedium); Text(label, style = MaterialTheme.typography.labelSmall) } }
                 }
             }
-            progress.creators.takeIf { it.isNotEmpty() }?.let { Text("Created by", style = MaterialTheme.typography.titleMedium); Text(it.joinToString(", ")) }
+            progress.creators.takeIf { it.isNotEmpty() }?.let { Text(stringResource(R.string.media_more_info_content_created_by), style = MaterialTheme.typography.titleMedium); Text(it.joinToString(", ")) }
         }
-        item.productionCompanies.takeIf { it.isNotEmpty() }?.let { Text("Production", style = MaterialTheme.typography.titleMedium); Text(it.joinToString(", ")) }
+        item.productionCompanies.takeIf { it.isNotEmpty() }?.let { Text(stringResource(R.string.media_more_info_content_production), style = MaterialTheme.typography.titleMedium); Text(it.joinToString(", ")) }
         item.budget?.takeIf { it > 0 }?.let { Text("Budget · ${java.text.NumberFormat.getCurrencyInstance(java.util.Locale.US).format(it)}", style = MaterialTheme.typography.bodyMedium) }
         item.revenue?.takeIf { it > 0 }?.let { Text("Revenue · ${java.text.NumberFormat.getCurrencyInstance(java.util.Locale.US).format(it)}", style = MaterialTheme.typography.bodyMedium) }
         val links = listOfNotNull(item.traktId?.let { "Trakt" to "https://trakt.tv/${if (item.mediaType == "tv") "shows" else "movies"}/$it" },
@@ -107,7 +109,7 @@ internal fun MediaMoreInfoContent(item: SavedItem) {
             item.mediaFacts?.sourceUrl?.takeIf { it.startsWith("https://") }?.let { "MyAnimeList" to it },
             progress?.homepage?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { "Official website" to it })
         if (links.isNotEmpty()) {
-            Text("More on the web", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.media_more_info_content_more_on_the_web), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { links.forEach { (label, url) ->
                 OutlinedButton(onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, url) }) { Text(label) }
             } }

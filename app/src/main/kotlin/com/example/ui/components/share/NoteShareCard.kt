@@ -18,6 +18,7 @@
 
 package com.example.ui.components.share
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -273,7 +274,7 @@ fun NoteShareCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                                contentDescription = "Cobalt",
+                                contentDescription = stringResource(R.string.note_share_card_a11y_cobalt),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(11.dp)
                             )

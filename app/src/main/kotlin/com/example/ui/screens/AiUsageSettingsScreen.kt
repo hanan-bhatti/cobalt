@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,8 +63,8 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(28.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(tokenMode, { tokenMode = true }, label = { Text("Tokens") }, shape = CircleShape)
-                        FilterChip(!tokenMode, { tokenMode = false }, label = { Text("Responses") }, shape = CircleShape)
+                        FilterChip(tokenMode, { tokenMode = true }, label = { Text(stringResource(R.string.ai_usage_settings_screen_tokens)) }, shape = CircleShape)
+                        FilterChip(!tokenMode, { tokenMode = false }, label = { Text(stringResource(R.string.ai_usage_settings_screen_responses)) }, shape = CircleShape)
                     }
                     val chosen = days[selectedDay]
                     val value = if (tokenMode) chosen.tokens else chosen.requests.toLong()
@@ -114,7 +116,7 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
                         if (known.isEmpty()) {
                             Row(Modifier.fillMaxWidth()) {
                                 Text(provider, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                Text("Unavailable", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.ai_usage_settings_screen_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         } else UsageBreakdown(provider, known.sumOf { it.optLong("tokens") }, tokens)
                     }
@@ -122,7 +124,7 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
             }
         }
         item {
-            Text("Shows retained activity from up to 200 recent provider responses. Missing counts are never estimated. A response can use tokens even when capture validation fails. This is not a billing total.",
+            Text(stringResource(R.string.ai_usage_settings_screen_shows_retained_activity_from_up_to_200_recent_provider),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         }

@@ -18,6 +18,7 @@
 
 package com.example.ui.components.share
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -172,7 +173,7 @@ fun <T> ShareControlToolbar(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_sync),
-                        contentDescription = "Shuffle tagline",
+                        contentDescription = stringResource(R.string.share_control_toolbar_a11y_shuffle_tagline),
                         tint = if (showAttribution) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
                         modifier = Modifier.size(15.dp)
                     )

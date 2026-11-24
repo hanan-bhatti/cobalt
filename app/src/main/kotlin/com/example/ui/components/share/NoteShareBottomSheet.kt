@@ -18,6 +18,7 @@
 
 package com.example.ui.components.share
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.*
@@ -410,7 +411,7 @@ fun NoteShareBottomSheet(
                                         {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.ic_custom_check),
-                                                contentDescription = "Copied",
+                                                contentDescription = stringResource(R.string.note_share_bottom_sheet_a11y_copied),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp)
                                             )

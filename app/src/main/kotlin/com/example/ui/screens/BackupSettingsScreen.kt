@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.view.WindowManager
@@ -189,9 +190,9 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         SecureBackupContent()
         SelectionContainer { Text(recovery!!, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyLarge) }
         BackupDescription("64 random characters. This full key opens your backup if you forget the password.")
-        OutlinedButton({ saveKey.launch("Cobalt-recovery-key.txt") }, Modifier.fillMaxWidth(), shape = CircleShape) { Text("Save recovery key") }
+        OutlinedButton({ saveKey.launch("Cobalt-recovery-key.txt") }, Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.backup_settings_screen_save_recovery_key)) }
         if (localMessage.isNotBlank()) BackupDescription(localMessage)
-        OutlinedTextField(ending, { ending = it.take(8) }, label = { Text("Last 8 characters") },
+        OutlinedTextField(ending, { ending = it.take(8) }, label = { Text(stringResource(R.string.backup_settings_screen_last_8_characters)) },
             singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth())
         BackupDescription("Enter the last eight characters to confirm you kept the key.")
         BackupButton("I kept my key", ending == recovery!!.takeLast(8) && !progress.running) { service.confirmRecovery(ending) }
@@ -226,22 +227,22 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Location details", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.backup_settings_screen_location_details), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Backup size", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.backup_settings_screen_backup_size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(android.text.format.Formatter.formatFileSize(context, destination.bytes), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Last complete backup", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.backup_settings_screen_last_complete_backup), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(backupDate(destination.lastBackup), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Recent recovery copies", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.backup_settings_screen_recent_recovery_copies), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(backupDate(destination.lastRecovery), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
                     if (destination.lastAttempt > 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Last attempt", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.backup_settings_screen_last_attempt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${backupItems(destination.savedItems)} saved of ${number(destination.selectedItems)} selected", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -251,7 +252,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
             if (destination.error.isNotBlank()) BackupError(destination.error)
             if (destination.issues.isNotEmpty()) {
                 OutlinedButton({ sheet = "report" }, Modifier.fillMaxWidth(), shape = CircleShape) {
-                    Text("View items needing attention")
+                    Text(stringResource(R.string.backup_settings_screen_view_items_needing_attention))
                 }
             }
 
@@ -284,7 +285,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     onClick = { sheet = "disconnect" },
                     enabled = !progress.running
                 ) {
-                    Text("Disconnect location", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.backup_settings_screen_disconnect_location), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -350,7 +351,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         BackupSheet("Items needing attention", "Available items were saved. Fix these gaps, then retry.", { sheet = "" }, scroll = false) {
             var search by remember { mutableStateOf("") }
             if (issues.isEmpty()) BackupDescription("No item failures are recorded. Check the save location if a transfer could not finish.")
-            if (issues.size > 8) OutlinedTextField(search, { search = it }, label = { Text("Find an item") },
+            if (issues.size > 8) OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.backup_settings_screen_find_an_item)) },
                 singleLine = true, shape = CircleShape, modifier = Modifier.fillMaxWidth())
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 items(issues.filter { it.title.contains(search, ignoreCase = true) }, key = { it.itemId + it.part + it.code }) { issue ->
@@ -796,7 +797,7 @@ private fun BackupMetricPill(
 ) {
     val countLocation = if (restoring) "this backup" else "your library"
     if (section == null || section == "Content") {
-        if (section == null) Text("Saved content", style = MaterialTheme.typography.titleMedium)
+        if (section == null) Text(stringResource(R.string.backup_settings_screen_saved_content), style = MaterialTheme.typography.titleMedium)
         BackupDescription("Choose the types of saved items to include.")
         ExpressiveSettingsGroup {
             SavedItemType.entries.forEachIndexed { index, type ->
@@ -825,12 +826,12 @@ private fun BackupMetricPill(
         }
     }
     if (section == null || section == "Folders") {
-        if (section == null) Text("Folders", style = MaterialTheme.typography.titleMedium)
+        if (section == null) Text(stringResource(R.string.backup_settings_screen_folders), style = MaterialTheme.typography.titleMedium)
         var search by remember { mutableStateOf("") }
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
-            placeholder = { Text("Find a folder") },
+            placeholder = { Text(stringResource(R.string.backup_settings_screen_find_a_folder)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_custom_search), null, Modifier.size(20.dp)) },
             trailingIcon = if (search.isNotEmpty()) {
                 { IconButton(onClick = { search = "" }) { Icon(painterResource(R.drawable.ic_custom_close), "Clear search", Modifier.size(18.dp)) } }
@@ -840,8 +841,8 @@ private fun BackupMetricPill(
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(value.allFolders, { change(value.copy(allFolders = true)) }, label = { Text("All folders") }, shape = CircleShape)
-            FilterChip(!value.allFolders, { change(value.copy(allFolders = false)) }, label = { Text("Choose folders") }, shape = CircleShape)
+            FilterChip(value.allFolders, { change(value.copy(allFolders = true)) }, label = { Text(stringResource(R.string.backup_settings_screen_all_folders)) }, shape = CircleShape)
+            FilterChip(!value.allFolders, { change(value.copy(allFolders = false)) }, label = { Text(stringResource(R.string.backup_settings_screen_choose_folders)) }, shape = CircleShape)
         }
         BackupDescription(if (value.allFolders) "Includes new folders too. Uncheck any folder you want to leave out."
             else "Include the folders you want. Exclude always wins when an item belongs to several folders.")
@@ -929,19 +930,19 @@ private fun BackupMetricPill(
                                     FilterChip(
                                         selected = folder in value.folders && folder !in value.excludedFolders,
                                         onClick = { change(value.copy(folders = value.folders + folder, excludedFolders = value.excludedFolders - folder)) },
-                                        label = { Text("Include") },
+                                        label = { Text(stringResource(R.string.backup_settings_screen_include)) },
                                         shape = CircleShape
                                     )
                                     FilterChip(
                                         selected = folder in value.excludedFolders,
                                         onClick = { change(value.copy(folders = value.folders - folder, excludedFolders = value.excludedFolders + folder)) },
-                                        label = { Text("Exclude") },
+                                        label = { Text(stringResource(R.string.backup_settings_screen_exclude)) },
                                         shape = CircleShape
                                     )
                                     FilterChip(
                                         selected = folder !in value.folders && folder !in value.excludedFolders,
                                         onClick = { change(value.copy(folders = value.folders - folder, excludedFolders = value.excludedFolders - folder)) },
-                                        label = { Text("Follow other folders") },
+                                        label = { Text(stringResource(R.string.backup_settings_screen_follow_other_folders)) },
                                         shape = CircleShape
                                     )
                                 }
@@ -953,7 +954,7 @@ private fun BackupMetricPill(
         }
     }
     if (section == null || section == "Extras") {
-        if (section == null) Text("Also include", style = MaterialTheme.typography.titleMedium)
+        if (section == null) Text(stringResource(R.string.backup_settings_screen_also_include), style = MaterialTheme.typography.titleMedium)
         val extrasList = listOf(
             Triple("Attachments", "Original images, videos and recordings. Disposable previews are left out.", R.drawable.ic_custom_image),
             Triple("Archived items", if (inventory.ready) "${backupItems(inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived })} in $countLocation" else "Archived items", R.drawable.ic_custom_archive),
@@ -992,7 +993,7 @@ private fun BackupMetricPill(
         }
     }
     if (section == null || section == "Preferences") {
-        if (section == null) Text("App preferences", style = MaterialTheme.typography.titleMedium)
+        if (section == null) Text(stringResource(R.string.backup_settings_screen_app_preferences), style = MaterialTheme.typography.titleMedium)
         BackupDescription("Include your preferences. Sign-in details, keys, permissions and widget placements stay out.")
         val prefInfo = listOf(
             Triple("Appearance", R.drawable.ic_settings_theme, "Themes, wallpaper colors, blur and recents"),
@@ -1058,7 +1059,7 @@ internal fun BackupAdvancedSettingsPage(
                         ) {
                             var battery by remember(config.minimumBattery) { mutableFloatStateOf(config.minimumBattery.toFloat()) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Minimum battery", style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.backup_settings_screen_minimum_battery), style = MaterialTheme.typography.titleMedium)
                                 Text("${number(battery.toInt())}%", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             }
                             Slider(
@@ -1201,13 +1202,13 @@ private fun BackupToggleRow(
         var user by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!webdav, { webdav = false }, label = { Text("Nextcloud") }, shape = CircleShape)
-            FilterChip(webdav, { webdav = true }, label = { Text("WebDAV") }, shape = CircleShape)
+            FilterChip(!webdav, { webdav = false }, label = { Text(stringResource(R.string.backup_settings_screen_nextcloud)) }, shape = CircleShape)
+            FilterChip(webdav, { webdav = true }, label = { Text(stringResource(R.string.backup_settings_screen_webdav)) }, shape = CircleShape)
         }
         OutlinedTextField(server, { server = it }, label = { Text(if (webdav) "HTTPS backup folder" else "Nextcloud server") },
             singleLine = true, shape = RoundedCornerShape(20.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
         if (webdav) {
-            OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.backup_settings_screen_username)) }, singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth())
             BackupPasswordField(password, { password = it }, "App password")
             BackupDescription(if (restore) "Enter the folder containing your Cobalt backup." else "Use a dedicated empty folder for your new backup.")
         } else BackupDescription("Sign in in your browser. Cobalt uses a separate app password for backup access.")
@@ -1222,8 +1223,8 @@ private fun BackupToggleRow(
     BackupSheet(title, "Use your backup password or full recovery key.", dismiss) {
         var secret by remember { mutableStateOf("") }; var key by remember { mutableStateOf(false) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!key, { key = false; secret = "" }, label = { Text("Password") }, shape = CircleShape)
-            FilterChip(key, { key = true; secret = "" }, label = { Text("Recovery key") }, shape = CircleShape)
+            FilterChip(!key, { key = false; secret = "" }, label = { Text(stringResource(R.string.backup_settings_screen_password)) }, shape = CircleShape)
+            FilterChip(key, { key = true; secret = "" }, label = { Text(stringResource(R.string.backup_settings_screen_recovery_key)) }, shape = CircleShape)
         }
         BackupPasswordField(secret, { secret = it }, if (key) "64-character recovery key" else "Backup password")
         if (progress.error) BackupError(progress.message)

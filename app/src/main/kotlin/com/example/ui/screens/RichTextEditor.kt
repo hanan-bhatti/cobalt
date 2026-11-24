@@ -17,6 +17,7 @@
  */
 
 package com.example.ui.screens
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.BorderStroke
@@ -121,13 +122,13 @@ fun RichTextEditor(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_edit),
-                            contentDescription = "Edit Mode",
+                            contentDescription = stringResource(R.string.rich_text_editor_a11y_edit_mode),
                             tint = editTextColor,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Edit",
+                            text = stringResource(R.string.rich_text_editor_edit),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = editTextColor
@@ -147,13 +148,13 @@ fun RichTextEditor(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_eye),
-                            contentDescription = "Preview Mode",
+                            contentDescription = stringResource(R.string.rich_text_editor_a11y_preview_mode),
                             tint = previewTextColor,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Preview",
+                            text = stringResource(R.string.rich_text_editor_preview),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = previewTextColor
@@ -235,7 +236,7 @@ fun RichTextEditor(
                 ) {
                     if (value.isBlank()) {
                         Text(
-                            "Nothing to preview yet. Start typing in Edit mode!",
+                            stringResource(R.string.rich_text_editor_nothing_to_preview_yet_start_typing_in_edit_mode),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 textDirection = TextDirection.Content
                             ),
@@ -500,9 +501,9 @@ private fun WindowedNoteInput(
             textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content))
         Row {
             TextButton(onClick = { if (previous.isNotEmpty()) start = previous.removeAt(previous.lastIndex) },
-                enabled = previous.isNotEmpty() && !isProcessing) { Text("Previous") }
+                enabled = previous.isNotEmpty() && !isProcessing) { Text(stringResource(R.string.rich_text_editor_previous)) }
             TextButton(onClick = { previous.add(window.start); start = window.end },
-                enabled = window.end < value.length && !isProcessing) { Text("Next") }
+                enabled = window.end < value.length && !isProcessing) { Text(stringResource(R.string.rich_text_editor_next)) }
         }
     }
 }

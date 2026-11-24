@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -189,8 +190,8 @@ fun AdaptiveRemindersSettingsScreen(
                         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = connectedPillShape(0, 2)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Not opened for", style = MaterialTheme.typography.titleMedium)
-                                    Text("Choose how long an item stays unopened before it can be suggested.",
+                                    Text(stringResource(R.string.adaptive_reminders_settings_screen_not_opened_for), style = MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(R.string.adaptive_reminders_settings_screen_choose_how_long_an_item_stays_unopened_before_it_can_be),
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -300,7 +301,7 @@ fun AdaptiveRemindersSettingsScreen(
             { showResetSheet = false }
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Press and hold for five seconds. Release to cancel.", style = MaterialTheme.typography.bodyMedium,
+                Text(stringResource(R.string.adaptive_reminders_settings_screen_press_and_hold_for_five_seconds_release_to_cancel), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HoldToConfirmButton(
                     enabled = true, label = "Hold to reset (5s)",

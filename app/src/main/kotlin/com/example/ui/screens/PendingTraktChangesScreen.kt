@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -87,7 +89,7 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             Text(it.message, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (!connected) Button(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("Connect account") }
+                        if (!connected) Button(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pending_trakt_changes_screen_connect_account)) }
                         else {
                             Button(onClick = {
                                 retrying = true
@@ -102,8 +104,8 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                                     catch (_: Exception) { failure = "Could not schedule sync. Your changes are still saved; please retry." }
                                     finally { retrying = false }
                                 }
-                            }, enabled = total > 0 && !retrying && status !is TraktSyncStatus.Syncing, modifier = Modifier.fillMaxWidth()) { Text("Retry now") }
-                            TextButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("Manage sync categories") }
+                            }, enabled = total > 0 && !retrying && status !is TraktSyncStatus.Syncing, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pending_trakt_changes_screen_retry_now)) }
+                            TextButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pending_trakt_changes_screen_manage_sync_categories)) }
                         }
                     }
                 }

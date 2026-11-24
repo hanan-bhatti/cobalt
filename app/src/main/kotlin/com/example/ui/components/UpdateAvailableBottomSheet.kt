@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,7 +91,7 @@ fun UpdateAvailableBottomSheet(
                 }
                 Column {
                     Text(
-                        text = "New Update Available",
+                        text = stringResource(R.string.update_available_bottom_sheet_new_update_available),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -154,14 +155,14 @@ fun UpdateAvailableBottomSheet(
                         },
                         modifier = Modifier.testTag("view_full_changelog_button")
                     ) {
-                        Text("View Full Changelog", color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.update_available_bottom_sheet_view_full_changelog), color = MaterialTheme.colorScheme.primary)
                     }
 
                     TextButton(
                         onClick = onDismissRequest,
                         modifier = Modifier.testTag("remind_me_later_button")
                     ) {
-                        Text("Remind Me Later", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.update_available_bottom_sheet_remind_me_later), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

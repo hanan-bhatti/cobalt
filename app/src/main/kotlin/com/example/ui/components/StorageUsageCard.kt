@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -37,7 +39,7 @@ fun StorageUsageCard(report: NoteStorageManager.Report?) {
     Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("On this device", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.storage_usage_card_on_this_device), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 Text(report?.let { formatNoteSize(context, it.total) } ?: "—",
                     style = MaterialTheme.typography.displaySmall, color = colors.primary, fontWeight = FontWeight.SemiBold)
             }
@@ -64,7 +66,7 @@ fun StorageUsageCard(report: NoteStorageManager.Report?) {
                 "Media: ${formatNoteSize(context, report.images)} images · ${formatNoteSize(context, report.video)} video · ${formatNoteSize(context, report.audio)} audio" +
                     if (report.otherMedia > 0) " · ${formatNoteSize(context, report.otherMedia)} attachments" else "",
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            Text("Storage used by Cobalt, including notes, media and retained data.",
+            Text(stringResource(R.string.storage_usage_card_storage_used_by_cobalt_including_notes_media_and_retain),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }

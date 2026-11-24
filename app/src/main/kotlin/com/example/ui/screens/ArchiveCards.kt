@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.util.CobaltCustomTabsLauncher
@@ -278,7 +279,7 @@ fun ClassicArchiveItemCard(
                             if (isSelected) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_check),
-                                    contentDescription = "Selected",
+                                    contentDescription = stringResource(R.string.archive_cards_a11y_selected),
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(13.dp)
                                 )
@@ -332,7 +333,7 @@ fun ClassicArchiveItemCard(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_link_external),
-                                contentDescription = "Open in browser",
+                                contentDescription = stringResource(R.string.archive_cards_a11y_open_in_browser),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -400,7 +401,7 @@ fun ClassicArchiveItemCard(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_play),
-                                        contentDescription = "Video",
+                                        contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                         tint = Color.White,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -428,12 +429,12 @@ fun ClassicArchiveItemCard(
                                         ) {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.ic_custom_video),
-                                                contentDescription = "Video",
+                                                contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                                 tint = ArchiveImageVideoColor,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                             Text(
-                                                text = "Video Media",
+                                                text = stringResource(R.string.archive_cards_video_media),
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ArchiveImageVideoColor
@@ -461,12 +462,12 @@ fun ClassicArchiveItemCard(
                                         ) {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.ic_custom_voice),
-                                                contentDescription = "Audio",
+                                                contentDescription = stringResource(R.string.archive_cards_a11y_audio),
                                                 tint = ArchiveAudioColor,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                             Text(
-                                                text = "Audio Recording",
+                                                text = stringResource(R.string.archive_cards_audio_recording),
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ArchiveAudioColor
@@ -582,7 +583,7 @@ fun ClassicArchiveItemCard(
                 val rowContext = LocalContext.current
                 val isDark = com.example.ui.theme.LocalIsDarkTheme.current
                 DropdownMenuItem(
-                    text = { Text("Open Link") },
+                    text = { Text(stringResource(R.string.archive_cards_open_link)) },
                     onClick = {
                         showContextMenu = false
                         CobaltCustomTabsLauncher.launch(
@@ -604,7 +605,7 @@ fun ClassicArchiveItemCard(
                 )
             }
             DropdownMenuItem(
-                text = { Text("Move to Folder") },
+                text = { Text(stringResource(R.string.archive_cards_move_to_folder)) },
                 onClick = { showContextMenu = false; onManageFolders() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
             )
@@ -615,7 +616,7 @@ fun ClassicArchiveItemCard(
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
             DropdownMenuItem(
-                text = { Text("Delete") },
+                text = { Text(stringResource(R.string.archive_cards_delete)) },
                 onClick = { showContextMenu = false; onDelete() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = Color.Red, modifier = Modifier.size(20.dp)) }
             )
@@ -930,7 +931,7 @@ fun ClassicArchiveItemRow(
                         if (isSelected) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_check),
-                                contentDescription = "Selected",
+                                contentDescription = stringResource(R.string.archive_cards_a11y_selected),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -948,7 +949,7 @@ fun ClassicArchiveItemRow(
             if (item.type == SavedItemType.LINK) {
                 val rowContext = LocalContext.current
                 DropdownMenuItem(
-                    text = { Text("Open Link") },
+                    text = { Text(stringResource(R.string.archive_cards_open_link)) },
                     onClick = {
                         showContextMenu = false
                         CobaltCustomTabsLauncher.launch(
@@ -970,7 +971,7 @@ fun ClassicArchiveItemRow(
                 )
             }
             DropdownMenuItem(
-                text = { Text("Move to Folder") },
+                text = { Text(stringResource(R.string.archive_cards_move_to_folder)) },
                 onClick = { showContextMenu = false; onManageFolders() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
             )
@@ -981,7 +982,7 @@ fun ClassicArchiveItemRow(
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
             DropdownMenuItem(
-                text = { Text("Delete") },
+                text = { Text(stringResource(R.string.archive_cards_delete)) },
                 onClick = { showContextMenu = false; onDelete() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = Color.Red, modifier = Modifier.size(20.dp)) }
             )
@@ -1093,7 +1094,7 @@ private fun EditorialSelectionIndicator(
         if (isSelected) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_custom_check),
-                contentDescription = "Selected",
+                contentDescription = stringResource(R.string.archive_cards_a11y_selected),
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(13.dp)
             )
@@ -1254,7 +1255,7 @@ fun EditorialArchiveItemCard(
                                     ) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_play),
-                                            contentDescription = "Video",
+                                            contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                             tint = Color.White,
                                             modifier = Modifier.size(15.dp)
                                         )
@@ -1387,7 +1388,7 @@ fun EditorialArchiveItemCard(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_link_external),
-                                        contentDescription = "Open in browser",
+                                        contentDescription = stringResource(R.string.archive_cards_a11y_open_in_browser),
                                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                                         modifier = Modifier.size(15.dp)
                                     )
@@ -1732,7 +1733,7 @@ fun EditorialArchiveItemCard(
         ) {
             if (item.type == SavedItemType.LINK) {
                 DropdownMenuItem(
-                    text = { Text("Open Link", style = MaterialTheme.typography.bodyMedium) },
+                    text = { Text(stringResource(R.string.archive_cards_open_link), style = MaterialTheme.typography.bodyMedium) },
                     onClick = {
                         showContextMenu = false
                         CobaltCustomTabsLauncher.launch(
@@ -1754,7 +1755,7 @@ fun EditorialArchiveItemCard(
                 )
             }
             DropdownMenuItem(
-                text = { Text("Move to Folder", style = MaterialTheme.typography.bodyMedium) },
+                text = { Text(stringResource(R.string.archive_cards_move_to_folder), style = MaterialTheme.typography.bodyMedium) },
                 onClick = { showContextMenu = false; onManageFolders() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
             )
@@ -1765,7 +1766,7 @@ fun EditorialArchiveItemCard(
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
             DropdownMenuItem(
-                text = { Text("Delete", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) },
+                text = { Text(stringResource(R.string.archive_cards_delete), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) },
                 onClick = { showContextMenu = false; onDelete() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) }
             )
@@ -2024,7 +2025,7 @@ fun EditorialArchiveItemRow(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_link_external),
-                            contentDescription = "Open in browser",
+                            contentDescription = stringResource(R.string.archive_cards_a11y_open_in_browser),
                             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                             modifier = Modifier.size(16.dp)
                         )
@@ -2039,7 +2040,7 @@ fun EditorialArchiveItemRow(
         ) {
             if (item.type == SavedItemType.LINK) {
                 DropdownMenuItem(
-                    text = { Text("Open Link", style = MaterialTheme.typography.bodyMedium) },
+                    text = { Text(stringResource(R.string.archive_cards_open_link), style = MaterialTheme.typography.bodyMedium) },
                     onClick = {
                         showContextMenu = false
                         CobaltCustomTabsLauncher.launch(
@@ -2061,7 +2062,7 @@ fun EditorialArchiveItemRow(
                 )
             }
             DropdownMenuItem(
-                text = { Text("Move to Folder", style = MaterialTheme.typography.bodyMedium) },
+                text = { Text(stringResource(R.string.archive_cards_move_to_folder), style = MaterialTheme.typography.bodyMedium) },
                 onClick = { showContextMenu = false; onManageFolders() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
             )
@@ -2072,7 +2073,7 @@ fun EditorialArchiveItemRow(
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
             DropdownMenuItem(
-                text = { Text("Delete", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) },
+                text = { Text(stringResource(R.string.archive_cards_delete), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) },
                 onClick = { showContextMenu = false; onDelete() },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_delete), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) }
             )

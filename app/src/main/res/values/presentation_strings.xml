@@ -1,0 +1,862 @@
+<resources>
+
+    <!-- OcrCaptureActivity -->
+    <string name="ocr_capture_activity_a11y_exit_ocr_capture">Exit OCR Capture</string>
+    <string name="ocr_capture_activity_a11y_close">Close</string>
+    <string name="ocr_capture_activity_close">Close</string>
+    <string name="ocr_capture_activity_select_again">Select Again</string>
+    <string name="ocr_capture_activity_a11y_copy_url">Copy URL</string>
+    <string name="ocr_capture_activity_note_title">Note Title</string>
+    <string name="ocr_capture_activity_select_folders_tags">Select Folders / Tags</string>
+    <string name="ocr_capture_activity_new_folder">New Folder</string>
+    <string name="ocr_capture_activity_save_formatted_note_to_cobalt">Save Formatted Note to Cobalt</string>
+    <string name="ocr_capture_activity_reading_selection">Reading Selection...</string>
+    <string name="ocr_capture_activity_a11y_cancel">Cancel</string>
+    <string name="ocr_capture_activity_cancel">Cancel</string>
+
+    <!-- QuickShareActivity -->
+    <string name="quick_share_activity_review_shared_content">Review shared content</string>
+    <string name="quick_share_activity_share_up_to_100_items_at_once_nothing_was_saved">Share up to 100 items at once. Nothing was saved.</string>
+    <string name="quick_share_activity_try_again">Try again</string>
+    <string name="quick_share_activity_preparing_a_preview_save_it_when_you_re_ready">Preparing a preview. Save it when you\'re ready.</string>
+    <string name="quick_share_activity_cancel">Cancel</string>
+
+    <!-- AudioPlayerComponent -->
+    <string name="audio_player_component_transcribing">Transcribing…</string>
+    <string name="audio_player_component_retry_transcript">Retry Transcript</string>
+    <string name="audio_player_component_re_record">Re-record</string>
+
+    <!-- AudioRecorderComponent -->
+    <string name="audio_recorder_component_a11y_cancel_recording">Cancel recording</string>
+
+    <!-- ClearDisposableStorageBottomSheet -->
+    <string name="clear_disposable_storage_bottom_sheet_reviewed_older_versions_and_temporary_preview_cache">Reviewed older versions and temporary preview cache.</string>
+    <string name="clear_disposable_storage_bottom_sheet_saved_undo_redo_history_will_reset_removed_versions_can">Saved Undo / Redo history will reset. Removed versions cannot be restored.</string>
+    <string name="clear_disposable_storage_bottom_sheet_current_notes_saved_media_folders_settings_unsaved_draf">Current notes, saved media, folders, settings, unsaved drafts, active edits and recovery files.</string>
+    <string name="clear_disposable_storage_bottom_sheet_hold_for_five_seconds_to_clear_release_early_to_cancel">Hold for five seconds to clear. Release early to cancel.</string>
+    <string name="clear_disposable_storage_bottom_sheet_cancel">Cancel</string>
+
+    <!-- CobaltSelectionMenus -->
+    <string name="cobalt_selection_menus_insert_table">Insert table</string>
+    <string name="cobalt_selection_menus_choose_the_number_of_body_rows_and_columns_you_can_add">Choose the number of body rows and columns. You can add more later.</string>
+    <string name="cobalt_selection_menus_insert">Insert</string>
+    <string name="cobalt_selection_menus_cancel">Cancel</string>
+    <string name="cobalt_selection_menus_table_unchanged">Table unchanged</string>
+    <string name="cobalt_selection_menus_ok">OK</string>
+
+    <!-- CollapsibleCommonTopBar -->
+    <string name="collapsible_common_top_bar_a11y_back">Back</string>
+
+    <!-- DeleteUndoHost -->
+    <string name="delete_undo_host_undo">Undo</string>
+
+    <!-- ExpressiveCrashReportDialog -->
+    <string name="expressive_crash_report_dialog_app_crash_detected">App Crash Detected</string>
+    <string name="expressive_crash_report_dialog_help_us_fix_this_bug">HELP US FIX THIS BUG</string>
+    <string name="expressive_crash_report_dialog_cobalt_encountered_an_unexpected_error_on_its_previous">Cobalt encountered an unexpected error on its previous run. You can email the stack trace directly to the developer to get it resolved in the next release.</string>
+    <string name="expressive_crash_report_dialog_send_report_email">Send Report Email</string>
+    <string name="expressive_crash_report_dialog_copy">Copy</string>
+    <string name="expressive_crash_report_dialog_dismiss">Dismiss</string>
+
+    <!-- ExpressiveSettingsComponents -->
+    <string name="expressive_settings_components_a11y_more_information">More information</string>
+    <string name="expressive_settings_components_got_it">Got it</string>
+    <string name="expressive_settings_components_a11y_selected">Selected</string>
+    <string name="expressive_settings_components_a11y_refresh_models">Refresh models</string>
+    <string name="expressive_settings_components_refresh">Refresh</string>
+    <string name="expressive_settings_components_search_gemini_models">Search Gemini models...</string>
+    <string name="expressive_settings_components_a11y_search">Search</string>
+    <string name="expressive_settings_components_a11y_clear_search">Clear search</string>
+    <string name="expressive_settings_components_floating_scrollbar">Floating Scrollbar</string>
+    <string name="expressive_settings_components_tactile_glassmorphic_pill_for_rapid_drag_scrubbing_and">Tactile glassmorphic pill for rapid drag-scrubbing and jumps</string>
+    <string name="expressive_settings_components_configure_fast_scroll_pill_appearance_and_destinations">Configure fast-scroll pill appearance and destinations</string>
+    <string name="expressive_settings_components_active_destinations">ACTIVE DESTINATIONS</string>
+    <string name="expressive_settings_components_floating_scrollbar_is_never_displayed_in_settings_to_ke">Floating scrollbar is never displayed in Settings to keep preferences clean and distraction-free.</string>
+
+    <!-- FloatingScrollPill -->
+    <string name="floating_scroll_pill_a11y_scroll_to_top">Scroll to top</string>
+    <string name="floating_scroll_pill_a11y_scroll_to_bottom">Scroll to bottom</string>
+
+    <!-- FolderBottomSheet -->
+    <string name="folder_bottom_sheet_folder_name">Folder Name</string>
+    <string name="folder_bottom_sheet_pin_to_home">Pin to Home</string>
+    <string name="folder_bottom_sheet_color">Color</string>
+    <string name="folder_bottom_sheet_a11y_selected">Selected</string>
+    <string name="folder_bottom_sheet_icon">Icon</string>
+    <string name="folder_bottom_sheet_delete">Delete</string>
+    <string name="folder_bottom_sheet_cancel">Cancel</string>
+
+    <!-- FolderSearchField -->
+    <string name="folder_search_field_search_folders">Search folders...</string>
+
+    <!-- GlobalExpandingFab -->
+    <string name="global_expanding_fab_movie_anime">Movie / Anime</string>
+    <string name="global_expanding_fab_a11y_movie_anime">Movie / Anime</string>
+    <string name="global_expanding_fab_import">Import</string>
+    <string name="global_expanding_fab_a11y_import_bookmarks_or_notes">Import bookmarks or notes</string>
+    <string name="global_expanding_fab_quick_note">Quick Note</string>
+    <string name="global_expanding_fab_a11y_quick_note">Quick Note</string>
+    <string name="global_expanding_fab_voice_memo">Voice Memo</string>
+    <string name="global_expanding_fab_a11y_voice_memo">Voice Memo</string>
+    <string name="global_expanding_fab_new_folder">New Folder</string>
+    <string name="global_expanding_fab_a11y_new_folder">New Folder</string>
+    <string name="global_expanding_fab_new_item">New Item</string>
+    <string name="global_expanding_fab_a11y_new_item">New Item</string>
+    <string name="global_expanding_fab_a11y_add_options">Add options</string>
+    <string name="global_expanding_fab_cancel">Cancel</string>
+    <string name="global_expanding_fab_save">Save</string>
+    <string name="global_expanding_fab_title">Title</string>
+    <string name="global_expanding_fab_retry_loading_draft">Retry loading draft</string>
+    <string name="global_expanding_fab_start_typing_thoughts_in_markdown">Start typing thoughts in markdown...</string>
+    <string name="global_expanding_fab_nothing_to_preview_yet_start_typing_in_edit_mode">Nothing to preview yet. Start typing in Edit mode!</string>
+
+    <!-- HomeFilterBottomSheet -->
+    <string name="home_filter_bottom_sheet_filter_sort">Filter &amp; Sort</string>
+    <string name="home_filter_bottom_sheet_organization_archive">ORGANIZATION &amp; ARCHIVE</string>
+    <string name="home_filter_bottom_sheet_reset">Reset</string>
+
+    <!-- HowToCaptureBottomSheet -->
+    <string name="how_to_capture_bottom_sheet_a11y_cobalt">Cobalt</string>
+    <string name="how_to_capture_bottom_sheet_keep_it_with_cobalt">Keep it with Cobalt</string>
+    <string name="how_to_capture_bottom_sheet_save_something_from_any_app_in_two_taps">Save something from any app in two taps.</string>
+    <string name="how_to_capture_bottom_sheet_got_it">Got it</string>
+    <string name="how_to_capture_bottom_sheet_create_a_note_instead">Create a note instead</string>
+
+    <!-- InAppTrailerPlayer -->
+    <string name="in_app_trailer_player_this_provider_doesn_t_offer_an_in_app_trailer">This provider doesn’t offer an in-app trailer.</string>
+    <string name="in_app_trailer_player_the_android_video_player_is_unavailable">The Android video player is unavailable.</string>
+    <string name="in_app_trailer_player_loading_trailer">Loading trailer…</string>
+    <string name="in_app_trailer_player_retry_trailer">Retry trailer</string>
+    <string name="in_app_trailer_player_open_on_provider">Open on provider</string>
+
+    <!-- InlineNewFolderCreator -->
+    <string name="inline_new_folder_creator_icon">Icon</string>
+    <string name="inline_new_folder_creator_folder_name">Folder name...</string>
+    <string name="inline_new_folder_creator_add">Add</string>
+    <string name="inline_new_folder_creator_a11y_cancel">Cancel</string>
+
+    <!-- KnowledgeHeatmap -->
+    <string name="knowledge_heatmap_tap_any_day_to_view_activity">Tap any day to view activity</string>
+
+    <!-- MarkdownRenderer -->
+    <string name="markdown_renderer_this_markdown_needs_large_note_mode_open_the_note_to_re">This Markdown needs large-note mode. Open the note to read or export its complete body.</string>
+
+    <!-- MediaHubFilterBottomSheet -->
+    <string name="media_hub_filter_bottom_sheet_media_hub_filters">Media Hub Filters</string>
+    <string name="media_hub_filter_bottom_sheet_movies_tv_anime_manga">MOVIES, TV, ANIME &amp; MANGA</string>
+    <string name="media_hub_filter_bottom_sheet_reset">Reset</string>
+
+    <!-- MediaMoreInfoContent -->
+    <string name="media_more_info_content_additional_information">Additional information</string>
+    <string name="media_more_info_content_myanimelist_rating">MyAnimeList rating</string>
+    <string name="media_more_info_content_ratings">Ratings</string>
+    <string name="media_more_info_content_trakt_rating_distribution">Trakt rating distribution</string>
+    <string name="media_more_info_content_quality_across_seasons">Quality across seasons</string>
+    <string name="media_more_info_content_community">Community</string>
+    <string name="media_more_info_content_created_by">Created by</string>
+    <string name="media_more_info_content_production">Production</string>
+    <string name="media_more_info_content_more_on_the_web">More on the web</string>
+
+    <!-- MediaSearchBottomSheet -->
+    <string name="media_search_bottom_sheet_search_movies_tv_anime">Search Movies, TV &amp; Anime</string>
+    <string name="media_search_bottom_sheet_a11y_close">Close</string>
+    <string name="media_search_bottom_sheet_search_title">Search title...</string>
+    <string name="media_search_bottom_sheet_a11y_clear">Clear</string>
+    <string name="media_search_bottom_sheet_saved">Saved</string>
+    <string name="media_search_bottom_sheet_a11y_select_status">Select status</string>
+
+    <!-- MoveToFolderDialog -->
+    <string name="move_to_folder_dialog_a11y_close">Close</string>
+    <string name="move_to_folder_dialog_suggested">Suggested</string>
+    <string name="move_to_folder_dialog_create_new_folder">Create New Folder</string>
+    <string name="move_to_folder_dialog_cancel">Cancel</string>
+
+    <!-- NoteActionsBottomSheet -->
+    <string name="note_actions_bottom_sheet_note_actions">NOTE ACTIONS</string>
+    <string name="note_actions_bottom_sheet_note_outline">Note outline</string>
+    <string name="note_actions_bottom_sheet_a11y_close">Close</string>
+    <string name="note_actions_bottom_sheet_no_headings_found">No headings found</string>
+    <string name="note_actions_bottom_sheet_add_markdown_headings_like_heading_or_subheading_to_see">Add markdown headings like \'# Heading\' or \'## Subheading\' to see an outline here.</string>
+    <string name="note_actions_bottom_sheet_find_in_note">Find in note…</string>
+    <string name="note_actions_bottom_sheet_a11y_previous_match">Previous match</string>
+    <string name="note_actions_bottom_sheet_a11y_next_match">Next match</string>
+    <string name="note_actions_bottom_sheet_a11y_close_search">Close search</string>
+
+    <!-- ReleaseApkActions -->
+    <string name="release_apk_actions_download_unavailable">Download unavailable</string>
+    <string name="release_apk_actions_view_github_release">View GitHub release</string>
+
+    <!-- ReleaseNotesBottomSheet -->
+    <string name="release_notes_bottom_sheet_what_s_new_in_cobalt">What\'s New in Cobalt</string>
+    <string name="release_notes_bottom_sheet_a11y_close">Close</string>
+    <string name="release_notes_bottom_sheet_no_detailed_release_notes_found_for_this_version">No detailed release notes found for this version.</string>
+    <string name="release_notes_bottom_sheet_view_full_changelog_version_history">View Full Changelog &amp; Version History</string>
+
+    <!-- ScreeningSettingsComponents -->
+    <string name="screening_settings_components_recommend">Recommend</string>
+    <string name="screening_settings_components_choose_the_titles_this_card_can_suggest">Choose the titles this card can suggest.</string>
+    <string name="screening_settings_components_title_types">TITLE TYPES</string>
+    <string name="screening_settings_components_one_choice_per_card_only_your_saved_titles_are_included">One choice per card. Only your saved titles are included.</string>
+    <string name="screening_settings_components_what_do_you_think">What do you think?</string>
+
+    <!-- StorageUsageCard -->
+    <string name="storage_usage_card_on_this_device">On this device</string>
+    <string name="storage_usage_card_storage_used_by_cobalt_including_notes_media_and_retain">Storage used by Cobalt, including notes, media and retained data.</string>
+
+    <!-- SurveyBottomSheet -->
+    <string name="survey_bottom_sheet_make_cobalt_better">Make Cobalt better</string>
+    <string name="survey_bottom_sheet_a_few_taps_your_honest_take">A few taps. Your honest take.</string>
+    <string name="survey_bottom_sheet_a_small_annoyance_a_bug_or_an_idea">A small annoyance, a bug, or an idea…</string>
+    <string name="survey_bottom_sheet_your_email_app_handles_sending_the_response_includes_ap">Your email app handles sending. The response includes app, device and Android versions.</string>
+    <string name="survey_bottom_sheet_all_questions_are_optional_nothing_is_selected_for_you">All questions are optional. Nothing is selected for you.</string>
+    <string name="survey_bottom_sheet_clear">Clear</string>
+
+    <!-- TextImportAction -->
+    <string name="text_import_action_import_all_text_as_notes_of_up_to_50_mb_each_your_sourc">Import all text as notes of up to 50 MB each? Your source file stays unchanged.</string>
+    <string name="text_import_action_not_now">Not now</string>
+    <string name="text_import_action_split_now">Split now</string>
+    <string name="text_import_action_split_into_notes">Split into notes</string>
+    <string name="text_import_action_cancel_import">Cancel import</string>
+    <string name="text_import_action_done">Done</string>
+    <string name="text_import_action_open_note">Open note</string>
+    <string name="text_import_action_try_again">Try again</string>
+
+    <!-- TraktMediaControls -->
+    <string name="trakt_media_controls_your_rating">Your rating</string>
+    <string name="trakt_media_controls_seasons_episodes">Seasons &amp; episodes</string>
+    <string name="trakt_media_controls_watch_progress">Watch progress</string>
+    <string name="trakt_media_controls_saved_playback_position_from_trakt">Saved playback position from Trakt</string>
+    <string name="trakt_media_controls_no_seasons_available">No seasons available</string>
+    <string name="trakt_media_controls_refresh">Refresh</string>
+    <string name="trakt_media_controls_no_episode_information_is_available_yet">No episode information is available yet.</string>
+
+    <!-- UnavailableMediaPlaceholder -->
+    <string name="unavailable_media_placeholder_a11y_media_unavailable">Media Unavailable</string>
+
+    <!-- UpdateAvailableBottomSheet -->
+    <string name="update_available_bottom_sheet_new_update_available">New Update Available</string>
+    <string name="update_available_bottom_sheet_view_full_changelog">View Full Changelog</string>
+    <string name="update_available_bottom_sheet_remind_me_later">Remind Me Later</string>
+
+    <!-- VideoPlayer -->
+    <string name="video_player_a11y_playback_error">Playback Error</string>
+    <string name="video_player_unable_to_play_video">Unable to play video</string>
+    <string name="video_player_a11y_retry">Retry</string>
+    <string name="video_player_retry">Retry</string>
+
+    <!-- ImageShareBottomSheet -->
+    <string name="image_share_bottom_sheet_a11y_copied">Copied</string>
+
+    <!-- ImageShareCard -->
+    <string name="image_share_card_image_unavailable">Image unavailable</string>
+    <string name="image_share_card_a11y_cobalt">Cobalt</string>
+
+    <!-- LinkShareBottomSheet -->
+    <string name="link_share_bottom_sheet_a11y_copied">Copied</string>
+
+    <!-- LinkShareCard -->
+    <string name="link_share_card_a11y_cobalt">Cobalt</string>
+
+    <!-- MovieShareBottomSheet -->
+    <string name="movie_share_bottom_sheet_a11y_copied">Copied</string>
+
+    <!-- MovieShareCard -->
+    <string name="movie_share_card_a11y_cobalt">Cobalt</string>
+
+    <!-- NoteShareBottomSheet -->
+    <string name="note_share_bottom_sheet_a11y_copied">Copied</string>
+
+    <!-- NoteShareCard -->
+    <string name="note_share_card_a11y_cobalt">Cobalt</string>
+
+    <!-- ShareControlToolbar -->
+    <string name="share_control_toolbar_a11y_shuffle_tagline">Shuffle tagline</string>
+
+    <!-- SideDockContent -->
+    <string name="side_dock_content_cobalt_sidedock">Cobalt SideDock</string>
+    <string name="side_dock_content_a11y_close">Close</string>
+    <string name="side_dock_content_recents">RECENTS</string>
+    <string name="side_dock_content_no_recent_items_yet">No recent items yet</string>
+    <string name="side_dock_content_a11y_back">Back</string>
+    <string name="side_dock_content_preview_open_cobalt_for_the_complete_note">Preview · open Cobalt for the complete note</string>
+    <string name="side_dock_content_retry">Retry</string>
+    <string name="side_dock_content_media_hub">Media Hub</string>
+    <string name="side_dock_content_a11y_open_full_media_hub">Open Full Media Hub</string>
+    <string name="side_dock_content_a11y_search">Search</string>
+    <string name="side_dock_content_search_movies_tv_shows_anime">Search movies, TV shows, anime...</string>
+    <string name="side_dock_content_a11y_clear">Clear</string>
+    <string name="side_dock_content_type_a_title_to_search">Type a title to search...</string>
+    <string name="side_dock_content_no_results_found">No results found</string>
+
+    <!-- AboutScreen -->
+    <string name="about_screen_about_cobalt">About Cobalt</string>
+    <string name="about_screen_universal_local_archive">Universal local archive</string>
+    <string name="about_screen_a11y_back">Back</string>
+    <string name="about_screen_a11y_github_repository">GitHub Repository</string>
+    <string name="about_screen_cobalt">Cobalt</string>
+    <string name="about_screen_a_universal_capture_tool_and_private_knowledge_archive">A universal capture tool and private knowledge archive.</string>
+    <string name="about_screen_agpl_3_0">AGPL-3.0</string>
+    <string name="about_screen_zero_trackers">Zero Trackers</string>
+    <string name="about_screen_made_with_love_for_personal_knowledge_freedom">Made with love for personal knowledge freedom!</string>
+    <string name="about_screen_why_cobalt_was_built">Why Cobalt was built</string>
+    <string name="about_screen_crafted_by_hanan_bhatti">Crafted by Hanan Bhatti</string>
+    <string name="about_screen_cobalt_uses_trakt_and_the_tmdb_api_for_metadata_but_is">Cobalt uses Trakt and the TMDB API for metadata but is not certified or endorsed by Trakt or TMDB.</string>
+    <string name="about_screen_built_with_jetpack_compose_cobalt_2026">Built with Jetpack Compose · Cobalt 2026</string>
+
+    <!-- AdaptiveRemindersSettingsScreen -->
+    <string name="adaptive_reminders_settings_screen_not_opened_for">Not opened for</string>
+    <string name="adaptive_reminders_settings_screen_choose_how_long_an_item_stays_unopened_before_it_can_be">Choose how long an item stays unopened before it can be suggested.</string>
+    <string name="adaptive_reminders_settings_screen_press_and_hold_for_five_seconds_release_to_cancel">Press and hold for five seconds. Release to cancel.</string>
+
+    <!-- AiAdvancedSettingsScreen -->
+    <string name="ai_advanced_settings_screen_include_in_captures">Include in captures</string>
+    <string name="ai_advanced_settings_screen_additional_instructions">Additional instructions</string>
+    <string name="ai_advanced_settings_screen_save_instructions">Save instructions</string>
+    <string name="ai_advanced_settings_screen_use_default">Use default</string>
+    <string name="ai_advanced_settings_screen_undo">Undo</string>
+    <string name="ai_advanced_settings_screen_image_capture_only">Image capture only</string>
+    <string name="ai_advanced_settings_screen_applies_to_full_images_and_selected_regions_cobalt_keep">Applies to full images and selected regions. Cobalt keeps the title, text and links format. Voice transcription is unchanged.</string>
+
+    <!-- AiModelsSettingsScreen -->
+    <string name="ai_models_settings_screen_paste_api_key">Paste API key</string>
+    <string name="ai_models_settings_screen_settings_saved">Settings saved</string>
+    <string name="ai_models_settings_screen_save">Save</string>
+    <string name="ai_models_settings_screen_search_models">Search models...</string>
+    <string name="ai_models_settings_screen_a11y_search">Search</string>
+    <string name="ai_models_settings_screen_a11y_clear_search">Clear search</string>
+    <string name="ai_models_settings_screen_a11y_refresh_model_list">Refresh model list</string>
+    <string name="ai_models_settings_screen_change_provider">Change provider</string>
+    <string name="ai_models_settings_screen_choose_another_provider_for_voice_notes_cobalt_does_not">Choose another provider for voice notes. Cobalt does not support audio uploads here yet.</string>
+    <string name="ai_models_settings_screen_apply">Apply</string>
+
+    <!-- AiUsageSettingsScreen -->
+    <string name="ai_usage_settings_screen_tokens">Tokens</string>
+    <string name="ai_usage_settings_screen_responses">Responses</string>
+    <string name="ai_usage_settings_screen_unavailable">Unavailable</string>
+    <string name="ai_usage_settings_screen_shows_retained_activity_from_up_to_200_recent_provider">Shows retained activity from up to 200 recent provider responses. Missing counts are never estimated. A response can use tokens even when capture validation fails. This is not a billing total.</string>
+
+    <!-- AppearancePreview -->
+    <string name="appearance_preview_cobalt">Cobalt</string>
+
+    <!-- AppearanceSettingsScreen -->
+    <string name="appearance_settings_screen_live_preview">LIVE PREVIEW</string>
+    <string name="appearance_settings_screen_a11y_grid_preview">Grid preview</string>
+    <string name="appearance_settings_screen_a11y_list_preview">List preview</string>
+
+    <!-- ArchiveCards -->
+    <string name="archive_cards_a11y_selected">Selected</string>
+    <string name="archive_cards_a11y_open_in_browser">Open in browser</string>
+    <string name="archive_cards_a11y_video">Video</string>
+    <string name="archive_cards_video_media">Video Media</string>
+    <string name="archive_cards_a11y_audio">Audio</string>
+    <string name="archive_cards_audio_recording">Audio Recording</string>
+    <string name="archive_cards_open_link">Open Link</string>
+    <string name="archive_cards_move_to_folder">Move to Folder</string>
+    <string name="archive_cards_delete">Delete</string>
+
+    <!-- BackgroundActivitySettingsScreen -->
+    <string name="background_activity_settings_screen_open_app_settings">Open app settings</string>
+    <string name="background_activity_settings_screen_each_feature_follows_its_own_settings">Each feature follows its own settings.</string>
+
+    <!-- BackupSettingsScreen -->
+    <string name="backup_settings_screen_save_recovery_key">Save recovery key</string>
+    <string name="backup_settings_screen_last_8_characters">Last 8 characters</string>
+    <string name="backup_settings_screen_location_details">Location details</string>
+    <string name="backup_settings_screen_backup_size">Backup size</string>
+    <string name="backup_settings_screen_last_complete_backup">Last complete backup</string>
+    <string name="backup_settings_screen_recent_recovery_copies">Recent recovery copies</string>
+    <string name="backup_settings_screen_last_attempt">Last attempt</string>
+    <string name="backup_settings_screen_view_items_needing_attention">View items needing attention</string>
+    <string name="backup_settings_screen_disconnect_location">Disconnect location</string>
+    <string name="backup_settings_screen_find_an_item">Find an item</string>
+    <string name="backup_settings_screen_saved_content">Saved content</string>
+    <string name="backup_settings_screen_folders">Folders</string>
+    <string name="backup_settings_screen_find_a_folder">Find a folder</string>
+    <string name="backup_settings_screen_all_folders">All folders</string>
+    <string name="backup_settings_screen_choose_folders">Choose folders</string>
+    <string name="backup_settings_screen_include">Include</string>
+    <string name="backup_settings_screen_exclude">Exclude</string>
+    <string name="backup_settings_screen_follow_other_folders">Follow other folders</string>
+    <string name="backup_settings_screen_also_include">Also include</string>
+    <string name="backup_settings_screen_app_preferences">App preferences</string>
+    <string name="backup_settings_screen_minimum_battery">Minimum battery</string>
+    <string name="backup_settings_screen_nextcloud">Nextcloud</string>
+    <string name="backup_settings_screen_webdav">WebDAV</string>
+    <string name="backup_settings_screen_username">Username</string>
+    <string name="backup_settings_screen_password">Password</string>
+    <string name="backup_settings_screen_recovery_key">Recovery key</string>
+
+    <!-- BookmarkTransferRows -->
+    <string name="bookmark_transfer_rows_choose_a_folder">Choose a folder</string>
+    <string name="bookmark_transfer_rows_select_a_folder_or_create_one_below">Select a folder or create one below.</string>
+    <string name="bookmark_transfer_rows_creating_folder">Creating folder…</string>
+    <string name="bookmark_transfer_rows_new_folder">New folder</string>
+
+    <!-- BookmarkTransferScreen -->
+    <string name="bookmark_transfer_screen_completed_batches_are_kept_if_you_cancel">Completed batches are kept if you cancel.</string>
+    <string name="bookmark_transfer_screen_done">Done</string>
+    <string name="bookmark_transfer_screen_try_again">Try again</string>
+    <string name="bookmark_transfer_screen_import_bookmarks">Import bookmarks</string>
+    <string name="bookmark_transfer_screen_choose_another_file">Choose another file</string>
+    <string name="bookmark_transfer_screen_existing_titles_and_descriptions_stay_previews_load_in">Existing titles and descriptions stay. Previews load in the background after links are saved.</string>
+    <string name="bookmark_transfer_screen_keep_folders">Keep folders</string>
+    <string name="bookmark_transfer_screen_one_folder">One folder</string>
+    <string name="bookmark_transfer_screen_use_a_spaced_slash_between_folder_levels_matching_desti">Use a spaced slash ( / ) between folder levels. Matching destination names combine links.</string>
+    <string name="bookmark_transfer_screen_bookmarks_outside_folders_stay_ungrouped">Bookmarks outside folders stay ungrouped.</string>
+    <string name="bookmark_transfer_screen_some_destinations_share_a_name_and_will_be_combined">Some destinations share a name and will be combined.</string>
+    <string name="bookmark_transfer_screen_save_html_file">Save HTML file</string>
+    <string name="bookmark_transfer_screen_choose_where_to_save_in_the_next_step">Choose where to save in the next step</string>
+    <string name="bookmark_transfer_screen_bookmarks_html">Bookmarks HTML</string>
+    <string name="bookmark_transfer_screen_urls_titles_dates_and_descriptions">URLs, titles, dates and descriptions</string>
+    <string name="bookmark_transfer_screen_all_links">All links</string>
+    <string name="bookmark_transfer_screen_choose_folders">Choose folders</string>
+
+    <!-- CaptureDraftRecoveryScreen -->
+    <string name="capture_draft_recovery_screen_a11y_draft_actions">Draft actions</string>
+
+    <!-- CaptureScreen -->
+    <string name="capture_screen_a11y_new_folder">New Folder</string>
+    <string name="capture_screen_new">New</string>
+    <string name="capture_screen_no_custom_folders_yet">No custom folders yet</string>
+    <string name="capture_screen_save_destination">Save destination</string>
+    <string name="capture_screen_got_it">Got it</string>
+    <string name="capture_screen_a11y_paste">Paste</string>
+    <string name="capture_screen_draft_restored">Draft restored</string>
+    <string name="capture_screen_capture_your_thoughts_or_paste_clipboard_contents">Capture your thoughts or paste clipboard contents...</string>
+    <string name="capture_screen_nothing_to_preview_yet_start_typing_in_edit_mode">Nothing to preview yet. Start typing in Edit mode!</string>
+    <string name="capture_screen_transcribing_audio">Transcribing audio…</string>
+    <string name="capture_screen_audio_transcription_will_appear_here_or_you_can_type_yo">Audio transcription will appear here, or you can type your notes...</string>
+    <string name="capture_screen_nothing_to_preview_yet_record_audio_or_type_notes_in_ed">Nothing to preview yet. Record audio or type notes in Edit mode!</string>
+    <string name="capture_screen_a11y_link">Link</string>
+    <string name="capture_screen_a11y_clear_url">Clear URL</string>
+    <string name="capture_screen_extracting_real_time_link_preview">Extracting real-time link preview...</string>
+    <string name="capture_screen_a11y_error">Error</string>
+    <string name="capture_screen_extraction_failed">Extraction Failed</string>
+    <string name="capture_screen_a11y_retry">Retry</string>
+    <string name="capture_screen_retry">Retry</string>
+    <string name="capture_screen_a11y_refresh">Refresh</string>
+    <string name="capture_screen_refresh">Refresh</string>
+    <string name="capture_screen_description">DESCRIPTION</string>
+    <string name="capture_screen_add_or_edit_link_description">Add or edit link description...</string>
+    <string name="capture_screen_source_link">SOURCE LINK</string>
+    <string name="capture_screen_a11y_open_link">Open Link</string>
+    <string name="capture_screen_a11y_cancel">Cancel</string>
+    <string name="capture_screen_cancel">Cancel</string>
+    <string name="capture_screen_a11y_edit_mode">Edit Mode</string>
+    <string name="capture_screen_edit_note">Edit Note</string>
+    <string name="capture_screen_a11y_delete_file">Delete File</string>
+    <string name="capture_screen_shared_image_ocr">Shared Image OCR</string>
+    <string name="capture_screen_draw_mode">Draw Mode</string>
+    <string name="capture_screen_a11y_selected_image">Selected Image</string>
+    <string name="capture_screen_extracting_text">Extracting text…</string>
+    <string name="capture_screen_review_extracted_links">Review Extracted Links</string>
+    <string name="capture_screen_a11y_copy_url">Copy URL</string>
+    <string name="capture_screen_confirm_save_selected_links">Confirm &amp; Save Selected Links</string>
+    <string name="capture_screen_search_movies_tv_shows_anime">Search Movies, TV Shows &amp; Anime</string>
+    <string name="capture_screen_search_movies_tv_shows_anime_2">Search movies, TV shows, anime...</string>
+    <string name="capture_screen_a11y_search">Search</string>
+    <string name="capture_screen_a11y_clear_search">Clear search</string>
+    <string name="capture_screen_selected_media_preview">Selected Media Preview</string>
+    <string name="capture_screen_a11y_change">Change</string>
+    <string name="capture_screen_change">Change</string>
+    <string name="capture_screen_transcription_notes">Transcription / Notes:</string>
+    <string name="capture_screen_a11y_clear">Clear</string>
+    <string name="capture_screen_a11y_retry_extraction">Retry Extraction</string>
+    <string name="capture_screen_retry_extraction">Retry Extraction</string>
+    <string name="capture_screen_no_preview_available">No preview available</string>
+    <string name="capture_screen_click_to_attempt_metadata_extraction">Click to attempt metadata extraction</string>
+    <string name="capture_screen_a11y_shared_visual_asset">Shared visual asset</string>
+    <string name="capture_screen_title">Title</string>
+    <string name="capture_screen_title_cannot_exceed_200_characters">Title cannot exceed 200 characters</string>
+
+    <!-- ContinuousNoteEditor -->
+    <string name="continuous_note_editor_export_unsaved_edits">Export unsaved edits</string>
+    <string name="continuous_note_editor_cancel">Cancel</string>
+    <string name="continuous_note_editor_read_plain_text">Read plain text</string>
+    <string name="continuous_note_editor_export">Export</string>
+    <string name="continuous_note_editor_retry_editing">Retry editing</string>
+    <string name="continuous_note_editor_the_saved_note_is_retained_reopen_it_or_use_note_recove">The saved note is retained. Reopen it or use Note Recovery.</string>
+    <string name="continuous_note_editor_find_in_note">Find in note...</string>
+    <string name="continuous_note_editor_a11y_previous_match">Previous match</string>
+    <string name="continuous_note_editor_a11y_next_match">Next match</string>
+    <string name="continuous_note_editor_a11y_toggle_replace">Toggle replace</string>
+    <string name="continuous_note_editor_a11y_close_find_and_replace">Close find and replace</string>
+    <string name="continuous_note_editor_replace_with">Replace with...</string>
+    <string name="continuous_note_editor_replace">Replace</string>
+    <string name="continuous_note_editor_all">All</string>
+
+    <!-- DetailScreen -->
+    <string name="detail_screen_preparing_share">Preparing Share...</string>
+    <string name="detail_screen_downloading_the_saved_media_so_it_can_be_shared">Downloading the saved media so it can be shared.</string>
+    <string name="detail_screen_a11y_close">Close</string>
+    <string name="detail_screen_a11y_share_item">Share item</string>
+    <string name="detail_screen_a11y_share">Share</string>
+    <string name="detail_screen_a11y_edit">Edit</string>
+    <string name="detail_screen_edit_item">Edit Item</string>
+    <string name="detail_screen_a11y_copy">Copy</string>
+    <string name="detail_screen_code_snippet">CODE SNIPPET</string>
+    <string name="detail_screen_a11y_fullscreen_image">Fullscreen Image</string>
+
+    <!-- FeedbackScreen -->
+    <string name="feedback_screen_feedback_contributions">Feedback &amp; Contributions</string>
+    <string name="feedback_screen_community_bug_reporting">COMMUNITY &amp; BUG REPORTING</string>
+    <string name="feedback_screen_a11y_back">Back</string>
+    <string name="feedback_screen_bug_summary_title">Bug Summary Title *</string>
+    <string name="feedback_screen_e_g_ocr_preview_freezes_on_rotation">e.g. OCR preview freezes on rotation</string>
+    <string name="feedback_screen_detailed_description">Detailed Description *</string>
+    <string name="feedback_screen_describe_the_unexpected_behavior_and_steps_leading_up_t">Describe the unexpected behavior and steps leading up to it...</string>
+    <string name="feedback_screen_steps_to_reproduce_optional">Steps to Reproduce (Optional)</string>
+    <string name="feedback_screen_add_step">Add Step</string>
+    <string name="feedback_screen_no_steps_added_yet_tap_add_step_to_list_exact_reproduct">No steps added yet. Tap \'+ Add Step\' to list exact reproduction steps.</string>
+    <string name="feedback_screen_a11y_delete_step">Delete step</string>
+    <string name="feedback_screen_screenshot_or_video_recording_optional">Screenshot or Video Recording (Optional)</string>
+    <string name="feedback_screen_a11y_remove">Remove</string>
+    <string name="feedback_screen_attach_screenshot_or_recording">Attach Screenshot or Recording</string>
+    <string name="feedback_screen_bug_report_submitted_thank_you_for_helping_us_improve_c">Bug Report Submitted! Thank you for helping us improve Cobalt.</string>
+    <string name="feedback_screen_report_another">Report Another</string>
+    <string name="feedback_screen_done">Done</string>
+    <string name="feedback_screen_preparing_github_issue">Preparing GitHub Issue...</string>
+    <string name="feedback_screen_open_pre_filled_github_issue">Open Pre-filled GitHub Issue</string>
+    <string name="feedback_screen_send_via_email_client">Send via Email Client</string>
+    <string name="feedback_screen_share_or_save_report_file_md">Share or Save Report File (MD)</string>
+    <string name="feedback_screen_feature_title">Feature Title *</string>
+    <string name="feedback_screen_e_g_obsidian_vault_sync">e.g. Obsidian Vault sync</string>
+    <string name="feedback_screen_what_problem_does_this_feature_solve">What problem does this feature solve? *</string>
+    <string name="feedback_screen_describe_the_friction_or_workflow_limitation_you_experi">Describe the friction or workflow limitation you experience...</string>
+    <string name="feedback_screen_proposed_solution_design">Proposed Solution &amp; Design *</string>
+    <string name="feedback_screen_describe_how_you_envision_this_feature_working_in_cobal">Describe how you envision this feature working in Cobalt...</string>
+    <string name="feedback_screen_importance_priority_level">Importance / Priority Level</string>
+    <string name="feedback_screen_i_consent_to_sharing_this_feature_request_to_help_guide">I consent to sharing this feature request to help guide the Cobalt roadmap.</string>
+    <string name="feedback_screen_feature_request_submitted_we_love_your_ideas">Feature Request Submitted! We love your ideas.</string>
+    <string name="feedback_screen_new_request">New Request</string>
+    <string name="feedback_screen_preparing_github_request">Preparing GitHub Request...</string>
+    <string name="feedback_screen_open_pre_filled_github_request">Open Pre-filled GitHub Request</string>
+    <string name="feedback_screen_share_or_save_request_file_md">Share or Save Request File (MD)</string>
+
+    <!-- FoldersScreen -->
+    <string name="folders_screen_preparing_share">Preparing Share...</string>
+    <string name="folders_screen_downloading_the_saved_media_so_it_can_be_shared">Downloading the saved media so it can be shared.</string>
+    <string name="folders_screen_folders">Folders</string>
+    <string name="folders_screen_search_folders">Search folders...</string>
+    <string name="folders_screen_a11y_search_icon">Search icon</string>
+    <string name="folders_screen_a11y_clear_search">Clear search</string>
+    <string name="folders_screen_system_categories">System Categories</string>
+    <string name="folders_screen_pinned_folders">Pinned Folders</string>
+    <string name="folders_screen_custom_folders">Custom Folders</string>
+    <string name="folders_screen_no_custom_folders_yet">No custom folders yet</string>
+    <string name="folders_screen_a11y_new_folder">New Folder</string>
+    <string name="folders_screen_a11y_customize">Customize</string>
+    <string name="folders_screen_a11y_pinned">Pinned</string>
+    <string name="folders_screen_a11y_back">Back</string>
+    <string name="folders_screen_a11y_capture">Capture</string>
+    <string name="folders_screen_this_folder_is_empty">This Folder is empty</string>
+    <string name="folders_screen_save_links_or_files_then_assign_them_to_this_folder_to">Save links or files, then assign them to this folder to organize.</string>
+    <string name="folders_screen_voice_memo_transcription">Voice Memo Transcription</string>
+    <string name="folders_screen_full_details">Full Details</string>
+    <string name="folders_screen_open_in_browser">Open in Browser</string>
+    <string name="folders_screen_copy_to_clipboard">Copy to Clipboard</string>
+    <string name="folders_screen_listen_play_audio">Listen / Play Audio</string>
+    <string name="folders_screen_move_assign_folders">Move / Assign Folders</string>
+    <string name="folders_screen_share">Share</string>
+    <string name="folders_screen_delete_folder">Delete Folder</string>
+    <string name="folders_screen_delete">Delete</string>
+    <string name="folders_screen_cancel">Cancel</string>
+
+    <!-- HomePullSearchBar -->
+    <string name="home_pull_search_bar_search_saved_items">Search saved items</string>
+    <string name="home_pull_search_bar_recent_captures">Recent captures</string>
+
+    <!-- HomeScreen -->
+    <string name="home_screen_a11y_clear_selection">Clear selection</string>
+    <string name="home_screen_a11y_bulk_tag_folders">Bulk tag folders</string>
+    <string name="home_screen_a11y_bulk_delete_selected">Bulk delete selected</string>
+    <string name="home_screen_cobalt">Cobalt</string>
+    <string name="home_screen_a11y_filter_and_sort">Filter and Sort</string>
+    <string name="home_screen_no_matching_items">No matching items</string>
+    <string name="home_screen_try_a_different_search">Try a different search.</string>
+    <string name="home_screen_clear_search">Clear search</string>
+    <string name="home_screen_clear_filter">Clear filter</string>
+    <string name="home_screen_nothing_saved_yet">Nothing saved yet</string>
+    <string name="home_screen_your_saved_items_will_appear_here">Your saved items will appear here.</string>
+    <string name="home_screen_add_something">Add something</string>
+    <string name="home_screen_welcome_to_cobalt">Welcome to Cobalt</string>
+    <string name="home_screen_save_links_notes_images_code_and_anything_worth_keeping">Save links, notes, images, code, and anything worth keeping.</string>
+    <string name="home_screen_add_your_first_item">Add your first item</string>
+    <string name="home_screen_how_to_capture">How to capture</string>
+    <string name="home_screen_your_cobalt_is_ready">Your Cobalt is Ready!</string>
+    <string name="home_screen_share_from_any_app_or_add_notes_manually">Share from any app or add notes manually.</string>
+    <string name="home_screen_a11y_dismiss_guide">Dismiss guide</string>
+    <string name="home_screen_capture_links_photos_code_and_notes_in_seconds">Capture links, photos, code, and notes in seconds.</string>
+    <string name="home_screen_how_to_get_started">HOW TO GET STARTED</string>
+    <string name="home_screen_any_app">Any App</string>
+
+    <!-- LazyMarkdownNote -->
+    <string name="lazy_markdown_note_loading_note_content">Loading note content…</string>
+    <string name="lazy_markdown_note_this_note_has_no_text">This note has no text.</string>
+    <string name="lazy_markdown_note_loading_more_of_this_note">Loading more of this note…</string>
+    <string name="lazy_markdown_note_this_note_could_not_be_rendered_use_plain_text_or_expor">This note could not be rendered. Use plain text or Export; its body is retained.</string>
+
+    <!-- LegalScreen -->
+    <string name="legal_screen_a11y_back">Back</string>
+    <string name="legal_screen_faq">FAQ</string>
+
+    <!-- MediaDetailScreen -->
+    <string name="media_detail_screen_change_status">CHANGE STATUS</string>
+    <string name="media_detail_screen_genres">GENRES</string>
+    <string name="media_detail_screen_where_to_watch">Where to watch</string>
+    <string name="media_detail_screen_synopsis">SYNOPSIS</string>
+    <string name="media_detail_screen_view_more_info">View More Info</string>
+    <string name="media_detail_screen_view_on_trakt_tv">View on Trakt.tv</string>
+    <string name="media_detail_screen_open_source_link">Open Source Link</string>
+    <string name="media_detail_screen_trailer">TRAILER</string>
+    <string name="media_detail_screen_a11y_close">Close</string>
+
+    <!-- MediaHubScreen -->
+    <string name="media_hub_screen_media_hub">Media Hub</string>
+    <string name="media_hub_screen_a11y_media_filter">Media Filter</string>
+    <string name="media_hub_screen_a11y_media_settings">Media settings</string>
+    <string name="media_hub_screen_a11y_search_media">Search media</string>
+    <string name="media_hub_screen_no_media_items_found">No Media Items Found</string>
+    <string name="media_hub_screen_reset_filters">Reset Filters</string>
+
+    <!-- MediaSettingsScreen -->
+    <string name="media_settings_screen_titles_removed_in_cobalt_may_be_imported_again_during_t">Titles removed in Cobalt may be imported again during Trakt sync. This clears the list used to keep them out. Nothing is deleted from your Trakt account.</string>
+    <string name="media_settings_screen_server_url">Server URL</string>
+    <string name="media_settings_screen_save_address">Save address</string>
+    <string name="media_settings_screen_use_default_server">Use default server</string>
+
+    <!-- MovieApiKeyScreen -->
+    <string name="movie_api_key_screen_api_key">API key</string>
+    <string name="movie_api_key_screen_tmdb_v3_api_key">TMDB v3 API key</string>
+    <string name="movie_api_key_screen_save_api_key">Save API key</string>
+    <string name="movie_api_key_screen_get_a_free_tmdb_api_key">Get a free TMDB API key</string>
+    <string name="movie_api_key_screen_saved_media">Saved media</string>
+
+    <!-- NoteBodyPlainText -->
+    <string name="note_body_plain_text_this_note_is_too_large_for_recovery_display_use_export">This note is too large for recovery display. Use Export to preserve the complete body.</string>
+    <string name="note_body_plain_text_this_note_could_not_be_read_its_saved_record_is_retaine">This note could not be read. Its saved record is retained.</string>
+
+    <!-- NoteMigrationScreen -->
+    <string name="note_migration_screen_this_tool_is_temporary_and_will_be_removed_soon_your_sa">This tool is temporary and will be removed soon. Your saved notes will remain available.</string>
+    <string name="note_migration_screen_unfinished_notes_and_their_originals_are_retained_retry">Unfinished notes and their originals are retained. Retry when ready.</string>
+    <string name="note_migration_screen_needs_attention">Needs attention</string>
+    <string name="note_migration_screen_what_this_does">What this does</string>
+    <string name="note_migration_screen_updates_markdown_note_storage_locally_and_verifies_each">Updates Markdown note storage locally and verifies each note. Original content is retained until verification.</string>
+    <string name="note_migration_screen_cobalt_will_update_note_storage_on_this_device_and_veri">Cobalt will update note storage on this device and verify each note’s content. Original content is retained until verification. Closing for now returns to your home screen; reopen Cobalt to continue.</string>
+    <string name="note_migration_screen_try_again">Try again</string>
+
+    <!-- NoteOlderCopiesScreen -->
+    <string name="note_older_copies_screen_no_older_copies_available">No older copies available</string>
+    <string name="note_older_copies_screen_a11y_copy_actions">Copy actions</string>
+
+    <!-- NoteRecoveryScreen -->
+    <string name="note_recovery_screen_exporting_markdown">Exporting Markdown</string>
+    <string name="note_recovery_screen_cancel">Cancel</string>
+
+    <!-- NoteUnlinkedFilesScreen -->
+    <string name="note_unlinked_files_screen_showing_up_to_200_files_cleanup_reviews_all_eligible_fi">Showing up to 200 files. Cleanup reviews all eligible files.</string>
+    <string name="note_unlinked_files_screen_a11y_file_actions">File actions</string>
+
+    <!-- PendingTraktChangesScreen -->
+    <string name="pending_trakt_changes_screen_connect_account">Connect account</string>
+    <string name="pending_trakt_changes_screen_retry_now">Retry now</string>
+    <string name="pending_trakt_changes_screen_manage_sync_categories">Manage sync categories</string>
+
+    <!-- ProfileSettings -->
+    <string name="profile_settings_grant_overlay_permission">Grant Overlay Permission</string>
+    <string name="profile_settings_required_by_android_to_display_the_handle_over_other_ap">Required by Android to display the handle over other apps. Tap to open Settings.</string>
+
+    <!-- ReleaseUpdatesScreen -->
+    <string name="release_updates_screen_updates_changelog">Updates &amp; Changelog</string>
+    <string name="release_updates_screen_version_history_releases">VERSION HISTORY &amp; RELEASES</string>
+    <string name="release_updates_screen_a11y_back">Back</string>
+    <string name="release_updates_screen_cobalt">Cobalt</string>
+    <string name="release_updates_screen_you_re_on_the_latest_version">You\'re on the latest version</string>
+    <string name="release_updates_screen_check_again">Check Again</string>
+    <string name="release_updates_screen_checking_github">Checking GitHub...</string>
+    <string name="release_updates_screen_check_for_updates">Check for Updates</string>
+    <string name="release_updates_screen_auto_check_on_startup">Auto-check on startup</string>
+    <string name="release_updates_screen_queries_github_releases_on_launch_disabled_by_default_f">Queries GitHub releases on launch. Disabled by default for F-Droid compliance.</string>
+    <string name="release_updates_screen_version_history">VERSION HISTORY</string>
+    <string name="release_updates_screen_refresh">Refresh</string>
+    <string name="release_updates_screen_current">Current</string>
+    <string name="release_updates_screen_new">New</string>
+
+    <!-- ReminderTimeSheet -->
+    <string name="reminder_time_sheet_save_time">Save time</string>
+
+    <!-- RichTextEditor -->
+    <string name="rich_text_editor_a11y_edit_mode">Edit Mode</string>
+    <string name="rich_text_editor_edit">Edit</string>
+    <string name="rich_text_editor_a11y_preview_mode">Preview Mode</string>
+    <string name="rich_text_editor_preview">Preview</string>
+    <string name="rich_text_editor_nothing_to_preview_yet_start_typing_in_edit_mode">Nothing to preview yet. Start typing in Edit mode!</string>
+    <string name="rich_text_editor_previous">Previous</string>
+    <string name="rich_text_editor_next">Next</string>
+
+    <!-- ScreeningMorningSettingsScreen -->
+    <string name="screening_morning_settings_screen_cobalt_screening">Cobalt · Screening</string>
+    <string name="screening_morning_settings_screen_how_was_this_pick">How was this pick?</string>
+    <string name="screening_morning_settings_screen_tap_a_question_to_give_feedback_or_update_progress">Tap a question to give feedback or update progress.</string>
+    <string name="screening_morning_settings_screen_at_most_once_a_day_unanswered_questions_reduce_how_ofte">At most once a day. Unanswered questions reduce how often we ask.</string>
+    <string name="screening_morning_settings_screen_preview_notification">Preview notification</string>
+    <string name="screening_morning_settings_screen_reset_recommendation_learning">Reset recommendation learning?</string>
+    <string name="screening_morning_settings_screen_clear_local_preferences_hidden_picks_and_pauses_your_sa">Clear local preferences, hidden picks and pauses. Your saved titles and progress are kept.</string>
+    <string name="screening_morning_settings_screen_reset">Reset</string>
+    <string name="screening_morning_settings_screen_cancel">Cancel</string>
+
+    <!-- ScreeningRecommendationsScreen -->
+    <string name="screening_recommendations_screen_what_do_you_think">What do you think?</string>
+    <string name="screening_recommendations_screen_start_again">Start again</string>
+    <string name="screening_recommendations_screen_try_again">Try again</string>
+
+    <!-- ScreeningTasteComponents -->
+    <string name="screening_taste_components_open_saved_title">Open saved title</string>
+    <string name="screening_taste_components_ranking_points">Ranking points</string>
+    <string name="screening_taste_components_score_details">Score details</string>
+    <string name="screening_taste_components_ranking_points_compare_your_saved_titles_they_are_not_a">Ranking points compare your saved titles. They are not an enjoyment percentage.</string>
+    <string name="screening_taste_components_search_saved_titles">Search saved titles</string>
+    <string name="screening_taste_components_saved_titles">Saved titles</string>
+
+    <!-- ScreeningTasteScreen -->
+    <string name="screening_taste_screen_try_again">Try again</string>
+    <string name="screening_taste_screen_no_learning_history_yet_feedback_changes_will_appear_he">No learning history yet. Feedback changes will appear here.</string>
+    <string name="screening_taste_screen_no_hidden_titles_suggestions_you_hide_will_appear_here">No hidden titles. Suggestions you hide will appear here.</string>
+    <string name="screening_taste_screen_recommend_again">Recommend again</string>
+    <string name="screening_taste_screen_no_feedback_for_this_genre_yet">No feedback for this genre yet.</string>
+    <string name="screening_taste_screen_learning_details">Learning details</string>
+    <string name="screening_taste_screen_what_this_changes">What this changes</string>
+    <string name="screening_taste_screen_clear_thumb">Clear thumb</string>
+    <string name="screening_taste_screen_open_saved_title">Open saved title</string>
+    <string name="screening_taste_screen_this_is_the_explanation_saved_with_that_suggestion">This is the explanation saved with that suggestion.</string>
+    <string name="screening_taste_screen_score_details">Score details</string>
+    <string name="screening_taste_screen_no_score_details_were_recorded">No score details were recorded.</string>
+    <string name="screening_taste_screen_your_ratings_thumbs_and_screening_responses_guide_your">Your ratings, thumbs and Screening responses guide your picks. Every genre stays in your profile; Others keeps the overview tidy.</string>
+    <string name="screening_taste_screen_opening_a_title_or_leaving_a_question_unanswered_adds_n">Opening a title or leaving a question unanswered adds no taste feedback.</string>
+    <string name="screening_taste_screen_dates_are_shown_only_when_recorded_reset_clears_screeni">Dates are shown only when recorded. Reset clears Screening feedback; your saved ratings and watch progress stay.</string>
+    <string name="screening_taste_screen_reset_feedback">Reset feedback?</string>
+    <string name="screening_taste_screen_clear_your_screening_thumbs_and_question_responses_your">Clear your Screening thumbs and question responses? Your saved ratings and watch progress will stay. Saved ratings will still guide your picks.</string>
+    <string name="screening_taste_screen_clear_screening_feedback">Clear Screening feedback</string>
+    <string name="screening_taste_screen_keep_feedback">Keep feedback</string>
+
+    <!-- ScreeningWidgetSettingsScreen -->
+    <string name="screening_widget_settings_screen_no_eligible_picks_for_this_source_choose_another_source">No eligible picks for this source. Choose another source or update your saved titles in Media.</string>
+    <string name="screening_widget_settings_screen_cancel_new_widget">Cancel new widget</string>
+    <string name="screening_widget_settings_screen_choose_which_saved_titles_this_card_recommends_before_a">Choose which saved titles this card recommends before adding it to your home screen.</string>
+    <string name="screening_widget_settings_screen_set_up_screening_card">Set up Screening Card</string>
+    <string name="screening_widget_settings_screen_try_again">Try again</string>
+    <string name="screening_widget_settings_screen_remove_this_card_from_cobalt">Remove this card from Cobalt?</string>
+    <string name="screening_widget_settings_screen_remove_the_widget_from_your_home_screen_first_this_clea">Remove the widget from your home screen first. This clears its saved card settings. Your saved titles and feedback stay.</string>
+    <string name="screening_widget_settings_screen_remove_saved_card">Remove saved card</string>
+    <string name="screening_widget_settings_screen_keep_card">Keep card</string>
+    <string name="screening_widget_settings_screen_add_from_your_home_screen">Add from your home screen</string>
+    <string name="screening_widget_settings_screen_long_press_an_empty_space_on_your_home_screen_open_widg">Long-press an empty space on your home screen, open Widgets, and choose Cobalt → Screening Card. You can choose this card’s source before placing it.</string>
+    <string name="screening_widget_settings_screen_got_it">Got it</string>
+
+    <!-- SearchScreen -->
+    <string name="search_screen_a11y_back">Back</string>
+    <string name="search_screen_a11y_search">Search</string>
+    <string name="search_screen_search">Search...</string>
+    <string name="search_screen_a11y_clear_search">Clear search</string>
+    <string name="search_screen_cancel">Cancel</string>
+    <string name="search_screen_all">All</string>
+    <string name="search_screen_recent_searches">RECENT SEARCHES</string>
+    <string name="search_screen_clear_history">Clear History</string>
+    <string name="search_screen_suggested_items">SUGGESTED ITEMS</string>
+    <string name="search_screen_a11y_sort">Sort</string>
+    <string name="search_screen_no_items_saved_yet">No items saved yet</string>
+    <string name="search_screen_no_results_found">No results found</string>
+    <string name="search_screen_try_adjusting_your_search_or_filters">Try adjusting your search or filters</string>
+
+    <!-- SupportScreen -->
+    <string name="support_screen_help_support">Help &amp; Support</string>
+    <string name="support_screen_knowledge_base_faq">KNOWLEDGE BASE &amp; FAQ</string>
+    <string name="support_screen_a11y_back">Back</string>
+    <string name="support_screen_how_can_we_help">How can we help?</string>
+    <string name="support_screen_search_faqs_or_explore_categories_below">Search FAQs or explore categories below</string>
+    <string name="support_screen_search_help_articles_faqs">Search help articles &amp; FAQs...</string>
+    <string name="support_screen_a11y_search">Search</string>
+    <string name="support_screen_a11y_clear">Clear</string>
+    <string name="support_screen_categories">CATEGORIES</string>
+    <string name="support_screen_was_this_helpful">Was this helpful?</string>
+    <string name="support_screen_a11y_helpful">Helpful</string>
+    <string name="support_screen_a11y_not_helpful">Not helpful</string>
+    <string name="support_screen_copy">Copy</string>
+    <string name="support_screen_still_need_help">Still need help?</string>
+    <string name="support_screen_submit_a_bug_report_or_suggest_a_new_feature_directly_t">Submit a bug report or suggest a new feature directly to our development team.</string>
+    <string name="support_screen_report_bug">Report Bug</string>
+    <string name="support_screen_feature_request">Feature Request</string>
+
+    <!-- TraktSyncSettingsScreen -->
+    <string name="trakt_sync_settings_screen_disconnect_account">Disconnect account</string>
+    <string name="trakt_sync_settings_screen_sign_in_securely_in_your_browser_your_password_stays_wi">Sign in securely in your browser. Your password stays with Trakt.</string>
+    <string name="trakt_sync_settings_screen_connect_with_trakt">Connect with Trakt</string>
+    <string name="trakt_sync_settings_screen_sign_in_with_a_device_code">Sign in with a device code</string>
+    <string name="trakt_sync_settings_screen_connect_trakt">Connect Trakt</string>
+    <string name="trakt_sync_settings_screen_requesting_secure_code_from_trakt">Requesting secure code from Trakt...</string>
+    <string name="trakt_sync_settings_screen_cancel">Cancel</string>
+    <string name="trakt_sync_settings_screen_please_approve_access_in_your_web_browser_cobalt_will_a">Please approve access in your web browser. Cobalt will automatically connect when authorized.</string>
+    <string name="trakt_sync_settings_screen_open_browser">Open Browser</string>
+    <string name="trakt_sync_settings_screen_exchanging_authorization_code_with_trakt">Exchanging authorization code with Trakt...</string>
+    <string name="trakt_sync_settings_screen_enter_this_activation_code_at_the_link_below_to_connect">Enter this activation code at the link below to connect Cobalt:</string>
+    <string name="trakt_sync_settings_screen_copy_code">Copy code</string>
+    <string name="trakt_sync_settings_screen_open_trakt">Open Trakt</string>
+    <string name="trakt_sync_settings_screen_trakt_connected">Trakt connected</string>
+    <string name="trakt_sync_settings_screen_dismiss">Dismiss</string>
+    <string name="trakt_sync_settings_screen_try_again">Try again</string>
+    <string name="trakt_sync_settings_screen_client_id">Client ID</string>
+    <string name="trakt_sync_settings_screen_default_cobalt_client_id">Default Cobalt Client ID</string>
+    <string name="trakt_sync_settings_screen_base_url">Base URL</string>
+    <string name="trakt_sync_settings_screen_https_api_trakt_tv">https://api.trakt.tv/</string>
+    <string name="trakt_sync_settings_screen_redirect_uri">Redirect URI</string>
+    <string name="trakt_sync_settings_screen_https_cobalt_hanan_bhatti_site_callback">https://cobalt.hanan-bhatti.site/callback</string>
+    <string name="trakt_sync_settings_screen_save_credentials">Save credentials</string>
+    <string name="trakt_sync_settings_screen_use_default_credentials">Use default credentials</string>
+    <string name="trakt_sync_settings_screen_disconnect_trakt">Disconnect Trakt?</string>
+    <string name="trakt_sync_settings_screen_this_will_remove_your_trakt_account_session_from_cobalt">This will remove your Trakt account session from Cobalt and attempt server-side token revocation. Your existing saved movies and shows in Cobalt will remain intact.</string>
+    <string name="trakt_sync_settings_screen_disconnect">Disconnect</string>
+
+    <!-- UnifiedNoteBody -->
+    <string name="unified_note_body_the_note_body_is_unavailable_its_record_is_retained_see">The note body is unavailable. Its record is retained. See Settings → Data Migration.</string>
+    <string name="unified_note_body_a11y_find_in_note">Find in note</string>
+    <string name="unified_note_body_a11y_note_actions">Note actions</string>
+    <string name="unified_note_body_ok">OK</string>
+
+    <!-- WebCompanionSettingsScreen -->
+    <string name="web_companion_settings_screen_desktop_browser_address">DESKTOP BROWSER ADDRESS</string>
+    <string name="web_companion_settings_screen_a11y_copy_url">Copy URL</string>
+    <string name="web_companion_settings_screen_authentication_pin">AUTHENTICATION PIN</string>
+    <string name="web_companion_settings_screen_rotate_pin">Rotate PIN</string>
+
+    <!-- WidgetSettingsScreen -->
+    <string name="widget_settings_screen_folder_color">Folder color</string>
+    <string name="widget_settings_screen_folio_follows_this_folder_s_color">Folio follows this folder\'s color</string>
+    <string name="widget_settings_screen_this_folder_is_empty_tap_the_widget_to_add_your_first_n">This folder is empty. Tap the widget to add your first note.</string>
+    <string name="widget_settings_screen_cancel_new_widget">Cancel new widget</string>
+    <string name="widget_settings_screen_choose_a_folder">Choose a folder</string>
+    <string name="widget_settings_screen_remove_this_folio_from_cobalt">Remove this Folio from Cobalt?</string>
+    <string name="widget_settings_screen_remove_the_widget_from_your_home_screen_first_this_clea">Remove the widget from your home screen first. This clears its saved widget settings. Your folder and notes stay.</string>
+    <string name="widget_settings_screen_remove_saved_folio">Remove saved Folio</string>
+    <string name="widget_settings_screen_keep_folio">Keep Folio</string>
+    <string name="widget_settings_screen_add_from_your_home_screen">Add from your home screen</string>
+    <string name="widget_settings_screen_long_press_an_empty_space_on_your_home_screen_open_widg">Long-press an empty space on your home screen, open Widgets, and choose Cobalt → Pocket Folio. You\'ll choose its folder before placing it.</string>
+    <string name="widget_settings_screen_got_it">Got it</string>
+    <string name="widget_settings_screen_choose_folder">Choose folder</string>
+    <string name="widget_settings_screen_new_folder">New folder</string>
+    <string name="widget_settings_screen_couldn_t_create_the_folder_please_try_again">Couldn\'t create the folder. Please try again.</string>
+
+    <!-- WidgetSetupMenu -->
+    <string name="widget_setup_menu_widget_options">Widget options</string>
+    <string name="widget_setup_menu_remove_saved_setup">Remove saved setup</string>
+    <string name="widget_setup_menu_clear_this_widget_s_saved_configuration">Clear this widget’s saved configuration</string>
+
+    <!-- FolioConfigurationActivity -->
+    <string name="folio_configuration_activity_open_cobalt_first">Open Cobalt first</string>
+    <string name="folio_configuration_activity_finish_note_recovery_or_migration_in_cobalt_before_sett">Finish note recovery or migration in Cobalt before setting up your widget.</string>
+    <string name="folio_configuration_activity_close">Close</string>
+
+    <!-- ScreeningConfigurationActivity -->
+    <string name="screening_configuration_activity_open_cobalt_first">Open Cobalt first</string>
+    <string name="screening_configuration_activity_finish_note_recovery_or_migration_in_cobalt_before_sett">Finish note recovery or migration in Cobalt before setting up your widget.</string>
+    <string name="screening_configuration_activity_close">Close</string>
+</resources>

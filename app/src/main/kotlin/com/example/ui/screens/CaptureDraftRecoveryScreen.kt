@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.combinedClickable
@@ -135,7 +136,7 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
                         IconButton(onClick = { menu = true }, enabled = !busy) {
                             Icon(
                                 painterResource(R.drawable.ic_custom_more_vert),
-                                contentDescription = "Draft actions",
+                                contentDescription = stringResource(R.string.capture_draft_recovery_screen_a11y_draft_actions),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                         }

@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.EnterExitState
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -220,10 +221,10 @@ fun DetailScreen(
     if (shareDownloadProgress != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
-            title = { Text("Preparing Share...", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.detail_screen_preparing_share), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Downloading the saved media so it can be shared.")
+                    Text(stringResource(R.string.detail_screen_downloading_the_saved_media_so_it_can_be_shared))
                     androidx.compose.material3.LinearProgressIndicator(
                         progress = { shareDownloadProgress ?: 0f },
                         modifier = Modifier.fillMaxWidth(),
@@ -428,7 +429,7 @@ fun DetailScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = "Close",
+                                contentDescription = stringResource(R.string.detail_screen_a11y_close),
                                 tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -464,7 +465,7 @@ fun DetailScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_share),
-                                contentDescription = "Share item",
+                                contentDescription = stringResource(R.string.detail_screen_a11y_share_item),
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -552,7 +553,7 @@ fun DetailScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_share),
-                                        contentDescription = "Share",
+                                        contentDescription = stringResource(R.string.detail_screen_a11y_share),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(22.dp)
                                     )
@@ -575,11 +576,11 @@ fun DetailScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_edit),
-                                    contentDescription = "Edit",
+                                    contentDescription = stringResource(R.string.detail_screen_a11y_edit),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Edit Item", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.detail_screen_edit_item), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -732,7 +733,7 @@ fun DetailScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(id = if (isLinkCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    contentDescription = "Copy",
+                                    contentDescription = stringResource(R.string.detail_screen_a11y_copy),
                                     tint = if (isLinkCopied) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -839,7 +840,7 @@ fun DetailScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(id = if (isDescCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    contentDescription = "Copy",
+                                    contentDescription = stringResource(R.string.detail_screen_a11y_copy),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -883,7 +884,7 @@ fun DetailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "CODE SNIPPET",
+                                text = stringResource(R.string.detail_screen_code_snippet),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp,
@@ -892,7 +893,7 @@ fun DetailScreen(
                             DisableSelection {
                                 Icon(
                                     painter = painterResource(id = if (isLinkCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    contentDescription = "Copy",
+                                    contentDescription = stringResource(R.string.detail_screen_a11y_copy),
                                     modifier = Modifier
                                         .size(20.dp)
                                         .clickable {
@@ -969,7 +970,7 @@ fun DetailScreen(
                         
                         AsyncImage(
                             model = item.getBestImagePath(),
-                            contentDescription = "Fullscreen Image",
+                            contentDescription = stringResource(R.string.detail_screen_a11y_fullscreen_image),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .pointerInput(Unit) {
@@ -1016,7 +1017,7 @@ fun DetailScreen(
                                 .padding(32.dp)
                                 .background(Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
                         ) {
-                            Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = "Close", tint = Color.White)
+                            Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.detail_screen_a11y_close), tint = Color.White)
                         }
                     }
                 }

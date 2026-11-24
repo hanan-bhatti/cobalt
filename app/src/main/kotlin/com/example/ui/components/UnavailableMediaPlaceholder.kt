@@ -11,6 +11,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
@@ -61,7 +62,7 @@ fun UnavailableMediaPlaceholder(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_custom_media_unavailable),
-                contentDescription = "Media Unavailable",
+                contentDescription = stringResource(R.string.unavailable_media_placeholder_a11y_media_unavailable),
                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                 modifier = Modifier.size(iconSize)
             )

@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -396,7 +397,7 @@ fun MediaDetailSection(
         // Trakt progress is read only; local-only entries retain their existing status controls.
         if (onWatchStatusChanged != null || !item.hasTraktIdentity()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "CHANGE STATUS",
+                text = stringResource(R.string.media_detail_screen_change_status),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
@@ -463,7 +464,7 @@ fun MediaDetailSection(
         if (item.genres.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "GENRES",
+                    text = stringResource(R.string.media_detail_screen_genres),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -496,7 +497,7 @@ fun MediaDetailSection(
         val providers = item.richWatchProviders.ifEmpty { item.watchProviders.map { com.example.data.model.MediaWatchProvider(it) } }
             .distinctBy { Triple(it.name, it.type, it.url) }
         if (providers.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Where to watch", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.media_detail_screen_where_to_watch), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 providers.forEach { provider ->
                     val url = provider.url?.takeIf { Uri.parse(it).scheme == "https" } ?: getStreamingWatchUrl(provider.name, item.title)
@@ -515,7 +516,7 @@ fun MediaDetailSection(
         if (cleanSynopsis.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "SYNOPSIS",
+                    text = stringResource(R.string.media_detail_screen_synopsis),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -533,7 +534,7 @@ fun MediaDetailSection(
             item.tagline?.isNotBlank() == true || item.runtime != null || item.budget != null || item.revenue != null || item.status != null || item.productionCompanies.isNotEmpty()) {
             TextButton(onClick = { showMoreInfoSheet = true }, modifier = Modifier.align(Alignment.End),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                Text("View More Info", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.media_detail_screen_view_more_info), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
         }
 
@@ -558,7 +559,7 @@ fun MediaDetailSection(
                             tint = Color(0xFFED1C24),
                             modifier = Modifier.size(16.dp)
                         )
-                        Text("View on Trakt.tv", color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.media_detail_screen_view_on_trakt_tv), color = MaterialTheme.colorScheme.onSurface)
                     } else {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_link_external),
@@ -566,7 +567,7 @@ fun MediaDetailSection(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
-                        Text("Open Source Link", color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.media_detail_screen_open_source_link), color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -586,7 +587,7 @@ fun MediaDetailSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "TRAILER",
+                        text = stringResource(R.string.media_detail_screen_trailer),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -663,7 +664,7 @@ fun MediaDetailSection(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_close),
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.media_detail_screen_a11y_close),
                         tint = Color.White
                     )
                 }

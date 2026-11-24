@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -64,7 +65,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
                         Text(if (exempt) "Open app settings" else "Allow background activity")
                     }
                     if (!exempt) TextButton(onClick = ::openAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text("Open app settings")
+                        Text(stringResource(R.string.background_activity_settings_screen_open_app_settings))
                     }
                 }
             }
@@ -76,7 +77,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
                 BackgroundFeature(R.drawable.ic_custom_reminder, "Reminders", "Deliver reminders you enable", 1)
                 BackgroundFeature(R.drawable.ic_custom_sync, "Trakt sync", "Run the sync tasks you enable", 2)
             }
-            Text("Each feature follows its own settings.", Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            Text(stringResource(R.string.background_activity_settings_screen_each_feature_follows_its_own_settings), Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {

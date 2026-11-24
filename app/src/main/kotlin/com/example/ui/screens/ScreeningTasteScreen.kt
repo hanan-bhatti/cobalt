@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
@@ -165,7 +166,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
         if (error != null) item {
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(error, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onRetry) { Text("Try again") }
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.screening_taste_screen_try_again)) }
             } }
         }
         when (page) {
@@ -260,13 +261,13 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     subtitle = "Keep saved ratings and progress", leadingIcon = { TasteIcon(R.drawable.ic_custom_undo) }) }
             }
             "history" -> {
-                if (snapshot.history.isEmpty()) item { Text("No learning history yet. Feedback changes will appear here.", style = MaterialTheme.typography.bodyMedium) }
+                if (snapshot.history.isEmpty()) item { Text(stringResource(R.string.screening_taste_screen_no_learning_history_yet_feedback_changes_will_appear_he), style = MaterialTheme.typography.bodyMedium) }
                 items(snapshot.history.chunked(6), key = { it.first().id }) { entries ->
                     TasteGroup { entries.forEachIndexed { index, c -> TasteHistoryRow(c); if (index != entries.lastIndex) TasteDivider() } }
                 }
             }
             "hidden" -> {
-                if (blocked.isEmpty()) item { Text("No hidden titles. Suggestions you hide will appear here.", style = MaterialTheme.typography.bodyMedium) }
+                if (blocked.isEmpty()) item { Text(stringResource(R.string.screening_taste_screen_no_hidden_titles_suggestions_you_hide_will_appear_here), style = MaterialTheme.typography.bodyMedium) }
                 items(blocked, key = { it.key }) { t ->
                     TasteGroup { TasteMediaRow(t.item, tasteKind(t.item), { go("why", t.item.id) },
                         tasteEligibilityLabel(eligibility(t))) }
@@ -282,7 +283,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                         state.until?.let { TasteKeyValue("Skipped until", tasteDate(it)) }
                         if (selectedSignal?.notInterested == true || (selectedSignal?.suppressedUntil ?: 0L) > profile.generatedAt)
                             FilledTonalButton(onClick = { selectedTitle?.let { onRecommendAgain(it.key) } }, enabled = !busy,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Recommend again") }
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_taste_screen_recommend_again)) }
                     } }
                 }
                 if (current != null) {
@@ -307,12 +308,12 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             Text("Based on ${genre.titleCount} ${if (genre.titleCount == 1) "title" else "titles"}",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val entries = profile.evidence.filter { genre.key in it.genres }
-            if (entries.isEmpty()) Text("No feedback for this genre yet.", style = MaterialTheme.typography.bodyMedium)
+            if (entries.isEmpty()) Text(stringResource(R.string.screening_taste_screen_no_feedback_for_this_genre_yet), style = MaterialTheme.typography.bodyMedium)
             else TasteGroup { entries.forEachIndexed { index, e ->
                 TasteEvidenceRow(e, titles.find { it.key == e.key }?.item, { showEvidence(e, true) })
                 if (index != entries.lastIndex) TasteDivider()
             } }
-            TextButton(onClick = { learningDetails = !learningDetails }) { Text("Learning details") }
+            TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_learning_details)) }
             if (learningDetails) {
                 TasteKeyValue("Learned weight", genre.weight?.let(::tasteSigned) ?: "No estimate")
                 TasteKeyValue("Evidence amount", tastePoints(genre.evidenceAmount))
@@ -330,7 +331,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("What this changes", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.screening_taste_screen_what_this_changes), style = MaterialTheme.typography.titleMedium)
                 Text(tasteEvidenceEffect(evidence), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -338,7 +339,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 TasteKeyValue("Source", evidence.origin)
                 TasteKeyValue("Recorded", tasteDate(evidence.at))
             } }
-            TextButton(onClick = { learningDetails = !learningDetails }) { Text("Learning details") }
+            TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_learning_details)) }
             if (learningDetails) {
                 TasteKeyValue("Current influence", tasteSigned(evidence.influence))
                 TasteKeyValue("Evidence amount", tastePoints(evidence.amount))
@@ -353,10 +354,10 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 }
             } else if (evidence.active && evidence.kind in setOf(ScreeningEvidenceKind.LIKE, ScreeningEvidenceKind.DISLIKE)) {
                 Button(onClick = { onClearReaction(evidence.key) }, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Clear thumb") }
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_taste_screen_clear_thumb)) }
             }
             evidence.itemId?.let { id -> TextButton(onClick = { onOpenTitle(id) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Open saved title") } }
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_taste_screen_open_saved_title)) } }
         }
         "score" -> if (current != null) TasteSheet("Score breakdown", ::closeDetail) {
             TasteScoreDetails(ScreeningScoreTrace.from(current))
@@ -370,29 +371,29 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 TasteKeyValue("When", tasteDate(latestPublication.at))
                 TasteKeyValue("Source", ScreeningSource.entries.firstOrNull { it.name == latestPublication.source }?.label ?: latestPublication.source)
             } }
-            Text("This is the explanation saved with that suggestion.", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.screening_taste_screen_this_is_the_explanation_saved_with_that_suggestion), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (latestPublication.trace != null) {
-                TextButton(onClick = { learningDetails = !learningDetails }) { Text("Score details") }
+                TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_score_details)) }
                 if (learningDetails) TasteScoreDetails(latestPublication.trace)
-            } else Text("No score details were recorded.", style = MaterialTheme.typography.bodyMedium)
+            } else Text(stringResource(R.string.screening_taste_screen_no_score_details_were_recorded), style = MaterialTheme.typography.bodyMedium)
         }
         "help" -> TasteSheet("How your taste works", ::closeDetail) {
-            Text("Your ratings, thumbs and Screening responses guide your picks. Every genre stays in your profile; Others keeps the overview tidy.",
+            Text(stringResource(R.string.screening_taste_screen_your_ratings_thumbs_and_screening_responses_guide_your),
                 style = MaterialTheme.typography.bodyLarge)
-            Text("Opening a title or leaving a question unanswered adds no taste feedback.",
+            Text(stringResource(R.string.screening_taste_screen_opening_a_title_or_leaving_a_question_unanswered_adds_n),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TasteKeyValue("Taste profile", "Shared across saved media")
                 TasteKeyValue("Question history", "Up to 180 days · 500 responses")
                 TasteKeyValue("Recorded changes", "Latest 200 changes")
             } }
-            Text("Dates are shown only when recorded. Reset clears Screening feedback; your saved ratings and watch progress stay.",
+            Text(stringResource(R.string.screening_taste_screen_dates_are_shown_only_when_recorded_reset_clears_screeni),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (resetDialog) AlertDialog(onDismissRequest = { resetDialog = false }, title = { Text("Reset feedback?") },
-        text = { Text("Clear your Screening thumbs and question responses? Your saved ratings and watch progress will stay. Saved ratings will still guide your picks.") },
-        confirmButton = { TextButton(onClick = { resetDialog = false; onReset() }, enabled = !busy) { Text("Clear Screening feedback") } },
-        dismissButton = { TextButton(onClick = { resetDialog = false }) { Text("Keep feedback") } })
+    if (resetDialog) AlertDialog(onDismissRequest = { resetDialog = false }, title = { Text(stringResource(R.string.screening_taste_screen_reset_feedback)) },
+        text = { Text(stringResource(R.string.screening_taste_screen_clear_your_screening_thumbs_and_question_responses_your)) },
+        confirmButton = { TextButton(onClick = { resetDialog = false; onReset() }, enabled = !busy) { Text(stringResource(R.string.screening_taste_screen_clear_screening_feedback)) } },
+        dismissButton = { TextButton(onClick = { resetDialog = false }) { Text(stringResource(R.string.screening_taste_screen_keep_feedback)) } })
 }

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -88,7 +89,7 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (item.mediaType == "movie") MediaMoviePlaybackProgress(playbackProgress)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Your rating", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.trakt_media_controls_your_rating), style = MaterialTheme.typography.titleSmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(item.userRating?.let { "${it / 2f} / 5" } ?: "Not rated", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -125,7 +126,7 @@ internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) 
             }
         }
         if (item.mediaType == "tv" && item.hasTraktIdentity() && item.showProgress?.seasons.isNullOrEmpty()) {
-            TextButton(onClick = { onSeason(1) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Seasons & episodes") }
+            TextButton(onClick = { onSeason(1) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(stringResource(R.string.trakt_media_controls_seasons_episodes)) }
         }
     }
 }
@@ -137,13 +138,13 @@ internal fun MediaMoviePlaybackProgress(progress: Double?) {
     if (progress == null || !progress.isFinite() || progress <= 0.0 || progress >= 100.0) return
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Watch progress", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.trakt_media_controls_watch_progress), style = MaterialTheme.typography.titleSmall)
             Text("${String.format(Locale.US, "%.1f", progress).removeSuffix(".0")}%", style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary)
         }
         LinearProgressIndicator(progress = { (progress / 100.0).toFloat() },
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)))
-        Text("Saved playback position from Trakt", style = MaterialTheme.typography.bodySmall,
+        Text(stringResource(R.string.trakt_media_controls_saved_playback_position_from_trakt), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -152,7 +153,7 @@ internal fun MediaMoviePlaybackProgress(progress: Double?) {
 internal fun MediaWatchProgress(progress: TvShowProgress) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Watch progress", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.trakt_media_controls_watch_progress), style = MaterialTheme.typography.titleSmall)
             Text("${progress.progressPercent}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         LinearProgressIndicator(progress = { progress.progressFraction }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)))
@@ -179,7 +180,7 @@ private fun TraktEpisodeSheet(item: SavedItem, number: Int, onSeason: (Int) -> U
 @Composable
 internal fun SeasonPagerContent(seasons: List<Int>, initial: Int, onChanged: (Int) -> Unit = {},
     content: @Composable (Int, Boolean, (Int) -> Unit) -> Unit) {
-    if (seasons.isEmpty()) { Text("No seasons available"); return }
+    if (seasons.isEmpty()) { Text(stringResource(R.string.trakt_media_controls_no_seasons_available)); return }
     key(seasons) {
         val pager = rememberPagerState(initialPage = seasons.indexOf(initial).coerceAtLeast(0), pageCount = { seasons.size })
         val scope = rememberCoroutineScope()
@@ -249,14 +250,14 @@ internal fun SeasonEpisodesContent(item: SavedItem, number: Int, rows: List<Trak
                         label = { Text(seasonLabel(entry.seasonNumber)) })
                 }
             }
-            TextButton(onClick = onRefresh, enabled = !loading) { Text("Refresh") }
+            TextButton(onClick = onRefresh, enabled = !loading) { Text(stringResource(R.string.trakt_media_controls_refresh)) }
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (rows.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
         if (loading && rows.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(rows, key = { it.number }) { episode -> SeasonEpisodeRow(episode, season) }
-            if (!loading && rows.isEmpty()) item { Text("No episode information is available yet.", style = MaterialTheme.typography.bodyMedium) }
+            if (!loading && rows.isEmpty()) item { Text(stringResource(R.string.trakt_media_controls_no_episode_information_is_available_yet), style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

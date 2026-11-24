@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -100,7 +101,7 @@ fun LegalScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.legal_screen_a11y_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -157,7 +158,7 @@ fun FaqScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("FAQ", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.legal_screen_faq), fontWeight = FontWeight.Bold)
                         Text(
                             text = "${entries.size} questions answered",
                             fontSize = 11.sp,
@@ -169,7 +170,7 @@ fun FaqScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.legal_screen_a11y_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }

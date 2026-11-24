@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,7 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                 NoteBackSurface(enabled = startup && !showPrompt, onBack = onBack) {
                     NoteSettingsPage(title = "Note storage update", subtitle = "Update and verify saved notes", onBack = onBack) {
                         item {
-                            Text("This tool is temporary and will be removed soon. Your saved notes will remain available.",
+                            Text(stringResource(R.string.note_migration_screen_this_tool_is_temporary_and_will_be_removed_soon_your_sa),
                                 modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -109,7 +110,7 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                                         "${formatNoteSize(context, status.bytes)} processed · verifying content",
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (status.phase == Phase.ATTENTION) Text(
-                                        "Unfinished notes and their originals are retained. Retry when ready.",
+                                        stringResource(R.string.note_migration_screen_unfinished_notes_and_their_originals_are_retained_retry),
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (status.lastRun > 0) Text("Last checked " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
                                         .format(Date(status.lastRun)), style = MaterialTheme.typography.bodySmall,
@@ -133,7 +134,7 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                         if (status.errors.isNotEmpty()) item {
                             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.errorContainer) {
                                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text("Needs attention", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+                                    Text(stringResource(R.string.note_migration_screen_needs_attention), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
                                     status.errors.forEach { Text(it, style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onErrorContainer) }
                                 }
@@ -144,8 +145,8 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
                                 Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Icon(painterResource(R.drawable.ic_custom_info), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("What this does", style = MaterialTheme.typography.titleMedium)
-                                        Text("Updates Markdown note storage locally and verifies each note. Original content is retained until verification.",
+                                        Text(stringResource(R.string.note_migration_screen_what_this_does), style = MaterialTheme.typography.titleMedium)
+                                        Text(stringResource(R.string.note_migration_screen_updates_markdown_note_storage_locally_and_verifies_each),
                                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
@@ -158,7 +159,7 @@ fun NoteMigrationScreen(startup: Boolean, onDone: () -> Unit, onBack: () -> Unit
     }
     if (showPrompt) ExpressiveAlertDialog(
         onDismissRequest = { showPrompt = false; onBack() }, title = "Update note storage?",
-        text = { Text("Cobalt will update note storage on this device and verify each note’s content. Original content is retained until verification. Closing for now returns to your home screen; reopen Cobalt to continue.",
+        text = { Text(stringResource(R.string.note_migration_screen_cobalt_will_update_note_storage_on_this_device_and_veri),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         confirmButtonText = "Update notes", onConfirm = { showPrompt = false; migrate() },
         dismissButtonText = "Close for now", onDismiss = { showPrompt = false; onBack() })
@@ -171,7 +172,7 @@ fun NoteStorageErrorScreen(onRetry: () -> Unit, onRecovery: () -> Unit, onBack: 
             item { NoteStorageNotice("Couldn't prepare note storage", "Your notes have not been deleted. Try again, or open recovery to read and export them.") }
             item {
                 Button(onClick = onRetry, shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).bounceClick()) { Text("Try again") }
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).bounceClick()) { Text(stringResource(R.string.note_migration_screen_try_again)) }
             }
             item {
                 ExpressiveSettingsNavigationItem(title = "Note recovery", subtitle = "Read or export your saved notes", onClick = onRecovery)

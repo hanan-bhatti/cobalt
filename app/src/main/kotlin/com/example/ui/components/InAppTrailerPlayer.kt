@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -58,7 +59,7 @@ fun InAppTrailerPlayer(trailerUrl: String, modifier: Modifier = Modifier) {
             VideoPlayer(videoUri = trailerUrl, modifier = modifier)
         } else {
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("This provider doesn’t offer an in-app trailer.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.in_app_trailer_player_this_provider_doesn_t_offer_an_in_app_trailer), style = MaterialTheme.typography.bodySmall)
                 if (uri.scheme == "https" && !uri.host.isNullOrBlank()) TrailerProviderButton(trailerUrl)
             }
         }
@@ -134,7 +135,7 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
         } }.getOrNull()
     }
     if (web == null) {
-        Text("The Android video player is unavailable.", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.in_app_trailer_player_the_android_video_player_is_unavailable), style = MaterialTheme.typography.bodySmall)
         TrailerProviderButton("https://www.youtube.com/watch?v=$videoId")
         DisposableEffect(events) { onDispose { events.release() } }
         return
@@ -189,14 +190,14 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
             }
             if (!ready) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Text("Loading trailer…", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.in_app_trailer_player_loading_trailer), style = MaterialTheme.typography.bodySmall)
             } else Text(if (playing) "Playing trailer" else "Trailer paused", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(failure!!, style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onRetry) { Text("Retry trailer") }
+                Button(onClick = onRetry) { Text(stringResource(R.string.in_app_trailer_player_retry_trailer)) }
                 TrailerProviderButton("https://www.youtube.com/watch?v=$videoId")
             }
         }
@@ -209,5 +210,5 @@ private fun TrailerProviderButton(url: String) {
     TextButton(onClick = {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         catch (_: android.content.ActivityNotFoundException) { android.widget.Toast.makeText(context, "No app can open this trailer", android.widget.Toast.LENGTH_SHORT).show() }
-    }) { Text("Open on provider") }
+    }) { Text(stringResource(R.string.in_app_trailer_player_open_on_provider)) }
 }

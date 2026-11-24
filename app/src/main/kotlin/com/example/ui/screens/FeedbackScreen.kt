@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -162,13 +163,13 @@ fun FeedbackScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Feedback & Contributions",
+                                text = stringResource(R.string.feedback_screen_feedback_contributions),
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "COMMUNITY & BUG REPORTING",
+                                text = stringResource(R.string.feedback_screen_community_bug_reporting),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -184,7 +185,7 @@ fun FeedbackScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.feedback_screen_a11y_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -374,7 +375,7 @@ private fun ExpressiveBugReportContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Bug Summary Title *",
+                    text = stringResource(R.string.feedback_screen_bug_summary_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -386,7 +387,7 @@ private fun ExpressiveBugReportContent(
                         submitSuccess = false
                         if (it.isNotBlank()) errorMessage = null
                     },
-                    placeholder = { Text("e.g. OCR preview freezes on rotation", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    placeholder = { Text(stringResource(R.string.feedback_screen_e_g_ocr_preview_freezes_on_rotation), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     singleLine = true,
                     maxLines = 1,
                     shape = RoundedCornerShape(16.dp),
@@ -405,7 +406,7 @@ private fun ExpressiveBugReportContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Detailed Description *",
+                    text = stringResource(R.string.feedback_screen_detailed_description),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -417,7 +418,7 @@ private fun ExpressiveBugReportContent(
                         submitSuccess = false
                         if (it.isNotBlank()) errorMessage = null
                     },
-                    placeholder = { Text("Describe the unexpected behavior and steps leading up to it...") },
+                    placeholder = { Text(stringResource(R.string.feedback_screen_describe_the_unexpected_behavior_and_steps_leading_up_t)) },
                     minLines = 3,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -440,7 +441,7 @@ private fun ExpressiveBugReportContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Steps to Reproduce (Optional)",
+                        text = stringResource(R.string.feedback_screen_steps_to_reproduce_optional),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -453,13 +454,13 @@ private fun ExpressiveBugReportContent(
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_custom_plus), contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add Step", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.feedback_screen_add_step), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 if (stepsToReproduce.isEmpty()) {
                     Text(
-                        text = "No steps added yet. Tap '+ Add Step' to list exact reproduction steps.",
+                        text = stringResource(R.string.feedback_screen_no_steps_added_yet_tap_add_step_to_list_exact_reproduct),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -515,7 +516,7 @@ private fun ExpressiveBugReportContent(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_close),
-                            contentDescription = "Delete step",
+                            contentDescription = stringResource(R.string.feedback_screen_a11y_delete_step),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp)
                         )
@@ -528,7 +529,7 @@ private fun ExpressiveBugReportContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Screenshot or Video Recording (Optional)",
+                    text = stringResource(R.string.feedback_screen_screenshot_or_video_recording_optional),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -580,7 +581,7 @@ private fun ExpressiveBugReportContent(
                                 }
                             }
                             IconButton(onClick = { attachmentUri = null }) {
-                                Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = "Remove", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.feedback_screen_a11y_remove), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -596,7 +597,7 @@ private fun ExpressiveBugReportContent(
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_custom_attachment), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Attach Screenshot or Recording")
+                        Text(stringResource(R.string.feedback_screen_attach_screenshot_or_recording))
                     }
                 }
             }
@@ -635,7 +636,7 @@ private fun ExpressiveBugReportContent(
                         ) {
                             Icon(painter = painterResource(R.drawable.ic_custom_success_circle), contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
                             Text(
-                                text = "Bug Report Submitted! Thank you for helping us improve Cobalt.",
+                                text = stringResource(R.string.feedback_screen_bug_report_submitted_thank_you_for_helping_us_improve_c),
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyMedium
@@ -659,7 +660,7 @@ private fun ExpressiveBugReportContent(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Report Another", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.feedback_screen_report_another), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
 
                             Button(
@@ -667,7 +668,7 @@ private fun ExpressiveBugReportContent(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Done", maxLines = 1)
+                                Text(stringResource(R.string.feedback_screen_done), maxLines = 1)
                             }
                         }
                     }
@@ -740,11 +741,11 @@ private fun ExpressiveBugReportContent(
                         if (isSubmitting) {
                             CircularWavyProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Preparing GitHub Issue...")
+                            Text(stringResource(R.string.feedback_screen_preparing_github_issue))
                         } else {
                             Icon(painter = painterResource(id = R.drawable.ic_custom_github), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Open Pre-filled GitHub Issue", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.feedback_screen_open_pre_filled_github_issue), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -808,7 +809,7 @@ private fun ExpressiveBugReportContent(
                     ) {
                         Icon(painter = painterResource(id = R.drawable.ic_custom_mail), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Send via Email Client", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.feedback_screen_send_via_email_client), fontWeight = FontWeight.SemiBold)
                     }
 
                     OutlinedButton(
@@ -872,7 +873,7 @@ private fun ExpressiveBugReportContent(
                     ) {
                         Icon(painter = painterResource(id = R.drawable.ic_custom_share), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Share or Save Report File (MD)", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.feedback_screen_share_or_save_report_file_md), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -976,7 +977,7 @@ private fun ExpressiveFeatureRequestContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Feature Title *",
+                    text = stringResource(R.string.feedback_screen_feature_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -988,7 +989,7 @@ private fun ExpressiveFeatureRequestContent(
                         submitSuccess = false
                         if (it.isNotBlank()) errorMessage = null
                     },
-                    placeholder = { Text("e.g. Obsidian Vault sync", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    placeholder = { Text(stringResource(R.string.feedback_screen_e_g_obsidian_vault_sync), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     singleLine = true,
                     maxLines = 1,
                     shape = RoundedCornerShape(16.dp),
@@ -1007,7 +1008,7 @@ private fun ExpressiveFeatureRequestContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "What problem does this feature solve? *",
+                    text = stringResource(R.string.feedback_screen_what_problem_does_this_feature_solve),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1019,7 +1020,7 @@ private fun ExpressiveFeatureRequestContent(
                         submitSuccess = false
                         if (it.isNotBlank()) errorMessage = null
                     },
-                    placeholder = { Text("Describe the friction or workflow limitation you experience...") },
+                    placeholder = { Text(stringResource(R.string.feedback_screen_describe_the_friction_or_workflow_limitation_you_experi)) },
                     minLines = 2,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1037,7 +1038,7 @@ private fun ExpressiveFeatureRequestContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Proposed Solution & Design *",
+                    text = stringResource(R.string.feedback_screen_proposed_solution_design),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1049,7 +1050,7 @@ private fun ExpressiveFeatureRequestContent(
                         submitSuccess = false
                         if (it.isNotBlank()) errorMessage = null
                     },
-                    placeholder = { Text("Describe how you envision this feature working in Cobalt...") },
+                    placeholder = { Text(stringResource(R.string.feedback_screen_describe_how_you_envision_this_feature_working_in_cobal)) },
                     minLines = 3,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1067,7 +1068,7 @@ private fun ExpressiveFeatureRequestContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Importance / Priority Level",
+                    text = stringResource(R.string.feedback_screen_importance_priority_level),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1128,7 +1129,7 @@ private fun ExpressiveFeatureRequestContent(
                         colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                     )
                     Text(
-                        text = "I consent to sharing this feature request to help guide the Cobalt roadmap.",
+                        text = stringResource(R.string.feedback_screen_i_consent_to_sharing_this_feature_request_to_help_guide),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1169,7 +1170,7 @@ private fun ExpressiveFeatureRequestContent(
                         ) {
                             Icon(painter = painterResource(R.drawable.ic_custom_sparkle), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(
-                                text = "Feature Request Submitted! We love your ideas.",
+                                text = stringResource(R.string.feedback_screen_feature_request_submitted_we_love_your_ideas),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyMedium
@@ -1192,7 +1193,7 @@ private fun ExpressiveFeatureRequestContent(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("New Request", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.feedback_screen_new_request), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
 
                             Button(
@@ -1200,7 +1201,7 @@ private fun ExpressiveFeatureRequestContent(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Done", maxLines = 1)
+                                Text(stringResource(R.string.feedback_screen_done), maxLines = 1)
                             }
                         }
                     }
@@ -1267,11 +1268,11 @@ private fun ExpressiveFeatureRequestContent(
                         if (isSubmitting) {
                             CircularWavyProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Preparing GitHub Request...")
+                            Text(stringResource(R.string.feedback_screen_preparing_github_request))
                         } else {
                             Icon(painter = painterResource(id = R.drawable.ic_custom_github), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Open Pre-filled GitHub Request", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.feedback_screen_open_pre_filled_github_request), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -1329,7 +1330,7 @@ private fun ExpressiveFeatureRequestContent(
                     ) {
                         Icon(painter = painterResource(id = R.drawable.ic_custom_mail), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Send via Email Client", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.feedback_screen_send_via_email_client), fontWeight = FontWeight.SemiBold)
                     }
 
                     OutlinedButton(
@@ -1387,7 +1388,7 @@ private fun ExpressiveFeatureRequestContent(
                     ) {
                         Icon(painter = painterResource(id = R.drawable.ic_custom_share), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Share or Save Request File (MD)", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.feedback_screen_share_or_save_request_file_md), fontWeight = FontWeight.SemiBold)
                     }
                 }
 

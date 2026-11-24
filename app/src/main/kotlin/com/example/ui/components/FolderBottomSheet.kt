@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.*
@@ -204,7 +206,7 @@ fun FolderBottomSheet(
                                     decorationBox = { innerTextField ->
                                         if (folderNameInput.isEmpty()) {
                                             Text(
-                                                text = "Folder Name",
+                                                text = stringResource(R.string.folder_bottom_sheet_folder_name),
                                                 style = MaterialTheme.typography.headlineMedium.copy(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                                     fontWeight = FontWeight.Bold
@@ -274,7 +276,7 @@ fun FolderBottomSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Pin to Home",
+                                    text = stringResource(R.string.folder_bottom_sheet_pin_to_home),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -287,7 +289,7 @@ fun FolderBottomSheet(
                             Spacer(modifier = Modifier.height(24.dp))
 
                             // Color Picker
-                            Text("Color", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.folder_bottom_sheet_color), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.height(12.dp))
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -312,7 +314,7 @@ fun FolderBottomSheet(
                                         if (isSelected) {
                                             Icon(
                                                 painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.ic_custom_check),
-                                                contentDescription = "Selected",
+                                                contentDescription = stringResource(R.string.folder_bottom_sheet_a11y_selected),
                                                 tint = Color.White,
                                                 modifier = Modifier.size(24.dp)
                                             )
@@ -324,7 +326,7 @@ fun FolderBottomSheet(
                             Spacer(modifier = Modifier.height(24.dp))
 
                             // Icon Picker
-                            Text("Icon", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.folder_bottom_sheet_icon), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.height(12.dp))
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -360,7 +362,7 @@ fun FolderBottomSheet(
                             ) {
                                 if (initialFolder != null && onDelete != null) {
                                     TextButton(onClick = { onDelete(initialFolder) }) {
-                                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                                        Text(stringResource(R.string.folder_bottom_sheet_delete), color = MaterialTheme.colorScheme.error)
                                     }
                                 } else {
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -371,7 +373,7 @@ fun FolderBottomSheet(
                                         onDismiss()
                                         focusManager.clearFocus()
                                     }) {
-                                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.folder_bottom_sheet_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Button(

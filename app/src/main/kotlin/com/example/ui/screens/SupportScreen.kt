@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.CircleShape
 import android.content.Context
 import androidx.compose.animation.animateContentSize
@@ -111,13 +112,13 @@ fun SupportScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Help & Support",
+                                text = stringResource(R.string.support_screen_help_support),
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "KNOWLEDGE BASE & FAQ",
+                                text = stringResource(R.string.support_screen_knowledge_base_faq),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -133,7 +134,7 @@ fun SupportScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.support_screen_a11y_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -296,13 +297,13 @@ private fun ExpressiveHelpCenterContent(
                         ) {
                             Column {
                                 Text(
-                                    text = "How can we help?",
+                                    text = stringResource(R.string.support_screen_how_can_we_help),
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "Search FAQs or explore categories below",
+                                    text = stringResource(R.string.support_screen_search_faqs_or_explore_categories_below),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
@@ -325,11 +326,11 @@ private fun ExpressiveHelpCenterContent(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search help articles & FAQs...", fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                            placeholder = { Text(stringResource(R.string.support_screen_search_help_articles_faqs), fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_search),
-                                    contentDescription = "Search",
+                                    contentDescription = stringResource(R.string.support_screen_a11y_search),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -339,7 +340,7 @@ private fun ExpressiveHelpCenterContent(
                                     IconButton(onClick = { searchQuery = "" }) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_close),
-                                            contentDescription = "Clear",
+                                            contentDescription = stringResource(R.string.support_screen_a11y_clear),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -369,7 +370,7 @@ private fun ExpressiveHelpCenterContent(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "CATEGORIES",
+                    text = stringResource(R.string.support_screen_categories),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.secondary,
@@ -501,7 +502,7 @@ private fun ExpressiveHelpCenterContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Was this helpful?", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                Text(stringResource(R.string.support_screen_was_this_helpful), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                 IconButton(
                                     onClick = {
                                         helpfulFeedback[item.question] = true
@@ -512,7 +513,7 @@ private fun ExpressiveHelpCenterContent(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_helpful),
-                                        contentDescription = "Helpful",
+                                        contentDescription = stringResource(R.string.support_screen_a11y_helpful),
                                         tint = if (helpfulFeedback[item.question] == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -527,7 +528,7 @@ private fun ExpressiveHelpCenterContent(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_unhelpful),
-                                        contentDescription = "Not helpful",
+                                        contentDescription = stringResource(R.string.support_screen_a11y_not_helpful),
                                         tint = if (helpfulFeedback[item.question] == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -549,7 +550,7 @@ private fun ExpressiveHelpCenterContent(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Copy", fontSize = 11.sp)
+                                Text(stringResource(R.string.support_screen_copy), fontSize = 11.sp)
                             }
                         }
                     }
@@ -572,13 +573,13 @@ private fun ExpressiveHelpCenterContent(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Still need help?",
+                        text = stringResource(R.string.support_screen_still_need_help),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                     Text(
-                        text = "Submit a bug report or suggest a new feature directly to our development team.",
+                        text = stringResource(R.string.support_screen_submit_a_bug_report_or_suggest_a_new_feature_directly_t),
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
@@ -598,7 +599,7 @@ private fun ExpressiveHelpCenterContent(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Report Bug", fontSize = 12.sp)
+                            Text(stringResource(R.string.support_screen_report_bug), fontSize = 12.sp)
                         }
 
                         Button(
@@ -613,7 +614,7 @@ private fun ExpressiveHelpCenterContent(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Feature Request", fontSize = 12.sp)
+                            Text(stringResource(R.string.support_screen_feature_request), fontSize = 12.sp)
                         }
                     }
                 }

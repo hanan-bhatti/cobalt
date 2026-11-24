@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +48,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
     var resetIgnored by remember { mutableStateOf(false) }
     var showServer by rememberSaveable { mutableStateOf(false) }
     if (resetIgnored) ExpressiveAlertDialog(onDismissRequest = { resetIgnored = false }, title = "Allow removed titles to return?",
-        text = { Text("Titles removed in Cobalt may be imported again during Trakt sync. This clears the list used to keep them out. Nothing is deleted from your Trakt account.") },
+        text = { Text(stringResource(R.string.media_settings_screen_titles_removed_in_cobalt_may_be_imported_again_during_t)) },
         confirmButtonText = "Allow titles to return", onConfirm = { scope.launch { db.mediaTombstoneDao().clearAll() }; resetIgnored = false },
         dismissButtonText = "Cancel", onDismiss = { resetIgnored = false })
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding().nestedScroll(header.nestedScrollConnection)) {
@@ -139,15 +140,15 @@ internal fun JikanServerSettings(settings: MediaProviderSettings) {
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value = endpoint, onValueChange = { endpoint = it; error = null; saved = false },
-                label = { Text("Server URL") }, placeholder = { Text(MediaProviderSettings.DEFAULT_JIKAN) },
+                label = { Text(stringResource(R.string.media_settings_screen_server_url)) }, placeholder = { Text(MediaProviderSettings.DEFAULT_JIKAN) },
                 supportingText = { Text(error ?: if (saved) "Server address saved" else "Use a Jikan v4 API address, including /v4/.") },
                 isError = error != null, singleLine = true, shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
                 modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester).onFocusChanged { focused = it.isFocused })
-            Button(onClick = { save() }, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save address") }
-            TextButton(onClick = { endpoint = MediaProviderSettings.DEFAULT_JIKAN; save() }, modifier = Modifier.fillMaxWidth()) { Text("Use default server") }
+            Button(onClick = { save() }, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.media_settings_screen_save_address)) }
+            TextButton(onClick = { endpoint = MediaProviderSettings.DEFAULT_JIKAN; save() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.media_settings_screen_use_default_server)) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -144,7 +146,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                         "Card ${pager.currentPage + 1} of ${activeIds.size} · swipe to switch", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ExpressiveSettingsGroup { ScreeningSourceSelectorItem(entry.config.source, ::changeSource) }
-                    if (entry.pick == null && screening.ready) Text("No eligible picks for this source. Choose another source or update your saved titles in Media.",
+                    if (entry.pick == null && screening.ready) Text(stringResource(R.string.screening_widget_settings_screen_no_eligible_picks_for_this_source_choose_another_source),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = {
                         if (configurationId == null && !creating) { creating = true; preferredId = -1 }
@@ -173,13 +175,13 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                     if (configurationId != null || creating) Text(
                         if (configurationId != null) "Save to apply your choices. Back keeps the current settings." else "Confirm placement in your launcher’s dialog.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text("Cancel new widget") }
+                    if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text(stringResource(R.string.screening_widget_settings_screen_cancel_new_widget)) }
                 } else {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         ScreeningCardPreview(entry, busy, onOpen = { openPick(entry.pick) }, feedbackOrigin = "Widget settings")
-                        Text("Choose which saved titles this card recommends before adding it to your home screen.",
+                        Text(stringResource(R.string.screening_widget_settings_screen_choose_which_saved_titles_this_card_recommends_before_a),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = { creating = true; preferredId = -1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Set up Screening Card") }
+                        Button(onClick = { creating = true; preferredId = -1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_widget_settings_screen_set_up_screening_card)) }
                     }
                 }
                 SettingsGroupLabel("Recommendations")
@@ -203,21 +205,21 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_custom_reminder) }, compact = true)
                 screening.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = viewModel.screening::refresh) { Text("Try again") }
+                    TextButton(onClick = viewModel.screening::refresh) { Text(stringResource(R.string.screening_widget_settings_screen_try_again)) }
                 }
             }
         }
     }
     removeId?.let { id ->
-        AlertDialog(onDismissRequest = { removeId = null }, title = { Text("Remove this card from Cobalt?") },
-            text = { Text("Remove the widget from your home screen first. This clears its saved card settings. Your saved titles and feedback stay.") },
+        AlertDialog(onDismissRequest = { removeId = null }, title = { Text(stringResource(R.string.screening_widget_settings_screen_remove_this_card_from_cobalt)) },
+            text = { Text(stringResource(R.string.screening_widget_settings_screen_remove_the_widget_from_your_home_screen_first_this_clea)) },
             confirmButton = { TextButton(onClick = {
                 removeId = null
                 scope.launch { withContext(Dispatchers.IO) { store.delete(id) }; viewModel.widgets.refresh() }
-            }) { Text("Remove saved card") } },
-            dismissButton = { TextButton(onClick = { removeId = null }) { Text("Keep card") } })
+            }) { Text(stringResource(R.string.screening_widget_settings_screen_remove_saved_card)) } },
+            dismissButton = { TextButton(onClick = { removeId = null }) { Text(stringResource(R.string.screening_widget_settings_screen_keep_card)) } })
     }
-    if (launcherHelp) AlertDialog(onDismissRequest = { launcherHelp = false }, title = { Text("Add from your home screen") },
-        text = { Text("Long-press an empty space on your home screen, open Widgets, and choose Cobalt → Screening Card. You can choose this card’s source before placing it.") },
-        confirmButton = { TextButton(onClick = { launcherHelp = false }) { Text("Got it") } })
+    if (launcherHelp) AlertDialog(onDismissRequest = { launcherHelp = false }, title = { Text(stringResource(R.string.screening_widget_settings_screen_add_from_your_home_screen)) },
+        text = { Text(stringResource(R.string.screening_widget_settings_screen_long_press_an_empty_space_on_your_home_screen_open_widg)) },
+        confirmButton = { TextButton(onClick = { launcherHelp = false }) { Text(stringResource(R.string.screening_widget_settings_screen_got_it)) } })
 }

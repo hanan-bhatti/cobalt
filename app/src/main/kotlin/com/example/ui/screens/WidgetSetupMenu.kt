@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -74,7 +75,7 @@ internal fun WidgetSetupMenu(onRemove: () -> Unit) {
             ) {
                 Column(Modifier.heightIn(max = height).verticalScroll(rememberScrollState()).padding(8.dp)) {
                     Text(
-                        "Widget options",
+                        stringResource(R.string.widget_setup_menu_widget_options),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
@@ -98,9 +99,9 @@ internal fun WidgetSetupMenu(onRemove: () -> Unit) {
                                 )
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Remove saved setup", style = MaterialTheme.typography.titleSmall, color = colors.error)
+                                Text(stringResource(R.string.widget_setup_menu_remove_saved_setup), style = MaterialTheme.typography.titleSmall, color = colors.error)
                                 Text(
-                                    "Clear this widget’s saved configuration",
+                                    stringResource(R.string.widget_setup_menu_clear_this_widget_s_saved_configuration),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceVariant
                                 )

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.CircleShape
@@ -28,7 +30,7 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
             SettingsGroupLabel("Text detail")
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Include in captures", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.ai_advanced_settings_screen_include_in_captures), style = MaterialTheme.typography.titleMedium)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Low" to "Prominent", "Medium" to "Clear", "High" to "All readable").forEach { (value, label) ->
                             FilterChip(selected = detail == value, onClick = { viewModel.settingsRepository.setOcrSensitivity(value) },
@@ -53,7 +55,7 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("Additional instructions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.ai_advanced_settings_screen_additional_instructions), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
                             Text(if (savedPrompt.isBlank()) "Default" else "Custom", style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
@@ -66,10 +68,10 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
                     Button(enabled = prompt != savedPrompt, onClick = {
                         store.savePrompt(prompt.trim()); viewModel.settingsRepository.setCustomOcrPrompt(prompt.trim())
                         prompt = prompt.trim(); savedPrompt = prompt; saved = true
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save instructions") }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ai_advanced_settings_screen_save_instructions)) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(enabled = prompt.isNotBlank(), onClick = { beforeRestore = prompt; prompt = ""; saved = false }) { Text("Use default") }
-                        beforeRestore?.let { previous -> TextButton(onClick = { prompt = previous; beforeRestore = null; saved = false }) { Text("Undo") } }
+                        TextButton(enabled = prompt.isNotBlank(), onClick = { beforeRestore = prompt; prompt = ""; saved = false }) { Text(stringResource(R.string.ai_advanced_settings_screen_use_default)) }
+                        beforeRestore?.let { previous -> TextButton(onClick = { prompt = previous; beforeRestore = null; saved = false }) { Text(stringResource(R.string.ai_advanced_settings_screen_undo)) } }
                     }
                 }
             }
@@ -77,8 +79,8 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
         item {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Image capture only", style = MaterialTheme.typography.labelLarge)
-                    Text("Applies to full images and selected regions. Cobalt keeps the title, text and links format. Voice transcription is unchanged.",
+                    Text(stringResource(R.string.ai_advanced_settings_screen_image_capture_only), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.ai_advanced_settings_screen_applies_to_full_images_and_selected_regions_cobalt_keep),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

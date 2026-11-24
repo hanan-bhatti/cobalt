@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -170,7 +171,7 @@ fun WebCompanionSettingsScreen(
                             // Local IP Address Row
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "DESKTOP BROWSER ADDRESS",
+                                    text = stringResource(R.string.web_companion_settings_screen_desktop_browser_address),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -203,7 +204,7 @@ fun WebCompanionSettingsScreen(
                                         )
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_copy),
-                                            contentDescription = "Copy URL",
+                                            contentDescription = stringResource(R.string.web_companion_settings_screen_a11y_copy_url),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -219,7 +220,7 @@ fun WebCompanionSettingsScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "AUTHENTICATION PIN",
+                                        text = stringResource(R.string.web_companion_settings_screen_authentication_pin),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -238,7 +239,7 @@ fun WebCompanionSettingsScreen(
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text(text = "Rotate PIN", style = MaterialTheme.typography.labelSmall)
+                                        Text(text = stringResource(R.string.web_companion_settings_screen_rotate_pin), style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
 

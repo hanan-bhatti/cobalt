@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -207,7 +208,7 @@ fun MediaHubScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Media Hub",
+                        text = stringResource(R.string.media_hub_screen_media_hub),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -221,7 +222,7 @@ fun MediaHubScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_filter),
-                                contentDescription = "Media Filter",
+                                contentDescription = stringResource(R.string.media_hub_screen_a11y_media_filter),
                                 tint = if (hasActiveFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                             )
                             if (hasActiveFilters) {
@@ -238,7 +239,7 @@ fun MediaHubScreen(
                         IconButton(onClick = onNavigateToTraktSync) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_settings),
-                                contentDescription = "Media settings",
+                                contentDescription = stringResource(R.string.media_hub_screen_a11y_media_settings),
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -263,7 +264,7 @@ fun MediaHubScreen(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_search),
-                    contentDescription = "Search media",
+                    contentDescription = stringResource(R.string.media_hub_screen_a11y_search_media),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -381,7 +382,7 @@ fun MediaHubContent(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "No Media Items Found",
+                        text = stringResource(R.string.media_hub_screen_no_media_items_found),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -399,7 +400,7 @@ fun MediaHubContent(
                     if (hasActiveFilters) {
                         Spacer(modifier = Modifier.height(16.dp))
                         OutlinedButton(onClick = { viewModel.resetMediaHubFilters() }) {
-                            Text("Reset Filters")
+                            Text(stringResource(R.string.media_hub_screen_reset_filters))
                         }
                     }
                 }

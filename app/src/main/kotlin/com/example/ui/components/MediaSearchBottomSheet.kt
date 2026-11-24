@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,7 +77,7 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
                     .padding(bottom = 12.dp)
             ) {
                 Text(
-                    text = "Search Movies, TV & Anime",
+                    text = stringResource(R.string.media_search_bottom_sheet_search_movies_tv_anime),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -85,7 +86,7 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
                 IconButton(onClick = { viewModel.closeMediaSearchSheet() }) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = "Close"
+                        contentDescription = stringResource(R.string.media_search_bottom_sheet_a11y_close)
                     )
                 }
             }
@@ -94,7 +95,7 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search title...") },
+                placeholder = { Text(stringResource(R.string.media_search_bottom_sheet_search_title)) },
                 leadingIcon = {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_search),
@@ -108,7 +109,7 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
                         IconButton(onClick = { searchQuery = "" }) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = "Clear",
+                                contentDescription = stringResource(R.string.media_search_bottom_sheet_a11y_clear),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -359,7 +360,7 @@ fun MediaSearchResultCard(
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)
                                     )
-                                    Text("Saved", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.media_search_bottom_sheet_saved), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         } else {
@@ -388,7 +389,7 @@ fun MediaSearchResultCard(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                                    contentDescription = "Select status",
+                                    contentDescription = stringResource(R.string.media_search_bottom_sheet_a11y_select_status),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

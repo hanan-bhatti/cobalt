@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
@@ -461,7 +462,7 @@ fun FloatingScrollPill(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_chevron_up),
-                        contentDescription = "Scroll to top",
+                        contentDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_top),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(13.dp)
                     )
@@ -490,7 +491,7 @@ fun FloatingScrollPill(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                        contentDescription = "Scroll to bottom",
+                        contentDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_bottom),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(13.dp)
                     )

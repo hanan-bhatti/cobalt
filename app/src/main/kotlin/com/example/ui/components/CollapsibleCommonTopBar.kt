@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -235,7 +236,7 @@ fun CollapsibleCommonTopBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_back),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.collapsible_common_top_bar_a11y_back),
                         modifier = Modifier.size(22.dp)
                     )
                 }

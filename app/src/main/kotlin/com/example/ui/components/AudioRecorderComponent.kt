@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import com.example.R
 import com.example.util.AudioWaveformExtractor
@@ -388,7 +389,7 @@ fun AudioRecorderComponent(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_close),
-                            contentDescription = "Cancel recording",
+                            contentDescription = stringResource(R.string.audio_recorder_component_a11y_cancel_recording),
                             modifier = Modifier.size(14.dp)
                         )
                     }

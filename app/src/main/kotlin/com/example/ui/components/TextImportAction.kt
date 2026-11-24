@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -102,30 +104,30 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
                     }
                 }
                 if (confirmSplit && !state.running) {
-                    Text("Import all text as notes of up to 50 MB each? Your source file stays unchanged.",
+                    Text(stringResource(R.string.text_import_action_import_all_text_as_notes_of_up_to_50_mb_each_your_sourc),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = { confirmSplit = false }, modifier = Modifier.weight(1f)) { Text("Not now") }
-                        Button(onClick = { confirmSplit = false; onSplit() }, modifier = Modifier.weight(1f)) { Text("Split now") }
+                        OutlinedButton(onClick = { confirmSplit = false }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.text_import_action_not_now)) }
+                        Button(onClick = { confirmSplit = false; onSplit() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.text_import_action_split_now)) }
                     }
                 } else if (state.canSplit && !state.running) {
                     OutlinedButton(onClick = { confirmSplit = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(20.dp)) { Text("Split into notes") }
+                        shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_split_into_notes)) }
                 }
             }
             if (state.running) {
                 OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(20.dp)) { Text("Cancel import") }
+                    shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_cancel_import)) }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(20.dp)) { Text("Done") }
+                        shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_done)) }
                     if (state.importedItem != null) {
                         Button(onClick = onOpen, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                            shape = RoundedCornerShape(20.dp)) { Text("Open note") }
+                            shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_open_note)) }
                     } else if ((state.failed || state.cancelled) && state.documentsTotal == 1 && !state.canSplit) {
                         Button(onClick = onRetry, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                            shape = RoundedCornerShape(20.dp)) { Text("Try again") }
+                            shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_try_again)) }
                     }
                 }
             }

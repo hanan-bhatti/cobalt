@@ -17,6 +17,7 @@
  */
 
 package com.example
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.ui.screens.getFolderIconRes
 import com.example.ui.screens.parseHexColor
@@ -334,7 +335,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = "Exit OCR Capture",
+                                contentDescription = stringResource(R.string.ocr_capture_activity_a11y_exit_ocr_capture),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -445,7 +446,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                         },
                                         modifier = Modifier.size(28.dp)
                                     ) {
-                                        Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = "Close", modifier = Modifier.size(18.dp))
+                                        Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.ocr_capture_activity_a11y_close), modifier = Modifier.size(18.dp))
                                     }
                                 }
 
@@ -482,7 +483,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                 shape = RoundedCornerShape(16.dp),
                                                 modifier = Modifier.weight(1f).height(44.dp)
                                             ) {
-                                                Text("Close", fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.ocr_capture_activity_close), fontWeight = FontWeight.SemiBold)
                                             }
 
                                             Button(
@@ -500,7 +501,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                 ),
                                                 modifier = Modifier.weight(1f).height(44.dp)
                                             ) {
-                                                Text("Select Again", fontWeight = FontWeight.Bold)
+                                                Text(stringResource(R.string.ocr_capture_activity_select_again), fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
@@ -664,7 +665,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                             ) {
                                                                 Icon(
                                                                     painter = painterResource(id = R.drawable.ic_custom_copy),
-                                                                    contentDescription = "Copy URL",
+                                                                    contentDescription = stringResource(R.string.ocr_capture_activity_a11y_copy_url),
                                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                                     modifier = Modifier.size(15.dp)
                                                                 )
@@ -725,7 +726,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                 onValueChange = { title ->
                                                     viewModel.updateActiveCaptureItem { it.copy(title = title) }
                                                 },
-                                                label = { Text("Note Title") },
+                                                label = { Text(stringResource(R.string.ocr_capture_activity_note_title)) },
                                                 singleLine = true,
                                                 textStyle = MaterialTheme.typography.titleMedium.copy(
                                                     textDirection = TextDirection.Content
@@ -825,7 +826,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Icon(painter = painterResource(id = R.drawable.ic_custom_folder), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                                 Text(
-                                                    text = "Select Folders / Tags",
+                                                    text = stringResource(R.string.ocr_capture_activity_select_folders_tags),
                                                     fontWeight = FontWeight.Bold,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -846,7 +847,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
-                                                    text = "New Folder",
+                                                    text = stringResource(R.string.ocr_capture_activity_new_folder),
                                                     style = MaterialTheme.typography.bodySmall.copy(
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold
@@ -1004,7 +1005,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                             Icon(painter = painterResource(id = R.drawable.ic_custom_text), contentDescription = null)
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = "Save Formatted Note to Cobalt",
+                                                text = stringResource(R.string.ocr_capture_activity_save_formatted_note_to_cobalt),
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             )
@@ -1107,7 +1108,7 @@ private fun OcrProgressOverlay(
 
             // Headline (Clean, no mention of Gemini!)
             Text(
-                text = "Reading Selection...",
+                text = stringResource(R.string.ocr_capture_activity_reading_selection),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -1155,12 +1156,12 @@ private fun OcrProgressOverlay(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = "Cancel",
+                        contentDescription = stringResource(R.string.ocr_capture_activity_a11y_cancel),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.ocr_capture_activity_cancel),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

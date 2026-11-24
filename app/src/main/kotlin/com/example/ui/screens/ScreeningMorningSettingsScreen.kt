@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -63,9 +65,9 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
         item {
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Cobalt · Screening", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("How was this pick?", style = MaterialTheme.typography.titleMedium)
-                    Text("Tap a question to give feedback or update progress.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.screening_morning_settings_screen_cobalt_screening), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.screening_morning_settings_screen_how_was_this_pick), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.screening_morning_settings_screen_tap_a_question_to_give_feedback_or_update_progress), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -91,7 +93,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                 ExpressiveSettingsSwitchItem("Include weekends", weekends, { value -> weekends = value; schedule { store.weekends = value } }, enabled = enabled, shape = connectedPillShape(2, 3))
             }
         }
-        item { Text("At most once a day. Unanswered questions reduce how often we ask.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(stringResource(R.string.screening_morning_settings_screen_at_most_once_a_day_unanswered_questions_reduce_how_ofte), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (enabled) item {
             TextButton(onClick = {
                 scope.launch {
@@ -108,12 +110,12 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                     } catch (cancel: CancellationException) { throw cancel }
                     catch (_: Exception) { Toast.makeText(context, "Couldn't send the preview. Try again.", Toast.LENGTH_LONG).show() }
                 }
-            }) { Text("Preview notification") }
+            }) { Text(stringResource(R.string.screening_morning_settings_screen_preview_notification)) }
         }
         item { ExpressiveSettingsNavigationItem("Reset recommendation learning", { reset = true }, enabled = !busy, subtitle = "Your saved titles and progress are kept") }
     }
-    if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text("Reset recommendation learning?") },
-        text = { Text("Clear local preferences, hidden picks and pauses. Your saved titles and progress are kept.") },
+    if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text(stringResource(R.string.screening_morning_settings_screen_reset_recommendation_learning)) },
+        text = { Text(stringResource(R.string.screening_morning_settings_screen_clear_local_preferences_hidden_picks_and_pauses_your_sa)) },
         confirmButton = { TextButton(onClick = {
             reset = false; busy = true
             scope.launch {
@@ -122,5 +124,5 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                 catch (_: Exception) { Toast.makeText(context, "Couldn't reset learning. Please try again.", Toast.LENGTH_LONG).show() }
                 finally { busy = false }
             }
-        }) { Text("Reset") } }, dismissButton = { TextButton(onClick = { reset = false }) { Text("Cancel") } })
+        }) { Text(stringResource(R.string.screening_morning_settings_screen_reset)) } }, dismissButton = { TextButton(onClick = { reset = false }) { Text(stringResource(R.string.screening_morning_settings_screen_cancel)) } })
 }

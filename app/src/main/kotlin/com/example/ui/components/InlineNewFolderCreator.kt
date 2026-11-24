@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -161,7 +162,7 @@ fun InlineNewFolderCreator(
                                 .padding(4.dp)
                         ) {
                             Text(
-                                text = "Icon",
+                                text = stringResource(R.string.inline_new_folder_creator_icon),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Bold,
@@ -232,7 +233,7 @@ fun InlineNewFolderCreator(
                         decorationBox = { innerTextField ->
                             if (folderName.isEmpty()) {
                                 Text(
-                                    text = "Folder name...",
+                                    text = stringResource(R.string.inline_new_folder_creator_folder_name),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontSize = 14.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
@@ -292,7 +293,7 @@ fun InlineNewFolderCreator(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Add",
+                            text = stringResource(R.string.inline_new_folder_creator_add),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -318,7 +319,7 @@ fun InlineNewFolderCreator(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_close),
-                            contentDescription = "Cancel",
+                            contentDescription = stringResource(R.string.inline_new_folder_creator_a11y_cancel),
                             modifier = Modifier.size(16.dp)
                         )
                     }

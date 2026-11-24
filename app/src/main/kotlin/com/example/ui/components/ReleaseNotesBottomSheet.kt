@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,7 +100,7 @@ fun ReleaseNotesBottomSheet(
                     }
                     Column {
                         Text(
-                            text = "What's New in Cobalt",
+                            text = stringResource(R.string.release_notes_bottom_sheet_what_s_new_in_cobalt),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -115,7 +116,7 @@ fun ReleaseNotesBottomSheet(
                 IconButton(onClick = onDismissRequest) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_close),
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.release_notes_bottom_sheet_a11y_close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -147,7 +148,7 @@ fun ReleaseNotesBottomSheet(
                 }
             } else {
                 Text(
-                    text = "No detailed release notes found for this version.",
+                    text = stringResource(R.string.release_notes_bottom_sheet_no_detailed_release_notes_found_for_this_version),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp)
@@ -169,7 +170,7 @@ fun ReleaseNotesBottomSheet(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Text("View Full Changelog & Version History", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.release_notes_bottom_sheet_view_full_changelog_version_history), fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(painter = painterResource(R.drawable.ic_custom_chevron_right), contentDescription = null, modifier = Modifier.size(18.dp))
                 }

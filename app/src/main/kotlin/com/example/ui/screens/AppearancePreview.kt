@@ -146,7 +146,7 @@ internal fun HomeSkeleton(isListView: Boolean, recentExpanded: Boolean, useBlur:
             Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Cobalt", fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.SansSerif, color = MaterialTheme.colorScheme.onBackground)
+                        Text(stringResource(R.string.appearance_preview_cobalt), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.SansSerif, color = MaterialTheme.colorScheme.onBackground)
                         SkeletonLine(Modifier.width(42.dp).padding(top = 6.dp), height = 8.dp, color = MaterialTheme.colorScheme.primary)
                     }
                     SkeletonLine(Modifier.width(100.dp), height = 7.dp, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f))

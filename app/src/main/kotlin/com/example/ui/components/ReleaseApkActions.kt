@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +27,7 @@ fun ReleaseApkActions(
     var busy by remember(version) { mutableStateOf(false) }
     var error by remember(version) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (assets.isEmpty()) Text("Download unavailable", style = MaterialTheme.typography.bodySmall,
+        if (assets.isEmpty()) Text(stringResource(R.string.release_apk_actions_download_unavailable), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         assets.forEach { asset ->
             OutlinedButton(enabled = !busy, onClick = {
@@ -52,7 +53,7 @@ fun ReleaseApkActions(
         }
         if (error != null) Text(error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         if (!releaseUrl.isNullOrBlank()) TextButton(onClick = { CobaltCustomTabsLauncher.launch(context, releaseUrl) }) {
-            Text("View GitHub release")
+            Text(stringResource(R.string.release_apk_actions_view_github_release))
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -129,7 +131,7 @@ internal fun ReminderTimeSheet(
                 enabled = !moving,
                 onClick = { onSave(selectedHour, selectedMinute) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) { Text("Save time") }
+            ) { Text(stringResource(R.string.reminder_time_sheet_save_time)) }
         }
     }
 }

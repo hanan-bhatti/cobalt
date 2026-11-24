@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -146,13 +147,13 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                 Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall)
                 if (document != null) TextButton(onClick = {
                     beginExport("${activeItem?.title.orEmpty().take(80).ifBlank { "Note" }}-unsaved.md")
-                }) { Text("Export unsaved edits") }
+                }) { Text(stringResource(R.string.continuous_note_editor_export_unsaved_edits)) }
             }
             message?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             pasteProgress?.let { progress ->
                 Row(Modifier.fillMaxWidth()) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).padding(top = 14.dp))
-                    TextButton(onClick = { if (document?.disk != null) diskNative?.cancelPaste() else native?.cancelPaste() }) { Text("Cancel") }
+                    TextButton(onClick = { if (document?.disk != null) diskNative?.cancelPaste() else native?.cancelPaste() }) { Text(stringResource(R.string.continuous_note_editor_cancel)) }
                 }
             }
             Box(
@@ -171,12 +172,12 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     else if (state.generation != null && !state.busy) {
                         Column {
                             Row {
-                                TextButton(onClick = { plain = true }) { Text("Read plain text") }
-                                TextButton(onClick = { beginExport("${activeItem?.title.orEmpty().take(80).ifBlank { "Note" }}.md") }) { Text("Export") }
+                                TextButton(onClick = { plain = true }) { Text(stringResource(R.string.continuous_note_editor_read_plain_text)) }
+                                TextButton(onClick = { beginExport("${activeItem?.title.orEmpty().take(80).ifBlank { "Note" }}.md") }) { Text(stringResource(R.string.continuous_note_editor_export)) }
                             }
-                            TextButton(onClick = viewModel::enableContinuousEditor) { Text("Retry editing") }
+                            TextButton(onClick = viewModel::enableContinuousEditor) { Text(stringResource(R.string.continuous_note_editor_retry_editing)) }
                         }
-                    } else Text("The saved note is retained. Reopen it or use Note Recovery.", style = MaterialTheme.typography.bodyMedium)
+                    } else Text(stringResource(R.string.continuous_note_editor_the_saved_note_is_retained_reopen_it_or_use_note_recove), style = MaterialTheme.typography.bodyMedium)
                 } else if (preview && previewReady && state.generation != null) {
                     val ref = state.generation!!
                     LazyMarkdownNote(state.id!!, ref.hash, ref.bytes, 0, Modifier.fillMaxSize(),
@@ -409,7 +410,7 @@ internal fun EditorFloatingSearchReplaceBar(
                 ) {
                     if (query.isEmpty()) {
                         Text(
-                            text = "Find in note...",
+                            text = stringResource(R.string.continuous_note_editor_find_in_note),
                             fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -450,7 +451,7 @@ internal fun EditorFloatingSearchReplaceBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_chevron_up),
-                        contentDescription = "Previous match",
+                        contentDescription = stringResource(R.string.continuous_note_editor_a11y_previous_match),
                         tint = if (query.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -464,7 +465,7 @@ internal fun EditorFloatingSearchReplaceBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                        contentDescription = "Next match",
+                        contentDescription = stringResource(R.string.continuous_note_editor_a11y_next_match),
                         tint = if (query.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -477,7 +478,7 @@ internal fun EditorFloatingSearchReplaceBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_sync),
-                        contentDescription = "Toggle replace",
+                        contentDescription = stringResource(R.string.continuous_note_editor_a11y_toggle_replace),
                         tint = if (showReplace) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -490,7 +491,7 @@ internal fun EditorFloatingSearchReplaceBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = "Close find and replace",
+                        contentDescription = stringResource(R.string.continuous_note_editor_a11y_close_find_and_replace),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -528,7 +529,7 @@ internal fun EditorFloatingSearchReplaceBar(
                         ) {
                             if (replacement.isEmpty()) {
                                 Text(
-                                    text = "Replace with...",
+                                    text = stringResource(R.string.continuous_note_editor_replace_with),
                                     fontSize = 14.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -574,7 +575,7 @@ internal fun EditorFloatingSearchReplaceBar(
                                 modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)
                             ) {
                                 Text(
-                                    text = "Replace",
+                                    text = stringResource(R.string.continuous_note_editor_replace),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -597,7 +598,7 @@ internal fun EditorFloatingSearchReplaceBar(
                                 modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)
                             ) {
                                 Text(
-                                    text = "All",
+                                    text = stringResource(R.string.continuous_note_editor_all),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
