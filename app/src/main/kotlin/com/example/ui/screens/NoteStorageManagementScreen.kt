@@ -9,6 +9,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.composable
@@ -43,18 +45,18 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
         scope.launch {
             try { message = action(); manager.scan() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { message = "This action could not finish. Your current notes are retained. Refresh and try again." }
+            catch (_: Exception) { message = context.getString(R.string.storage_action_failed) }
             finally { busy = false }
         }
     }
 
-    fun refresh() = perform { "Storage sizes updated" }
+    fun refresh() = perform { context.getString(R.string.storage_sizes_updated) }
 
     LaunchedEffect(entry?.destination?.route) {
         if (entry?.destination?.route in setOf("storage", "history", "maintenance")) {
             try { manager.loadOverview(); manager.scan() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { message = "Storage details could not be loaded. Try Refresh." }
+            catch (_: Exception) { message = context.getString(R.string.storage_load_failed) }
         }
     }
 
@@ -64,8 +66,8 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
         composable("storage") {
             NoteStorageRoute(navigation, this) {
                 NoteSettingsPage(
-                    title = "Storage",
-                    subtitle = "Space used on this device",
+                    title = stringResource(R.string.settings_storage),
+                    subtitle = stringResource(R.string.storage_space_used_on_this_device),
                     onBack = onBack,
                     onRefresh = ::refresh,
                     isRefreshing = busy
@@ -77,13 +79,13 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                             val stack = maxWidth < 320.dp * fontScale
                             val cards: @Composable (Modifier) -> Unit = { cardModifier ->
                                 StorageQuickAccess(
-                                    title = "Trash", detail = report?.let { "${it.trashCount} items · ${formatNoteSize(context, it.trash)}" } ?: "Deleted items",
+                                    title = stringResource(R.string.trash_title), detail = report?.let { pluralStringResource(R.plurals.storage_trash_usage, it.trashCount, it.trashCount, formatNoteSize(context, it.trash)) } ?: stringResource(R.string.trash_items),
                                     icon = R.drawable.ic_custom_delete, onClick = { open("trash") },
                                     modifier = cardModifier, accent = MaterialTheme.colorScheme.tertiaryContainer,
                                     onAccent = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                                 StorageQuickAccess(
-                                    title = "Draft recovery", detail = report?.let { formatNoteSize(context, it.recovery) } ?: "Unsaved writing",
+                                    title = stringResource(R.string.storage_draft_recovery), detail = report?.let { formatNoteSize(context, it.recovery) } ?: stringResource(R.string.storage_unsaved_writing),
                                     icon = R.drawable.ic_custom_history, onClick = { open("drafts") },
                                     modifier = cardModifier, accent = MaterialTheme.colorScheme.secondaryContainer,
                                     onAccent = MaterialTheme.colorScheme.onSecondaryContainer
@@ -97,15 +99,15 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         }
                     }
                     item {
-                        SettingsGroupLabel("Notes & history")
+                        SettingsGroupLabel(stringResource(R.string.storage_notes_history))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = "Saved notes", onClick = { open("recovery") }, subtitle = "Browse and inspect stored notes",
+                                title = stringResource(R.string.storage_saved_notes), onClick = { open("recovery") }, subtitle = stringResource(R.string.storage_browse_saved_notes),
                                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_text) },
                                 shape = connectedPillShape(0, 2), compact = true
                             )
                             ExpressiveSettingsNavigationItem(
-                                title = "Note history", onClick = { open("history") }, subtitle = "Review earlier versions and edit history",
+                                title = stringResource(R.string.storage_note_history), onClick = { open("history") }, subtitle = stringResource(R.string.storage_review_earlier_versions),
                                 trailingBadge = report?.let { formatNoteSize(context, it.older) },
                                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) },
                                 shape = connectedPillShape(1, 2), compact = true
@@ -113,17 +115,17 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         }
                     }
                     item {
-                        SettingsGroupLabel("Free up space")
+                        SettingsGroupLabel(stringResource(R.string.storage_free_up_space))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = "Cache & database", onClick = { open("maintenance") },
-                                subtitle = "Clear temporary previews and optimize the database",
+                                title = stringResource(R.string.storage_cache_database), onClick = { open("maintenance") },
+                                subtitle = stringResource(R.string.storage_clear_cache_or_free_database_space),
                                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_storage) },
                                 shape = connectedPillShape(0, 2), compact = true
                             )
                             ExpressiveSettingsNavigationItem(
-                                title = "Unattached files", onClick = { open("unlinked") },
-                                subtitle = "Review files not linked to saved items",
+                                title = stringResource(R.string.storage_unattached_files), onClick = { open("unlinked") },
+                                subtitle = stringResource(R.string.storage_files_outside_saved_items),
                                 trailingBadge = report?.let { formatNoteSize(context, it.unattached) },
                                 leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_unlinked) },
                                 shape = connectedPillShape(1, 2), compact = true
@@ -144,50 +146,50 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
         composable("history") {
             NoteStorageRoute(navigation, this) {
                 NoteSettingsPage(
-                    title = "Saved history",
-                    subtitle = "Earlier versions of your notes",
+                    title = stringResource(R.string.storage_saved_history),
+                    subtitle = stringResource(R.string.storage_earlier_versions_of_your_notes),
                     onBack = { navigation.popBackStack() },
                     onRefresh = ::refresh,
                     isRefreshing = busy
                 ) {
                     item {
-                        SettingsGroupLabel("Storage used")
+                        SettingsGroupLabel(stringResource(R.string.storage_storage_used))
                         StorageActionCard(
-                            "Note history",
+                            stringResource(R.string.storage_note_history),
                             report?.let { formatNoteSize(context, it.older) },
-                            "Earlier versions of your notes. Current notes stay saved when you clean up history.",
+                            stringResource(R.string.storage_history_safety),
                             isLoading = report == null && busy
                         )
                     }
                     item {
-                        SettingsGroupLabel("Keep versions")
+                        SettingsGroupLabel(stringResource(R.string.storage_keep_versions))
                         ExpressiveSettingsSelectorItem(
-                            "Versions to keep",
-                            NoteStorageManager.RETENTIONS.associate { it.toString() to if (it < 0) "All versions" else if (it == 0) "No extra versions" else "$it extra versions" },
+                            stringResource(R.string.storage_versions_to_keep),
+                            NoteStorageManager.RETENTIONS.associate { it.toString() to if (it < 0) stringResource(R.string.storage_all_versions) else if (it == 0) stringResource(R.string.storage_no_extra_versions) else pluralStringResource(R.plurals.storage_extra_versions, it, it) },
                             report?.copiesToKeep?.toString() ?: "5",
                             onSelectionChanged = { key ->
-                                if (!busy) perform { manager.setRetention(key.toInt()); "History preference updated" }
+                                if (!busy) perform { manager.setRetention(key.toInt()); context.getString(R.string.storage_history_preference_updated) }
                             },
-                            description = "Applied during cleanup. Active Undo stays protected.", compact = true,
+                            description = stringResource(R.string.storage_retention_summary), compact = true,
                             sheetContent = { dismiss ->
                                 SettingsChoiceSheet(
-                                    "Versions to keep", "Choose how many extra versions remain after cleanup. Active Undo stays protected.",
+                                    stringResource(R.string.storage_versions_to_keep), stringResource(R.string.storage_retention_help),
                                     NoteStorageManager.RETENTIONS.map { copies ->
-                                        SettingsChoice(copies.toString(), if (copies < 0) "All versions" else if (copies == 0) "No extra versions" else "$copies extra versions")
+                                        SettingsChoice(copies.toString(), if (copies < 0) stringResource(R.string.storage_all_versions) else if (copies == 0) stringResource(R.string.storage_no_extra_versions) else pluralStringResource(R.plurals.storage_extra_versions, copies, copies))
                                     },
                                     report?.copiesToKeep?.toString() ?: "5",
-                                    { key -> if (!busy) perform { manager.setRetention(key.toInt()); "History preference updated" } },
+                                    { key -> if (!busy) perform { manager.setRetention(key.toInt()); context.getString(R.string.storage_history_preference_updated) } },
                                     dismiss)
                             }
                         )
                     }
                     item {
-                        SettingsGroupLabel("Manage history")
+                        SettingsGroupLabel(stringResource(R.string.storage_manage_history))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             ExpressiveSettingsNavigationItem(
-                                "Browse versions",
+                                stringResource(R.string.storage_browse_versions),
                                 onClick = { open("copies") },
-                                subtitle = "Restore or export an earlier version", compact = true
+                                subtitle = stringResource(R.string.storage_restore_or_export_an_earlier_version), compact = true
                             )
                             val amount = report?.removable ?: 0
                             Button(
@@ -196,14 +198,14 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                                         reviewedFiles = manager.reviewHistory()
                                         reviewed = reviewedFiles.sumOf { it.bytes }
                                         confirmation = "history"
-                                        "Review the versions selected for removal"
+                                        context.getString(R.string.storage_review_the_versions_selected_for_removal)
                                     }
                                 },
                                 enabled = !busy && amount > 0,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                             ) {
-                                Text(if (amount > 0) "Review & clean history · ${formatNoteSize(context, amount)}" else "History is clean")
+                                Text(if (amount > 0) stringResource(R.string.storage_review_clean_history_1_s, formatNoteSize(context, amount)) else stringResource(R.string.storage_history_is_clean))
                             }
                         }
                     }
@@ -214,25 +216,25 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
         composable("maintenance") {
             NoteStorageRoute(navigation, this) {
                 NoteSettingsPage(
-                    title = "Cache & database",
-                    subtitle = "Free up space on this device",
+                    title = stringResource(R.string.storage_cache_database),
+                    subtitle = stringResource(R.string.storage_free_up_space_on_this_device),
                     onBack = { navigation.popBackStack() },
                     onRefresh = ::refresh,
                     isRefreshing = busy
                 ) {
                     item {
-                        SettingsGroupLabel("Temporary files")
+                        SettingsGroupLabel(stringResource(R.string.storage_temporary_files))
                         val clearable = report?.clearableCache ?: 0
                         StorageMaintenanceCard(
                             iconRes = R.drawable.ic_custom_sparkle,
-                            title = "App cache",
+                            title = stringResource(R.string.storage_app_cache),
                             amount = report?.let { formatNoteSize(context, it.cache) },
-                            description = "Clear temporary previews and exports. Saved notes and media stay; previews load again as needed.",
-                            actionButtonText = if (clearable > 0) "Clear preview cache · ${formatNoteSize(context, clearable)}" else "Cache is clean",
+                            description = stringResource(R.string.storage_cache_description),
+                            actionButtonText = if (clearable > 0) stringResource(R.string.storage_clear_preview_cache_1_s, formatNoteSize(context, clearable)) else stringResource(R.string.storage_cache_is_clean),
                             onActionClick = {
                                 perform {
                                     manager.clearCache()
-                                    "Eligible preview cache cleared. Previews rebuild as you browse."
+                                    context.getString(R.string.storage_preview_cache_cleared)
                                 }
                             },
                             actionEnabled = !busy && clearable > 0,
@@ -240,14 +242,14 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         )
                     }
                     item {
-                        SettingsGroupLabel("Database")
+                        SettingsGroupLabel(stringResource(R.string.storage_database))
                         val freeDb = report?.freeDatabase ?: 0
                         StorageMaintenanceCard(
                             iconRes = R.drawable.ic_custom_storage,
-                            title = "App database",
+                            title = stringResource(R.string.storage_app_database),
                             amount = report?.let { formatNoteSize(context, it.database) },
-                            description = "Reclaim unused database space. Your notes and settings stay saved.",
-                            actionButtonText = if (freeDb > 0) "Optimize database · up to ${formatNoteSize(context, freeDb)}" else "Database is optimized",
+                            description = stringResource(R.string.storage_free_unused_space_notes_and_settings_stay),
+                            actionButtonText = if (freeDb > 0) stringResource(R.string.storage_optimize_database_up_to_1_s, formatNoteSize(context, freeDb)) else stringResource(R.string.storage_database_is_optimized),
                             onActionClick = {
                                 reviewed = freeDb
                                 confirmation = "database"
@@ -257,21 +259,21 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         )
                     }
                     item {
-                        SettingsGroupLabel("Advanced cleanup")
+                        SettingsGroupLabel(stringResource(R.string.storage_advanced_cleanup))
                         StorageMaintenanceCard(
                             iconRes = R.drawable.ic_custom_delete,
-                            title = "History & cache",
+                            title = stringResource(R.string.storage_history_cache),
                             amount = report?.let {
                                 val totalDisposable = it.clearableCache + it.removable
                                 formatNoteSize(context, totalDisposable)
                             },
-                            description = "Remove older versions and preview cache, and reset saved Undo / Redo. Review before clearing; removed versions cannot be restored.",
-                            actionButtonText = "Review cleanup",
+                            description = stringResource(R.string.storage_cleanup_description),
+                            actionButtonText = stringResource(R.string.storage_review_cleanup),
                             onActionClick = {
                                 perform {
                                     disposableReview = manager.reviewDisposable()
                                     confirmation = "disposable"
-                                    "Review cleanup before holding the button"
+                                    context.getString(R.string.storage_review_cleanup)
                                 }
                             },
                             actionEnabled = !busy,
@@ -306,34 +308,34 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                     disposableReview = null
                     perform {
                         val removed = manager.clearDisposable(review)
-                        "Cleared ${removed.files} disposable versions and safe cache. Saved data and unsaved writing are protected."
+                        context.getString(R.string.storage_cleanup_complete, removed.files)
                     }
                 }
             )
         } else {
             ExpressiveAlertDialog(
                 onDismissRequest = { confirmation = null },
-                title = if (kind == "history") "Remove older versions?" else "Optimize the database?",
+                title = if (kind == "history") stringResource(R.string.storage_remove_older_versions) else stringResource(R.string.storage_optimize_the_database),
                 text = {
                     Text(
-                        if (kind == "history") "Remove up to ${formatNoteSize(context, reviewed)} of reviewed history and completed recovery logs? Your current notes and active drafts stay intact. Removed versions cannot be restored."
-                        else "Rebuild SQLite to reclaim empty pages. Keep Cobalt open while this runs. Temporary free space is required; your notes and settings are kept."
+                        if (kind == "history") stringResource(R.string.storage_history_confirm_body, formatNoteSize(context, reviewed))
+                        else stringResource(R.string.storage_database_confirm_body)
                     )
                 },
-                confirmButtonText = if (kind == "history") "Remove versions" else "Optimize",
+                confirmButtonText = if (kind == "history") stringResource(R.string.storage_remove_versions) else stringResource(R.string.storage_optimize),
                 onConfirm = {
                     confirmation = null
                     perform {
                         if (kind == "history") {
                             val removed = manager.cleanup(reviewed, reviewedEntries = reviewedFiles)
-                            "Removed ${formatNoteSize(context, removed.bytes)} of history"
+                            context.getString(R.string.storage_removed_1_s_of_history, formatNoteSize(context, removed.bytes))
                         } else {
                             manager.optimizeDatabase()
-                            "Database optimized"
+                            context.getString(R.string.storage_database_optimized)
                         }
                     }
                 },
-                dismissButtonText = "Cancel",
+                dismissButtonText = stringResource(R.string.trash_cancel),
                 onDismiss = { confirmation = null }
             )
         }

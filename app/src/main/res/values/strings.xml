@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">Cobalt</string>
+    <string name="capture_saving">Saving...</string>
+    <string name="capture_save_changes">Save changes</string>
+    <string name="capture_save">Save</string>
     <string name="shortcut_smart_selection_short">Smart Capture</string>
     <string name="shortcut_smart_selection_long">Smart Screen Selection</string>
     <string name="shortcut_quick_note_short">Quick Note</string>

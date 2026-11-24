@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Settings</string>
-    <string name="settings_archive">Archive</string>
+    <string name="settings_archive">Saved items</string>
     <string name="settings_view_activity">View saving activity</string>
     <string name="settings_activity_title">Saving activity</string>
-    <string name="settings_activity_description">Items in your archive, grouped by the date they were saved.</string>
+    <string name="settings_activity_description">Saved items by date.</string>
     <string name="settings_heatmap">Activity</string>
     <string name="settings_categories">Categories</string>
     <string name="settings_category_links">Links</string>
@@ -49,12 +49,12 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_summary">Colors, fonts and display controls</string>
     <string name="settings_notes_folders">Notes &amp; folders</string>
-    <string name="settings_notes_folders_summary">Folder suggestions and archive view</string>
+    <string name="settings_notes_folders_summary">Folder suggestions and saving activity</string>
     <string name="settings_folder_suggestions">Folder suggestions</string>
     <string name="settings_folder_suggestions_description">Show likely folders first when saving or moving items.</string>
     <string name="settings_folder_suggestions_help">Folder suggestions use saved-item counts, capture dates and the item’s content.</string>
     <string name="settings_use_folder_suggestions">Use folder suggestions</string>
-    <string name="settings_notes_folders_subtitle">Folder suggestions and the Settings archive.</string>
+    <string name="settings_notes_folders_subtitle">Folder suggestions and saving activity</string>
     <string name="settings_folder_picker">Folder picker</string>
     <string name="settings_example">Example</string>
     <string name="settings_example_folder_work">Work</string>
@@ -74,13 +74,13 @@
     <string name="settings_folder_content_description">Folder names are compared with the item’s title and text. Item type also influences the order.</string>
     <string name="settings_folder_pinned_title">Pinned folders</string>
     <string name="settings_folder_pinned_description">Pinned folders stay first. With suggestions off, the remaining folders are sorted alphabetically.</string>
-    <string name="settings_notes_archive_section">Settings archive</string>
-    <string name="settings_notes_archive_view">Archive view</string>
+    <string name="settings_notes_archive_section">Saving activity</string>
+    <string name="settings_notes_archive_view">Activity view</string>
     <string name="settings_notes_archive_location">Shown at the top of Settings.</string>
     <string name="settings_notes_archive_sheet_description">Choose how saved items are summarized in Settings.</string>
     <string name="settings_notes_archive_heatmap_description">Saved items by date.</string>
     <string name="settings_notes_archive_categories_description">Saved items by type.</string>
-    <string name="settings_archive_display">Settings archive view</string>
+    <string name="settings_archive_display">Activity view</string>
     <string name="settings_archive_display_description">Choose the activity heatmap or category totals shown in Settings.</string>
     <string name="settings_archive_display_help">The heatmap groups saved items by save date. Category totals group them by item type.</string>
     <string name="settings_archive_heatmap_option">Activity heatmap</string>
@@ -100,7 +100,7 @@
     <string name="settings_storage_update">Note storage update</string>
     <string name="settings_storage_update_summary">Update and verify saved notes</string>
     <string name="settings_web_companion">Web Companion</string>
-    <string name="settings_web_companion_summary">Open your archive in a browser</string>
+    <string name="settings_web_companion_summary">Open saved items in a browser</string>
     <string name="settings_background">Background activity</string>
     <string name="settings_background_summary">Battery settings and background updates</string>
     <string name="settings_help">Help</string>

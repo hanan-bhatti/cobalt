@@ -1,0 +1,48 @@
+<resources>
+    <string name="trash_title">Trash</string>
+    <string name="trash_retention">Restore deleted items for 30 days</string>
+    <string name="trash_off">Trash is off</string>
+    <string name="trash_updated">Trash updated</string>
+    <string name="trash_empty">Empty Trash</string>
+    <string name="trash_settings">Deletion settings</string>
+    <string name="trash_use">Use Trash</string>
+    <string name="trash_on_hint">Keep deleted items for 30 days.</string>
+    <string name="trash_off_hint">New deletions skip Trash.</string>
+    <string name="trash_enabled">Trash on</string>
+    <string name="trash_items">Deleted items</string>
+    <string name="trash_is_empty">Trash is empty</string>
+    <string name="trash_zero_items">0 items</string>
+    <string name="trash_empty_hint">Deleted items you can restore appear here.</string>
+    <string name="trash_deleting">Deleting…</string>
+    <string name="trash_expired">Ready to delete</string>
+    <string name="trash_actions">Trash actions</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_restored">Item restored</string>
+    <string name="trash_delete">Delete permanently</string>
+    <string name="trash_space_hint">Empty Trash to free space now.</string>
+    <string name="trash_turn_off_title">Turn off Trash?</string>
+    <string name="trash_turn_off_body">New deletions skip Trash. You have 30 seconds to undo. Items already in Trash keep their expiry dates.</string>
+    <string name="trash_turn_off">Turn off</string>
+    <string name="trash_disabled">Trash off</string>
+    <string name="trash_cancel">Cancel</string>
+    <string name="trash_delete_title">Delete permanently?</string>
+    <string name="trash_delete_body">You’ll lose this item, its saved versions and recovery files. You can’t undo this.</string>
+    <string name="trash_deleted">Item permanently deleted</string>
+    <string name="trash_empty_title">Empty Trash?</string>
+    <string name="trash_action_failed">Couldn’t finish. Refresh Trash and try again. Interrupted deletions resume automatically.</string>
+    <string name="trash_expire_failed">Couldn’t clear expired items. Try Delete permanently.</string>
+    <string name="trash_load_failed">Couldn’t load Trash. Your files are still saved. Reopen Trash to retry.</string>
+    <string name="trash_size_and_status">%1$s · %2$s</string>
+    <plurals name="trash_days_remaining">
+        <item quantity="one">%1$d day remaining</item>
+        <item quantity="other">%1$d days remaining</item>
+    </plurals>
+    <plurals name="trash_empty_body">
+        <item quantity="one">Permanently delete %1$d item, its saved versions and recovery files? You can’t undo this.</item>
+        <item quantity="other">Permanently delete %1$d items, their saved versions and recovery files? You can’t undo this.</item>
+    </plurals>
+    <plurals name="trash_deleted_count">
+        <item quantity="one">%1$d item permanently deleted</item>
+        <item quantity="other">%1$d items permanently deleted</item>
+    </plurals>
+</resources>

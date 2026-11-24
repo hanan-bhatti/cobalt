@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,7 +40,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
         scope.launch {
             try { notice = action(); enabled = withContext(Dispatchers.IO) { manager.enabled() }; sizes = manager.ownedSizes() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { notice = "This action could not finish. Refresh Trash before retrying. An interrupted permanent deletion will resume safely." }
+            catch (_: Exception) { notice = context.getString(R.string.trash_action_failed) }
             finally { busy = false }
         }
     }
@@ -47,21 +49,21 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
         try {
             manager.expire()
         } catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { notice = "Some expired items could not be removed yet. You can retry Delete permanently." }
+        catch (_: Exception) { notice = context.getString(R.string.trash_expire_failed) }
         try { manager.observe().collect { list -> sizes = manager.ownedSizes(); rows = list } }
         catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { notice = "Trash could not be loaded. Your retained files have not been discarded." }
+        catch (_: Exception) { notice = context.getString(R.string.trash_load_failed) }
     }
     val hasUndoWindow = rows.orEmpty().any { it.undoOnly && !it.purgeStarted }
     val clock by produceState(System.currentTimeMillis(), hasUndoWindow) {
         while (isActive) { value = System.currentTimeMillis(); delay(if (hasUndoWindow) 1000 else 60_000) }
     }
     NoteSettingsPage(
-        title = "Trash",
-        subtitle = if (enabled) "Deleted items stay recoverable for 30 days" else "Trash is off for new deletions",
+        title = stringResource(R.string.trash_title),
+        subtitle = if (enabled) stringResource(R.string.trash_retention) else stringResource(R.string.trash_off),
         onBack = onBack,
         itemSpacing = 2.dp,
-        onRefresh = { perform { manager.expire(); "Trash updated" } },
+        onRefresh = { perform { manager.expire(); context.getString(R.string.trash_updated) } },
         isRefreshing = busy,
         actions = {
             if (!rows.isNullOrEmpty()) {
@@ -69,40 +71,39 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
                     onClick = { emptying = rows.orEmpty().associate { it.id to it.deletedAt } },
                     enabled = !busy
                 ) {
-                    Text("Empty", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.trash_empty), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
     ) {
         item {
-            SettingsGroupLabel("Deletion settings")
+            SettingsGroupLabel(stringResource(R.string.trash_settings))
             ExpressiveSettingsSwitchItem(
-                title = "Use Trash", compact = true,
+                title = stringResource(R.string.trash_use), compact = true,
                 checked = enabled,
                 enabled = !busy && rows != null,
-                subtitle = if (enabled) "Deleted items stay in Trash for 30 days before permanent deletion."
-                    else "New deletions have a 30-second Undo window, then are permanently removed.",
-                onCheckedChange = { value -> if (!value) turnOff = true else perform { manager.setEnabled(true); "Trash enabled" } }
+                subtitle = if (enabled) stringResource(R.string.trash_on_hint)
+                    else stringResource(R.string.trash_off_hint),
+                onCheckedChange = { value -> if (!value) turnOff = true else perform { manager.setEnabled(true); context.getString(R.string.trash_enabled) } }
             )
         }
         notice?.let { text -> item { StorageMessage(text) } }
-        item { SettingsGroupLabel("Deleted items", Modifier.padding(top = 22.dp)) }
+        item { SettingsGroupLabel(stringResource(R.string.trash_items), Modifier.padding(top = 22.dp)) }
         if (rows == null && busy) {
             items(3) { index ->
                 SkeletonStorageRow(shape = connectedPillShape(index, 3), hasBadge = true, badgeWidth = 48.dp)
             }
         } else if (rows?.isEmpty() == true) {
-            item { StorageActionCard("Trash is empty", "0 items", "Deleted items will appear here while they can still be restored.") }
+            item { StorageActionCard(stringResource(R.string.trash_is_empty), stringResource(R.string.trash_zero_items), stringResource(R.string.trash_empty_hint)) }
         }
         itemsIndexed(rows.orEmpty(), key = { _, item -> item.id }) { index, item ->
             var menu by remember(item.id) { mutableStateOf(false) }
             val time = clock
             val days = TrashPolicy.daysRemaining(time, item.expiresAt)
             val status = when {
-                item.purgeStarted || item.undoOnly -> "Deleting…"
-                days == 0 -> "Due for removal"
-                days == 1 -> "1 day remaining"
-                else -> "$days days remaining"
+                item.purgeStarted || item.undoOnly -> stringResource(R.string.trash_deleting)
+                days == 0 -> stringResource(R.string.trash_expired)
+                else -> pluralStringResource(R.plurals.trash_days_remaining, days, days)
             }
             Surface(
                 shape = connectedPillShape(index, rows.orEmpty().size),
@@ -137,14 +138,14 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
 
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            item.title.ifBlank { "Untitled item" },
+                            item.title.ifBlank { stringResource(R.string.title_untitled_item) },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            "${formatNoteSize(context, sizes[item.id] ?: item.byteLength)} · $status",
+                            stringResource(R.string.trash_size_and_status, formatNoteSize(context, sizes[item.id] ?: item.byteLength), status),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -153,17 +154,17 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
                         IconButton(onClick = { menu = true }, enabled = !busy) {
                             Icon(
                                 painterResource(R.drawable.ic_custom_more_vert),
-                                contentDescription = "Trash actions",
+                                contentDescription = stringResource(R.string.trash_actions),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                         }
                         NoteContextMenu(menu, { menu = false }) {
                             if (!item.purgeStarted && (!item.undoOnly || time < item.expiresAt)) {
-                                NoteContextAction("Restore", R.drawable.ic_custom_undo) {
-                                    menu = false; perform { manager.restore(item.id); "Item restored" }
+                                NoteContextAction(stringResource(R.string.trash_restore), R.drawable.ic_custom_undo) {
+                                    menu = false; perform { manager.restore(item.id); context.getString(R.string.trash_restored) }
                                 }
                             }
-                            NoteContextAction("Delete permanently", R.drawable.ic_custom_delete, destructive = true) {
+                            NoteContextAction(stringResource(R.string.trash_delete), R.drawable.ic_custom_delete, destructive = true) {
                                 menu = false; removing = item
                             }
                         }
@@ -172,19 +173,19 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
             }
         }
         item {
-            StorageMessage("Trash still uses storage. Items are removed after 30 days when Android allows cleanup to run. Empty Trash removes them now.")
+            StorageMessage(stringResource(R.string.trash_space_hint))
         }
     }
-    if (turnOff) ExpressiveAlertDialog(onDismissRequest = { turnOff = false }, title = "Turn off Trash?",
-        text = { Text("New deletions will keep only a 30-second Undo window before permanent removal. Items already in Trash keep their existing deadline.") },
-        confirmButtonText = "Turn off", onConfirm = { turnOff = false; perform { manager.setEnabled(false); "Trash disabled for new deletions" } },
-        dismissButtonText = "Cancel", onDismiss = { turnOff = false })
-    removing?.let { item -> ExpressiveAlertDialog(onDismissRequest = { removing = null }, title = "Delete permanently?",
-        text = { Text("Permanently remove this item, all its saved versions and recovery files? This cannot be undone.") },
-        confirmButtonText = "Delete permanently", onConfirm = { removing = null; perform { manager.deleteForever(item.id, item.deletedAt); "Item permanently deleted" } },
-        dismissButtonText = "Cancel", onDismiss = { removing = null }) }
-    emptying?.let { reviewed -> ExpressiveAlertDialog(onDismissRequest = { emptying = null }, title = "Empty Trash?",
-        text = { Text("Permanently remove ${reviewed.size} items and their saved versions and recovery files? This cannot be undone.") },
-        confirmButtonText = "Empty Trash", onConfirm = { emptying = null; perform { "${manager.empty(reviewed)} items permanently deleted" } },
-        dismissButtonText = "Cancel", onDismiss = { emptying = null }) }
+    if (turnOff) ExpressiveAlertDialog(onDismissRequest = { turnOff = false }, title = stringResource(R.string.trash_turn_off_title),
+        text = { Text(stringResource(R.string.trash_turn_off_body)) },
+        confirmButtonText = stringResource(R.string.trash_turn_off), onConfirm = { turnOff = false; perform { manager.setEnabled(false); context.getString(R.string.trash_disabled) } },
+        dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { turnOff = false })
+    removing?.let { item -> ExpressiveAlertDialog(onDismissRequest = { removing = null }, title = stringResource(R.string.trash_delete_title),
+        text = { Text(stringResource(R.string.trash_delete_body)) },
+        confirmButtonText = stringResource(R.string.trash_delete), onConfirm = { removing = null; perform { manager.deleteForever(item.id, item.deletedAt); context.getString(R.string.trash_deleted) } },
+        dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { removing = null }) }
+    emptying?.let { reviewed -> ExpressiveAlertDialog(onDismissRequest = { emptying = null }, title = stringResource(R.string.trash_empty_title),
+        text = { Text(pluralStringResource(R.plurals.trash_empty_body, reviewed.size, reviewed.size)) },
+        confirmButtonText = stringResource(R.string.trash_empty), onConfirm = { emptying = null; perform { val count = manager.empty(reviewed); context.resources.getQuantityString(R.plurals.trash_deleted_count, count, count) } },
+        dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { emptying = null }) }
 }

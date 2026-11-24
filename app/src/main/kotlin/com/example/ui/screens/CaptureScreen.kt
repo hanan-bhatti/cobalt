@@ -116,6 +116,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -2282,7 +2283,7 @@ fun CaptureScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (isSavingActive) "Saving..." else if (isEditingItem) "Update Archive" else "Save Archive",
+                                    text = stringResource(if (isSavingActive) R.string.capture_saving else if (isEditingItem) R.string.capture_save_changes else R.string.capture_save),
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.labelLarge
                                 )
