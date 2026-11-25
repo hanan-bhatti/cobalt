@@ -1072,4 +1072,17 @@
     <string name="trakt_sync_settings_screen_section_advanced">Advanced</string>
     <string name="widget_settings_screen_section_available_widgets">Available widgets</string>
     <string name="widget_settings_screen_section_coming_soon">Coming soon</string>
+    <string name="ai_usage_image_task">Image text extraction</string>
+    <string name="ai_usage_audio_task">Audio transcription</string>
+    <string name="ai_usage_text_task">Voice text formatting</string>
+    <string name="ai_usage_reported_tokens">Reported tokens</string>
+    <string name="ai_usage_empty">No activity yet. Captures and voice notes will appear here.</string>
+    <string name="ai_usage_chart_hint">Token counts come from provider responses. Tap a day to inspect it.</string>
+    <string name="ai_usage_image_help">AI responses that extract a title, text and links from an image or screenshot.</string>
+    <string name="ai_usage_audio_help">AI responses that transcribe speech from an audio recording.</string>
+    <string name="ai_usage_text_help">AI responses that organize already-transcribed speech into Markdown. Ordinary note editing is not counted here.</string>
+    <plurals name="ai_usage_missing_tokens">
+        <item quantity="one">The chart skips %1$d response without a token count.</item>
+        <item quantity="other">The chart skips %1$d responses without token counts.</item>
+    </plurals>
 </resources>

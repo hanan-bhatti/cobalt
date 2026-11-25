@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import com.example.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -51,12 +52,12 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
     val reported = week.filterNot { it.isNull("tokens") }
     val tokens = reported.sumOf { it.optLong("tokens") }
     val unknown = week.size - reported.size
-    val taskLabels = mapOf("IMAGE" to "Image text extraction", "AUDIO" to "Audio transcription", "TEXT" to "Voice text formatting")
+    val taskLabels = mapOf("IMAGE" to stringResource(R.string.ai_usage_image_task), "AUDIO" to stringResource(R.string.ai_usage_audio_task), "TEXT" to stringResource(R.string.ai_usage_text_task))
     AiSettingsPage(stringResource(com.example.R.string.settings_page_ai_usage_title), stringResource(com.example.R.string.settings_page_ai_usage_subtitle), onBack) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                UsageStat("Reported tokens", numbers.format(tokens), Modifier.weight(1f))
-                UsageStat("Responses", numbers.format(week.size), Modifier.weight(1f))
+                UsageStat(stringResource(R.string.ai_usage_reported_tokens), numbers.format(tokens), Modifier.weight(1f))
+                UsageStat(stringResource(R.string.ai_usage_settings_screen_responses), numbers.format(week.size), Modifier.weight(1f))
             }
         }
         item {
@@ -92,8 +93,8 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    Text(if (week.isEmpty()) "No activity yet. Captures and voice notes will appear here." else
-                        if (unknown > 0) "$unknown responses have no reported token count and are excluded from the token chart." else "Token counts come from provider responses. Tap a day to inspect it.",
+                    Text(if (week.isEmpty()) stringResource(R.string.ai_usage_empty) else
+                        if (unknown > 0) pluralStringResource(R.plurals.ai_usage_missing_tokens, unknown, unknown) else stringResource(R.string.ai_usage_chart_hint),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -104,9 +105,9 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     taskLabels.forEach { (key, label) ->
                         UsageBreakdown(label, week.count { it.optString("task") == key }.toLong(), week.size.toLong(), when (key) {
-                            "IMAGE" -> "AI responses that extract a title, text and links from an image or screenshot."
-                            "AUDIO" -> "AI responses that transcribe speech from an audio recording."
-                            else -> "AI responses that organize already-transcribed speech into Markdown. Ordinary note editing is not counted here."
+                            "IMAGE" -> stringResource(R.string.ai_usage_image_help)
+                            "AUDIO" -> stringResource(R.string.ai_usage_audio_help)
+                            else -> stringResource(R.string.ai_usage_text_help)
                         })
                     }
                 }
