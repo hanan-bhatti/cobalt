@@ -58,8 +58,8 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
             item {
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_accounts_api_keys))
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem("Trakt account", onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
-                    ExpressiveSettingsNavigationItem("TMDB API key", onTmdb, subtitle = "Set up posters, trailers and movie and TV details", leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_trakt_account), onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_tmdb_api_key), onTmdb, subtitle = "Set up posters, trailers and movie and TV details", leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
             item {
@@ -101,8 +101,8 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
             item {
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_sync_removed_titles))
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem("Pending sync changes", onPending, subtitle = "Review changes waiting to sync with Trakt", trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
-                    ExpressiveSettingsNavigationItem("Allow removed titles to return", { resetIgnored = true }, subtitle = "Clear the list that keeps removed titles out of imports", trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_pending_sync_changes), onPending, subtitle = "Review changes waiting to sync with Trakt", trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_allow_removed_titles_to_return), { resetIgnored = true }, subtitle = "Clear the list that keeps removed titles out of imports", trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
         }

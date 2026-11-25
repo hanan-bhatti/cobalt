@@ -175,16 +175,16 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 item {
                     TasteSectionTitle("Explore")
                     com.example.ui.components.ExpressiveSettingsGroup {
-                        ExpressiveSettingsNavigationItem("Saved titles", { go("titles") },
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), { go("titles") },
                             subtitle = "Review eligibility and why a title is suggested", trailingBadge = titles.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_custom_movie) }, compact = true)
-                        ExpressiveSettingsNavigationItem("Your feedback", { go("feedback") },
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_your_feedback), { go("feedback") },
                             subtitle = "Ratings, reactions and excluded activity", trailingBadge = profile.evidence.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_widget_feedback) }, compact = true)
-                        ExpressiveSettingsNavigationItem("Hidden titles", { go("hidden") },
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_hidden_titles), { go("hidden") },
                             subtitle = "Review skipped suggestions and allow them again", trailingBadge = blocked.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_widget_hidden_titles) }, compact = true)
-                        ExpressiveSettingsNavigationItem("Learning history", { go("history") },
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_learning_history), { go("history") },
                             subtitle = "See changes to recommendation feedback", trailingBadge = snapshot.history.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_custom_history) }, compact = true)
                     }
@@ -201,7 +201,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                         }
                     }
                     if (overview.others.isNotEmpty()) item {
-                        ExpressiveSettingsNavigationItem("Others", { go("others") }, trailingBadge = overview.others.size.toString(),
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_others), { go("others") }, trailingBadge = overview.others.size.toString(),
                             leadingIcon = { TasteIcon(R.drawable.ic_custom_bar_chart) })
                     }
                 } else item {
@@ -225,7 +225,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                         if (index != recent.lastIndex) TasteDivider()
                     } } }
                 }
-                item { ExpressiveSettingsNavigationItem("See all feedback", { go("feedback") },
+                item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_see_all_feedback), { go("feedback") },
                     subtitle = "Review and adjust your feedback", leadingIcon = { TasteIcon(R.drawable.ic_widget_feedback) }) }
             }
             "others" -> {
@@ -254,11 +254,11 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                         if (index != entries.lastIndex) TasteDivider()
                     } }
                 }
-                if (blocked.isNotEmpty()) item { ExpressiveSettingsNavigationItem("Hidden titles", { go("hidden") },
+                if (blocked.isNotEmpty()) item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_hidden_titles), { go("hidden") },
                     trailingBadge = blocked.size.toString(), subtitle = "Review skipped suggestions", leadingIcon = { TasteIcon(R.drawable.ic_widget_hidden_titles) }) }
-                if (snapshot.history.isNotEmpty()) item { ExpressiveSettingsNavigationItem("Learning history", { go("history") },
+                if (snapshot.history.isNotEmpty()) item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_learning_history), { go("history") },
                     subtitle = "Your recent changes", leadingIcon = { TasteIcon(R.drawable.ic_custom_history) }) }
-                item { ExpressiveSettingsNavigationItem("Reset feedback", { resetDialog = true }, enabled = !busy,
+                item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_reset_feedback), { resetDialog = true }, enabled = !busy,
                     subtitle = "Keep saved ratings and progress", leadingIcon = { TasteIcon(R.drawable.ic_custom_undo) }) }
             }
             "history" -> {
@@ -293,11 +293,11 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     item { TasteScoreCard(ScreeningScoreTrace.from(current)) { detail = "score" } }
                 }
                 if (latestPublication != null) item {
-                    ExpressiveSettingsNavigationItem("Last suggestion", { detail = "publication"; learningDetails = false },
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_last_suggestion), { detail = "publication"; learningDetails = false },
                         subtitle = "${tasteSurface(latestPublication.surface)} · ${tasteDate(latestPublication.at)}",
                         leadingIcon = { TasteIcon(R.drawable.ic_custom_history) })
                 }
-                item { ExpressiveSettingsNavigationItem("Saved titles", { go("titles") },
+                item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), { go("titles") },
                     subtitle = "Check another movie or show", leadingIcon = { TasteIcon(R.drawable.ic_custom_search) }) }
             }
         }

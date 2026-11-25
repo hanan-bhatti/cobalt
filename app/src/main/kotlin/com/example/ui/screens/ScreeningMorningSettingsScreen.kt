@@ -84,7 +84,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                     else context.startActivity(if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                         else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}")))
                 }, subtitle = "Ask about your saved picks", shape = connectedPillShape(0, 3))
-                ExpressiveSettingsNavigationItem("Morning time", {
+                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_morning_settings_screen_morning_time), {
                     TimePickerDialog(context, { _, h, m ->
                         if (h in 5..11) { hour = h; minute = m; schedule { store.hour = h; store.minute = m } }
                         else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_choose_a_morning_time_between_5_00_and_11_59, Toast.LENGTH_LONG).show()
@@ -112,7 +112,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                 }
             }) { Text(stringResource(R.string.screening_morning_settings_screen_preview_notification)) }
         }
-        item { ExpressiveSettingsNavigationItem("Reset recommendation learning", { reset = true }, enabled = !busy, subtitle = "Your saved titles and progress are kept") }
+        item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_morning_settings_screen_reset_recommendation_learning), { reset = true }, enabled = !busy, subtitle = "Your saved titles and progress are kept") }
     }
     if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text(stringResource(R.string.screening_morning_settings_screen_reset_recommendation_learning)) },
         text = { Text(stringResource(R.string.screening_morning_settings_screen_clear_local_preferences_hidden_picks_and_pauses_your_sa)) },

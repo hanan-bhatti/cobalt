@@ -94,7 +94,7 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                             leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) })
                     }
                     item {
-                        ExpressiveSettingsNavigationItem("Advanced settings",
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_page_advanced_settings_title),
                             onClick = { navigation.navigate("advanced") { launchSingleTop = true } },
                             subtitle = stringResource(R.string.ai_models_advanced_summary), compact = true,
                             leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })

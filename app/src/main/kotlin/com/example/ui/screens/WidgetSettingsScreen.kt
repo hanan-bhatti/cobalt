@@ -237,7 +237,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                         "Folio ${pager.currentPage + 1} of ${activeIds.size} · swipe to switch", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ExpressiveSettingsGroup {
-                        ExpressiveSettingsNavigationItem("Folder", { showFolders = true }, subtitle = folder?.name ?: config.removedFolder?.let { "$it was removed. Choose another folder." } ?: "Choose the collection to show",
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_widget_settings_screen_folder), { showFolders = true }, subtitle = folder?.name ?: config.removedFolder?.let { "$it was removed. Choose another folder." } ?: "Choose the collection to show",
                             leadingIcon = {
                                 val accent = settingsIconColors(R.drawable.ic_custom_folder_open)
                                 Box(Modifier.size(40.dp).background(accent.first, CircleShape), contentAlignment = Alignment.Center) {

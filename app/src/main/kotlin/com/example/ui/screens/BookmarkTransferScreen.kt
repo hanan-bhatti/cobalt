@@ -41,11 +41,11 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_bookmarks))
             ExpressiveSettingsGroup {
-                ExpressiveSettingsNavigationItem("Import bookmarks", { transfer.chooseBookmarks() },
+                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_bookmarks), { transfer.chooseBookmarks() },
                     subtitle = "Choose a browser bookmarks HTML file", compact = true,
                     enabled = !state.busy && !markdown.running,
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_import) }, shape = connectedPillShape(0, 2))
-                ExpressiveSettingsNavigationItem("Export bookmarks", { transfer.prepareExport() },
+                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_export_bookmarks), { transfer.prepareExport() },
                     subtitle = "Save your links as a browser-compatible HTML file", compact = true,
                     enabled = !state.busy,
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_export) }, shape = connectedPillShape(1, 2))
@@ -53,14 +53,14 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
         }
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_notes))
-            ExpressiveSettingsNavigationItem("Import Markdown notes", importMarkdown,
+            ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_markdown_notes), importMarkdown,
                 subtitle = "Choose a Markdown or plain text document", compact = true,
                 enabled = !state.busy && !markdown.running,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) })
         }
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_help))
-            ExpressiveSettingsNavigationItem("How bookmark transfer works", { guide = true },
+            ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_how_bookmark_transfer_works), { guide = true },
                 subtitle = "Supported files, folders and existing links", compact = true,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
         }
@@ -127,10 +127,10 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
         Phase.CHOOSER -> SettingsBottomSheet("Import", "What would you like to bring into Cobalt?", transfer::dismiss) {
             Column(Modifier.padding(bottom = 24.dp).navigationBarsPadding()) {
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem("Browser bookmarks", transfer::chooseBookmarks,
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_browser_bookmarks), transfer::chooseBookmarks,
                         subtitle = "Links and folders from a bookmarks HTML file", compact = true,
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_bookmarks) }, shape = connectedPillShape(0, 2))
-                    ExpressiveSettingsNavigationItem("Markdown notes", { transfer.dismiss(); importMarkdown() },
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_markdown_notes), { transfer.dismiss(); importMarkdown() },
                         subtitle = "A Markdown or plain text document", compact = true,
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) }, shape = connectedPillShape(1, 2))
                 }

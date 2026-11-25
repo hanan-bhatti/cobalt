@@ -185,20 +185,20 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                     }
                 }
                 SettingsGroupLabel(stringResource(com.example.R.string.screening_widget_settings_screen_section_recommendations))
-                ExpressiveSettingsNavigationItem("Current pick & feedback", {
+                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_widget_settings_screen_current_pick_feedback), {
                     onRecommendations?.invoke(entry.pick?.itemId, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
                         .putExtra("NAVIGATE_TO", "screening_recommendations?itemId=${android.net.Uri.encode(entry.pick?.itemId.orEmpty())}&source=${entry.config.source.name}")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 }, subtitle = "Review a suggestion, understand it and update progress",
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_widget_current_pick) }, compact = true)
-                ExpressiveSettingsNavigationItem("Recommendation insights", {
+                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_widget_settings_screen_recommendation_insights), {
                     onTaste?.invoke(null, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
                         .putExtra("NAVIGATE_TO", "screening_taste?source=${entry.config.source.name}")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 }, subtitle = "Genres, saved titles, feedback and learning history",
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_widget_insights) }, compact = true)
                 SettingsGroupLabel(stringResource(com.example.R.string.screening_widget_settings_screen_section_reminders))
-                ExpressiveSettingsNavigationItem("Morning check-in", {
+                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_widget_settings_screen_morning_check_in), {
                     onMorningCheckIn?.invoke() ?: context.startActivity(Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "screening_morning_settings")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 }, subtitle = "Choose whether and when to receive a question about your picks",

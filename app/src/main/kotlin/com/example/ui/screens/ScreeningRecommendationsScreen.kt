@@ -86,7 +86,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                         ScreeningCardPreview(ScreeningWidgetEntry(config = ScreeningWidgetConfig(source), pick = ScreeningPick.from(current), poolSize = pool.size),
                             busy, onOpen = { viewModel.openItemById(current.item.id) })
                     }
-                    ExpressiveSettingsNavigationItem("Why this pick?", {
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_recommendations_screen_why_this_pick), {
                         onTaste?.invoke(current.item.id, source) ?: context.startActivity(android.content.Intent(context, com.example.MainActivity::class.java)
                             .putExtra("NAVIGATE_TO", "screening_taste?itemId=${android.net.Uri.encode(current.item.id)}&source=${source.name}")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
@@ -102,7 +102,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                         else if (excluded.isNotEmpty()) "You've seen all available picks for now."
                         else "No picks available for this source. Choose another source or update your saved titles in Media.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ExpressiveSettingsNavigationItem("Saved titles", ::openMedia, subtitle = "Open your collection in Media")
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), ::openMedia, subtitle = "Open your collection in Media")
                     if (excluded.isNotEmpty()) TextButton(onClick = { excluded.clear(); retained = null; revision++ }) { Text(stringResource(R.string.screening_recommendations_screen_start_again)) }
                 }
                 (state.error ?: publicationError)?.let {
@@ -170,7 +170,7 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
                     else -> null
                 }
                 message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                if (item == null) ExpressiveSettingsNavigationItem("Saved titles", {
+                if (item == null) ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), {
                     context.startActivity(android.content.Intent(context, com.example.MainActivity::class.java).putExtra("NAVIGATE_TO", "media_hub")
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 }, subtitle = "Open your collection in Media")
