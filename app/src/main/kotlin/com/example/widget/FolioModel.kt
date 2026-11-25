@@ -2,8 +2,10 @@ package com.example.widget
 
 import com.example.data.model.SavedItem
 
-enum class FolioOrder(val label: String) {
-    UPDATED("Recently updated"), NEWEST("Newest saved"), OLDEST("Oldest saved")
+enum class FolioOrder(@androidx.annotation.StringRes val labelRes: Int) {
+    UPDATED(com.example.R.string.folio_order_updated),
+    NEWEST(com.example.R.string.folio_order_newest),
+    OLDEST(com.example.R.string.folio_order_oldest)
 }
 
 data class FolioConfig(

@@ -257,7 +257,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                                 }
                             }
                         }
-                        ExpressiveSettingsSelectorItem("Item order", FolioOrder.entries.associate { it.name to it.label }, config.order.name,
+                        ExpressiveSettingsSelectorItem(stringResource(com.example.R.string.folio_item_order), FolioOrder.entries.associate { it.name to stringResource(it.labelRes) }, config.order.name,
                             { change(config.copy(order = FolioOrder.valueOf(it))) }, description = "Choose which two items appear first", shape = connectedPillShape(2, 3))
                     }
                     if (folder != null && selectedItems.isEmpty()) Text(stringResource(R.string.widget_settings_screen_this_folder_is_empty_tap_the_widget_to_add_your_first_n),
