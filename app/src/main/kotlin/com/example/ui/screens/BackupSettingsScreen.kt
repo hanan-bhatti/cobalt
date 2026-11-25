@@ -495,15 +495,15 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
             var itemIdx = 0
             ExpressiveSettingsGroup {
                 config.destinations.forEachIndexed { index, destination ->
-                    val kindTitle = if (destination.kind == "device") "Device folder" else "Cloud storage"
-                    val statusText = if (destination.enabled) "Active" else "Paused"
-                    val labelText = destination.label.ifBlank { "Connected folder" }
+                    val kindTitle = if (destination.kind == "device") stringResource(R.string.backup_destination_device) else stringResource(R.string.backup_destination_cloud)
+                    val statusText = if (destination.enabled) stringResource(R.string.backup_destination_active) else stringResource(R.string.notification_backup_short_paused)
+                    val labelText = destination.label.ifBlank { stringResource(R.string.backup_destination_connected) }
                     val sizeText = if (progress.running && progress.cloudTransfer && destination.kind != "device") {
-                        "${android.text.format.Formatter.formatFileSize(context, progress.uploadedBytes)} uploaded this attempt"
+                        stringResource(R.string.backup_destination_uploaded, android.text.format.Formatter.formatFileSize(context, progress.uploadedBytes))
                     } else if (destination.bytes == 0L && destination.lastBackup == 0L && destination.lastRecovery == 0L) {
-                        "No completed backup"
+                        stringResource(R.string.backup_destination_no_backup)
                     } else android.text.format.Formatter.formatFileSize(context, destination.bytes)
-                    val countSizeText = "${backupItems(inventory.selected(destination.selection))} selected · $sizeText"
+                    val countSizeText = stringResource(R.string.backup_destination_selection_size, backupItems(inventory.selected(destination.selection)), sizeText)
                     ExpressiveSettingsNavigationItem(
                         title = kindTitle,
                         subtitle = stringResource(R.string.backup_destination_summary, labelText, statusText, countSizeText),
@@ -1377,7 +1377,14 @@ private fun number(value: Int) = NumberFormat.getIntegerInstance().format(value)
 @Composable
 private fun backupItems(value: Int) = pluralStringResource(R.plurals.backup_item_count, value, number(value))
 private fun backupDate(value: Long) = if (value == 0L) "Not yet" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(value))
-private fun backupPointLabel(point: BackupCheckpoint) = if (point.kind == "recovery") "Recent recovery copies" else if (point.complete) "Complete backup" else "Backup with gaps"
+@Composable
+private fun backupPointLabel(point: BackupCheckpoint) = stringResource(
+    when {
+        point.kind == "recovery" -> R.string.backup_point_recovery
+        point.complete -> R.string.backup_point_complete
+        else -> R.string.backup_point_incomplete
+    }
+)
 private fun backupTypeLabel(type: SavedItemType) = when (type) {
     SavedItemType.TEXT -> "Notes"; SavedItemType.CODE -> "Code notes"; SavedItemType.MEDIA -> "Screening"; else -> type.displayName
 }

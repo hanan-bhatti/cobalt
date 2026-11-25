@@ -162,4 +162,14 @@
         <item quantity="one">%1$s saved · %2$s needs attention</item>
         <item quantity="other">%1$s saved · %2$s need attention</item>
     </plurals>
+    <string name="backup_destination_device">Device folder</string>
+    <string name="backup_destination_cloud">Cloud storage</string>
+    <string name="backup_destination_active">Active</string>
+    <string name="backup_destination_connected">Connected folder</string>
+    <string name="backup_destination_no_backup">No completed backup</string>
+    <string name="backup_destination_uploaded">%1$s uploaded this attempt</string>
+    <string name="backup_destination_selection_size">%1$s selected · %2$s</string>
+    <string name="backup_point_recovery">Recent recovery copies</string>
+    <string name="backup_point_complete">Complete backup</string>
+    <string name="backup_point_incomplete">Backup with gaps</string>
 </resources>
