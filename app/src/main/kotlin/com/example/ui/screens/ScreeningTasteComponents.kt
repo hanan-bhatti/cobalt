@@ -212,18 +212,19 @@ internal fun TasteHistoryRow(change: ScreeningHistoryChange) {
 
 internal data class TasteReason(val icon: Int, val title: String, val detail: String? = null)
 
+@Composable
 internal fun tasteReasons(pick: ScreeningRecommendation): List<TasteReason> {
     val reasons = mutableListOf<TasteReason>()
     val f = pick.features
     when {
-        (f["near_finish"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_check, "Close to finishing", pick.reason)
-        (f["continue"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_play, "Continue watching", pick.reason)
-        (f["rediscovery"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_history, "Rediscover a saved title", "Saved ${tasteDate(pick.item.timestamp)}")
-        else -> reasons += TasteReason(R.drawable.ic_custom_bookmark, "From your watchlist")
+        (f["near_finish"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_check, stringResource(R.string.screening_explain_close_to_finishing), pick.reason)
+        (f["continue"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_play, stringResource(R.string.screening_explain_continue_watching), pick.reason)
+        (f["rediscovery"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_history, stringResource(R.string.screening_explain_rediscover_a_saved_title), stringResource(R.string.screening_explain_saved_date, tasteDate(pick.item.timestamp)))
+        else -> reasons += TasteReason(R.drawable.ic_custom_bookmark, stringResource(R.string.screening_explain_from_your_watchlist))
     }
-    if ((f["title_preference"] ?: 0.0) > 0) reasons += TasteReason(R.drawable.ic_custom_helpful, "You liked this title")
-    if ((f["preference"] ?: 0.0) >= 1) reasons += TasteReason(R.drawable.ic_custom_heart, "Matches your genre feedback")
-    if ((f["short_pick"] ?: 0.0) > 0) reasons += TasteReason(R.drawable.ic_custom_movie, "A shorter movie", "${pick.item.runtime} minutes")
+    if ((f["title_preference"] ?: 0.0) > 0) reasons += TasteReason(R.drawable.ic_custom_helpful, stringResource(R.string.screening_explain_you_liked_this_title))
+    if ((f["preference"] ?: 0.0) >= 1) reasons += TasteReason(R.drawable.ic_custom_heart, stringResource(R.string.screening_explain_matches_your_genre_feedback))
+    if ((f["short_pick"] ?: 0.0) > 0) reasons += TasteReason(R.drawable.ic_custom_movie, stringResource(R.string.screening_explain_a_shorter_movie), "${pick.item.runtime} minutes")
     return reasons.take(3)
 }
 
@@ -394,26 +395,28 @@ internal fun tasteEligibilityLabel(state: ScreeningEligibility): String = when {
     else -> "Not suggested"
 }
 
+@Composable
 internal fun tasteEvidenceLabel(e: ScreeningEvidence): String = when (e.kind) {
     ScreeningEvidenceKind.RATING -> e.value
-    ScreeningEvidenceKind.COMPLETION -> "Marked finished"
-    ScreeningEvidenceKind.LIKE -> if (e.active) "Liked" else "Thumb cleared"
-    ScreeningEvidenceKind.DISLIKE -> if (e.active) "Not for me" else "Thumb cleared"
+    ScreeningEvidenceKind.COMPLETION -> stringResource(R.string.screening_explain_marked_finished)
+    ScreeningEvidenceKind.LIKE -> if (e.active) stringResource(R.string.screening_explain_liked) else stringResource(R.string.screening_explain_thumb_cleared)
+    ScreeningEvidenceKind.DISLIKE -> if (e.active) stringResource(R.string.screening_explain_not_for_me) else stringResource(R.string.screening_explain_thumb_cleared)
     ScreeningEvidenceKind.RESPONSE -> e.value
 }
 
+@Composable
 internal fun tasteEvidenceEffect(e: ScreeningEvidence): String = when {
-    e.ignored -> "This feedback is saved, but excluded from recommendation learning."
-    !e.active -> "This feedback was removed or replaced. It has no current influence."
-    e.feedback == ScreeningFeedback.NOT_INTERESTED -> "Hides this title from future picks."
-    e.feedback == ScreeningFeedback.NOT_NOW -> "Skips this title for seven days without changing genre taste."
-    e.kind == ScreeningEvidenceKind.LIKE -> if (e.genres.isEmpty()) "Raises this title's priority. Genre information is not recorded yet."
-        else "Raises this title's priority and guides your genre preferences."
-    e.kind == ScreeningEvidenceKind.DISLIKE -> if (e.genres.isEmpty()) "Lowers this title's priority. Genre information is not recorded yet."
-        else "Lowers this title's priority and guides your genre preferences."
-    e.genres.isEmpty() -> "Genre information is not recorded for this title yet."
-    e.contributes -> "Guides how often Cobalt suggests ${tasteGenreSummary(e.genres)}."
-    else -> "Adds no genre preference."
+    e.ignored -> stringResource(R.string.screening_explain_this_feedback_is_saved_but_excluded_from_recomme)
+    !e.active -> stringResource(R.string.screening_explain_this_feedback_was_removed_or_replaced_it_has_no)
+    e.feedback == ScreeningFeedback.NOT_INTERESTED -> stringResource(R.string.screening_explain_hides_this_title_from_future_picks)
+    e.feedback == ScreeningFeedback.NOT_NOW -> stringResource(R.string.screening_explain_skips_this_title_for_seven_days_without_changing)
+    e.kind == ScreeningEvidenceKind.LIKE -> if (e.genres.isEmpty()) stringResource(R.string.screening_explain_raises_this_title_s_priority_genre_information_i)
+        else stringResource(R.string.screening_explain_raises_this_title_s_priority_and_guides_your_gen)
+    e.kind == ScreeningEvidenceKind.DISLIKE -> if (e.genres.isEmpty()) stringResource(R.string.screening_explain_lowers_this_title_s_priority_genre_information_i)
+        else stringResource(R.string.screening_explain_lowers_this_title_s_priority_and_guides_your_gen)
+    e.genres.isEmpty() -> stringResource(R.string.screening_explain_genre_information_is_not_recorded_for_this_title)
+    e.contributes -> stringResource(R.string.screening_explain_genre_effect, tasteGenreSummary(e.genres))
+    else -> stringResource(R.string.screening_explain_adds_no_genre_preference)
 }
 
 @Composable
@@ -427,7 +430,8 @@ internal fun tasteHistoryLabel(c: ScreeningHistoryChange): String = when (c.acti
 
 internal fun tastePoints(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)
 internal fun tasteSigned(value: Double): String = String.format(Locale.getDefault(), "%+.2f", if (value == 0.0) 0.0 else value)
-internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) "Date not recorded" else
+@Composable
+internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) stringResource(R.string.screening_date_unknown) else
     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
 @Composable
 internal fun tasteSurface(value: String): String =
