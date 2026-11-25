@@ -100,4 +100,12 @@
     <string name="screening_add_home">Add to home screen</string>
     <string name="screening_save_help">Save to apply your choices. Back keeps the current settings.</string>
     <string name="screening_placement_help">Confirm placement in your launcher’s dialog.</string>
+    <string name="screening_checkin_title">Morning check-in</string>
+    <string name="screening_checkin_subtitle">A daily question about your picks</string>
+    <string name="screening_checkin_section">Check-in</string>
+    <string name="screening_checkin_summary">An optional question about your picks.</string>
+    <string name="screening_checkin_help">Get up to one question a day. Skipping questions makes them less frequent. Opening or ignoring one keeps your watch and reading progress as is.</string>
+    <string name="screening_checkin_enable">Morning questions</string>
+    <string name="screening_preview_sent">Preview sent</string>
+    <string name="screening_preview_unavailable">No pick available, or Screening notifications are off.</string>
 </resources>

@@ -61,7 +61,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) enable(true) else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_allow_notifications_to_enable_morning_questions, Toast.LENGTH_LONG).show()
     }
-    NoteSettingsPage("Morning check-in", "One gentle question, when you want it.", onNavigateBack) {
+    NoteSettingsPage(stringResource(com.example.R.string.screening_checkin_title), stringResource(com.example.R.string.screening_checkin_subtitle), onNavigateBack) {
         item {
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -72,12 +72,12 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
             }
         }
         item {
-            SettingsSubsectionHeader("Check-in", description = "An optional question about your picks.",
-                tooltipText = "At most one automatic question per day. Unanswered questions reduce how often we ask. Opening or ignoring a question never marks a title watched or read.")
+            SettingsSubsectionHeader(stringResource(com.example.R.string.screening_checkin_section), description = stringResource(com.example.R.string.screening_checkin_summary),
+                tooltipText = stringResource(com.example.R.string.screening_checkin_help))
         }
         item {
             ExpressiveSettingsGroup {
-                ExpressiveSettingsSwitchItem("Morning questions", enabled, { target ->
+                ExpressiveSettingsSwitchItem(stringResource(com.example.R.string.screening_checkin_enable), enabled, { target ->
                     if (!target) enable(false)
                     else if (ScreeningNotifications.available(context)) enable(true)
                     else if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -90,7 +90,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                         else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_choose_a_morning_time_between_5_00_and_11_59, Toast.LENGTH_LONG).show()
                     }, hour, minute, android.text.format.DateFormat.is24HourFormat(context)).show()
                 }, trailingBadge = String.format(Locale.getDefault(), "%02d:%02d", hour, minute), subtitle = stringResource(com.example.R.string.screening_morning_settings_screen_subtitle_local_time_android_may_deliver_a_little_later), shape = connectedPillShape(1, 3), enabled = enabled)
-                ExpressiveSettingsSwitchItem("Include weekends", weekends, { value -> weekends = value; schedule { store.weekends = value } }, enabled = enabled, shape = connectedPillShape(2, 3))
+                ExpressiveSettingsSwitchItem(stringResource(com.example.R.string.reminders_include_weekends), weekends, { value -> weekends = value; schedule { store.weekends = value } }, enabled = enabled, shape = connectedPillShape(2, 3))
             }
         }
         item { Text(stringResource(R.string.screening_morning_settings_screen_at_most_once_a_day_unanswered_questions_reduce_how_ofte), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -106,7 +106,7 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                                 delivery != null && ScreeningNotifications.show(context, pick, delivery)
                             }
                         }
-                        Toast.makeText(context, if (shown) "Preview question sent" else "No available pick, or Screening notifications are disabled.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, if (shown) com.example.R.string.screening_preview_sent else com.example.R.string.screening_preview_unavailable, Toast.LENGTH_LONG).show()
                     } catch (cancel: CancellationException) { throw cancel }
                     catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_couldn_t_send_the_preview_try_again, Toast.LENGTH_LONG).show() }
                 }
