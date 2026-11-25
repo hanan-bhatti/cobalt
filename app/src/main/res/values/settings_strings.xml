@@ -497,4 +497,9 @@
     <string name="profile_category_data_migration">Note storage update</string>
     <string name="profile_category_web_companion">Web Companion</string>
     <string name="profile_category_system_health">Background activity</string>
+    <string name="tmdb_key_saved">API key saved</string>
+    <string name="tmdb_key_add">Add your TMDB key</string>
+    <string name="tmdb_key_usage">Used for movie and TV details, streaming providers and trailers.</string>
+    <string name="tmdb_key_help">Add a free TMDB key for movie and TV details. Anime search uses Jikan.</string>
+    <string name="tmdb_key_title">TMDB API key</string>
 </resources>

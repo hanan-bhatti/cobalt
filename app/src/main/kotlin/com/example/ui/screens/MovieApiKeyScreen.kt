@@ -130,16 +130,16 @@ fun MovieApiKeyScreen(
                             SettingsIconBadge(R.drawable.ic_custom_movie)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (hasKey) "API key saved" else "Add your TMDB key",
+                                    text = if (hasKey) stringResource(com.example.R.string.tmdb_key_saved) else stringResource(com.example.R.string.tmdb_key_add),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = if (hasKey) {
-                                        "Used for movie and TV details, streaming providers and trailers."
+                                        stringResource(com.example.R.string.tmdb_key_usage)
                                     } else {
-                                        "Add a free TMDB key for movie and TV details. Anime search uses Jikan."
+                                        stringResource(com.example.R.string.tmdb_key_help)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -160,7 +160,7 @@ fun MovieApiKeyScreen(
                             visualTransformation = if (keyVisibility) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
                                 val iconResId = if (keyVisibility) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_off
-                                val description = if (keyVisibility) "Hide API Key" else "Show API Key"
+                                val description = if (keyVisibility) stringResource(com.example.R.string.ai_hide_api_key) else stringResource(com.example.R.string.ai_show_api_key)
                                 IconButton(onClick = { keyVisibility = !keyVisibility }) {
                                     Icon(
                                         painter = painterResource(id = iconResId),
@@ -224,7 +224,7 @@ fun MovieApiKeyScreen(
         }
 
         CollapsibleCommonTopBar(
-            title = "TMDB API key",
+            title = stringResource(com.example.R.string.tmdb_key_title),
             subtitle = stringResource(com.example.R.string.movie_api_key_screen_subtitle_movie_and_tv_details),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
