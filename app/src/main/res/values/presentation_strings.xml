@@ -1104,4 +1104,14 @@
     </plurals>
     <string name="media_allow_titles_again">Allow titles to return</string>
     <string name="detail_leave_app">Leave app</string>
+    <string name="widget_review_removal">Review removal</string>
+    <string name="screening_genre_no_evidence">No evidence</string>
+    <plurals name="screening_genre_title_count">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
+    <plurals name="screening_genre_evidence">
+        <item quantity="one">%1$s: %2$s. Based on %3$d title.</item>
+        <item quantity="other">%1$s: %2$s. Based on %3$d titles.</item>
+    </plurals>
 </resources>

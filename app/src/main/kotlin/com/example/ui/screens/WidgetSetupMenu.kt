@@ -83,7 +83,7 @@ internal fun WidgetSetupMenu(onRemove: () -> Unit) {
                     Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHigh) {
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .clickable(role = Role.Button, onClickLabel = "Review removal") {
+                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.widget_review_removal)) {
                                     open = false
                                     onRemove()
                                 }

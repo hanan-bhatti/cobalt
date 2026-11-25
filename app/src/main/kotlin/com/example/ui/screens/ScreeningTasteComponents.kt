@@ -155,12 +155,15 @@ internal fun TasteGenreGroup(genres: List<ScreeningGenreTaste>, onGenre: (String
                         Text(genre.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(genre.direction, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
-                    Text(if (genre.titleCount == 0) "No evidence" else "${genre.titleCount} ${if (genre.titleCount == 1) "title" else "titles"}",
+                    Text(if (genre.titleCount == 0) stringResource(R.string.screening_genre_no_evidence) else pluralStringResource(R.plurals.screening_genre_title_count, genre.titleCount, genre.titleCount),
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                 }
+                val evidenceDescription = pluralStringResource(
+                    R.plurals.screening_genre_evidence, genre.titleCount, genre.label, genre.direction, genre.titleCount
+                )
                 Canvas(Modifier.fillMaxWidth().height(8.dp).semantics {
-                    contentDescription = "${genre.label}: ${genre.direction}, ${genre.titleCount} contributing titles"
+                    contentDescription = evidenceDescription
                 }) {
                     val center = size.width / 2
                     drawLine(colors.outlineVariant.copy(alpha = .45f), Offset(0f, size.height / 2),
