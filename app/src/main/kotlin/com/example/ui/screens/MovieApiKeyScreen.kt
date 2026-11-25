@@ -233,10 +233,10 @@ fun MovieApiKeyScreen(
     }
 }
 
-enum class MediaChartRange(val label: String) {
-    PAST_24_HOURS("24H"),
-    PAST_7_DAYS("7D"),
-    PAST_30_DAYS("30D")
+enum class MediaChartRange(@androidx.annotation.StringRes val labelRes: Int) {
+    PAST_24_HOURS(com.example.R.string.media_chart_range_24_hours),
+    PAST_7_DAYS(com.example.R.string.media_chart_range_7_days),
+    PAST_30_DAYS(com.example.R.string.media_chart_range_30_days)
 }
 
 data class ActivityPoint(
@@ -350,7 +350,7 @@ private fun MediaActivityLineChart(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = range.label,
+                            text = stringResource(range.labelRes),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant

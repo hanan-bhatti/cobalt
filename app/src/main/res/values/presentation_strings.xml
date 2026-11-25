@@ -1114,4 +1114,7 @@
         <item quantity="one">%1$s: %2$s. Based on %3$d title.</item>
         <item quantity="other">%1$s: %2$s. Based on %3$d titles.</item>
     </plurals>
+    <string name="media_chart_range_24_hours">24H</string>
+    <string name="media_chart_range_7_days">7D</string>
+    <string name="media_chart_range_30_days">30D</string>
 </resources>
