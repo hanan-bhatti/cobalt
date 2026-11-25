@@ -561,15 +561,21 @@ fun CleanFolderRow(
             }
         }
         if (systemCategory != null) IconButton(onClick = { showDestinationInfo = true }, modifier = Modifier.size(32.dp)) {
-            Icon(painterResource(R.drawable.ic_custom_info), "Save destination information",
+            Icon(painterResource(R.drawable.ic_custom_info), stringResource(R.string.capture_destination_info),
                 modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if (showDestinationInfo) AlertDialog(onDismissRequest = { showDestinationInfo = false },
         title = { Text(stringResource(R.string.capture_screen_save_destination)) },
-        text = { Text("Saved in the ${systemCategory.orEmpty()} system category. " +
-            if (assignedFolders.isEmpty()) "Choose a custom folder to organize it as well."
-            else "Also saved in: ${assignedFolders.joinToString()}. You can change folders before saving.") },
+        text = {
+            Text(
+                if (assignedFolders.isEmpty()) {
+                    stringResource(R.string.capture_destination_category, systemCategory.orEmpty())
+                } else {
+                    stringResource(R.string.capture_destination_folders, systemCategory.orEmpty(), assignedFolders.joinToString())
+                }
+            )
+        },
         confirmButton = { TextButton(onClick = { showDestinationInfo = false }) { Text(stringResource(R.string.capture_screen_got_it)) } })
 
 }

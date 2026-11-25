@@ -53,4 +53,7 @@
     <string name="settings_backup_restore">Backup &amp; restore</string>
     <string name="settings_backup_restore_summary">Encrypted copies of your library</string>
     <string name="widget_finish_recovery">Open Cobalt to finish note recovery.</string>
+    <string name="capture_destination_info">About save location</string>
+    <string name="capture_destination_category">Category: %1$s. You can also choose a folder.</string>
+    <string name="capture_destination_folders">Category: %1$s. Folders: %2$s. You can change folders before saving.</string>
 </resources>
