@@ -19,6 +19,7 @@
 package com.example.ui.components
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
@@ -58,7 +59,7 @@ import com.example.util.RankedFolder
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MoveToFolderDialog(
-    title: String = "Move to Folder",
+    title: String = stringResource(com.example.R.string.home_choose_folders),
     subtitle: String? = null,
     customFolders: List<String>,
     customFolderEntities: List<CustomFolderEntity>,
@@ -190,7 +191,7 @@ fun MoveToFolderDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (searchQuery.isNotBlank()) "No matching folders" else "No folders created yet",
+                                text = if (searchQuery.isNotBlank()) stringResource(com.example.R.string.folder_picker_no_match) else stringResource(com.example.R.string.folder_picker_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
@@ -298,7 +299,7 @@ fun MoveToFolderDialog(
                                             }
                                             if (ranked.usageCount > 0) {
                                                 Text(
-                                                    text = "${ranked.usageCount} ${if (ranked.usageCount == 1) "item" else "items"}",
+                                                    text = pluralStringResource(com.example.R.plurals.folder_picker_item_count, ranked.usageCount, ranked.usageCount),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                                 )
@@ -443,7 +444,7 @@ fun MoveToFolderDialog(
                             .testTag("dialog_confirm_button")
                     ) {
                         Text(
-                            text = if (isMultiSelect) "Apply (${selectedFolders.size})" else "Move",
+                            text = if (isMultiSelect) stringResource(com.example.R.string.folder_picker_apply, selectedFolders.size) else stringResource(com.example.R.string.home_add_to_folder),
                             fontWeight = FontWeight.Bold
                         )
                     }

@@ -1095,4 +1095,11 @@
     <string name="home_select_step_body">Tap Cobalt in the share sheet.</string>
     <string name="home_manual_step_title">Or add it in Cobalt</string>
     <string name="home_manual_step_body">Tap + to add a note, link or code snippet.</string>
+    <string name="folder_picker_no_match">No matching folders</string>
+    <string name="folder_picker_empty">No folders yet</string>
+    <string name="folder_picker_apply">Apply (%1$d)</string>
+    <plurals name="folder_picker_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
 </resources>
