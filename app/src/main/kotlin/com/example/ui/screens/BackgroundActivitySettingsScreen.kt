@@ -41,7 +41,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
         try {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
             error = null
-        } catch (_: Exception) { error = "Could not open settings. Open Cobalt’s app settings from Android Settings." }
+        } catch (_: Exception) { error = context.getString(com.example.R.string.background_activity_could_not_open_settings_open_cobalt_s_app_set) }
     }
     var showHelp by rememberSaveable { mutableStateOf(false) }
     AiSettingsPage(stringResource(com.example.R.string.settings_page_background_activity_title), stringResource(com.example.R.string.settings_page_background_activity_subtitle), onBack) {
@@ -52,17 +52,17 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingsIconBadge(R.drawable.ic_settings_system_health)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (exempt) "Battery optimization off" else "Battery optimization on",
+                            Text(if (exempt) stringResource(com.example.R.string.background_activity_battery_optimization_off) else stringResource(com.example.R.string.background_activity_battery_optimization_on),
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
-                            Text(if (exempt) "Android battery optimization is off for Cobalt."
-                                else "Android may delay background updates to save battery.",
+                            Text(if (exempt) stringResource(com.example.R.string.background_activity_android_battery_optimization_is_off_for_cobal)
+                                else stringResource(com.example.R.string.background_activity_android_may_delay_background_updates_to_save),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Button(onClick = {
                         if (exempt) openAppSettings() else BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(context)
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (exempt) "Open app settings" else "Allow background activity")
+                        Text(if (exempt) stringResource(com.example.R.string.background_activity_open_app_settings) else stringResource(com.example.R.string.background_activity_allow_background_activity))
                     }
                     if (!exempt) TextButton(onClick = ::openAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.background_activity_settings_screen_open_app_settings))
@@ -73,9 +73,9 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_background_features))
             ExpressiveSettingsGroup {
-                BackgroundFeature(R.drawable.ic_settings_widgets, "Widget updates", "Refresh home screen content", 0)
-                BackgroundFeature(R.drawable.ic_custom_reminder, "Reminders", "Deliver reminders you enable", 1)
-                BackgroundFeature(R.drawable.ic_custom_sync, "Trakt sync", "Run the sync tasks you enable", 2)
+                BackgroundFeature(R.drawable.ic_settings_widgets, stringResource(com.example.R.string.background_activity_widget_updates), stringResource(com.example.R.string.background_activity_refresh_home_screen_content), 0)
+                BackgroundFeature(R.drawable.ic_custom_reminder, stringResource(com.example.R.string.settings_reminders), stringResource(com.example.R.string.background_activity_deliver_reminders_you_enable), 1)
+                BackgroundFeature(R.drawable.ic_custom_sync, stringResource(com.example.R.string.background_activity_trakt_sync), stringResource(com.example.R.string.background_activity_run_the_sync_tasks_you_enable), 2)
             }
             Text(stringResource(R.string.background_activity_settings_screen_each_feature_follows_its_own_settings), Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,10 +84,10 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
             SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_help))
             ExpressiveSettingsGroup {
                 if (extraDeviceSettings) ExpressiveSettingsNavigationItem(
-                    title = "Device battery settings", subtitle = "Check extra restrictions if updates are delayed",
+                    title = stringResource(com.example.R.string.background_activity_device_battery_settings), subtitle = stringResource(com.example.R.string.background_activity_check_extra_restrictions_if_updates_are_delay),
                     onClick = ::openAppSettings, compact = true, shape = connectedPillShape(0, 2))
                 ExpressiveSettingsNavigationItem(
-                    title = "About background activity", subtitle = "Battery limits and feature settings",
+                    title = stringResource(com.example.R.string.background_activity_about_background_activity), subtitle = stringResource(com.example.R.string.background_activity_battery_limits_and_feature_settings),
                     onClick = { showHelp = true }, compact = true,
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) },
                     shape = connectedPillShape(if (extraDeviceSettings) 1 else 0, if (extraDeviceSettings) 2 else 1))
@@ -95,12 +95,12 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
         }
         error?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) } }
     }
-    if (showHelp) SettingsBottomSheet("Background activity", "How Android handles updates", { showHelp = false }) {
+    if (showHelp) SettingsBottomSheet(stringResource(com.example.R.string.settings_page_background_activity_title), stringResource(com.example.R.string.background_activity_how_android_handles_updates), { showHelp = false }) {
         Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            BackgroundHelp("Battery limits", "Allowing background activity asks Android to stop applying battery optimization to Cobalt. Other device restrictions may still delay updates.")
-            BackgroundHelp("Feature settings", "This permission does not turn on reminders or Trakt sync. Enable each feature in its own settings.")
-            BackgroundHelp("Delayed updates", "Some devices add their own battery limits. Review Cobalt’s background activity options in Android app settings if updates are delayed.")
+            BackgroundHelp(stringResource(com.example.R.string.background_activity_battery_limits), stringResource(com.example.R.string.background_activity_allowing_background_activity_asks_android_to))
+            BackgroundHelp(stringResource(com.example.R.string.background_activity_feature_settings), stringResource(com.example.R.string.background_activity_this_permission_does_not_turn_on_reminders_or))
+            BackgroundHelp(stringResource(com.example.R.string.background_activity_delayed_updates), stringResource(com.example.R.string.background_activity_some_devices_add_their_own_battery_limits_rev))
         }
     }
 }

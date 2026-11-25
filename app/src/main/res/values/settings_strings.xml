@@ -285,4 +285,27 @@
     <string name="settings_page_import_export_subtitle">Bring content in or save a copy</string>
     <string name="settings_page_widgets_title">Widgets</string>
     <string name="settings_page_widgets_subtitle">Choose a widget for your home screen</string>
+    <string name="background_activity_could_not_open_settings_open_cobalt_s_app_set">Could not open settings. Open Cobalt’s app settings from Android Settings.</string>
+    <string name="background_activity_battery_optimization_off">Battery optimization off</string>
+    <string name="background_activity_battery_optimization_on">Battery optimization on</string>
+    <string name="background_activity_android_battery_optimization_is_off_for_cobal">Android battery optimization is off for Cobalt.</string>
+    <string name="background_activity_android_may_delay_background_updates_to_save">Android may delay background updates to save battery.</string>
+    <string name="background_activity_open_app_settings">Open app settings</string>
+    <string name="background_activity_allow_background_activity">Allow background activity</string>
+    <string name="background_activity_widget_updates">Widget updates</string>
+    <string name="background_activity_refresh_home_screen_content">Refresh home screen content</string>
+    <string name="background_activity_deliver_reminders_you_enable">Deliver reminders you enable</string>
+    <string name="background_activity_trakt_sync">Trakt sync</string>
+    <string name="background_activity_run_the_sync_tasks_you_enable">Run the sync tasks you enable</string>
+    <string name="background_activity_device_battery_settings">Device battery settings</string>
+    <string name="background_activity_check_extra_restrictions_if_updates_are_delay">Check extra restrictions if updates are delayed</string>
+    <string name="background_activity_about_background_activity">About background activity</string>
+    <string name="background_activity_battery_limits_and_feature_settings">Battery limits and feature settings</string>
+    <string name="background_activity_how_android_handles_updates">How Android handles updates</string>
+    <string name="background_activity_battery_limits">Battery limits</string>
+    <string name="background_activity_allowing_background_activity_asks_android_to">Allowing background activity asks Android to stop applying battery optimization to Cobalt. Other device restrictions may still delay updates.</string>
+    <string name="background_activity_feature_settings">Feature settings</string>
+    <string name="background_activity_this_permission_does_not_turn_on_reminders_or">This permission does not turn on reminders or Trakt sync. Enable each feature in its own settings.</string>
+    <string name="background_activity_delayed_updates">Delayed updates</string>
+    <string name="background_activity_some_devices_add_their_own_battery_limits_rev">Some devices add their own battery limits. Review Cobalt’s background activity options in Android app settings if updates are delayed.</string>
 </resources>
