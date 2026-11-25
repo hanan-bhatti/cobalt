@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -305,7 +306,7 @@ internal fun TasteScoreDetails(trace: ScreeningScoreTrace) {
     Text(if (trace.shortlist.isEmpty()) "No new weighted choice is recorded for this calculation."
         else "${trace.shortlist.size} titles in the weighted shortlist, from ${trace.poolSize} eligible titles.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text("Calculated ${tasteDate(trace.generatedAt)} · values rounded for display",
+    Text(stringResource(com.example.R.string.screening_taste_calculated, tasteDate(trace.generatedAt)),
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -350,7 +351,7 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
             item {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.screening_taste_components_saved_titles), style = MaterialTheme.typography.headlineSmall)
-                    Text("${filtered.size} ${if (filtered.size == 1) "title" else "titles"} · ${source.label}",
+                    Text(pluralStringResource(com.example.R.plurals.screening_taste_count, filtered.size, filtered.size, source.label),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

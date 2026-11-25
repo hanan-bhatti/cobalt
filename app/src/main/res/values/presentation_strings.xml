@@ -1009,4 +1009,14 @@
     <string name="trakt_controls_episode_short">E%1$d</string>
     <string name="trakt_controls_episode_short_padded">E%1$02d</string>
     <string name="trakt_controls_episode_date">%1$s · %2$s</string>
+    <string name="screening_taste_calculated">Calculated %1$s · Values rounded</string>
+    <string name="trakt_pending_preview">Showing the first %1$d changes. More appear as these sync.</string>
+    <plurals name="screening_taste_count">
+        <item quantity="one">%1$d title · %2$s</item>
+        <item quantity="other">%1$d titles · %2$s</item>
+    </plurals>
+    <plurals name="screening_taste_based_on">
+        <item quantity="one">Based on %1$d title</item>
+        <item quantity="other">Based on %1$d titles</item>
+    </plurals>
 </resources>

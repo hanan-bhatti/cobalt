@@ -129,7 +129,7 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                 }
             }
             if (total > rows.size) item {
-                Text("Showing the first ${rows.size} changes. The rest will appear as these are delivered.",
+                Text(stringResource(com.example.R.string.trakt_pending_preview, rows.size),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             }

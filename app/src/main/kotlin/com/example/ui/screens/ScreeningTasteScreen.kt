@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.layout.*
@@ -305,7 +306,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
     when (detail) {
         "genre" -> if (genre != null) TasteSheet(genre.label, ::closeDetail) {
             TasteBadge(genre.direction)
-            Text("Based on ${genre.titleCount} ${if (genre.titleCount == 1) "title" else "titles"}",
+            Text(pluralStringResource(com.example.R.plurals.screening_taste_based_on, genre.titleCount, genre.titleCount),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val entries = profile.evidence.filter { genre.key in it.genres }
             if (entries.isEmpty()) Text(stringResource(R.string.screening_taste_screen_no_feedback_for_this_genre_yet), style = MaterialTheme.typography.bodyMedium)
