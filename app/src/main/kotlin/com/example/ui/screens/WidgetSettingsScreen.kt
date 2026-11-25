@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private data class WidgetDesign(val title: String, val subtitle: String, val icon: Int, val available: Boolean = false)
+private data class WidgetDesign(val titleRes: Int, val subtitleRes: Int, val icon: Int, val available: Boolean = false)
 
 @Composable
 fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpenScreening: () -> Unit) {
@@ -68,30 +68,30 @@ fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpe
             com.example.media.recommendation.ScreeningSchedule.day(System.currentTimeMillis())) else savedScreening
     }
     val available = listOf(
-        WidgetDesign("Pocket Folio", "A folder and its saved items · 4 × 3", R.drawable.ic_custom_folder_open, true),
-        WidgetDesign("Screening Card", "Picks from your saved movies, shows and manga · 4 × 3", R.drawable.ic_custom_movie, true)
+        WidgetDesign(R.string.folio_widget_name, R.string.widget_gallery_pocket_folio_subtitle, R.drawable.ic_custom_folder_open, true),
+        WidgetDesign(R.string.screening_widget_name, R.string.widget_gallery_screening_card_subtitle, R.drawable.ic_custom_movie, true)
     )
     val upcoming = listOf(
-        WidgetDesign("Capture Ticket", "A space for your next idea · 4 × 2", R.drawable.ic_widget_capture),
-        WidgetDesign("Archive Window", "Rediscover saved items · 4 × 3", R.drawable.ic_widget_archive),
-        WidgetDesign("Focus Page", "Keep one note in view · 2 × 3", R.drawable.ic_widget_focus_note)
+        WidgetDesign(R.string.widget_gallery_capture_ticket, R.string.widget_gallery_capture_ticket_subtitle, R.drawable.ic_widget_capture),
+        WidgetDesign(R.string.widget_gallery_archive_window, R.string.widget_gallery_archive_window_subtitle, R.drawable.ic_widget_archive),
+        WidgetDesign(R.string.widget_gallery_focus_page, R.string.widget_gallery_focus_page_subtitle, R.drawable.ic_widget_focus_note)
     )
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Column {
             SettingsGroupLabel(stringResource(com.example.R.string.widget_settings_screen_section_available_widgets))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 available.forEach { design ->
-                    val action = if (design.title == "Pocket Folio") onOpenFolio else onOpenScreening
+                    val action = if (design.titleRes == R.string.folio_widget_name) onOpenFolio else onOpenScreening
                     Surface(onClick = action, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                            if (design.title == "Pocket Folio") {
+                            if (design.titleRes == R.string.folio_widget_name) {
                                 FolioLivePreview(folioConfig, folder, folioItems, typography, theme, dynamic,
                                     onChooseFolder = {}, onItem = {}, interactive = false)
                             } else ScreeningGalleryPreview(screeningEntry)
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(design.title, style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                Text(design.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                Text(stringResource(design.titleRes), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(stringResource(design.subtitleRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                         }
@@ -107,8 +107,8 @@ fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpe
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             SettingsIconBadge(design.icon)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(design.title, style = MaterialTheme.typography.titleMedium)
-                                Text(design.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(design.titleRes), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(design.subtitleRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

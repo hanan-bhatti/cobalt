@@ -502,4 +502,12 @@
     <string name="tmdb_key_usage">Used for movie and TV details, streaming providers and trailers.</string>
     <string name="tmdb_key_help">Add a free TMDB key for movie and TV details. Anime search uses Jikan.</string>
     <string name="tmdb_key_title">TMDB API key</string>
+    <string name="widget_gallery_pocket_folio_subtitle">A folder and its saved items · 4 × 3</string>
+    <string name="widget_gallery_screening_card_subtitle">Picks from your saved movies, shows and manga · 4 × 3</string>
+    <string name="widget_gallery_capture_ticket">Capture Ticket</string>
+    <string name="widget_gallery_capture_ticket_subtitle">A space for your next idea · 4 × 2</string>
+    <string name="widget_gallery_archive_window">Archive Window</string>
+    <string name="widget_gallery_archive_window_subtitle">Rediscover saved items · 4 × 3</string>
+    <string name="widget_gallery_focus_page">Focus Page</string>
+    <string name="widget_gallery_focus_page_subtitle">Keep one note in view · 2 × 3</string>
 </resources>
