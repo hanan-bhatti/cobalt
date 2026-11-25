@@ -89,4 +89,8 @@
     <string name="screening_explain_genre_effect">Guides how often Cobalt suggests %1$s.</string>
     <string name="screening_explain_adds_no_genre_preference">Adds no genre preference.</string>
     <string name="screening_date_unknown">Date not recorded</string>
+    <plurals name="screening_genre_summary_remaining">
+        <item quantity="one">%1$s and %2$d other</item>
+        <item quantity="other">%1$s and %2$d others</item>
+    </plurals>
 </resources>

@@ -436,8 +436,15 @@ internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) stringRes
 @Composable
 internal fun tasteSurface(value: String): String =
     if (value.startsWith("Widget ")) stringResource(R.string.screening_history_widget_surface) else value
-internal fun tasteGenreSummary(values: List<String>): String = values.take(3).joinToString { ScreeningGenres.label(it) } +
-    if (values.size > 3) " +${values.size - 3} others" else ""
+@Composable
+internal fun tasteGenreSummary(values: List<String>): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val names = android.icu.text.ListFormatter.getInstance(locale).format(values.take(3).map(ScreeningGenres::label))
+    val remaining = values.size - 3
+    return if (remaining > 0) {
+        pluralStringResource(R.plurals.screening_genre_summary_remaining, remaining, names, remaining)
+    } else names
+}
 
 @Composable
 internal fun screeningDirectionLabel(direction: com.example.media.recommendation.ScreeningTasteDirection): String =
