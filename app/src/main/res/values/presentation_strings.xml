@@ -1117,4 +1117,6 @@
     <string name="media_chart_range_24_hours">24H</string>
     <string name="media_chart_range_7_days">7D</string>
     <string name="media_chart_range_30_days">30D</string>
+    <string name="media_chart_activity_on">Activity on %1$s</string>
+    <string name="media_chart_range_total">Total items · %1$s</string>
 </resources>

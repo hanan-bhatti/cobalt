@@ -364,9 +364,9 @@ private fun MediaActivityLineChart(
         Column {
             val displayCount = activePoint?.count ?: totalInRange
             val displayLabel = if (activePoint != null) {
-                "activity on ${activePoint.label}"
+                stringResource(com.example.R.string.media_chart_activity_on, activePoint.label)
             } else {
-                "total items in ${selectedRange.label}"
+                stringResource(com.example.R.string.media_chart_range_total, stringResource(selectedRange.labelRes))
             }
             Row(
                 verticalAlignment = Alignment.Bottom,
