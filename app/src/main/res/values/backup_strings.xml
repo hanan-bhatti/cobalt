@@ -52,4 +52,12 @@
     <string name="backup_ui_read_saved_content_and_verify_its_files">Read saved content and verify its files.</string>
     <string name="backup_ui_unlock_automatic_backup">Unlock automatic backup</string>
     <string name="backup_ui_restore_remembered_access_with_your_password_or_key">Restore remembered access with your password or key.</string>
+    <string name="backup_group_location">Save location</string>
+    <string name="backup_group_options">Backup options</string>
+    <string name="backup_group_restore">Restore</string>
+    <string name="backup_group_battery">Battery</string>
+    <string name="backup_group_cloud">Cloud connection</string>
+    <string name="backup_group_checks">Check and protection</string>
+    <string name="backup_selection_summary">%1$s selected</string>
+    <string name="backup_destination_summary">%1$s · %2$s\n%3$s</string>
 </resources>

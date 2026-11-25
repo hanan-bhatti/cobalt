@@ -259,7 +259,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(
                     title = stringResource(R.string.backup_ui_choose_what_to_back_up),
-                    subtitle = "${backupItems(inventory.selected(destination.selection))} selected",
+                    subtitle = stringResource(R.string.backup_selection_summary, backupItems(inventory.selected(destination.selection))),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
                     onClick = { chooseContent(destinationIndex) },
                     enabled = !progress.running,
@@ -483,7 +483,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
             }
         }
         item {
-            SettingsGroupLabel("Save location")
+            SettingsGroupLabel(stringResource(R.string.backup_group_location))
             val totalLocationItems = config.destinations.size +
                 (if (config.destinations.size == 1) 1 else 0) +
                 (if (config.destinations.none { it.kind == "device" }) 1 else 0) +
@@ -502,7 +502,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     val countSizeText = "${backupItems(inventory.selected(destination.selection))} selected · $sizeText"
                     ExpressiveSettingsNavigationItem(
                         title = kindTitle,
-                        subtitle = "$labelText · $statusText\n$countSizeText",
+                        subtitle = stringResource(R.string.backup_destination_summary, labelText, statusText, countSizeText),
                         leadingIcon = { SettingsIconBadge(if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_cloud) },
                         onClick = { actions.destination(index) },
                         enabled = !progress.running,
@@ -513,7 +513,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                 if (config.destinations.size == 1) {
                     ExpressiveSettingsNavigationItem(
                         title = stringResource(R.string.backup_ui_what_to_back_up),
-                        subtitle = "${backupItems(inventory.selected(config.destinations[0].selection))} selected",
+                        subtitle = stringResource(R.string.backup_selection_summary, backupItems(inventory.selected(config.destinations[0].selection))),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
                         onClick = { actions.selection(0) },
                         enabled = !progress.running,
@@ -546,7 +546,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
             }
         }
         if (config.repositoryId.isNotEmpty()) item {
-            SettingsGroupLabel("Backup options")
+            SettingsGroupLabel(stringResource(R.string.backup_group_options))
             ExpressiveSettingsGroup {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -586,7 +586,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
             }
         }
         item {
-            SettingsGroupLabel("Restore")
+            SettingsGroupLabel(stringResource(R.string.backup_group_restore))
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(
                     title = stringResource(R.string.backup_ui_restore_from_a_folder),
@@ -1041,7 +1041,7 @@ internal fun BackupAdvancedSettingsPage(
         onBack = onBack
     ) {
         item {
-            SettingsGroupLabel("Battery")
+            SettingsGroupLabel(stringResource(R.string.backup_group_battery))
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
                     title = stringResource(R.string.backup_ui_only_while_charging),
@@ -1090,7 +1090,7 @@ internal fun BackupAdvancedSettingsPage(
         }
 
         item {
-            SettingsGroupLabel("Cloud connection")
+            SettingsGroupLabel(stringResource(R.string.backup_group_cloud))
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
                     title = stringResource(R.string.backup_ui_allow_backup_on_mobile_data),
@@ -1105,7 +1105,7 @@ internal fun BackupAdvancedSettingsPage(
         }
 
         item {
-            SettingsGroupLabel("Check and protection")
+            SettingsGroupLabel(stringResource(R.string.backup_group_checks))
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(
                     title = stringResource(R.string.backup_ui_check_backup),
