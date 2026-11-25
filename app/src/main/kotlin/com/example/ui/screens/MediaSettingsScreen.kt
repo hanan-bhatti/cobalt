@@ -120,6 +120,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
 
 @Composable
 internal fun JikanServerSettings(settings: MediaProviderSettings) {
+    val context = LocalContext.current
     var endpoint by rememberSaveable { mutableStateOf(settings.jikanUrl) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var saved by rememberSaveable { mutableStateOf(false) }
@@ -135,7 +136,13 @@ internal fun JikanServerSettings(settings: MediaProviderSettings) {
             saved = true
             error = null
             focus.clearFocus()
-        } catch (failure: IllegalArgumentException) { error = failure.message }
+        } catch (failure: com.example.media.InvalidJikanUrl) {
+            error = context.getString(when (failure.problem) {
+                com.example.media.JikanUrlProblem.INVALID_URL -> R.string.jikan_url_invalid
+                com.example.media.JikanUrlProblem.EXTRA_PARTS -> R.string.jikan_url_extra_parts
+                com.example.media.JikanUrlProblem.HTTPS_REQUIRED -> R.string.jikan_url_https_required
+            })
+        }
     }
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

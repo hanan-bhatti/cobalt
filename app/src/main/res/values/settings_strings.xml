@@ -484,4 +484,7 @@
     <string name="media_settings_copy_use_a_jikan_v4_api_address_no_account_or_api_key_i">Use a Jikan v4 API address. No account or API key is needed.</string>
     <string name="media_settings_copy_server_address_saved">Server address saved</string>
     <string name="media_settings_copy_use_a_jikan_v4_api_address_including_v4">Use a Jikan v4 API address, including /v4/.</string>
+    <string name="jikan_url_invalid">Enter a full Jikan v4 URL.</string>
+    <string name="jikan_url_extra_parts">Remove credentials, the query or the fragment from the URL.</string>
+    <string name="jikan_url_https_required">Use HTTPS for public servers. HTTP works only on private networks.</string>
 </resources>
