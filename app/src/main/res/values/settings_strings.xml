@@ -518,4 +518,7 @@
     <string name="trakt_account_connect">Connect Trakt</string>
     <string name="trakt_account_syncing">Syncing…</string>
     <string name="trakt_account_sync_now">Sync now</string>
+    <string name="trakt_account_never_synced">Not synced yet</string>
+    <string name="trakt_account_just_synced">Last synced just now</string>
+    <string name="trakt_account_last_sync_at">Last synced %1$s</string>
 </resources>

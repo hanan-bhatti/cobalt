@@ -98,15 +98,15 @@ fun TraktSyncSettingsScreen(
     }
     val elapsed = (clockNow - lastSyncAt).coerceAtLeast(0)
     val lastSyncLabel = when {
-        lastSyncAt <= 0 -> "Not synced yet"
+        lastSyncAt <= 0 -> stringResource(R.string.trakt_account_never_synced)
         lastSyncAt > clockNow + 60_000 || elapsed >= 7L * 24 * 60 * 60 * 1000 -> {
             val locale = java.util.Locale.getDefault()
             val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMMyyyy")
-            "Last synced " + java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(lastSyncAt))
+            stringResource(R.string.trakt_account_last_sync_at, java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(lastSyncAt)))
         }
-        elapsed < 60_000 -> "Last synced just now"
-        else -> "Last synced " + android.text.format.DateUtils.getRelativeTimeSpanString(lastSyncAt, clockNow,
-            android.text.format.DateUtils.MINUTE_IN_MILLIS, android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE)
+        elapsed < 60_000 -> stringResource(R.string.trakt_account_just_synced)
+        else -> stringResource(R.string.trakt_account_last_sync_at, android.text.format.DateUtils.getRelativeTimeSpanString(lastSyncAt, clockNow,
+            android.text.format.DateUtils.MINUTE_IN_MILLIS, android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE))
     }
 
     val deviceAuthState by authManager.deviceAuthState.collectAsState()
