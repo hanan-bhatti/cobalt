@@ -81,8 +81,8 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(if (!connected) stringResource(com.example.R.string.trakt_pending_connect) else if (total == 0) stringResource(com.example.R.string.trakt_pending_delivered) else pluralStringResource(com.example.R.plurals.trakt_pending_count, total, total), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
-                        Text(if (!connected) "Your movie and TV choices are saved locally. Connecting also syncs titles saved before sign-in."
-                            else "Changes stay on this device until Trakt accepts them. Paused categories wait until you enable them in account settings.",
+                        Text(if (!connected) stringResource(com.example.R.string.trakt_pending_offline_help)
+                            else stringResource(com.example.R.string.trakt_pending_connected_help),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         (failure ?: (status as? TraktSyncStatus.Error)?.errorMessage)?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -103,7 +103,7 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                                             TraktSyncWorker.enqueueOneTimeSync(context, uploadOnly = true)
                                         }
                                     } catch (cancel: CancellationException) { throw cancel }
-                                    catch (_: Exception) { failure = "Could not schedule sync. Your changes are still saved; please retry." }
+                                    catch (_: Exception) { failure = context.getString(com.example.R.string.trakt_pending_schedule_failed) }
                                     finally { retrying = false }
                                 }
                             }, enabled = total > 0 && !retrying && status !is TraktSyncStatus.Syncing, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pending_trakt_changes_screen_retry_now)) }
@@ -123,7 +123,7 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                         Text(pendingChangeLabel(row.action), style = MaterialTheme.typography.bodyMedium)
                         val state = when {
                             paused(row) -> stringResource(com.example.R.string.trakt_pending_paused)
-                            row.created > System.currentTimeMillis() -> "Waiting for retry · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(row.created))}"
+                            row.created > System.currentTimeMillis() -> stringResource(com.example.R.string.trakt_pending_retry_at, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(row.created)))
                             else -> stringResource(com.example.R.string.trakt_pending_queued)
                         }
                         Text(state, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

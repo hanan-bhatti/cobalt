@@ -1037,4 +1037,8 @@
         <item quantity="one">%1$d pending change</item>
         <item quantity="other">%1$d pending changes</item>
     </plurals>
+    <string name="trakt_pending_offline_help">Your activity is saved here. Connect Trakt to sync it.</string>
+    <string name="trakt_pending_connected_help">Changes stay here until they sync. Enable paused categories in account settings.</string>
+    <string name="trakt_pending_schedule_failed">Couldn’t schedule sync. Your changes are saved. Try again.</string>
+    <string name="trakt_pending_retry_at">Retry at %1$s</string>
 </resources>
