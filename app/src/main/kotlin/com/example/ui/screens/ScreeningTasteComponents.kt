@@ -401,7 +401,15 @@ internal fun tasteEvidenceLabel(e: ScreeningEvidence): String = when (e.kind) {
     ScreeningEvidenceKind.COMPLETION -> stringResource(R.string.screening_explain_marked_finished)
     ScreeningEvidenceKind.LIKE -> if (e.active) stringResource(R.string.screening_explain_liked) else stringResource(R.string.screening_explain_thumb_cleared)
     ScreeningEvidenceKind.DISLIKE -> if (e.active) stringResource(R.string.screening_explain_not_for_me) else stringResource(R.string.screening_explain_thumb_cleared)
-    ScreeningEvidenceKind.RESPONSE -> e.value
+    ScreeningEvidenceKind.RESPONSE -> when (e.feedback) {
+        ScreeningFeedback.USEFUL -> stringResource(R.string.screening_history_good_pick)
+        ScreeningFeedback.NOT_INTERESTED -> stringResource(R.string.notification_screening_not_interested)
+        ScreeningFeedback.NOT_NOW -> stringResource(R.string.screening_history_maybe_later)
+        ScreeningFeedback.STILL_WATCHING -> stringResource(R.string.screening_history_still_watching)
+        ScreeningFeedback.PAUSED -> stringResource(R.string.screening_history_paused)
+        ScreeningFeedback.WATCHED -> stringResource(R.string.screening_history_finished)
+        null -> e.value
+    }
 }
 
 @Composable
