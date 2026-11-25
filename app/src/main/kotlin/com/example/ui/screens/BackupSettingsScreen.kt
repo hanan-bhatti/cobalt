@@ -392,7 +392,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
         progress.attention, config.destinations.maxOfOrNull { it.attentionItems } ?: 0)
     val isAttention = attention > 0 || config.destinations.any { it.error.isNotBlank() }
     val statusTitle = if (progress.running) {
-        progress.operation
+        com.example.backup.backupOperationLabel(context, progress.operation)
     } else if (progress.paused) {
         if (progress.restoreRun) "Restore paused" else if (progress.checkRun) "Backup check paused" else "Backup paused"
     } else if (progress.completed && progress.restoreRun) {

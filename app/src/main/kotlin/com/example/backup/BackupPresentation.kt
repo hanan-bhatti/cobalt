@@ -81,6 +81,19 @@ internal fun backupProgressSummary(context: android.content.Context, progress: B
     else -> progress.phase.ifBlank { context.getString(com.example.R.string.backup_preparing) }
 }
 
+/** Operation values are also used by transfer logic. Resolve their labels at display time. */
+internal fun backupOperationLabel(context: android.content.Context, operation: String): String {
+    val label = when (operation) {
+        "Opening backup" -> com.example.R.string.backup_operation_opening
+        "Restoring backup" -> com.example.R.string.backup_operation_restoring
+        "Checking backup" -> com.example.R.string.backup_operation_checking
+        "Copying recent changes" -> com.example.R.string.backup_operation_copying_changes
+        "", "Backing up" -> com.example.R.string.notification_backup_running
+        else -> return operation
+    }
+    return context.getString(label)
+}
+
 internal fun backupOperationName(progress: BackupProgress): String = when {
     progress.restoreRun && progress.restoreReview -> "Opening backup"
     progress.restoreRun -> "Restoring backup"

@@ -11,4 +11,8 @@
     <string name="backup_files_progress">%1$d of %2$d files</string>
     <string name="backup_items_progress">%1$d of %2$d items</string>
     <string name="backup_preparing">Preparing backup</string>
+    <string name="backup_operation_opening">Opening backup</string>
+    <string name="backup_operation_restoring">Restoring backup</string>
+    <string name="backup_operation_checking">Checking backup</string>
+    <string name="backup_operation_copying_changes">Copying recent changes</string>
 </resources>

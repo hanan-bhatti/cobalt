@@ -40,7 +40,7 @@ object BackupNotifications {
             progress.paused -> if (progress.checkRun) context.getString(R.string.notification_backup_check_paused) else context.getString(R.string.notification_backup_paused)
             progress.completed && progress.message.startsWith("Already up to date") -> context.getString(R.string.notification_backup_up_to_date)
             progress.completed -> if (progress.checkRun) context.getString(R.string.notification_backup_check_complete) else context.getString(R.string.notification_backup_complete)
-            else -> progress.operation.ifBlank { context.getString(R.string.notification_backup_running) }
+            else -> backupOperationLabel(context, progress.operation)
         }
         val title = if (progress.running && progress.destination.isNotBlank()) context.getString(R.string.notification_backup_destination, baseTitle, progress.destination) else baseTitle
         val summary = when {
