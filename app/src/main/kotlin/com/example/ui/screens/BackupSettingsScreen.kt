@@ -209,8 +209,8 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         BackupSheet(kindLabel, destination.label.ifBlank { "Your connected save location" }, { sheet = "" }) {
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
-                    title = "Use this location",
-                    subtitle = "Keep copies here when backing up.",
+                    title = stringResource(R.string.backup_ui_use_this_location),
+                    subtitle = stringResource(R.string.backup_ui_keep_copies_here_when_backing_up),
                     checked = destination.enabled,
                     onCheckedChange = { enabled ->
                         service.update(config.copy(destinations = config.destinations.mapIndexed { i, d -> if (i == destinationIndex) d.copy(enabled = enabled) else d }))
@@ -258,7 +258,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
 
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(
-                    title = "Choose what to back up",
+                    title = stringResource(R.string.backup_ui_choose_what_to_back_up),
                     subtitle = "${backupItems(inventory.selected(destination.selection))} selected",
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
                     onClick = { chooseContent(destinationIndex) },
@@ -267,7 +267,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     compact = true
                 )
                 ExpressiveSettingsNavigationItem(
-                    title = "Change save location",
+                    title = stringResource(R.string.backup_ui_change_save_location),
                     subtitle = if (destination.kind == "device") "Choose another device folder" else "Connect different cloud storage",
                     leadingIcon = { SettingsIconBadge(kindIcon) },
                     onClick = { if (destination.kind == "device") { sheet = ""; chooseDevice.launch(null) } else sheet = "cloud" },
@@ -512,7 +512,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                 }
                 if (config.destinations.size == 1) {
                     ExpressiveSettingsNavigationItem(
-                        title = "What to back up",
+                        title = stringResource(R.string.backup_ui_what_to_back_up),
                         subtitle = "${backupItems(inventory.selected(config.destinations[0].selection))} selected",
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
                         onClick = { actions.selection(0) },
@@ -523,8 +523,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                 }
                 if (config.destinations.none { it.kind == "device" }) {
                     ExpressiveSettingsNavigationItem(
-                        title = "Choose device folder",
-                        subtitle = "Keep a copy here or on an external drive.",
+                        title = stringResource(R.string.backup_ui_choose_device_folder),
+                        subtitle = stringResource(R.string.backup_ui_keep_a_copy_here_or_on_an_external_drive),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_device) },
                         onClick = actions.device,
                         enabled = config.repositoryId.isNotEmpty() && !progress.running,
@@ -534,8 +534,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                 }
                 if (config.destinations.none { it.kind != "device" }) {
                     ExpressiveSettingsNavigationItem(
-                        title = "Connect cloud storage",
-                        subtitle = "Use Nextcloud or an HTTPS WebDAV folder.",
+                        title = stringResource(R.string.backup_ui_connect_cloud_storage),
+                        subtitle = stringResource(R.string.backup_ui_use_nextcloud_or_an_https_webdav_folder),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_cloud) },
                         onClick = actions.cloud,
                         enabled = config.repositoryId.isNotEmpty() && !progress.running,
@@ -559,8 +559,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                             .padding(vertical = 4.dp)
                     ) {
                         ExpressiveSettingsSwitchItem(
-                            title = "Automatic backups",
-                            subtitle = "Copy recent changes early and complete copies on schedule.",
+                            title = stringResource(R.string.backup_ui_automatic_backups),
+                            subtitle = stringResource(R.string.backup_ui_copy_recent_changes_early_and_complete_copies_on_schedule),
                             checked = config.automatic,
                             onCheckedChange = actions.automatic,
                             enabled = !progress.running,
@@ -575,8 +575,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     }
                 }
                 ExpressiveSettingsNavigationItem(
-                    title = "Advanced settings",
-                    subtitle = "Battery, cloud connections and backup checks.",
+                    title = stringResource(R.string.backup_ui_advanced_settings),
+                    subtitle = stringResource(R.string.backup_ui_battery_cloud_connections_and_backup_checks),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_settings) },
                     onClick = actions.advanced,
                     enabled = !progress.running,
@@ -589,8 +589,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
             SettingsGroupLabel("Restore")
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(
-                    title = "Restore from a folder",
-                    subtitle = "Open a Cobalt backup on this device.",
+                    title = stringResource(R.string.backup_ui_restore_from_a_folder),
+                    subtitle = stringResource(R.string.backup_ui_open_a_cobalt_backup_on_this_device),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_restore) },
                     onClick = actions.restoreDevice,
                     enabled = !progress.running,
@@ -598,8 +598,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     compact = true
                 )
                 ExpressiveSettingsNavigationItem(
-                    title = "Restore from cloud",
-                    subtitle = "Connect Nextcloud or WebDAV.",
+                    title = stringResource(R.string.backup_ui_restore_from_cloud),
+                    subtitle = stringResource(R.string.backup_ui_connect_nextcloud_or_webdav),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_cloud) },
                     onClick = actions.restoreCloud,
                     enabled = !progress.running,
@@ -610,8 +610,8 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
         }
         item {
             ExpressiveSettingsNavigationItem(
-                title = "How backup & restore works",
-                subtitle = "Counts, recovery keys and safe retries",
+                title = stringResource(R.string.backup_ui_how_backup_restore_works),
+                subtitle = stringResource(R.string.backup_ui_counts_recovery_keys_and_safe_retries),
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) },
                 onClick = actions.help,
                 shape = RoundedCornerShape(24.dp),
@@ -856,7 +856,7 @@ private fun BackupMetricPill(
 
         ExpressiveSettingsGroup {
             BackupSelectableRow(
-                title = "Items without a folder",
+                title = stringResource(R.string.backup_ui_items_without_a_folder),
                 description = if (inventory.ready) backupItems(inventory.unfiledCount) else null,
                 checked = value.unfiled,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_folder) },
@@ -1036,16 +1036,16 @@ internal fun BackupAdvancedSettingsPage(
     onUnlockAutomatic: () -> Unit
 ) {
     AiSettingsPage(
-        title = "Advanced settings",
-        subtitle = "Battery, cloud connections and backup checks",
+        title = stringResource(R.string.backup_ui_advanced_settings),
+        subtitle = stringResource(R.string.backup_ui_battery_cloud_connections_and_backup_checks),
         onBack = onBack
     ) {
         item {
             SettingsGroupLabel("Battery")
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
-                    title = "Only while charging",
-                    subtitle = "Otherwise, complete backups can run with enough battery.",
+                    title = stringResource(R.string.backup_ui_only_while_charging),
+                    subtitle = stringResource(R.string.backup_ui_otherwise_complete_backups_can_run_with_enough_battery),
                     checked = config.chargingOnly,
                     onCheckedChange = { service.update(config.copy(chargingOnly = it)) },
                     enabled = !progress.running,
@@ -1093,8 +1093,8 @@ internal fun BackupAdvancedSettingsPage(
             SettingsGroupLabel("Cloud connection")
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
-                    title = "Allow backup on mobile data",
-                    subtitle = "Upload cloud copies over mobile data when Wi-Fi is unavailable.",
+                    title = stringResource(R.string.backup_ui_allow_backup_on_mobile_data),
+                    subtitle = stringResource(R.string.backup_ui_upload_cloud_copies_over_mobile_data_when_wi_fi_is_unavail),
                     checked = !config.wifiOnly,
                     onCheckedChange = { service.update(config.copy(wifiOnly = !it)) },
                     enabled = !progress.running,
@@ -1108,8 +1108,8 @@ internal fun BackupAdvancedSettingsPage(
             SettingsGroupLabel("Check and protection")
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(
-                    title = "Check backup",
-                    subtitle = "Read saved content and verify its files.",
+                    title = stringResource(R.string.backup_ui_check_backup),
+                    subtitle = stringResource(R.string.backup_ui_read_saved_content_and_verify_its_files),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
                     onClick = { service.check() },
                     enabled = !progress.running && config.destinations.any { it.enabled },
@@ -1117,8 +1117,8 @@ internal fun BackupAdvancedSettingsPage(
                     compact = true
                 )
                 ExpressiveSettingsNavigationItem(
-                    title = "Unlock automatic backup",
-                    subtitle = "Restore remembered access with your password or key.",
+                    title = stringResource(R.string.backup_ui_unlock_automatic_backup),
+                    subtitle = stringResource(R.string.backup_ui_restore_remembered_access_with_your_password_or_key),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_key) },
                     onClick = onUnlockAutomatic,
                     enabled = !progress.running,
