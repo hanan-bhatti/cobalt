@@ -75,4 +75,14 @@
     <string name="backup_includes_trash">Includes %1$s from Trash.</string>
     <string name="backup_includes_drafts">Includes %1$s from recoverable drafts.</string>
     <string name="backup_loading_library">Loading your library…</string>
+    <string name="backup_extra_attachments">Attachments</string>
+    <string name="backup_extra_archived">Archived items</string>
+    <string name="backup_extra_history">Undo and redo history</string>
+    <string name="backup_extra_drafts">Recoverable drafts</string>
+    <string name="backup_extra_attachments_help">Includes original images, videos and recordings. Skips temporary previews.</string>
+    <string name="backup_extra_history_help">Saved note versions. Uses extra space.</string>
+    <string name="backup_extra_drafts_count">Available: %1$s. Drafts restore as separate notes.</string>
+    <string name="backup_extra_drafts_help">Drafts restore as separate notes.</string>
+    <string name="backup_extra_trash_count">Available: %1$s. Restored items get 30 days in Trash.</string>
+    <string name="backup_extra_trash_help">Restored items get 30 days in Trash.</string>
 </resources>

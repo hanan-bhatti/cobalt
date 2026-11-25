@@ -964,35 +964,35 @@ private fun BackupMetricPill(
     if (section == null || section == "Extras") {
         if (section == null) Text(stringResource(R.string.backup_settings_screen_also_include), style = MaterialTheme.typography.titleMedium)
         val extrasList = listOf(
-            Triple("Attachments", "Original images, videos and recordings. Disposable previews are left out.", R.drawable.ic_custom_image),
-            Triple("Archived items", if (inventory.ready) "${backupItems(inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived })} in $countLocation" else "Archived items", R.drawable.ic_custom_archive),
-            Triple("Undo and redo history", "Saved note revisions. Uses extra space.", R.drawable.ic_custom_history),
-            Triple("Recoverable drafts", (if (inventory.ready) "${backupItems(inventory.draftCount)} available. " else "") + "Unsaved writing returns as separate notes.", R.drawable.ic_custom_text),
-            Triple("Trash", if (inventory.ready) "${backupItems(inventory.trashCount)} available. Restored with a new 30-day recovery window." else "Restored with a new 30-day recovery window.", R.drawable.ic_custom_delete)
+            Triple(R.string.backup_extra_attachments, stringResource(R.string.backup_extra_attachments_help), R.drawable.ic_custom_image),
+            Triple(R.string.backup_extra_archived, if (inventory.ready) "${backupItems(inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived })} in $countLocation" else stringResource(R.string.backup_extra_archived), R.drawable.ic_custom_archive),
+            Triple(R.string.backup_extra_history, stringResource(R.string.backup_extra_history_help), R.drawable.ic_custom_history),
+            Triple(R.string.backup_extra_drafts, if (inventory.ready) stringResource(R.string.backup_extra_drafts_count, backupItems(inventory.draftCount)) else stringResource(R.string.backup_extra_drafts_help), R.drawable.ic_custom_text),
+            Triple(R.string.trash_title, if (inventory.ready) stringResource(R.string.backup_extra_trash_count, backupItems(inventory.trashCount)) else stringResource(R.string.backup_extra_trash_help), R.drawable.ic_custom_delete)
         )
         ExpressiveSettingsGroup {
             extrasList.forEachIndexed { index, (title, desc, icon) ->
                 val checked = when (title) {
-                    "Attachments" -> value.attachments
-                    "Archived items" -> value.archived
-                    "Undo and redo history" -> value.history
-                    "Recoverable drafts" -> value.drafts
-                    "Trash" -> value.trash
+                    R.string.backup_extra_attachments -> value.attachments
+                    R.string.backup_extra_archived -> value.archived
+                    R.string.backup_extra_history -> value.history
+                    R.string.backup_extra_drafts -> value.drafts
+                    R.string.trash_title -> value.trash
                     else -> false
                 }
                 BackupToggleRow(
-                    title = title,
+                    title = stringResource(title),
                     description = desc,
                     checked = checked,
                     leadingIcon = { SettingsIconBadge(icon) },
                     shape = connectedPillShape(index, extrasList.size),
                     onChange = { isChecked ->
                         change(when (title) {
-                            "Attachments" -> value.copy(attachments = isChecked)
-                            "Archived items" -> value.copy(archived = isChecked)
-                            "Undo and redo history" -> value.copy(history = isChecked)
-                            "Recoverable drafts" -> value.copy(drafts = isChecked)
-                            "Trash" -> value.copy(trash = isChecked)
+                            R.string.backup_extra_attachments -> value.copy(attachments = isChecked)
+                            R.string.backup_extra_archived -> value.copy(archived = isChecked)
+                            R.string.backup_extra_history -> value.copy(history = isChecked)
+                            R.string.backup_extra_drafts -> value.copy(drafts = isChecked)
+                            R.string.trash_title -> value.copy(trash = isChecked)
                             else -> value
                         })
                     }
