@@ -365,18 +365,18 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
             BackupButton("Retry backup", !progress.running && config.destinations.any { it.enabled }) { service.backupNow(); sheet = "" }
         }
     }
-    if (sheet == "help") BackupSheet("Backup & restore", "Your content, your storage and your choices.", { sheet = "" }) {
-        BackupHelp("What the counts mean", "Library counts include saved items and archived items. Trash and drafts are separate choices. Folder changes, file chunks and previous revisions are not extra library items.")
-        BackupHelp("Only useful content", "Copies include your selected writing, item details, original attachments and preferences. Temporary share files, generated previews, account credentials, API keys, permissions and widget placements are excluded.")
-        BackupHelp("Complete copies and recent changes", "Complete backups contain your selected library at one saved point in time. Recent recovery copies protect changes between complete backups. Android may delay background work. Changes still waiting on this phone cannot be recovered if the phone is lost.")
-        BackupHelp("If an item fails", "Cobalt saves the other items and shows a report. Available content can be restored from a backup with gaps. The previous complete backup stays safe, and failed revisions remain queued for retry.")
-        BackupHelp("Keep a copy away from the phone", "A folder on this phone helps with app problems. Use an external drive or Nextcloud/WebDAV storage to protect against losing the phone. Choose the folder again after reinstalling Cobalt.")
-        BackupHelp("Password and recovery key", "Both secrets can unlock the same encrypted backup. Keep the 64-character recovery key outside this phone. Losing both secrets makes the backup inaccessible. Cobalt cannot recover them for you.")
-        BackupHelp("Restore and retry", "Selected files are checked before items are added. Existing items stay. A retry skips copies already restored. Drafts become separate notes; restored Trash receives a new 30-day recovery window. Reconnect accounts after restoring preferences.")
-        BackupHelp("Changing your choices", "Excluded folders win when an item belongs to several folders. New choices affect future copies. Earlier restore points can still contain previously included content.")
-        BackupHelp("Shared files and storage", "Restore points share unchanged encrypted content. Earlier complete copies remain available. Free space or choose another location if a device or cloud folder fills up.")
-        BackupHelp("Changes and checks", "Back up now copies changed content and verifies new files. When nothing changed, Cobalt says Already up to date and copies no files. Check backup separately reads and verifies saved content.")
-        BackupHelp("Interrupted backups", "Completed items and encrypted chunks are reused after an interruption. Open Cobalt to resume after Android force-stops the app. A file that changed meanwhile is checked again before it is saved.")
+    if (sheet == "help") BackupSheet(stringResource(R.string.settings_backup_restore), stringResource(R.string.backup_help_intro), { sheet = "" }) {
+        BackupHelp(stringResource(R.string.backup_help_counts_title), stringResource(R.string.backup_help_counts_body))
+        BackupHelp(stringResource(R.string.backup_help_contents_title), stringResource(R.string.backup_help_contents_body))
+        BackupHelp(stringResource(R.string.backup_help_recovery_copies_title), stringResource(R.string.backup_help_recovery_copies_body))
+        BackupHelp(stringResource(R.string.backup_help_failed_items_title), stringResource(R.string.backup_help_failed_items_body))
+        BackupHelp(stringResource(R.string.backup_help_off_device_title), stringResource(R.string.backup_help_off_device_body))
+        BackupHelp(stringResource(R.string.backup_help_recovery_key_title), stringResource(R.string.backup_help_recovery_key_body))
+        BackupHelp(stringResource(R.string.backup_help_restore_retry_title), stringResource(R.string.backup_help_restore_retry_body))
+        BackupHelp(stringResource(R.string.backup_help_selection_title), stringResource(R.string.backup_help_selection_body))
+        BackupHelp(stringResource(R.string.backup_help_shared_files_title), stringResource(R.string.backup_help_shared_files_body))
+        BackupHelp(stringResource(R.string.backup_help_verification_title), stringResource(R.string.backup_help_verification_body))
+        BackupHelp(stringResource(R.string.backup_help_interrupted_title), stringResource(R.string.backup_help_interrupted_body))
     }
 }
 

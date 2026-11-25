@@ -97,4 +97,27 @@
         <item quantity="one">%1$s draft</item>
         <item quantity="other">%1$s drafts</item>
     </plurals>
+    <string name="backup_help_intro">What gets saved and how to restore it.</string>
+    <string name="backup_help_counts_title">What the counts mean</string>
+    <string name="backup_help_counts_body">Library counts include archived items. Trash and drafts are counted separately. Folder changes, file chunks and older versions do not add to the count.</string>
+    <string name="backup_help_contents_title">Only useful content</string>
+    <string name="backup_help_contents_body">Copies include your selected writing, item details, original attachments and preferences. Temporary share files, generated previews, account credentials, API keys, permissions and widget placements are excluded.</string>
+    <string name="backup_help_recovery_copies_title">Complete copies and recent changes</string>
+    <string name="backup_help_recovery_copies_body">Complete backups contain your selected library at one saved point in time. Recent recovery copies protect changes between complete backups. Android may delay background work. Changes still waiting on this phone cannot be recovered if the phone is lost.</string>
+    <string name="backup_help_failed_items_title">If an item fails</string>
+    <string name="backup_help_failed_items_body">Cobalt saves the other items and shows a report. Available content can be restored from a backup with gaps. The previous complete backup stays safe, and failed revisions remain queued for retry.</string>
+    <string name="backup_help_off_device_title">Keep a copy away from the phone</string>
+    <string name="backup_help_off_device_body">A copy on this phone helps if the app has a problem. Use an external drive, Nextcloud or WebDAV in case you lose the phone. Choose the folder again after reinstalling Cobalt.</string>
+    <string name="backup_help_recovery_key_title">Password and recovery key</string>
+    <string name="backup_help_recovery_key_body">Use your password or recovery key to unlock a backup. Keep the 64-character key off this phone. If you lose both, you can’t recover the backup.</string>
+    <string name="backup_help_restore_retry_title">Restore and retry</string>
+    <string name="backup_help_restore_retry_body">Selected files are checked before items are added. Existing items stay. A retry skips copies already restored. Drafts become separate notes; restored Trash receives a new 30-day recovery window. Reconnect accounts after restoring preferences.</string>
+    <string name="backup_help_selection_title">Changing your choices</string>
+    <string name="backup_help_selection_body">Excluded folders win when an item belongs to several folders. New choices affect future copies. Earlier restore points can still contain previously included content.</string>
+    <string name="backup_help_shared_files_title">Shared files and storage</string>
+    <string name="backup_help_shared_files_body">Restore points share unchanged encrypted content. Earlier complete copies remain available. Free space or choose another location if a device or cloud folder fills up.</string>
+    <string name="backup_help_verification_title">Changes and checks</string>
+    <string name="backup_help_verification_body">Back up now copies changed content and verifies new files. When nothing changed, Cobalt says Already up to date and copies no files. Check backup separately reads and verifies saved content.</string>
+    <string name="backup_help_interrupted_title">Interrupted backups</string>
+    <string name="backup_help_interrupted_body">Completed items and encrypted chunks are reused after an interruption. Open Cobalt to resume after Android force-stops the app. A file that changed meanwhile is checked again before it is saved.</string>
 </resources>
