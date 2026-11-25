@@ -301,9 +301,9 @@ internal fun TasteScoreDetails(trace: ScreeningScoreTrace) {
                 TasteKeyValue(names[key] ?: key, tasteSigned(value))
             }
             HorizontalDivider()
-            TasteKeyValue("Ranking points", tastePoints(trace.rawPoints))
-            TasteKeyValue("Variety adjustment", tasteSigned(trace.varietyAdjustment))
-            TasteKeyValue("Selection points", tastePoints(trace.selectionPoints))
+            TasteKeyValue(stringResource(R.string.screening_detail_ranking_points), tastePoints(trace.rawPoints))
+            TasteKeyValue(stringResource(R.string.screening_detail_variety_adjustment), tasteSigned(trace.varietyAdjustment))
+            TasteKeyValue(stringResource(R.string.screening_detail_selection_points), tastePoints(trace.selectionPoints))
         }
     }
     Text(if (trace.shortlist.isEmpty()) "No new weighted choice is recorded for this calculation."

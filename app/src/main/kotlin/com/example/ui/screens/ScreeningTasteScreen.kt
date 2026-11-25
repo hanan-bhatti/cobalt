@@ -282,7 +282,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         TasteBadge(tasteEligibilityLabel(state))
                         Text(state.reason, style = MaterialTheme.typography.bodyLarge)
-                        state.until?.let { TasteKeyValue("Skipped until", tasteDate(it)) }
+                        state.until?.let { TasteKeyValue(stringResource(R.string.screening_detail_skipped_until), tasteDate(it)) }
                         if (selectedSignal?.notInterested == true || (selectedSignal?.suppressedUntil ?: 0L) > profile.generatedAt)
                             FilledTonalButton(onClick = { selectedTitle?.let { onRecommendAgain(it.key) } }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_taste_screen_recommend_again)) }
@@ -317,8 +317,8 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             } }
             TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_learning_details)) }
             if (learningDetails) {
-                TasteKeyValue("Learned weight", genre.weight?.let(::tasteSigned) ?: "No estimate")
-                TasteKeyValue("Evidence amount", tastePoints(genre.evidenceAmount))
+                TasteKeyValue(stringResource(R.string.screening_detail_learned_weight), genre.weight?.let(::tasteSigned) ?: stringResource(R.string.screening_detail_no_estimate))
+                TasteKeyValue(stringResource(R.string.screening_detail_evidence_amount), tastePoints(genre.evidenceAmount))
             }
         }
         "evidence" -> if (evidence != null) TasteSheet("Your feedback", ::closeDetail,
@@ -339,12 +339,12 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             }
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TasteKeyValue(stringResource(R.string.screening_publication_source), evidence.origin)
-                TasteKeyValue("Recorded", tasteDate(evidence.at))
+                TasteKeyValue(stringResource(R.string.screening_detail_recorded), tasteDate(evidence.at))
             } }
             TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_learning_details)) }
             if (learningDetails) {
-                TasteKeyValue("Current influence", tasteSigned(evidence.influence))
-                TasteKeyValue("Evidence amount", tastePoints(evidence.amount))
+                TasteKeyValue(stringResource(R.string.screening_detail_current_influence), tasteSigned(evidence.influence))
+                TasteKeyValue(stringResource(R.string.screening_detail_evidence_amount), tastePoints(evidence.amount))
                 if (evidence.genres.isNotEmpty()) Text(tasteGenreSummary(evidence.genres), style = MaterialTheme.typography.bodyMedium)
             }
             if (evidence.kind == ScreeningEvidenceKind.RATING || evidence.kind == ScreeningEvidenceKind.RESPONSE) {
@@ -369,8 +369,8 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             latestPublication.reason?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                TasteKeyValue("Where", tasteSurface(latestPublication.surface))
-                TasteKeyValue("When", tasteDate(latestPublication.at))
+                TasteKeyValue(stringResource(R.string.screening_detail_where), tasteSurface(latestPublication.surface))
+                TasteKeyValue(stringResource(R.string.screening_detail_when), tasteDate(latestPublication.at))
                 TasteKeyValue(stringResource(R.string.screening_publication_source), ScreeningSource.entries.firstOrNull { it.name == latestPublication.source }?.let { stringResource(it.labelRes) } ?: latestPublication.source)
             } }
             Text(stringResource(R.string.screening_taste_screen_this_is_the_explanation_saved_with_that_suggestion), style = MaterialTheme.typography.bodyMedium,
@@ -386,9 +386,9 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             Text(stringResource(R.string.screening_taste_screen_opening_a_title_or_leaving_a_question_unanswered_adds_n),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                TasteKeyValue("Taste profile", "Shared across saved media")
-                TasteKeyValue("Question history", "Up to 180 days · 500 responses")
-                TasteKeyValue("Recorded changes", "Latest 200 changes")
+                TasteKeyValue(stringResource(R.string.screening_detail_taste_profile), stringResource(R.string.screening_detail_shared_across_saved_media))
+                TasteKeyValue(stringResource(R.string.screening_detail_question_history), stringResource(R.string.screening_detail_up_to_180_days_500_responses))
+                TasteKeyValue(stringResource(R.string.screening_detail_recorded_changes), stringResource(R.string.screening_detail_latest_200_changes))
             } }
             Text(stringResource(R.string.screening_taste_screen_dates_are_shown_only_when_recorded_reset_clears_screeni),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

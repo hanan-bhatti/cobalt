@@ -31,4 +31,21 @@
     <string name="screening_source_manga_description">Your saved reading list</string>
     <string name="screening_source_outside">Outside the selected source: %1$s</string>
     <string name="screening_publication_source">Source</string>
+    <string name="screening_detail_skipped_until">Skipped until</string>
+    <string name="screening_detail_learned_weight">Learned weight</string>
+    <string name="screening_detail_evidence_amount">Evidence amount</string>
+    <string name="screening_detail_recorded">Recorded</string>
+    <string name="screening_detail_current_influence">Current influence</string>
+    <string name="screening_detail_where">Where</string>
+    <string name="screening_detail_when">When</string>
+    <string name="screening_detail_taste_profile">Taste profile</string>
+    <string name="screening_detail_shared_across_saved_media">Shared across saved media</string>
+    <string name="screening_detail_question_history">Question history</string>
+    <string name="screening_detail_up_to_180_days_500_responses">Up to 180 days · 500 responses</string>
+    <string name="screening_detail_recorded_changes">Recorded changes</string>
+    <string name="screening_detail_latest_200_changes">Latest 200 changes</string>
+    <string name="screening_detail_no_estimate">No estimate</string>
+    <string name="screening_detail_ranking_points">Ranking points</string>
+    <string name="screening_detail_variety_adjustment">Variety adjustment</string>
+    <string name="screening_detail_selection_points">Selection points</string>
 </resources>
