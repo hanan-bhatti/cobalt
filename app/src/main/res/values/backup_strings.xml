@@ -60,4 +60,8 @@
     <string name="backup_group_checks">Check and protection</string>
     <string name="backup_selection_summary">%1$s selected</string>
     <string name="backup_destination_summary">%1$s · %2$s\n%3$s</string>
+    <plurals name="backup_item_count">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
 </resources>

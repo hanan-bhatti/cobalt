@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
@@ -1360,7 +1361,8 @@ private val backupSecureWindows = java.util.WeakHashMap<android.view.Window, Pai
     }
 }
 private fun number(value: Int) = NumberFormat.getIntegerInstance().format(value)
-private fun backupItems(value: Int) = "${number(value)} ${if (value == 1) "item" else "items"}"
+@Composable
+private fun backupItems(value: Int) = pluralStringResource(R.plurals.backup_item_count, value, number(value))
 private fun backupDate(value: Long) = if (value == 0L) "Not yet" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(value))
 private fun backupPointLabel(point: BackupCheckpoint) = if (point.kind == "recovery") "Recent recovery copies" else if (point.complete) "Complete backup" else "Backup with gaps"
 private fun backupTypeLabel(type: SavedItemType) = when (type) {
