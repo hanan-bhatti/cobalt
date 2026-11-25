@@ -79,24 +79,24 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_models))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = "Image model", subtitle = "${provider.label} · ${store.model(provider).ifBlank { "Choose a model" }}",
+                                title = stringResource(R.string.ai_models_image_model), subtitle = stringResource(R.string.ai_models_provider_model, provider.label, store.model(provider).ifBlank { stringResource(R.string.ai_models_choose_model) }),
                                 onClick = { modelSheet = false }, shape = connectedPillShape(0, 2), compact = true
                             )
                             ExpressiveSettingsNavigationItem(
-                                title = "Audio model", subtitle = "${audioProvider.label} · ${store.model(audioProvider, true).ifBlank { "Choose a model" }}",
+                                title = stringResource(R.string.ai_models_audio_model), subtitle = stringResource(R.string.ai_models_provider_model, audioProvider.label, store.model(audioProvider, true).ifBlank { stringResource(R.string.ai_models_choose_model) }),
                                 onClick = { modelSheet = true }, shape = connectedPillShape(1, 2), compact = true
                             )
                         }
                     }
                     item {
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_activity))
-                        ExpressiveSettingsNavigationItem("Usage", onUsage, subtitle = "Requests and provider-reported tokens", compact = true,
+                        ExpressiveSettingsNavigationItem(stringResource(R.string.ai_models_usage), onUsage, subtitle = stringResource(R.string.ai_models_usage_summary), compact = true,
                             leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) })
                     }
                     item {
                         ExpressiveSettingsNavigationItem("Advanced settings",
                             onClick = { navigation.navigate("advanced") { launchSingleTop = true } },
-                            subtitle = "Capture instructions, text detail and prompt guide", compact = true,
+                            subtitle = stringResource(R.string.ai_models_advanced_summary), compact = true,
                             leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
                     }
                 }
@@ -194,14 +194,14 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                 AiFilledField(
                     value = endpoint,
                     onValueChange = { endpoint = it; saved = false },
-                    label = "API endpoint",
+                    label = stringResource(R.string.ai_models_endpoint),
                     placeholder = "https://your-provider.example/v1/",
                     keyboardType = KeyboardType.Uri
                 )
                 AiFilledField(
                     value = keyPage,
                     onValueChange = { keyPage = it; saved = false },
-                    label = "API key page (optional)",
+                    label = stringResource(R.string.ai_models_key_page),
                     placeholder = "https://your-provider.example/settings/keys",
                     keyboardType = KeyboardType.Uri
                 )
@@ -218,7 +218,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                     } catch (e: IllegalArgumentException) {
                         error = e.message ?: "Check the URLs and try again."
                     } catch (_: Exception) {
-                        error = "Could not protect the API key. The previous saved key was retained. Try saving again."
+                        error = context.getString(R.string.ai_models_key_failed)
                     }
                 },
                 shape = RoundedCornerShape(16.dp),
@@ -347,7 +347,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
     }
 
     SettingsBottomSheet(
-        title = if (audio) "Audio model" else "Image model",
+        title = if (audio) stringResource(R.string.ai_models_audio_model) else stringResource(R.string.ai_models_image_model),
         description = "Choose from ${provider.label}, or add a custom model below.",
         onDismiss = onDismiss
     ) {
@@ -544,7 +544,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                             AiFilledField(
                                 value = manual,
                                 onValueChange = { manual = it },
-                                label = "Custom model ID",
+                                label = stringResource(R.string.ai_models_custom_model_id),
                                 placeholder = "Enter exact model ID"
                             )
                         }

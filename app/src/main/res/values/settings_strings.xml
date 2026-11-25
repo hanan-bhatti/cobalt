@@ -345,4 +345,15 @@
     <string name="ai_capture_guide_compare_body">Choose a screenshot you know well. Compare the title, words, reading order and every link with the image. Include an Urdu or Arabic example if you capture those scripts. Save one change and compare again. One good result does not prove every future capture will be correct.</string>
     <string name="ai_capture_guide_restore_title">Return to standard rules</string>
     <string name="ai_capture_guide_restore_body">Use default clears the draft instructions. Tap Save instructions to apply that change, or Undo default to bring the draft back. Your saved captures are not changed.</string>
+    <string name="ai_models_image_model">Image model</string>
+    <string name="ai_models_audio_model">Audio model</string>
+    <string name="ai_models_choose_model">Choose a model</string>
+    <string name="ai_models_usage">Usage</string>
+    <string name="ai_models_usage_summary">Requests and provider-reported tokens</string>
+    <string name="ai_models_advanced_summary">Capture instructions, text detail and prompt guide</string>
+    <string name="ai_models_endpoint">API endpoint</string>
+    <string name="ai_models_key_page">API key page (optional)</string>
+    <string name="ai_models_key_failed">Could not protect the API key. The previous saved key was retained. Try saving again.</string>
+    <string name="ai_models_custom_model_id">Custom model ID</string>
+    <string name="ai_models_provider_model">%1$s · %2$s</string>
 </resources>
