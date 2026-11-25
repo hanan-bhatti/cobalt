@@ -111,8 +111,9 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
     val current = if (selectedItem == null) suggested else pool.find { it.key == title?.key }
     val selectedTitle = title ?: if (selectedItem == null) titles.find { it.key == current?.key } else null
     fun signal(t: ScreeningCanonicalTitle) = snapshot.signalsByKey.getValue(t.key)
+    val outsideSource = stringResource(R.string.screening_source_outside, stringResource(source.labelRes))
     fun eligibility(t: ScreeningCanonicalTitle) = if (!source.accepts(t.item))
-        ScreeningEligibility(false, "Outside the ${source.label.lowercase()} source")
+        ScreeningEligibility(false, outsideSource)
         else snapshot.eligibilityByKey.getValue(t.key)
     val selectedSignal = selectedTitle?.let(::signal)
     val state = selectedTitle?.let(::eligibility)
@@ -370,7 +371,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TasteKeyValue("Where", tasteSurface(latestPublication.surface))
                 TasteKeyValue("When", tasteDate(latestPublication.at))
-                TasteKeyValue("Source", ScreeningSource.entries.firstOrNull { it.name == latestPublication.source }?.label ?: latestPublication.source)
+                TasteKeyValue("Source", ScreeningSource.entries.firstOrNull { it.name == latestPublication.source }?.let { stringResource(it.labelRes) } ?: latestPublication.source)
             } }
             Text(stringResource(R.string.screening_taste_screen_this_is_the_explanation_saved_with_that_suggestion), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

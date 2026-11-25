@@ -7,12 +7,12 @@ import com.example.data.local.TraktPlaybackEntity
 import com.example.data.remote.trakt.TraktPlaybackRepository
 import com.example.media.recommendation.ScreeningScoreTrace
 
-enum class ScreeningSource(val label: String, val description: String) {
-    ALL("Everything", "Movies, TV shows, anime and manga"),
-    MOVIES("Movies", "Saved films"),
-    SHOWS("TV shows", "Live-action series"),
-    ANIME("Anime", "Anime series and films"),
-    MANGA("Manga", "Your saved reading list");
+enum class ScreeningSource(val labelRes: Int, val descriptionRes: Int) {
+    ALL(com.example.R.string.screening_source_all_label, com.example.R.string.screening_source_all_description),
+    MOVIES(com.example.R.string.screening_source_movies_label, com.example.R.string.screening_source_movies_description),
+    SHOWS(com.example.R.string.screening_source_shows_label, com.example.R.string.screening_source_shows_description),
+    ANIME(com.example.R.string.screening_source_anime_label, com.example.R.string.screening_source_anime_description),
+    MANGA(com.example.R.string.screening_source_manga_label, com.example.R.string.screening_source_manga_description);
 
     fun accepts(item: SavedItem): Boolean {
         val type = item.mediaType?.trim()?.lowercase()

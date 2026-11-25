@@ -354,7 +354,7 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
             item {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.screening_taste_components_saved_titles), style = MaterialTheme.typography.headlineSmall)
-                    Text(pluralStringResource(com.example.R.plurals.screening_taste_count, filtered.size, filtered.size, source.label),
+                    Text(pluralStringResource(com.example.R.plurals.screening_taste_count, filtered.size, filtered.size, stringResource(source.labelRes)),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

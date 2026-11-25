@@ -25,7 +25,7 @@ import com.example.widget.ScreeningSource
 fun ScreeningSourceSelectorItem(selected: ScreeningSource, onSelected: (ScreeningSource) -> Unit) {
     ExpressiveSettingsSelectorItem(
         title = "Recommend",
-        options = ScreeningSource.entries.associate { it.name to it.label },
+        options = ScreeningSource.entries.associate { it.name to stringResource(it.labelRes) },
         selectedKey = selected.name,
         onSelectionChanged = { onSelected(ScreeningSource.valueOf(it)) },
         description = "Choose the titles this card can suggest",
@@ -74,8 +74,8 @@ private fun SourceRow(source: ScreeningSource, selected: Boolean, onSelected: ()
         Row(Modifier.fillMaxWidth().selectable(selected, onClick = onSelected, role = Role.RadioButton).padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(source.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(source.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(source.labelRes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(source.descriptionRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             RadioButton(selected = selected, onClick = null, modifier = Modifier.size(24.dp))
         }

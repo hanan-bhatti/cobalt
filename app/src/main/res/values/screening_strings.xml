@@ -19,4 +19,15 @@
     <string name="screening_direction_balanced">Balanced feedback</string>
     <string name="screening_direction_more_often">More often</string>
     <string name="screening_direction_less_often">Less often</string>
+    <string name="screening_source_all_label">Everything</string>
+    <string name="screening_source_all_description">Movies, TV shows, anime and manga</string>
+    <string name="screening_source_movies_label">Movies</string>
+    <string name="screening_source_movies_description">Saved films</string>
+    <string name="screening_source_shows_label">TV shows</string>
+    <string name="screening_source_shows_description">Live-action series</string>
+    <string name="screening_source_anime_label">Anime</string>
+    <string name="screening_source_anime_description">Anime series and films</string>
+    <string name="screening_source_manga_label">Manga</string>
+    <string name="screening_source_manga_description">Your saved reading list</string>
+    <string name="screening_source_outside">Outside the selected source: %1$s</string>
 </resources>
