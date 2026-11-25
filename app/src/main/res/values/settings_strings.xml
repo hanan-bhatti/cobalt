@@ -467,4 +467,21 @@
     <string name="trakt_sync_settings_screen_title_api_credentials_endpoint">API credentials &amp; endpoint</string>
     <string name="trakt_sync_settings_screen_title_trakt_account">Trakt account</string>
     <string name="note_migration_screen_title_note_recovery">Note recovery</string>
+    <string name="media_settings_copy_allow_removed_titles_to_return">Allow removed titles to return?</string>
+    <string name="media_settings_copy_connected_watched_history_watchlist_and_ratings">Connected · watched history, watchlist and ratings</string>
+    <string name="media_settings_copy_connect_to_sync_movies_and_tv_shows_with_trakt">Connect to sync movies and TV shows with Trakt</string>
+    <string name="media_settings_copy_search_movies_and_tv_shows_requires_trakt_connecti">Search movies and TV shows · requires Trakt connection</string>
+    <string name="media_settings_copy_search_movies_and_tv_shows_requires_tmdb_api_key">Search movies and TV shows · requires TMDB API key</string>
+    <string name="media_settings_copy_search_anime_and_manga_no_account_or_api_key_neede">Search anime and manga · no account or API key needed</string>
+    <string name="media_settings_copy_preferred_movie_tv_source">Preferred movie &amp; TV source</string>
+    <string name="media_settings_copy_trakt_first">Trakt first</string>
+    <string name="media_settings_copy_tmdb_first">TMDB first</string>
+    <string name="media_settings_copy_used_when_both_sources_find_the_same_title">Used when both sources find the same title.</string>
+    <string name="media_settings_copy_choose_which_source_provides_details_when_both_fin">Choose which source provides details when both find the same title.</string>
+    <string name="media_settings_copy_include_manga_in_search">Include manga in search</string>
+    <string name="media_settings_copy_anime_manga_server">Anime &amp; manga server</string>
+    <string name="media_settings_copy_media_accounts">Media &amp; accounts</string>
+    <string name="media_settings_copy_use_a_jikan_v4_api_address_no_account_or_api_key_i">Use a Jikan v4 API address. No account or API key is needed.</string>
+    <string name="media_settings_copy_server_address_saved">Server address saved</string>
+    <string name="media_settings_copy_use_a_jikan_v4_api_address_including_v4">Use a Jikan v4 API address, including /v4/.</string>
 </resources>

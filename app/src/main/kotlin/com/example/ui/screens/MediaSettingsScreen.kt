@@ -47,7 +47,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
     val scope = rememberCoroutineScope()
     var resetIgnored by remember { mutableStateOf(false) }
     var showServer by rememberSaveable { mutableStateOf(false) }
-    if (resetIgnored) ExpressiveAlertDialog(onDismissRequest = { resetIgnored = false }, title = "Allow removed titles to return?",
+    if (resetIgnored) ExpressiveAlertDialog(onDismissRequest = { resetIgnored = false }, title = stringResource(R.string.media_settings_copy_allow_removed_titles_to_return),
         text = { Text(stringResource(R.string.media_settings_screen_titles_removed_in_cobalt_may_be_imported_again_during_t)) },
         confirmButtonText = stringResource(com.example.R.string.media_allow_titles_again), onConfirm = { scope.launch { db.mediaTombstoneDao().clearAll() }; resetIgnored = false },
         dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { resetIgnored = false })
@@ -58,7 +58,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
             item {
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_accounts_api_keys))
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_trakt_account), onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_trakt_account), onTrakt, subtitle = if (connected) stringResource(R.string.media_settings_copy_connected_watched_history_watchlist_and_ratings) else stringResource(R.string.media_settings_copy_connect_to_sync_movies_and_tv_shows_with_trakt), leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_tmdb_api_key), onTmdb, subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_set_up_posters_trailers_and_movie_and_tv_details), leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
@@ -68,21 +68,21 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                     listOf("trakt" to "Trakt", "tmdb" to "TMDB", "jikan" to "Jikan").forEachIndexed { index, (key, title) ->
                         var enabled by remember(key) { mutableStateOf(settings.enabled(key)) }
                         ExpressiveSettingsSwitchItem(title = title, subtitle = when(key) {
-                            "trakt" -> "Search movies and TV shows · requires Trakt connection"
-                            "tmdb" -> "Search movies and TV shows · requires TMDB API key"
-                            else -> "Search anime and manga · no account or API key needed"
+                            "trakt" -> stringResource(R.string.media_settings_copy_search_movies_and_tv_shows_requires_trakt_connecti)
+                            "tmdb" -> stringResource(R.string.media_settings_copy_search_movies_and_tv_shows_requires_tmdb_api_key)
+                            else -> stringResource(R.string.media_settings_copy_search_anime_and_manga_no_account_or_api_key_neede)
                         }, checked = enabled, onCheckedChange = { enabled = it; settings.setEnabled(key, it) }, shape = connectedPillShape(index, 4), compact = true)
                     }
-                    ExpressiveSettingsSelectorItem(title = "Preferred movie & TV source",
-                        options = linkedMapOf("trakt" to "Trakt first", "tmdb" to "TMDB first"), selectedKey = priority,
+                    ExpressiveSettingsSelectorItem(title = stringResource(R.string.media_settings_copy_preferred_movie_tv_source),
+                        options = linkedMapOf("trakt" to stringResource(R.string.media_settings_copy_trakt_first), "tmdb" to stringResource(R.string.media_settings_copy_tmdb_first)), selectedKey = priority,
                         onSelectionChanged = { priority = it; settings.priority = it },
-                        description = "Used when both sources find the same title.",
+                        description = stringResource(R.string.media_settings_copy_used_when_both_sources_find_the_same_title),
                         shape = connectedPillShape(3, 4), compact = true,
                         selectedValueInDescription = true,
                         sheetContent = { dismiss ->
                             SettingsChoiceSheet(
-                                "Preferred movie & TV source", "Choose which source provides details when both find the same title.",
-                                listOf(SettingsChoice("trakt", "Trakt first"), SettingsChoice("tmdb", "TMDB first")),
+                                stringResource(R.string.media_settings_copy_preferred_movie_tv_source), stringResource(R.string.media_settings_copy_choose_which_source_provides_details_when_both_fin),
+                                listOf(SettingsChoice("trakt", stringResource(R.string.media_settings_copy_trakt_first)), SettingsChoice("tmdb", stringResource(R.string.media_settings_copy_tmdb_first))),
                                 priority, { priority = it; settings.priority = it }, dismiss)
                         })
                 }
@@ -90,11 +90,11 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
             item {
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_anime_manga))
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsSwitchItem(title = "Include manga in search", subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_show_manga_results_alongside_anime_when_jikan_is_enabl),
+                    ExpressiveSettingsSwitchItem(title = stringResource(R.string.media_settings_copy_include_manga_in_search), subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_show_manga_results_alongside_anime_when_jikan_is_enabl),
                         checked = manga, onCheckedChange = { manga = it; settings.mangaEnabled = it },
                         shape = connectedPillShape(0, 2), compact = true)
                     ExpressiveSettingsNavigationItem(
-                        title = "Anime & manga server", subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_use_public_jikan_or_your_own_server_reading_progress_s),
+                        title = stringResource(R.string.media_settings_copy_anime_manga_server), subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_use_public_jikan_or_your_own_server_reading_progress_s),
                         onClick = { showServer = true }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
@@ -106,11 +106,11 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                 }
             }
         }
-        CollapsibleCommonTopBar(title = "Media & accounts", subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_search_accounts_and_sync),
+        CollapsibleCommonTopBar(title = stringResource(R.string.media_settings_copy_media_accounts), subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_search_accounts_and_sync),
             collapseFraction = header.collapseFraction, headerHeight = height, onBackClick = onBack)
     }
     if (showServer) {
-        SettingsBottomSheet("Anime & manga server", "Use a Jikan v4 API address. No account or API key is needed.", { showServer = false }) {
+        SettingsBottomSheet(stringResource(R.string.media_settings_copy_anime_manga_server), stringResource(R.string.media_settings_copy_use_a_jikan_v4_api_address_no_account_or_api_key_i), { showServer = false }) {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
                 JikanServerSettings(settings)
             }
@@ -141,7 +141,7 @@ internal fun JikanServerSettings(settings: MediaProviderSettings) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value = endpoint, onValueChange = { endpoint = it; error = null; saved = false },
                 label = { Text(stringResource(R.string.media_settings_screen_server_url)) }, placeholder = { Text(MediaProviderSettings.DEFAULT_JIKAN) },
-                supportingText = { Text(error ?: if (saved) "Server address saved" else "Use a Jikan v4 API address, including /v4/.") },
+                supportingText = { Text(error ?: if (saved) stringResource(R.string.media_settings_copy_server_address_saved) else stringResource(R.string.media_settings_copy_use_a_jikan_v4_api_address_including_v4)) },
                 isError = error != null, singleLine = true, shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
