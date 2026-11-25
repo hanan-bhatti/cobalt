@@ -85,4 +85,16 @@
     <string name="backup_extra_drafts_help">Drafts restore as separate notes.</string>
     <string name="backup_extra_trash_count">Available: %1$s. Restored items get 30 days in Trash.</string>
     <string name="backup_extra_trash_help">Restored items get 30 days in Trash.</string>
+    <string name="backup_inventory_in_backup">%1$s in this backup</string>
+    <string name="backup_inventory_in_library">%1$s in your library</string>
+    <string name="backup_inventory_summary">%1$s · %2$s in Trash</string>
+    <string name="backup_inventory_summary_with_drafts">%1$s · %2$s in Trash · %3$s</string>
+    <plurals name="backup_archived_inventory">
+        <item quantity="one">Library includes %1$s archived item.</item>
+        <item quantity="other">Library includes %1$s archived items.</item>
+    </plurals>
+    <plurals name="backup_inventory_drafts">
+        <item quantity="one">%1$s draft</item>
+        <item quantity="other">%1$s drafts</item>
+    </plurals>
 </resources>

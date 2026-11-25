@@ -443,7 +443,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
 
                         val archived = inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived }
                         if (archived > 0) {
-                            BackupDescription("Library includes ${number(archived)} archived ${if (archived == 1) "item" else "items"}.")
+                            BackupDescription(pluralStringResource(R.plurals.backup_archived_inventory, archived, number(archived)))
                         }
                         val selectedTrash = inventory.items.count { item -> item.isDeleted && active.any { it.selection.includes(item) } }
                         if (selectedTrash > 0) {
@@ -759,9 +759,18 @@ private fun BackupMetricPill(
                     fontWeight = FontWeight.SemiBold
                 )
                 BackupDescription(
-                    if (inventory.ready) "${backupItems(inventory.libraryCount)} in ${if (restoring) "this backup" else "your library"} · ${number(inventory.trashCount)} in Trash" +
-                        if (inventory.draftCount > 0) " · ${number(inventory.draftCount)} drafts" else ""
-                    else "Counts will appear when your library is ready."
+                    if (inventory.ready) {
+                        val library = stringResource(
+                            if (restoring) R.string.backup_inventory_in_backup else R.string.backup_inventory_in_library,
+                            backupItems(inventory.libraryCount)
+                        )
+                        if (inventory.draftCount > 0) {
+                            val drafts = pluralStringResource(R.plurals.backup_inventory_drafts, inventory.draftCount, number(inventory.draftCount))
+                            stringResource(R.string.backup_inventory_summary_with_drafts, library, number(inventory.trashCount), drafts)
+                        } else {
+                            stringResource(R.string.backup_inventory_summary, library, number(inventory.trashCount))
+                        }
+                    } else stringResource(R.string.backup_inventory_loading)
                 )
             }
         }
@@ -803,7 +812,7 @@ private fun BackupMetricPill(
     folderMap: Map<String, CustomFolderEntity> = emptyMap(),
     change: (BackupSelection) -> Unit
 ) {
-    val countLocation = if (restoring) "this backup" else "your library"
+    val countLocation = if (restoring) R.string.backup_inventory_in_backup else R.string.backup_inventory_in_library
     if (section == null || section == "Content") {
         if (section == null) Text(stringResource(R.string.backup_settings_screen_saved_content), style = MaterialTheme.typography.titleMedium)
         BackupDescription("Choose the types of saved items to include.")
@@ -819,7 +828,7 @@ private fun BackupMetricPill(
                     SavedItemType.LINK -> R.drawable.ic_custom_link
                 }
                 val label = backupTypeLabel(type)
-                val countText = if (inventory.ready) "${backupItems(inventory.typeCount(type))} in $countLocation" else null
+                val countText = if (inventory.ready) stringResource(countLocation, backupItems(inventory.typeCount(type))) else null
                 BackupSelectableRow(
                     title = label,
                     description = countText,
@@ -965,7 +974,7 @@ private fun BackupMetricPill(
         if (section == null) Text(stringResource(R.string.backup_settings_screen_also_include), style = MaterialTheme.typography.titleMedium)
         val extrasList = listOf(
             Triple(R.string.backup_extra_attachments, stringResource(R.string.backup_extra_attachments_help), R.drawable.ic_custom_image),
-            Triple(R.string.backup_extra_archived, if (inventory.ready) "${backupItems(inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived })} in $countLocation" else stringResource(R.string.backup_extra_archived), R.drawable.ic_custom_archive),
+            Triple(R.string.backup_extra_archived, if (inventory.ready) stringResource(countLocation, backupItems(inventory.items.count { !it.isDeleted && it.id !in inventory.draftIds && it.isArchived })) else stringResource(R.string.backup_extra_archived), R.drawable.ic_custom_archive),
             Triple(R.string.backup_extra_history, stringResource(R.string.backup_extra_history_help), R.drawable.ic_custom_history),
             Triple(R.string.backup_extra_drafts, if (inventory.ready) stringResource(R.string.backup_extra_drafts_count, backupItems(inventory.draftCount)) else stringResource(R.string.backup_extra_drafts_help), R.drawable.ic_custom_text),
             Triple(R.string.trash_title, if (inventory.ready) stringResource(R.string.backup_extra_trash_count, backupItems(inventory.trashCount)) else stringResource(R.string.backup_extra_trash_help), R.drawable.ic_custom_delete)
