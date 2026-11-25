@@ -39,7 +39,7 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
     var guideTopic by rememberSaveable { mutableStateOf<String?>(null) }
     AiSettingsPage("Import & export", "Bring content in or save a copy", onBack) {
         item {
-            SettingsGroupLabel("Bookmarks")
+            SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_bookmarks))
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem("Import bookmarks", { transfer.chooseBookmarks() },
                     subtitle = "Choose a browser bookmarks HTML file", compact = true,
@@ -52,14 +52,14 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
             }
         }
         item {
-            SettingsGroupLabel("Notes")
+            SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_notes))
             ExpressiveSettingsNavigationItem("Import Markdown notes", importMarkdown,
                 subtitle = "Choose a Markdown or plain text document", compact = true,
                 enabled = !state.busy && !markdown.running,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) })
         }
         item {
-            SettingsGroupLabel("Help")
+            SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_help))
             ExpressiveSettingsNavigationItem("How bookmark transfer works", { guide = true },
                 subtitle = "Supported files, folders and existing links", compact = true,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
@@ -220,7 +220,7 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
     }) {
         item { TransferOverviewCounts(listOf("Links" to count(parsed.entries.size), "Folders" to count(parsed.folders.size), "Already saved" to count(state.existingLinks))) }
         item {
-            SettingsGroupLabel("Review import")
+            SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_review_import))
             ExpressiveSettingsGroup {
                 BookmarkReviewCard("Review folders", if (state.singleFolder) "One destination · ${state.destination}" else "Keep folders · rename or choose destinations",
                     R.drawable.ic_custom_folder_open, connectedPillShape(0, 2)) { section = "folders" }
@@ -384,7 +384,7 @@ private fun TransferReviewSheet(title: String, onDismiss: () -> Unit, footer: @C
 @Composable
 private fun TransferOverviewCounts(values: List<Pair<String, String>>) {
     Column {
-        SettingsGroupLabel("Summary")
+        SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_summary))
         ExpressiveSettingsGroup {
             values.forEachIndexed { index, (label, value) ->
                 Surface(shape = connectedPillShape(index, values.size), color = MaterialTheme.colorScheme.surfaceContainerLow) {

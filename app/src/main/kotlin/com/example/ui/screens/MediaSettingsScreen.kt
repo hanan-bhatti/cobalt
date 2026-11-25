@@ -56,14 +56,14 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
             top = height + 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item {
-                SettingsGroupLabel("Accounts & API keys")
+                SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_accounts_api_keys))
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem("Trakt account", onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
                     ExpressiveSettingsNavigationItem("TMDB API key", onTmdb, subtitle = "Set up posters, trailers and movie and TV details", leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
             item {
-                SettingsGroupLabel("Search sources")
+                SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_search_sources))
                 ExpressiveSettingsGroup {
                     listOf("trakt" to "Trakt", "tmdb" to "TMDB", "jikan" to "Jikan").forEachIndexed { index, (key, title) ->
                         var enabled by remember(key) { mutableStateOf(settings.enabled(key)) }
@@ -88,7 +88,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                 }
             }
             item {
-                SettingsGroupLabel("Anime & manga")
+                SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_anime_manga))
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(title = "Include manga in search", subtitle = "Show manga results alongside anime when Jikan is enabled",
                         checked = manga, onCheckedChange = { manga = it; settings.mangaEnabled = it },
@@ -99,7 +99,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                 }
             }
             item {
-                SettingsGroupLabel("Sync & removed titles")
+                SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_sync_removed_titles))
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem("Pending sync changes", onPending, subtitle = "Review changes waiting to sync with Trakt", trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
                     ExpressiveSettingsNavigationItem("Allow removed titles to return", { resetIgnored = true }, subtitle = "Clear the list that keeps removed titles out of imports", trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)

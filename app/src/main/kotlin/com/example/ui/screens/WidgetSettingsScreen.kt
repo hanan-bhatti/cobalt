@@ -78,7 +78,7 @@ fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpe
     )
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Column {
-            SettingsGroupLabel("Available widgets")
+            SettingsGroupLabel(stringResource(com.example.R.string.widget_settings_screen_section_available_widgets))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 available.forEach { design ->
                     val action = if (design.title == "Pocket Folio") onOpenFolio else onOpenScreening
@@ -100,7 +100,7 @@ fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpe
             }
         }
         Column {
-            SettingsGroupLabel("Coming soon")
+            SettingsGroupLabel(stringResource(com.example.R.string.widget_settings_screen_section_coming_soon))
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     upcoming.forEach { design ->

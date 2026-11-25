@@ -46,7 +46,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     AiSettingsPage("Background activity", "Keep updates running", onBack) {
         item {
-            SettingsGroupLabel("Battery")
+            SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_battery))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -71,7 +71,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
             }
         }
         item {
-            SettingsGroupLabel("Background features")
+            SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_background_features))
             ExpressiveSettingsGroup {
                 BackgroundFeature(R.drawable.ic_settings_widgets, "Widget updates", "Refresh home screen content", 0)
                 BackgroundFeature(R.drawable.ic_custom_reminder, "Reminders", "Deliver reminders you enable", 1)
@@ -81,7 +81,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
-            SettingsGroupLabel("Help")
+            SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_help))
             ExpressiveSettingsGroup {
                 if (extraDeviceSettings) ExpressiveSettingsNavigationItem(
                     title = "Device battery settings", subtitle = "Check extra restrictions if updates are delayed",

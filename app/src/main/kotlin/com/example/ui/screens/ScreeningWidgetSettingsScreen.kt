@@ -184,7 +184,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                         Button(onClick = { creating = true; preferredId = -1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_widget_settings_screen_set_up_screening_card)) }
                     }
                 }
-                SettingsGroupLabel("Recommendations")
+                SettingsGroupLabel(stringResource(com.example.R.string.screening_widget_settings_screen_section_recommendations))
                 ExpressiveSettingsNavigationItem("Current pick & feedback", {
                     onRecommendations?.invoke(entry.pick?.itemId, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
                         .putExtra("NAVIGATE_TO", "screening_recommendations?itemId=${android.net.Uri.encode(entry.pick?.itemId.orEmpty())}&source=${entry.config.source.name}")
@@ -197,7 +197,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 }, subtitle = "Genres, saved titles, feedback and learning history",
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_widget_insights) }, compact = true)
-                SettingsGroupLabel("Reminders")
+                SettingsGroupLabel(stringResource(com.example.R.string.screening_widget_settings_screen_section_reminders))
                 ExpressiveSettingsNavigationItem("Morning check-in", {
                     onMorningCheckIn?.invoke() ?: context.startActivity(Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "screening_morning_settings")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))

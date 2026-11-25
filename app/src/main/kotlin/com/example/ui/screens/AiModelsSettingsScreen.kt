@@ -57,7 +57,7 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
             NoteStorageRoute(navigation, this) {
                 AiSettingsPage("AI models", "Providers, text capture and voice notes", onBack) {
                     item {
-                        SettingsGroupLabel("Provider")
+                        SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_provider))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
                                 title = provider.label,
@@ -76,7 +76,7 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                         key(provider) { AiApiKeyCard(provider, store) }
                     }
                     item {
-                        SettingsGroupLabel("Models")
+                        SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_models))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
                                 title = "Image model", subtitle = "${provider.label} · ${store.model(provider).ifBlank { "Choose a model" }}",
@@ -89,7 +89,7 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                         }
                     }
                     item {
-                        SettingsGroupLabel("Activity")
+                        SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_activity))
                         ExpressiveSettingsNavigationItem("Usage", onUsage, subtitle = "Requests and provider-reported tokens", compact = true,
                             leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_history) })
                     }

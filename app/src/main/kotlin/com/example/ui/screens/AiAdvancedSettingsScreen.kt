@@ -27,7 +27,7 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
     var saved by remember { mutableStateOf(false) }
     AiSettingsPage("Advanced settings", "Fine-tune image text capture", onBack) {
         item {
-            SettingsGroupLabel("Text detail")
+            SettingsGroupLabel(stringResource(com.example.R.string.ai_advanced_settings_screen_section_text_detail))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.ai_advanced_settings_screen_include_in_captures), style = MaterialTheme.typography.titleMedium)
@@ -46,7 +46,7 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
             }
         }
         item {
-            SettingsGroupLabel("Capture instructions")
+            SettingsGroupLabel(stringResource(com.example.R.string.ai_advanced_settings_screen_section_capture_instructions))
             ExpressiveSettingsNavigationItem("Prompt guide", onGuide,
                 subtitle = "Examples and tips for accurate captures", compact = true,
                 leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_custom_info) })

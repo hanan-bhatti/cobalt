@@ -175,7 +175,7 @@ fun TraktSyncSettingsScreen(
             // SECTION 1: ACCOUNT CONNECTION STATUS
             // ──────────────────────────────────────────────
             item {
-                SettingsGroupLabel("Account")
+                SettingsGroupLabel(stringResource(com.example.R.string.trakt_sync_settings_screen_section_account))
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -237,7 +237,7 @@ fun TraktSyncSettingsScreen(
             // SECTION 2: SYNCHRONIZATION SETTINGS
             // ──────────────────────────────────────────────
             item {
-                SettingsGroupLabel("Sync categories")
+                SettingsGroupLabel(stringResource(com.example.R.string.trakt_sync_settings_screen_section_sync_categories))
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
@@ -290,7 +290,7 @@ fun TraktSyncSettingsScreen(
             // SECTION 3: ADVANCED & SELF-HOSTED CONFIGURATION
             // ──────────────────────────────────────────────
             item {
-                SettingsGroupLabel("Advanced")
+                SettingsGroupLabel(stringResource(com.example.R.string.trakt_sync_settings_screen_section_advanced))
 
                 ExpressiveSettingsGroup {
                     val isCustom = authManager.isCustomConfigured()

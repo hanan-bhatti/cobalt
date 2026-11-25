@@ -110,7 +110,7 @@ fun MovieApiKeyScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             item(key = "tmdb_key") {
-                SettingsGroupLabel("API key")
+                SettingsGroupLabel(stringResource(com.example.R.string.movie_api_key_screen_section_api_key))
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -209,7 +209,7 @@ fun MovieApiKeyScreen(
             }
 
             item(key = "media_activity") {
-                SettingsGroupLabel("Media activity")
+                SettingsGroupLabel(stringResource(com.example.R.string.movie_api_key_screen_section_media_activity))
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,

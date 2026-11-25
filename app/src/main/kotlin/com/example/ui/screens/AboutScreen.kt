@@ -236,7 +236,7 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsGroupLabel("What makes Cobalt different")
+                SettingsGroupLabel(stringResource(com.example.R.string.about_screen_section_what_makes_cobalt_different))
 
                 ExpressiveSettingsGroup {
                     AboutFeatureRow(
@@ -268,7 +268,7 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsGroupLabel("The Story")
+                SettingsGroupLabel(stringResource(com.example.R.string.about_screen_section_the_story))
 
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -327,7 +327,7 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsGroupLabel("Links & Software")
+                SettingsGroupLabel(stringResource(com.example.R.string.about_screen_section_links_software))
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(

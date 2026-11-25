@@ -99,7 +99,7 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
             }
         }
         item {
-            SettingsGroupLabel("By task · responses")
+            SettingsGroupLabel(stringResource(com.example.R.string.ai_usage_settings_screen_section_by_task_responses))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     taskLabels.forEach { (key, label) ->
@@ -113,7 +113,7 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
             }
         }
         if (week.isNotEmpty()) item {
-            SettingsGroupLabel("By provider · reported tokens")
+            SettingsGroupLabel(stringResource(com.example.R.string.ai_usage_settings_screen_section_by_provider_reported_tokens))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     week.groupBy { it.optString("provider") }.forEach { (provider, entries) ->
