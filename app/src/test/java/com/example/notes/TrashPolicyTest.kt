@@ -5,13 +5,10 @@ import org.junit.Test
 
 class TrashPolicyTest {
     @Test fun warningMatchesRetentionAndUndoOnlyDeletion() {
-        assertEquals("Move to Trash", TrashPolicy.deletionAction(true))
-        assertEquals("Delete permanently", TrashPolicy.deletionAction(false))
-        assertTrue(TrashPolicy.deletionMessage(true).contains("30 days"))
-        assertFalse(TrashPolicy.deletionMessage(true).contains("cannot be undone"))
-        assertTrue(TrashPolicy.deletionMessage(false).contains("Trash is off"))
-        assertTrue(TrashPolicy.deletionMessage(false).contains("Undo is available briefly"))
-        assertTrue(TrashPolicy.deletionMessage(true, true).contains("these items"))
+        assertEquals(com.example.R.string.trash_move_one_body, TrashPolicy.deletionMessageResource(true, false))
+        assertEquals(com.example.R.string.trash_move_many_body, TrashPolicy.deletionMessageResource(true, true))
+        assertEquals(com.example.R.string.trash_delete_one_body, TrashPolicy.deletionMessageResource(false, false))
+        assertEquals(com.example.R.string.trash_delete_many_body, TrashPolicy.deletionMessageResource(false, true))
     }
     @Test fun retentionAndRoundedDaysHaveExactBoundaries() {
         val start = 1_000_000L

@@ -1337,8 +1337,8 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     var undoExpiresAt: Long = 0
         private set
     fun trashEnabled(): Boolean = com.example.notes.TrashManager(getApplication()).enabled()
-    fun deletionAction(): String = com.example.notes.TrashPolicy.deletionAction(trashEnabled())
-    fun deletionMessage(plural: Boolean = false): String = com.example.notes.TrashPolicy.deletionMessage(trashEnabled(), plural)
+    fun deletionAction(): String = com.example.notes.TrashPolicy.deletionAction(context, trashEnabled())
+    fun deletionMessage(plural: Boolean = false): String = com.example.notes.TrashPolicy.deletionMessage(context, trashEnabled(), plural)
     fun clearUndoToast() {
         undoDismissJob?.cancel(); undoDismissJob = null
         _lastDeletedItemForUndo.value = null

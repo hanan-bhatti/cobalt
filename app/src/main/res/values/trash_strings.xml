@@ -45,4 +45,9 @@
         <item quantity="one">%1$d item permanently deleted</item>
         <item quantity="other">%1$d items permanently deleted</item>
     </plurals>
+    <string name="trash_move">Move to Trash</string>
+    <string name="trash_move_one_body">You can restore this item from Trash for %1$d days or delete it permanently sooner.</string>
+    <string name="trash_move_many_body">You can restore these items from Trash for %1$d days or delete them permanently sooner.</string>
+    <string name="trash_delete_one_body">Trash is off. You have %1$d seconds to undo. After that, this item and its saved versions and recovery files are gone.</string>
+    <string name="trash_delete_many_body">Trash is off. You have %1$d seconds to undo. After that, these items and their saved versions and recovery files are gone.</string>
 </resources>

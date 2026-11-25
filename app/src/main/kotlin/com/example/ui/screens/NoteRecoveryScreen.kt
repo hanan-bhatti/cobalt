@@ -241,9 +241,9 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
         }
     }
     deleteId?.let { id -> ExpressiveConfirmationDialog(onDismissRequest = { deleteId = null },
-        title = com.example.notes.TrashPolicy.deletionAction(trash.enabled()),
-        message = com.example.notes.TrashPolicy.deletionMessage(trash.enabled()),
-        confirmButtonText = com.example.notes.TrashPolicy.deletionAction(trash.enabled()), onConfirm = {
+        title = com.example.notes.TrashPolicy.deletionAction(context, trash.enabled()),
+        message = com.example.notes.TrashPolicy.deletionMessage(context, trash.enabled()),
+        confirmButtonText = com.example.notes.TrashPolicy.deletionAction(context, trash.enabled()), onConfirm = {
             deleteId = null; busy = true
             scope.launch {
                 try { reader.delete(id); if (selectedId == id) navigation.popBackStack() }
@@ -371,5 +371,5 @@ private fun recoveryDeletionAction(): String {
     val context = LocalContext.current
     val enabled = context.getSharedPreferences("note_storage_management", android.content.Context.MODE_PRIVATE)
         .getBoolean("trash_enabled", true)
-    return com.example.notes.TrashPolicy.deletionAction(enabled)
+    return com.example.notes.TrashPolicy.deletionAction(context, enabled)
 }

@@ -4,12 +4,20 @@ object TrashPolicy {
     const val RETENTION_DAYS = 30
     const val RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000L
     const val UNDO_GRACE_MS = 30_000L
-    fun deletionAction(enabled: Boolean): String = if (enabled) "Move to Trash" else "Delete permanently"
-    fun deletionMessage(enabled: Boolean, plural: Boolean = false): String {
-        val subject = if (plural) "these items" else "this item"
-        return if (enabled) "Move $subject to Trash? You can restore them for $RETENTION_DAYS days, or delete them permanently from Storage → Trash."
-        else "Delete $subject permanently? Trash is off. Undo is available briefly; after that the items and their saved versions and recovery files are permanently removed."
+    fun deletionAction(context: android.content.Context, enabled: Boolean): String =
+        context.getString(if (enabled) com.example.R.string.trash_move else com.example.R.string.trash_delete)
+
+    internal fun deletionMessageResource(enabled: Boolean, plural: Boolean): Int = when {
+        enabled && plural -> com.example.R.string.trash_move_many_body
+        enabled -> com.example.R.string.trash_move_one_body
+        plural -> com.example.R.string.trash_delete_many_body
+        else -> com.example.R.string.trash_delete_one_body
     }
+
+    fun deletionMessage(context: android.content.Context, enabled: Boolean, plural: Boolean = false): String =
+        if (enabled) context.getString(deletionMessageResource(enabled, plural), RETENTION_DAYS)
+        else context.getString(deletionMessageResource(enabled, plural), UNDO_GRACE_MS / 1000)
+
     fun expiresAt(now: Long, enabled: Boolean): Long = Math.addExact(now, if (enabled) RETENTION_MS else UNDO_GRACE_MS)
     fun daysRemaining(now: Long, expiresAt: Long): Int =
         ((expiresAt - now).coerceIn(0, RETENTION_MS).let { (it + 86_399_999) / 86_400_000 }).toInt()
