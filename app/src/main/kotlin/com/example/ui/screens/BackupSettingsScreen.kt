@@ -298,14 +298,14 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         service.unlockAutomatic(secret, key); sheet = ""
     }
     if (candidates.isNotEmpty()) BackupSheet("Choose a backup folder", "This account has more than one Cobalt backup.", service::dismissRestoreSources) {
-        candidates.forEach { source -> BackupNavigationRow("Backup ${source.location.substringAfterLast('/').take(8)}",
-            "Unlock to see its restore points.", R.drawable.ic_backup_cloud) { service.chooseRestoreSource(source) } }
+        candidates.forEach { source -> BackupNavigationRow(stringResource(R.string.backup_restore_source, source.location.substringAfterLast('/').take(8)),
+            stringResource(R.string.backup_unlock_hint), R.drawable.ic_backup_cloud) { service.chooseRestoreSource(source) } }
     }
-    if (locked != null) BackupUnlockSheet("Unlock your backup", progress, service::dismissUnlock, service::unlock)
+    if (locked != null) BackupUnlockSheet(stringResource(R.string.backup_unlock_title), progress, service::dismissUnlock, service::unlock)
     if (progress.available.isNotEmpty() && !progress.running && checkpoint == null) {
-        BackupSheet("Choose a restore point", "Choose a saved copy to review its contents.", service::dismissRestore) {
+        BackupSheet(stringResource(R.string.backup_point_title), stringResource(R.string.backup_point_hint), service::dismissRestore) {
             progress.available.forEach { point ->
-                BackupNavigationRow(backupPointLabel(point), "${backupDate(point.created)} · ${point.deviceName}\n${backupItems(point.records.count { !it.tombstone })} available",
+                BackupNavigationRow(backupPointLabel(point), stringResource(R.string.backup_point_summary, backupDate(point.created), point.deviceName, backupItems(point.records.count { !it.tombstone })),
                     if (point.complete) R.drawable.ic_backup_verified else R.drawable.ic_backup_restore) {
                     checkpoint = point; chosen = point.selection
                 }
@@ -340,7 +340,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
             }, footer = {
                 val count = available.selected(chosen)
                 val hasFolders = reviewed.folders.any { it.name !in chosen.excludedFolders && (chosen.allFolders || it.name in chosen.folders) }
-                BackupButton(if (count > 0) "Restore ${backupItems(count)}" else "Restore preferences and folders",
+                BackupButton(if (count > 0) stringResource(R.string.backup_restore_count, backupItems(count)) else stringResource(R.string.backup_restore_settings),
                     !loading && reviewError.isBlank() && (count > 0 || chosen.settings.isNotEmpty() || hasFolders)) {
                     service.restore(reviewed, chosen, false, chosen.settings.isNotEmpty()); checkpoint = null
                 }
@@ -447,11 +447,11 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                         }
                         val selectedTrash = inventory.items.count { item -> item.isDeleted && active.any { it.selection.includes(item) } }
                         if (selectedTrash > 0) {
-                            BackupDescription("Includes ${backupItems(selectedTrash)} from Trash.")
+                            BackupDescription(stringResource(R.string.backup_includes_trash, backupItems(selectedTrash)))
                         }
                         val selectedDrafts = inventory.items.count { item -> item.id in inventory.draftIds && active.any { it.selection.drafts && it.selection.includes(item) } }
                         if (selectedDrafts > 0) {
-                            BackupDescription("Includes ${backupItems(selectedDrafts)} from recoverable drafts.")
+                            BackupDescription(stringResource(R.string.backup_includes_drafts, backupItems(selectedDrafts)))
                         }
                     }
 
@@ -754,7 +754,7 @@ private fun BackupMetricPill(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (inventory.ready) "${backupItems(inventory.selected(value))} selected" else "Loading your library…",
+                    text = if (inventory.ready) stringResource(R.string.backup_selection_summary, backupItems(inventory.selected(value))) else stringResource(R.string.backup_loading_library),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )

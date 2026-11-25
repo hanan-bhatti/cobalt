@@ -64,4 +64,15 @@
         <item quantity="one">%1$s item</item>
         <item quantity="other">%1$s items</item>
     </plurals>
+    <string name="backup_restore_source">Backup %1$s</string>
+    <string name="backup_unlock_hint">Unlock to see restore points.</string>
+    <string name="backup_unlock_title">Unlock backup</string>
+    <string name="backup_point_title">Choose a restore point</string>
+    <string name="backup_point_hint">Choose a copy to review.</string>
+    <string name="backup_point_summary">%1$s · %2$s\n%3$s available</string>
+    <string name="backup_restore_count">Restore %1$s</string>
+    <string name="backup_restore_settings">Restore preferences and folders</string>
+    <string name="backup_includes_trash">Includes %1$s from Trash.</string>
+    <string name="backup_includes_drafts">Includes %1$s from recoverable drafts.</string>
+    <string name="backup_loading_library">Loading your library…</string>
 </resources>
