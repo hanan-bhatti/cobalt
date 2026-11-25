@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import com.example.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,14 +33,15 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
-internal fun pendingChangeLabel(action: String) = when (action) {
-    "watchlist:add" -> "Add to watchlist"
-    "watchlist:remove" -> "Remove from watchlist"
-    "rating:add" -> "Update personal rating"
-    "rating:remove" -> "Clear personal rating"
-    "history:add" -> "Add watched history"
-    "history:remove" -> "Remove watched history"
-    else -> "Saved change"
+@Composable
+private fun pendingChangeLabel(action: String) = when (action) {
+    "watchlist:add" -> stringResource(com.example.R.string.trakt_controls_add_watchlist)
+    "watchlist:remove" -> stringResource(com.example.R.string.trakt_controls_remove_watchlist)
+    "rating:add" -> stringResource(com.example.R.string.trakt_pending_update_rating)
+    "rating:remove" -> stringResource(com.example.R.string.trakt_pending_clear_rating)
+    "history:add" -> stringResource(com.example.R.string.trakt_pending_add_history)
+    "history:remove" -> stringResource(com.example.R.string.trakt_pending_remove_history)
+    else -> stringResource(com.example.R.string.trakt_pending_saved_change)
 }
 
 @Composable
@@ -75,10 +77,10 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
             start = 20.dp, end = 20.dp, top = height + 12.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             item(key = "sync_status") {
-                SettingsGroupLabel("Sync status")
+                SettingsGroupLabel(stringResource(com.example.R.string.trakt_pending_status))
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (!connected) "Connect Trakt to sync" else if (total == 0) "All changes delivered" else "$total pending changes", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                        Text(if (!connected) stringResource(com.example.R.string.trakt_pending_connect) else if (total == 0) stringResource(com.example.R.string.trakt_pending_delivered) else pluralStringResource(com.example.R.plurals.trakt_pending_count, total, total), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         Text(if (!connected) "Your movie and TV choices are saved locally. Connecting also syncs titles saved before sign-in."
                             else "Changes stay on this device until Trakt accepts them. Paused categories wait until you enable them in account settings.",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -112,17 +114,17 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
             }
             if (rows.isNotEmpty()) item(key = "changes_heading") {
                 Spacer(Modifier.height(22.dp))
-                SettingsGroupLabel("Waiting to sync")
+                SettingsGroupLabel(stringResource(com.example.R.string.trakt_pending_waiting))
             }
             itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
                 Surface(shape = connectedPillShape(index, rows.size), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(titles[row.itemId]?.title ?: "Saved title", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(titles[row.itemId]?.title ?: stringResource(com.example.R.string.trakt_pending_saved_title), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(pendingChangeLabel(row.action), style = MaterialTheme.typography.bodyMedium)
                         val state = when {
-                            paused(row) -> "Category paused"
+                            paused(row) -> stringResource(com.example.R.string.trakt_pending_paused)
                             row.created > System.currentTimeMillis() -> "Waiting for retry · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(row.created))}"
-                            else -> "Queued · requires a connection to Trakt"
+                            else -> stringResource(com.example.R.string.trakt_pending_queued)
                         }
                         Text(state, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -134,7 +136,7 @@ fun PendingTraktChangesScreen(viewModel: CobaltViewModel, onBack: () -> Unit, on
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
-        CollapsibleCommonTopBar(title = "Pending Trakt changes", subtitle = "Outgoing movie & TV activity",
+        CollapsibleCommonTopBar(title = stringResource(com.example.R.string.trakt_pending_title), subtitle = stringResource(com.example.R.string.trakt_pending_subtitle),
             collapseFraction = header.collapseFraction, headerHeight = height, onBackClick = onBack)
     }
 }

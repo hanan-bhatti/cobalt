@@ -1019,4 +1019,22 @@
         <item quantity="one">Based on %1$d title</item>
         <item quantity="other">Based on %1$d titles</item>
     </plurals>
+    <string name="trakt_pending_update_rating">Update personal rating</string>
+    <string name="trakt_pending_clear_rating">Clear personal rating</string>
+    <string name="trakt_pending_add_history">Add watched history</string>
+    <string name="trakt_pending_remove_history">Remove watched history</string>
+    <string name="trakt_pending_saved_change">Saved change</string>
+    <string name="trakt_pending_status">Sync status</string>
+    <string name="trakt_pending_connect">Connect Trakt to sync</string>
+    <string name="trakt_pending_delivered">All changes delivered</string>
+    <string name="trakt_pending_waiting">Waiting to sync</string>
+    <string name="trakt_pending_saved_title">Saved title</string>
+    <string name="trakt_pending_paused">Category paused</string>
+    <string name="trakt_pending_queued">Queued · requires a connection to Trakt</string>
+    <string name="trakt_pending_title">Pending Trakt changes</string>
+    <string name="trakt_pending_subtitle">Outgoing movie &amp; TV activity</string>
+    <plurals name="trakt_pending_count">
+        <item quantity="one">%1$d pending change</item>
+        <item quantity="other">%1$d pending changes</item>
+    </plurals>
 </resources>
