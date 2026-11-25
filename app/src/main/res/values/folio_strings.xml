@@ -24,4 +24,13 @@
     <string name="folio_order_updated">Recently updated</string>
     <string name="folio_order_newest">Newest saved</string>
     <string name="folio_order_oldest">Oldest saved</string>
+    <string name="folio_customize_title">Customize</string>
+    <string name="folio_customize_help">Choose a folder, color and sort order for this Folio. Tap an item to open it.</string>
+    <string name="folio_pager">Folio %1$d of %2$d · Swipe to switch</string>
+    <string name="folio_removed_folder">“%1$s” was removed. Choose another folder.</string>
+    <string name="folio_choose_folder_help">Choose a folder to show</string>
+    <string name="folio_color">Folio color</string>
+    <string name="folio_gold">Folio gold</string>
+    <string name="folio_color_help">Choose a color for this Folio.</string>
+    <string name="folio_order_help">Choose which two items appear first</string>
 </resources>

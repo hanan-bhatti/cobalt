@@ -232,12 +232,12 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                                 }
                             }
                     }
-                    AiInfoLabel("Customize", "These choices apply to this Pocket Folio only. Choose its folder, color and item order. Tap a preview item to open it in Cobalt.")
+                    AiInfoLabel(stringResource(R.string.folio_customize_title), stringResource(R.string.folio_customize_help))
                     if (!creating && configurationId == null && activeIds.size > 1) Text(
-                        "Folio ${pager.currentPage + 1} of ${activeIds.size} · swipe to switch", style = MaterialTheme.typography.bodySmall,
+                        stringResource(R.string.folio_pager, pager.currentPage + 1, activeIds.size), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ExpressiveSettingsGroup {
-                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_widget_settings_screen_folder), { showFolders = true }, subtitle = folder?.name ?: config.removedFolder?.let { "$it was removed. Choose another folder." } ?: "Choose the collection to show",
+                        ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_widget_settings_screen_folder), { showFolders = true }, subtitle = folder?.name ?: config.removedFolder?.let { stringResource(R.string.folio_removed_folder, it) } ?: stringResource(R.string.folio_choose_folder_help),
                             leadingIcon = {
                                 val accent = settingsIconColors(R.drawable.ic_custom_folder_open)
                                 Box(Modifier.size(40.dp).background(accent.first, CircleShape), contentAlignment = Alignment.Center) {
@@ -245,8 +245,8 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                                 }
                             }, trailingBadge = if (folder == null) "Choose" else "Change", shape = connectedPillShape(0, 3))
                         if (folder?.colorHex.isNullOrBlank()) {
-                            ExpressiveSettingsSelectorItem("Folio color", linkedMapOf("default" to "Folio gold").apply { putAll(folderPresetColors.toMap()) }, config.colorHex ?: "default",
-                                { change(config.copy(colorHex = it.takeUnless { key -> key == "default" })) }, description = "This folder has no color. Choose a color for this Folio only.", shape = connectedPillShape(1, 3),
+                            ExpressiveSettingsSelectorItem(stringResource(R.string.folio_color), linkedMapOf("default" to stringResource(R.string.folio_gold)).apply { putAll(folderPresetColors.toMap()) }, config.colorHex ?: "default",
+                                { change(config.copy(colorHex = it.takeUnless { key -> key == "default" })) }, description = stringResource(R.string.folio_color_help), shape = connectedPillShape(1, 3),
                                 optionColor = { key -> parseHexColor(key.takeUnless { it == "default" }, Color(0xFFF3D986), FolioRenderer.isDark(context)) })
                         } else Surface(shape = connectedPillShape(1, 3), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +258,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                             }
                         }
                         ExpressiveSettingsSelectorItem(stringResource(com.example.R.string.folio_item_order), FolioOrder.entries.associate { it.name to stringResource(it.labelRes) }, config.order.name,
-                            { change(config.copy(order = FolioOrder.valueOf(it))) }, description = "Choose which two items appear first", shape = connectedPillShape(2, 3))
+                            { change(config.copy(order = FolioOrder.valueOf(it))) }, description = stringResource(R.string.folio_order_help), shape = connectedPillShape(2, 3))
                     }
                     if (folder != null && selectedItems.isEmpty()) Text(stringResource(R.string.widget_settings_screen_this_folder_is_empty_tap_the_widget_to_add_your_first_n),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
