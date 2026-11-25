@@ -176,16 +176,16 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     TasteSectionTitle("Explore")
                     com.example.ui.components.ExpressiveSettingsGroup {
                         ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), { go("titles") },
-                            subtitle = "Review eligibility and why a title is suggested", trailingBadge = titles.size.toString(),
+                            subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_review_eligibility_and_why_a_title_is_suggested), trailingBadge = titles.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_custom_movie) }, compact = true)
                         ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_your_feedback), { go("feedback") },
-                            subtitle = "Ratings, reactions and excluded activity", trailingBadge = profile.evidence.size.toString(),
+                            subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_ratings_reactions_and_excluded_activity), trailingBadge = profile.evidence.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_widget_feedback) }, compact = true)
                         ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_hidden_titles), { go("hidden") },
-                            subtitle = "Review skipped suggestions and allow them again", trailingBadge = blocked.size.toString(),
+                            subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_review_skipped_suggestions_and_allow_them_again), trailingBadge = blocked.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_widget_hidden_titles) }, compact = true)
                         ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_learning_history), { go("history") },
-                            subtitle = "See changes to recommendation feedback", trailingBadge = snapshot.history.size.toString(),
+                            subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_see_changes_to_recommendation_feedback), trailingBadge = snapshot.history.size.toString(),
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_custom_history) }, compact = true)
                     }
                 }
@@ -226,7 +226,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     } } }
                 }
                 item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_see_all_feedback), { go("feedback") },
-                    subtitle = "Review and adjust your feedback", leadingIcon = { TasteIcon(R.drawable.ic_widget_feedback) }) }
+                    subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_review_and_adjust_your_feedback), leadingIcon = { TasteIcon(R.drawable.ic_widget_feedback) }) }
             }
             "others" -> {
                 items(overview.others.chunked(6), key = { it.first().key }) { entries ->
@@ -255,11 +255,11 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     } }
                 }
                 if (blocked.isNotEmpty()) item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_hidden_titles), { go("hidden") },
-                    trailingBadge = blocked.size.toString(), subtitle = "Review skipped suggestions", leadingIcon = { TasteIcon(R.drawable.ic_widget_hidden_titles) }) }
+                    trailingBadge = blocked.size.toString(), subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_review_skipped_suggestions), leadingIcon = { TasteIcon(R.drawable.ic_widget_hidden_titles) }) }
                 if (snapshot.history.isNotEmpty()) item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_learning_history), { go("history") },
-                    subtitle = "Your recent changes", leadingIcon = { TasteIcon(R.drawable.ic_custom_history) }) }
+                    subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_your_recent_changes), leadingIcon = { TasteIcon(R.drawable.ic_custom_history) }) }
                 item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_reset_feedback), { resetDialog = true }, enabled = !busy,
-                    subtitle = "Keep saved ratings and progress", leadingIcon = { TasteIcon(R.drawable.ic_custom_undo) }) }
+                    subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_keep_saved_ratings_and_progress), leadingIcon = { TasteIcon(R.drawable.ic_custom_undo) }) }
             }
             "history" -> {
                 if (snapshot.history.isEmpty()) item { Text(stringResource(R.string.screening_taste_screen_no_learning_history_yet_feedback_changes_will_appear_he), style = MaterialTheme.typography.bodyMedium) }
@@ -298,7 +298,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                         leadingIcon = { TasteIcon(R.drawable.ic_custom_history) })
                 }
                 item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), { go("titles") },
-                    subtitle = "Check another movie or show", leadingIcon = { TasteIcon(R.drawable.ic_custom_search) }) }
+                    subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_check_another_movie_or_show), leadingIcon = { TasteIcon(R.drawable.ic_custom_search) }) }
             }
         }
     }

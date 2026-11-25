@@ -175,7 +175,7 @@ fun NoteStorageErrorScreen(onRetry: () -> Unit, onRecovery: () -> Unit, onBack: 
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).bounceClick()) { Text(stringResource(R.string.note_migration_screen_try_again)) }
             }
             item {
-                ExpressiveSettingsNavigationItem(title = "Note recovery", subtitle = "Read or export your saved notes", onClick = onRecovery)
+                ExpressiveSettingsNavigationItem(title = "Note recovery", subtitle = stringResource(com.example.R.string.note_migration_screen_subtitle_read_or_export_your_saved_notes), onClick = onRecovery)
             }
         }
     }

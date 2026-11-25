@@ -42,11 +42,11 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_bookmarks))
             ExpressiveSettingsGroup {
                 ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_bookmarks), { transfer.chooseBookmarks() },
-                    subtitle = "Choose a browser bookmarks HTML file", compact = true,
+                    subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_a_browser_bookmarks_html_file), compact = true,
                     enabled = !state.busy && !markdown.running,
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_import) }, shape = connectedPillShape(0, 2))
                 ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_export_bookmarks), { transfer.prepareExport() },
-                    subtitle = "Save your links as a browser-compatible HTML file", compact = true,
+                    subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_save_your_links_as_a_browser_compatible_html_file), compact = true,
                     enabled = !state.busy,
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_export) }, shape = connectedPillShape(1, 2))
             }
@@ -54,14 +54,14 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_notes))
             ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_markdown_notes), importMarkdown,
-                subtitle = "Choose a Markdown or plain text document", compact = true,
+                subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_a_markdown_or_plain_text_document), compact = true,
                 enabled = !state.busy && !markdown.running,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) })
         }
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_help))
             ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_how_bookmark_transfer_works), { guide = true },
-                subtitle = "Supported files, folders and existing links", compact = true,
+                subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_supported_files_folders_and_existing_links), compact = true,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_info) })
         }
     }
@@ -128,10 +128,10 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
             Column(Modifier.padding(bottom = 24.dp).navigationBarsPadding()) {
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_browser_bookmarks), transfer::chooseBookmarks,
-                        subtitle = "Links and folders from a bookmarks HTML file", compact = true,
+                        subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_links_and_folders_from_a_bookmarks_html_file), compact = true,
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_bookmarks) }, shape = connectedPillShape(0, 2))
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_markdown_notes), { transfer.dismiss(); importMarkdown() },
-                        subtitle = "A Markdown or plain text document", compact = true,
+                        subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_a_markdown_or_plain_text_document), compact = true,
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) }, shape = connectedPillShape(1, 2))
                 }
             }
@@ -275,7 +275,7 @@ private fun BookmarkImportFolders(state: BookmarkTransferController.State, trans
                     Text(path.joinToString(" → "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     AiFilledField(name, { transfer.folderName(path, it) }, "Folder in Cobalt", "Folder name")
                     BookmarkFolderRow(folders.find { it.name == name.trim() } ?: CustomFolderEntity(name.trim().ifBlank { "Choose a folder" }),
-                        selected = false, subtitle = "Choose or create a destination", selectionControl = false,
+                        selected = false, subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_or_create_a_destination), selectionControl = false,
                         onClick = { destinationPath = path; choosingExisting = true })
                 }
             }

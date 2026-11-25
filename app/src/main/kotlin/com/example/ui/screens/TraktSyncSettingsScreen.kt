@@ -242,7 +242,7 @@ fun TraktSyncSettingsScreen(
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
                         title = "Watched movies",
-                        subtitle = "Pause or resume movie history uploads and imports",
+                        subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_movie_history_uploads_and_imports),
                         checked = isSyncWatched,
                         onCheckedChange = {
                             isSyncWatched = it
@@ -253,7 +253,7 @@ fun TraktSyncSettingsScreen(
 
                     ExpressiveSettingsSwitchItem(
                         title = "TV shows & seasons",
-                        subtitle = "Pause or resume TV progress uploads and imports",
+                        subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_tv_progress_uploads_and_imports),
                         checked = isSyncTv,
                         onCheckedChange = {
                             isSyncTv = it
@@ -264,7 +264,7 @@ fun TraktSyncSettingsScreen(
 
                     ExpressiveSettingsSwitchItem(
                         title = "Watchlist",
-                        subtitle = "Pause or resume watchlist uploads and imports",
+                        subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_watchlist_uploads_and_imports),
                         checked = isSyncWatchlist,
                         onCheckedChange = {
                             isSyncWatchlist = it
@@ -275,7 +275,7 @@ fun TraktSyncSettingsScreen(
 
                     ExpressiveSettingsSwitchItem(
                         title = "Personal ratings",
-                        subtitle = "Pause or resume rating uploads and imports; local changes are kept",
+                        subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_rating_uploads_and_imports_local_chang),
                         checked = isSyncRatings,
                         onCheckedChange = {
                             isSyncRatings = it
@@ -308,7 +308,7 @@ fun TraktSyncSettingsScreen(
         // Top bar overlay
         CollapsibleCommonTopBar(
             title = "Trakt account",
-            subtitle = "Two-way watch history, ratings & progress",
+            subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_two_way_watch_history_ratings_progress),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = onNavigateBack

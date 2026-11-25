@@ -225,7 +225,7 @@ fun MovieApiKeyScreen(
 
         CollapsibleCommonTopBar(
             title = "TMDB API key",
-            subtitle = "Movie and TV details",
+            subtitle = stringResource(com.example.R.string.movie_api_key_screen_subtitle_movie_and_tv_details),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = onNavigateBack

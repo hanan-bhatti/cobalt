@@ -59,7 +59,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_accounts_api_keys))
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_trakt_account), onTrakt, subtitle = if (connected) "Connected · watched history, watchlist and ratings" else "Connect to sync movies and TV shows with Trakt", leadingIcon = { SettingsIconBadge(R.drawable.ic_trakt) }, shape = connectedPillShape(0, 2), compact = true)
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_tmdb_api_key), onTmdb, subtitle = "Set up posters, trailers and movie and TV details", leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_tmdb_api_key), onTmdb, subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_set_up_posters_trailers_and_movie_and_tv_details), leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
             item {
@@ -90,23 +90,23 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
             item {
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_anime_manga))
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsSwitchItem(title = "Include manga in search", subtitle = "Show manga results alongside anime when Jikan is enabled",
+                    ExpressiveSettingsSwitchItem(title = "Include manga in search", subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_show_manga_results_alongside_anime_when_jikan_is_enabl),
                         checked = manga, onCheckedChange = { manga = it; settings.mangaEnabled = it },
                         shape = connectedPillShape(0, 2), compact = true)
                     ExpressiveSettingsNavigationItem(
-                        title = "Anime & manga server", subtitle = "Use public Jikan or your own server. Reading progress stays on this device.",
+                        title = "Anime & manga server", subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_use_public_jikan_or_your_own_server_reading_progress_s),
                         onClick = { showServer = true }, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
             item {
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_sync_removed_titles))
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_pending_sync_changes), onPending, subtitle = "Review changes waiting to sync with Trakt", trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_allow_removed_titles_to_return), { resetIgnored = true }, subtitle = "Clear the list that keeps removed titles out of imports", trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_pending_sync_changes), onPending, subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_review_changes_waiting_to_sync_with_trakt), trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
+                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_allow_removed_titles_to_return), { resetIgnored = true }, subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_clear_the_list_that_keeps_removed_titles_out_of_import), trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)
                 }
             }
         }
-        CollapsibleCommonTopBar(title = "Media & accounts", subtitle = "Search, accounts and sync",
+        CollapsibleCommonTopBar(title = "Media & accounts", subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_search_accounts_and_sync),
             collapseFraction = header.collapseFraction, headerHeight = height, onBackClick = onBack)
     }
     if (showServer) {

@@ -205,7 +205,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
             }
         }
     }
-    NoteSettingsPage(title = "Pocket Folio", subtitle = "Your favorite folder, within reach.", onBack = onNavigateBack, itemSpacing = 16.dp,
+    NoteSettingsPage(title = "Pocket Folio", subtitle = stringResource(com.example.R.string.widget_settings_screen_subtitle_your_favorite_folder_within_reach), onBack = onNavigateBack, itemSpacing = 16.dp,
         actions = { if (configurationId == null && !creating && selectedId > 0) WidgetSetupMenu { removeId = selectedId } }) {
         item {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {

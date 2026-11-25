@@ -120,7 +120,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
         }
     }
 
-    NoteSettingsPage(title = "Screening Card", subtitle = "Your next watch. Or your next read.", onBack = onNavigateBack, itemSpacing = 16.dp,
+    NoteSettingsPage(title = "Screening Card", subtitle = stringResource(com.example.R.string.screening_widget_settings_screen_subtitle_your_next_watch_or_your_next_read), onBack = onNavigateBack, itemSpacing = 16.dp,
         actions = { if (configurationId == null && !creating && selectedId > 0) WidgetSetupMenu { removeId = selectedId } }) {
         item {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -189,19 +189,19 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                     onRecommendations?.invoke(entry.pick?.itemId, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
                         .putExtra("NAVIGATE_TO", "screening_recommendations?itemId=${android.net.Uri.encode(entry.pick?.itemId.orEmpty())}&source=${entry.config.source.name}")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                }, subtitle = "Review a suggestion, understand it and update progress",
+                }, subtitle = stringResource(com.example.R.string.screening_widget_settings_screen_subtitle_review_a_suggestion_understand_it_and_update_progress),
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_widget_current_pick) }, compact = true)
                 ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_widget_settings_screen_recommendation_insights), {
                     onTaste?.invoke(null, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
                         .putExtra("NAVIGATE_TO", "screening_taste?source=${entry.config.source.name}")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                }, subtitle = "Genres, saved titles, feedback and learning history",
+                }, subtitle = stringResource(com.example.R.string.screening_widget_settings_screen_subtitle_genres_saved_titles_feedback_and_learning_history),
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_widget_insights) }, compact = true)
                 SettingsGroupLabel(stringResource(com.example.R.string.screening_widget_settings_screen_section_reminders))
                 ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_widget_settings_screen_morning_check_in), {
                     onMorningCheckIn?.invoke() ?: context.startActivity(Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "screening_morning_settings")
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                }, subtitle = "Choose whether and when to receive a question about your picks",
+                }, subtitle = stringResource(com.example.R.string.screening_widget_settings_screen_subtitle_choose_whether_and_when_to_receive_a_question_about_yo),
                     leadingIcon = { SettingsIconBadge(com.example.R.drawable.ic_custom_reminder) }, compact = true)
                 screening.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)

@@ -134,52 +134,52 @@ enum class SettingsCategory(
 ) {
     APPEARANCE(
         title = "Appearance & Display",
-        subtitle = "Themes, dynamic wallpaper palette, and frosted blur",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_themes_dynamic_wallpaper_palette_and_frosted_blur),
         iconRes = R.drawable.ic_settings_appearance
     ),
     ORGANIZATION(
         title = "Archive & Organization",
-        subtitle = "Folder ranking, adaptive suggestions, and activity heatmap",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_folder_ranking_adaptive_suggestions_and_activity_heatm),
         iconRes = R.drawable.ic_custom_organization
     ),
     REMINDERS(
         title = "Adaptive Reminders",
-        subtitle = "Self-learning resurfacing for neglected notes and folders",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_self_learning_resurfacing_for_neglected_notes_and_fold),
         iconRes = R.drawable.ic_custom_reminder
     ),
     INTELLIGENCE(
         title = "AI models",
-        subtitle = "Providers, text capture and voice notes",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_providers_text_capture_and_voice_notes),
         iconRes = R.drawable.ic_custom_ai_brain
     ),
     FLOATING_DOCK(
         title = "Floating Dock & Capture",
-        subtitle = "Screen-edge handle, instant OCR trigger, and physics",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_screen_edge_handle_instant_ocr_trigger_and_physics),
         iconRes = R.drawable.ic_settings_floating_dock
     ),
     WIDGETS(
         title = "Home Screen Widgets",
-        subtitle = "Preview, personalize, and place your collections",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_preview_personalize_and_place_your_collections),
         iconRes = R.drawable.ic_settings_widgets
     ),
     STORAGE_RECOVERY(
         title = "Storage",
-        subtitle = "Saved notes, draft recovery, Trash, saved history and cache",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_saved_notes_draft_recovery_trash_saved_history_and_cac),
         iconRes = R.drawable.ic_custom_storage
     ),
     DATA_MIGRATION(
         title = "Note storage update",
-        subtitle = "Note storage update and verification results",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_note_storage_update_and_verification_results),
         iconRes = R.drawable.ic_custom_sync
     ),
     WEB_COMPANION(
         title = "Web Companion",
-        subtitle = "Local browser access, rotating PIN & LAN sync",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_local_browser_access_rotating_pin_lan_sync),
         iconRes = R.drawable.ic_custom_globe
     ),
     SYSTEM_HEALTH(
         title = "Background activity",
-        subtitle = "Battery settings and background updates",
+        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_battery_settings_and_background_updates),
         iconRes = R.drawable.ic_settings_system_health
     )
 }
@@ -445,7 +445,7 @@ fun SettingsScreen(
 
         CollapsibleCommonTopBar(
             title = "Settings",
-            subtitle = "Preferences, intelligence & capture dock",
+            subtitle = stringResource(com.example.R.string.profile_settings_subtitle_preferences_intelligence_capture_dock),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = onNavigateBack
@@ -566,7 +566,7 @@ fun SettingsCategoryDetailScreen(
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
                                 title = "Adaptive Reminder Schedule",
-                                subtitle = "Delivery time, sensitivity & notification preview",
+                                subtitle = stringResource(com.example.R.string.profile_settings_subtitle_delivery_time_sensitivity_notification_preview),
                                 onClick = onNavigateToRemindersSettings,
                                 shape = RoundedCornerShape(24.dp)
                             )
@@ -654,7 +654,7 @@ fun SettingsCategoryDetailScreen(
                             ExpressiveSettingsGroup {
                                 ExpressiveSettingsSwitchItem(
                                     title = "Floating Edge Handle",
-                                    subtitle = "Show docked handle on screen edge for fast capture",
+                                    subtitle = stringResource(com.example.R.string.profile_settings_subtitle_show_docked_handle_on_screen_edge_for_fast_capture),
                                     checked = isEdgeDockEnabled,
                                     onCheckedChange = { enable ->
                                         viewModel.settingsRepository.setFloatingOcrEnabled(enable)
@@ -675,14 +675,14 @@ fun SettingsCategoryDetailScreen(
                                 if (isEdgeDockEnabled) {
                                     ExpressiveSettingsNavigationItem(
                                         title = "Handle Position & Geometry",
-                                        subtitle = "Screen edge anchor, height, width, and transparency",
+                                        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_screen_edge_anchor_height_width_and_transparency),
                                         onClick = onNavigateToEdgePanelSettings,
                                         shape = connectedPillShape(dockIdx++, totalItems)
                                     )
 
                                     ExpressiveSettingsNavigationItem(
                                         title = "Motion & Expand Physics",
-                                        subtitle = "Spring stiffness, bounce damping, and expand animations",
+                                        subtitle = stringResource(com.example.R.string.profile_settings_subtitle_spring_stiffness_bounce_damping_and_expand_animations),
                                         onClick = onNavigateToEdgeAnimSettings,
                                         shape = connectedPillShape(dockIdx++, totalItems)
                                     )

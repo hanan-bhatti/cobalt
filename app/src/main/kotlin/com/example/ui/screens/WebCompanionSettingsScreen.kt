@@ -335,7 +335,7 @@ fun WebCompanionSettingsScreen(
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(
                         title = "Rotating 4-Digit PIN",
-                        subtitle = "Fresh PIN generated on every server start and rotation",
+                        subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_fresh_pin_generated_on_every_server_start_and_rotation),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_lock),
@@ -355,7 +355,7 @@ fun WebCompanionSettingsScreen(
 
                     ExpressiveSettingsNavigationItem(
                         title = "Brute-Force Lockout",
-                        subtitle = "5 failed attempts triggers an automatic 10-minute IP block",
+                        subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_5_failed_attempts_triggers_an_automatic_10_minute_ip_b),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_privacy),
@@ -370,7 +370,7 @@ fun WebCompanionSettingsScreen(
 
                     ExpressiveSettingsNavigationItem(
                         title = "Active Editor Conflict Lock",
-                        subtitle = "Notes currently open in mobile editor are locked from web overwrites",
+                        subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_notes_currently_open_in_mobile_editor_are_locked_from),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_edit),
@@ -389,7 +389,7 @@ fun WebCompanionSettingsScreen(
         // Standard Collapsible Top Bar
         CollapsibleCommonTopBar(
             title = "Web Companion",
-            subtitle = "Access notes from desktop via local Wi-Fi",
+            subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_access_notes_from_desktop_via_local_wi_fi),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = onNavigateBack
