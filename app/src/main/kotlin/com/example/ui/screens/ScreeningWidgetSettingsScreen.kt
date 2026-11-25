@@ -120,7 +120,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
         }
     }
 
-    NoteSettingsPage(title = "Screening Card", subtitle = stringResource(com.example.R.string.screening_widget_settings_screen_subtitle_your_next_watch_or_your_next_read), onBack = onNavigateBack, itemSpacing = 16.dp,
+    NoteSettingsPage(title = stringResource(com.example.R.string.screening_widget_name), subtitle = stringResource(com.example.R.string.screening_widget_settings_screen_subtitle_your_next_watch_or_your_next_read), onBack = onNavigateBack, itemSpacing = 16.dp,
         actions = { if (configurationId == null && !creating && selectedId > 0) WidgetSetupMenu { removeId = selectedId } }) {
         item {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {

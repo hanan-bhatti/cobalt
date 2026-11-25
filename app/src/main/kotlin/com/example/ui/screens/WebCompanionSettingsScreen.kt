@@ -273,14 +273,14 @@ fun WebCompanionSettingsScreen(
             // ==========================================
             item {
                 SettingsSubsectionHeader(
-                    title = "Server Controls",
+                    title = stringResource(com.example.R.string.web_companion_settings_screen_title_server_controls),
                     description = "Read and edit notes from your laptop while Cobalt is running.",
                     tooltipText = "Use a trusted local network. This address uses HTTP. Android may stop the server when Cobalt is closed."
                 )
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
-                        title = "Enable Web Companion",
+                        title = stringResource(com.example.R.string.web_companion_settings_screen_title_enable_web_companion),
                         subtitle = if (isRunning) "Active at ${serverUrl ?: ""}" else "Server is stopped",
                         checked = isRunning,
                         onCheckedChange = { enable ->
@@ -305,7 +305,7 @@ fun WebCompanionSettingsScreen(
                     )
 
                     ExpressiveSettingsSelectorItem(
-                        title = "Network Port",
+                        title = stringResource(com.example.R.string.web_companion_settings_screen_title_network_port),
                         description = "Local port used by desktop browsers",
                         options = portOptions,
                         selectedKey = selectedPort,
@@ -327,14 +327,14 @@ fun WebCompanionSettingsScreen(
             // ==========================================
             item {
                 SettingsSubsectionHeader(
-                    title = "Security & Protection",
+                    title = stringResource(com.example.R.string.web_companion_settings_screen_title_security_protection),
                     description = "PIN access and checks for conflicting edits.",
                     tooltipText = "Cobalt enforces 4-digit PIN authentication, rate limiting, and editor conflict locking."
                 )
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(
-                        title = "Rotating 4-Digit PIN",
+                        title = stringResource(com.example.R.string.web_companion_settings_screen_title_rotating_4_digit_pin),
                         subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_fresh_pin_generated_on_every_server_start_and_rotation),
                         leadingIcon = {
                             Icon(
@@ -354,7 +354,7 @@ fun WebCompanionSettingsScreen(
                     )
 
                     ExpressiveSettingsNavigationItem(
-                        title = "Brute-Force Lockout",
+                        title = stringResource(com.example.R.string.web_companion_settings_screen_title_brute_force_lockout),
                         subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_5_failed_attempts_triggers_an_automatic_10_minute_ip_b),
                         leadingIcon = {
                             Icon(
@@ -369,7 +369,7 @@ fun WebCompanionSettingsScreen(
                     )
 
                     ExpressiveSettingsNavigationItem(
-                        title = "Active Editor Conflict Lock",
+                        title = stringResource(com.example.R.string.web_companion_settings_screen_title_active_editor_conflict_lock),
                         subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_notes_currently_open_in_mobile_editor_are_locked_from),
                         leadingIcon = {
                             Icon(
@@ -388,7 +388,7 @@ fun WebCompanionSettingsScreen(
 
         // Standard Collapsible Top Bar
         CollapsibleCommonTopBar(
-            title = "Web Companion",
+            title = stringResource(com.example.R.string.web_companion_title),
             subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_access_notes_from_desktop_via_local_wi_fi),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,

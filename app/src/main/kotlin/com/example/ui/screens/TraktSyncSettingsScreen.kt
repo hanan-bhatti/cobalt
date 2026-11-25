@@ -241,7 +241,7 @@ fun TraktSyncSettingsScreen(
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
-                        title = "Watched movies",
+                        title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_watched_movies),
                         subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_movie_history_uploads_and_imports),
                         checked = isSyncWatched,
                         onCheckedChange = {
@@ -252,7 +252,7 @@ fun TraktSyncSettingsScreen(
                     )
 
                     ExpressiveSettingsSwitchItem(
-                        title = "TV shows & seasons",
+                        title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_tv_shows_seasons),
                         subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_tv_progress_uploads_and_imports),
                         checked = isSyncTv,
                         onCheckedChange = {
@@ -263,7 +263,7 @@ fun TraktSyncSettingsScreen(
                     )
 
                     ExpressiveSettingsSwitchItem(
-                        title = "Watchlist",
+                        title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_watchlist),
                         subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_watchlist_uploads_and_imports),
                         checked = isSyncWatchlist,
                         onCheckedChange = {
@@ -274,7 +274,7 @@ fun TraktSyncSettingsScreen(
                     )
 
                     ExpressiveSettingsSwitchItem(
-                        title = "Personal ratings",
+                        title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_personal_ratings),
                         subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_pause_or_resume_rating_uploads_and_imports_local_chang),
                         checked = isSyncRatings,
                         onCheckedChange = {
@@ -295,7 +295,7 @@ fun TraktSyncSettingsScreen(
                 ExpressiveSettingsGroup {
                     val isCustom = authManager.isCustomConfigured()
                     ExpressiveSettingsNavigationItem(
-                        title = "API credentials & endpoint",
+                        title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_api_credentials_endpoint),
                         subtitle = if (isCustom) "Custom developer keys or proxy active" else "Default Cobalt Trakt client",
                         trailingBadge = if (isCustom) "Custom" else null,
                         onClick = { showAdvancedDialog = true },
@@ -307,7 +307,7 @@ fun TraktSyncSettingsScreen(
 
         // Top bar overlay
         CollapsibleCommonTopBar(
-            title = "Trakt account",
+            title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_trakt_account),
             subtitle = stringResource(com.example.R.string.trakt_sync_settings_screen_subtitle_two_way_watch_history_ratings_progress),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,

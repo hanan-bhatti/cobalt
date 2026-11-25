@@ -240,21 +240,21 @@ fun AboutScreen(
 
                 ExpressiveSettingsGroup {
                     AboutFeatureRow(
-                        title = "Local-First Privacy",
+                        title = stringResource(com.example.R.string.about_screen_title_local_first_privacy),
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_notes_media_and_database_records_remain_strictly_on_yo),
                         icon = R.drawable.ic_custom_privacy,
                         tint = MaterialTheme.colorScheme.primary,
                         shape = connectedPillShape(0, 3)
                     )
                     AboutFeatureRow(
-                        title = "Universal Capture",
+                        title = stringResource(com.example.R.string.about_screen_title_universal_capture),
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_fast_capture_for_raw_thoughts_markdown_notes_code_snip),
                         icon = R.drawable.ic_custom_sparkle,
                         tint = MaterialTheme.colorScheme.secondary,
                         shape = connectedPillShape(1, 3)
                     )
                     AboutFeatureRow(
-                        title = "Zero-Knowledge Protection",
+                        title = stringResource(com.example.R.string.about_screen_title_zero_knowledge_protection),
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_state_of_the_art_encrypted_backups_protected_by_your_p),
                         icon = R.drawable.ic_custom_lock,
                         tint = MaterialTheme.colorScheme.tertiary,
@@ -331,7 +331,7 @@ fun AboutScreen(
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(
-                        title = "Source code on GitHub",
+                        title = stringResource(com.example.R.string.about_screen_title_source_code_on_github),
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_github_com_hanan_bhatti_cobalt_star_or_fork),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_github) },
                         onClick = { uriHandler.openUri("https://github.com/hanan-bhatti/cobalt") },
@@ -339,7 +339,7 @@ fun AboutScreen(
                         compact = true
                     )
                     ExpressiveSettingsNavigationItem(
-                        title = "Send feedback & report issues",
+                        title = stringResource(com.example.R.string.about_screen_title_send_feedback_report_issues),
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_share_ideas_suggest_features_or_file_bug_reports),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_feedback) },
                         onClick = onNavigateToFeedback,
@@ -347,7 +347,7 @@ fun AboutScreen(
                         compact = true
                     )
                     ExpressiveSettingsNavigationItem(
-                        title = "Open source licenses",
+                        title = stringResource(com.example.R.string.about_screen_title_open_source_licenses),
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_bundled_fonts_jetpack_libraries_and_assets),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_terms) },
                         onClick = onNavigateToLicenses,

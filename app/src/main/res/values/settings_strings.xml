@@ -447,4 +447,24 @@
     <string name="web_companion_settings_screen_subtitle_notes_currently_open_in_mobile_editor_are_locked_from">Notes currently open in mobile editor are locked from web overwrites</string>
     <string name="web_companion_settings_screen_subtitle_access_notes_from_desktop_via_local_wi_fi">Access notes from desktop via local Wi-Fi</string>
     <string name="widget_settings_screen_subtitle_your_favorite_folder_within_reach">Your favorite folder, within reach.</string>
+    <string name="about_screen_title_local_first_privacy">Local-First Privacy</string>
+    <string name="about_screen_title_universal_capture">Universal Capture</string>
+    <string name="about_screen_title_zero_knowledge_protection">Zero-Knowledge Protection</string>
+    <string name="about_screen_title_source_code_on_github">Source code on GitHub</string>
+    <string name="about_screen_title_send_feedback_report_issues">Send feedback &amp; report issues</string>
+    <string name="about_screen_title_open_source_licenses">Open source licenses</string>
+    <string name="web_companion_settings_screen_title_server_controls">Server Controls</string>
+    <string name="web_companion_settings_screen_title_enable_web_companion">Enable Web Companion</string>
+    <string name="web_companion_settings_screen_title_network_port">Network Port</string>
+    <string name="web_companion_settings_screen_title_security_protection">Security &amp; Protection</string>
+    <string name="web_companion_settings_screen_title_rotating_4_digit_pin">Rotating 4-Digit PIN</string>
+    <string name="web_companion_settings_screen_title_brute_force_lockout">Brute-Force Lockout</string>
+    <string name="web_companion_settings_screen_title_active_editor_conflict_lock">Active Editor Conflict Lock</string>
+    <string name="trakt_sync_settings_screen_title_watched_movies">Watched movies</string>
+    <string name="trakt_sync_settings_screen_title_tv_shows_seasons">TV shows &amp; seasons</string>
+    <string name="trakt_sync_settings_screen_title_watchlist">Watchlist</string>
+    <string name="trakt_sync_settings_screen_title_personal_ratings">Personal ratings</string>
+    <string name="trakt_sync_settings_screen_title_api_credentials_endpoint">API credentials &amp; endpoint</string>
+    <string name="trakt_sync_settings_screen_title_trakt_account">Trakt account</string>
+    <string name="note_migration_screen_title_note_recovery">Note recovery</string>
 </resources>
