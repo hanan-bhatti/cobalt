@@ -1609,7 +1609,7 @@ fun FolderBrowseItemRow(
         onDismissRequest = { confirmDelete = false }, title = viewModel.deletionAction(),
         message = viewModel.deletionMessage(), confirmButtonText = viewModel.deletionAction(),
         onConfirm = { confirmDelete = false; viewModel.deleteSavedItem(item) },
-        dismissButtonText = "Cancel", isDestructive = true)
+        dismissButtonText = stringResource(com.example.R.string.trash_cancel), isDestructive = true)
 
 }
 
@@ -1626,8 +1626,8 @@ fun FolderMoveDialog(
 
     val context = LocalContext.current
     com.example.ui.components.MoveToFolderDialog(
-        title = "Move / Assign Folders",
-        subtitle = "Assign folders for \"${item.displayTitle(context).take(28)}\"",
+        title = stringResource(com.example.R.string.home_choose_folders),
+        subtitle = stringResource(com.example.R.string.home_choose_folders_item, item.displayTitle(context).take(28)),
         customFolders = customFolders,
         customFolderEntities = customFolderEntities,
         allItems = allItems,
