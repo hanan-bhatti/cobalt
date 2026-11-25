@@ -60,7 +60,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
     }
     NoteSettingsPage(
         title = stringResource(R.string.trash_title),
-        subtitle = if (enabled) stringResource(R.string.trash_retention) else stringResource(R.string.trash_off),
+        subtitle = if (enabled) stringResource(R.string.trash_retention, TrashPolicy.RETENTION_DAYS) else stringResource(R.string.trash_off),
         onBack = onBack,
         itemSpacing = 2.dp,
         onRefresh = { perform { manager.expire(); context.getString(R.string.trash_updated) } },
@@ -82,7 +82,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
                 title = stringResource(R.string.trash_use), compact = true,
                 checked = enabled,
                 enabled = !busy && rows != null,
-                subtitle = if (enabled) stringResource(R.string.trash_on_hint)
+                subtitle = if (enabled) stringResource(R.string.trash_on_hint, TrashPolicy.RETENTION_DAYS)
                     else stringResource(R.string.trash_off_hint),
                 onCheckedChange = { value -> if (!value) turnOff = true else perform { manager.setEnabled(true); context.getString(R.string.trash_enabled) } }
             )
@@ -177,7 +177,7 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
         }
     }
     if (turnOff) ExpressiveAlertDialog(onDismissRequest = { turnOff = false }, title = stringResource(R.string.trash_turn_off_title),
-        text = { Text(stringResource(R.string.trash_turn_off_body)) },
+        text = { Text(stringResource(R.string.trash_turn_off_body, TrashPolicy.UNDO_GRACE_MS / 1000)) },
         confirmButtonText = stringResource(R.string.trash_turn_off), onConfirm = { turnOff = false; perform { manager.setEnabled(false); context.getString(R.string.trash_disabled) } },
         dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { turnOff = false })
     removing?.let { item -> ExpressiveAlertDialog(onDismissRequest = { removing = null }, title = stringResource(R.string.trash_delete_title),
