@@ -108,4 +108,22 @@
     <string name="screening_checkin_enable">Morning questions</string>
     <string name="screening_preview_sent">Preview sent</string>
     <string name="screening_preview_unavailable">No pick available, or Screening notifications are off.</string>
+    <string name="screening_pick_history_failed">Couldn’t save this review. You can still view the pick.</string>
+    <string name="screening_pick_response_saved">Response saved</string>
+    <string name="screening_pick_question_updated">This question expired. Your picks are up to date.</string>
+    <string name="screening_pick_feedback_heading">Your feedback</string>
+    <string name="screening_pick_feedback_summary">Tell Cobalt what you’d like to see next.</string>
+    <string name="screening_pick_feedback_help">Choose Good pick for similar titles, Not interested to hide this title, or Maybe later to skip it for 7 days. Update progress in the title details.</string>
+    <string name="screening_pick_update_reading">Update reading progress</string>
+    <string name="screening_pick_update_watch">Update watch progress</string>
+    <string name="screening_pick_loading_pick">Review a saved title.</string>
+    <string name="screening_pick_seen_picks">You’ve seen all available picks for now.</string>
+    <string name="screening_pick_no_picks">No picks from this source. Choose another source or update your saved titles in Media.</string>
+    <string name="screening_pick_response_used">Response saved. It will guide future picks.</string>
+    <string name="screening_pick_response_failed">Couldn’t save your response. Try again.</string>
+    <string name="screening_pick_question_subtitle">A question about a saved title</string>
+    <string name="screening_pick_question_help">Your answer guides recommendations. Update progress in the title details.</string>
+    <string name="screening_pick_already_answered">Your response is already saved.</string>
+    <string name="screening_pick_review_saved">Review saved titles from Screening Card.</string>
+    <string name="screening_pick_question_unavailable">This question is no longer available.</string>
 </resources>

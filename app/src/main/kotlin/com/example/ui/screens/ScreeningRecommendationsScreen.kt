@@ -51,7 +51,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
             ScreeningService.reviewDelivery(context, visible, source.name)
             publicationError = null
         } catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { publicationError = "Couldn't save this review's history. You can still review this pick." }
+        catch (_: Exception) { publicationError = context.getString(com.example.R.string.screening_pick_history_failed) }
     }
     fun feedback(kind: ScreeningFeedback) {
         val target = feedbackTarget ?: return
@@ -65,7 +65,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                 if (saved) excluded += target.pick.key
                 feedbackTarget = null
                 revision++
-                Toast.makeText(context, if (saved) "Response saved" else "This question is no longer available. Your picks have been updated.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, if (saved) context.getString(com.example.R.string.screening_pick_response_saved) else context.getString(com.example.R.string.screening_pick_question_updated), Toast.LENGTH_SHORT).show()
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_recommendations_screen_couldn_t_save_your_response_try_again, Toast.LENGTH_LONG).show() }
             finally { busy = false }
@@ -77,7 +77,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
             .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
     val reading = source == ScreeningSource.MANGA || pick?.item?.mediaType?.lowercase() == "manga"
-    NoteSettingsPage(title = if (reading) "Your next read" else "Your next watch", subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_a_pick_from_the_titles_you_have_saved), onBack = onNavigateBack) {
+    NoteSettingsPage(title = if (reading) stringResource(com.example.R.string.screening_widget_next_read) else stringResource(com.example.R.string.screening_widget_next_watch), subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_a_pick_from_the_titles_you_have_saved), onBack = onNavigateBack) {
         item {
             val current = pick
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -91,16 +91,16 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
                             .putExtra("NAVIGATE_TO", "screening_taste?itemId=${android.net.Uri.encode(current.item.id)}&source=${source.name}")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     }, subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_inspect_its_score_and_the_feedback_behind_it))
-                    SettingsSubsectionHeader("Your feedback", description = "Help improve the next recommendation.",
-                        tooltipText = "Good pick asks for similar recommendations. Not interested hides this title. Maybe later skips it for 7 days. Update watching or reading progress in the saved title’s details.")
+                    SettingsSubsectionHeader(stringResource(com.example.R.string.screening_pick_feedback_heading), description = stringResource(com.example.R.string.screening_pick_feedback_summary),
+                        tooltipText = stringResource(com.example.R.string.screening_pick_feedback_help))
                     Button(onClick = { feedbackTarget = ScreeningFeedbackTarget(current) },
                         enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_recommendations_screen_what_do_you_think)) }
-                    ExpressiveSettingsNavigationItem(if (reading) "Update reading progress" else "Update watch progress",
+                    ExpressiveSettingsNavigationItem(if (reading) stringResource(com.example.R.string.screening_pick_update_reading) else stringResource(com.example.R.string.screening_pick_update_watch),
                         onClick = { viewModel.openItemById(current.item.id) }, subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_open_this_title_s_existing_details))
                 } else {
-                    Text(if (!state.ready) "Review a title from your saved collection."
-                        else if (excluded.isNotEmpty()) "You've seen all available picks for now."
-                        else "No picks available for this source. Choose another source or update your saved titles in Media.",
+                    Text(if (!state.ready) stringResource(com.example.R.string.screening_pick_loading_pick)
+                        else if (excluded.isNotEmpty()) stringResource(com.example.R.string.screening_pick_seen_picks)
+                        else stringResource(com.example.R.string.screening_pick_no_picks),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), ::openMedia, subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_open_your_collection_in_media))
                     if (excluded.isNotEmpty()) TextButton(onClick = { excluded.clear(); retained = null; revision++ }) { Text(stringResource(R.string.screening_recommendations_screen_start_again)) }
@@ -141,14 +141,14 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
             try {
                 val saved = ScreeningService.answer(context, token, kind)
                 answered = true; feedbackOpen = false
-                savedMessage = if (saved) "Response saved. Future picks will use your feedback." else "This question is no longer available."
+                savedMessage = if (saved) context.getString(com.example.R.string.screening_pick_response_used) else context.getString(com.example.R.string.screening_pick_question_unavailable)
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { savedMessage = "Couldn't save your response. Please try again." }
+            catch (_: Exception) { savedMessage = context.getString(com.example.R.string.screening_pick_response_failed) }
             finally { busy = false }
         }
     }
     val reading = item?.mediaType?.lowercase() == "manga"
-    NoteSettingsPage(if (reading) "Your next read" else "Your next watch", "A question about your saved title.", onNavigateBack) {
+    NoteSettingsPage(if (reading) stringResource(com.example.R.string.screening_widget_next_read) else stringResource(com.example.R.string.screening_widget_next_watch), stringResource(com.example.R.string.screening_pick_question_subtitle), onNavigateBack) {
         item {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item?.let { saved ->
@@ -158,15 +158,15 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
                         ScreeningCardPreview(ScreeningWidgetEntry(pick = display, poolSize = 1), busy, { viewModel.openItemById(saved.id) })
                     }
                     if (usable) {
-                        SettingsSubsectionHeader("Your feedback", description = "Help improve the next recommendation.", tooltipText = "These choices tune recommendations. Watching and reading progress belongs in the title’s details.")
+                        SettingsSubsectionHeader(stringResource(com.example.R.string.screening_pick_feedback_heading), description = stringResource(com.example.R.string.screening_pick_feedback_summary), tooltipText = stringResource(com.example.R.string.screening_pick_question_help))
                         Button(onClick = { feedbackOpen = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_recommendations_screen_what_do_you_think)) }
                     }
-                    ExpressiveSettingsNavigationItem(if (reading) "Update reading progress" else "Update watch progress", { viewModel.openItemById(saved.id) }, subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_open_this_title_s_existing_details))
+                    ExpressiveSettingsNavigationItem(if (reading) stringResource(com.example.R.string.screening_pick_update_reading) else stringResource(com.example.R.string.screening_pick_update_watch), { viewModel.openItemById(saved.id) }, subtitle = stringResource(com.example.R.string.screening_recommendations_screen_subtitle_open_this_title_s_existing_details))
                 }
                 val message = savedMessage ?: when {
-                    delivery?.answered == true -> "Your response has already been saved."
-                    state.ready && !usable -> "This question is no longer available."
-                    item == null -> "Review your saved titles from Screening Card."
+                    delivery?.answered == true -> stringResource(com.example.R.string.screening_pick_already_answered)
+                    state.ready && !usable -> stringResource(com.example.R.string.screening_pick_question_unavailable)
+                    item == null -> stringResource(com.example.R.string.screening_pick_review_saved)
                     else -> null
                 }
                 message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
