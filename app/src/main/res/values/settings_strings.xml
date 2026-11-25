@@ -510,4 +510,12 @@
     <string name="widget_gallery_archive_window_subtitle">Rediscover saved items · 4 × 3</string>
     <string name="widget_gallery_focus_page">Focus Page</string>
     <string name="widget_gallery_focus_page_subtitle">Keep one note in view · 2 × 3</string>
+    <string name="trakt_account_handle">\@%1$s</string>
+    <string name="trakt_account_connected">Connected</string>
+    <string name="trakt_account_vip_status">%1$s · VIP · %2$s</string>
+    <string name="trakt_account_status">%1$s · %2$s</string>
+    <string name="trakt_account_sync_help">Sync your watch history, watchlist and ratings.</string>
+    <string name="trakt_account_connect">Connect Trakt</string>
+    <string name="trakt_account_syncing">Syncing…</string>
+    <string name="trakt_account_sync_now">Sync now</string>
 </resources>

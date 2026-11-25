@@ -192,11 +192,15 @@ fun TraktSyncSettingsScreen(
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
-                                    if (isConnected) currentUser?.name?.takeIf { it.isNotBlank() } ?: currentUser?.username ?: "Trakt account" else "Connect Trakt",
+                                    if (isConnected) currentUser?.name?.takeIf { it.isNotBlank() } ?: currentUser?.username ?: stringResource(R.string.nav_media_settings_screen_trakt_account) else stringResource(R.string.trakt_account_connect),
                                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
-                                Text(if (isConnected) "@${currentUser?.username ?: "connected"}" +
-                                    (if (currentUser?.vip == true) " · VIP" else "") + " · $lastSyncLabel"
-                                    else "Sync your watch history, watchlist and ratings.",
+                                val accountHandle = currentUser?.username?.let {
+                                    stringResource(R.string.trakt_account_handle, it)
+                                } ?: stringResource(R.string.trakt_account_connected)
+                                Text(if (isConnected) stringResource(
+                                    if (currentUser?.vip == true) R.string.trakt_account_vip_status else R.string.trakt_account_status,
+                                    accountHandle, lastSyncLabel
+                                ) else stringResource(R.string.trakt_account_sync_help),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -214,7 +218,7 @@ fun TraktSyncSettingsScreen(
                             }
                             Button(onClick = { startSyncWithBackgroundPermission() }, enabled = syncStatus !is TraktSyncStatus.Syncing,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text(if (syncStatus is TraktSyncStatus.Syncing) "Syncing…" else "Sync now")
+                                Text(stringResource(if (syncStatus is TraktSyncStatus.Syncing) R.string.trakt_account_syncing else R.string.trakt_account_sync_now))
                             }
                             TextButton(onClick = { showDisconnectDialog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.trakt_sync_settings_screen_disconnect_account), color = MaterialTheme.colorScheme.error)
