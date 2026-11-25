@@ -30,4 +30,5 @@
     <string name="screening_source_manga_label">Manga</string>
     <string name="screening_source_manga_description">Your saved reading list</string>
     <string name="screening_source_outside">Outside the selected source: %1$s</string>
+    <string name="screening_publication_source">Source</string>
 </resources>

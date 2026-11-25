@@ -338,7 +338,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                TasteKeyValue("Source", evidence.origin)
+                TasteKeyValue(stringResource(R.string.screening_publication_source), evidence.origin)
                 TasteKeyValue("Recorded", tasteDate(evidence.at))
             } }
             TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_learning_details)) }
@@ -371,7 +371,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TasteKeyValue("Where", tasteSurface(latestPublication.surface))
                 TasteKeyValue("When", tasteDate(latestPublication.at))
-                TasteKeyValue("Source", ScreeningSource.entries.firstOrNull { it.name == latestPublication.source }?.let { stringResource(it.labelRes) } ?: latestPublication.source)
+                TasteKeyValue(stringResource(R.string.screening_publication_source), ScreeningSource.entries.firstOrNull { it.name == latestPublication.source }?.let { stringResource(it.labelRes) } ?: latestPublication.source)
             } }
             Text(stringResource(R.string.screening_taste_screen_this_is_the_explanation_saved_with_that_suggestion), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
