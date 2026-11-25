@@ -145,4 +145,16 @@
     <string name="backup_sheet_choose_the_types_of_saved_items_to_include">Choose the types of saved items to include.</string>
     <string name="backup_sheet_include_your_preferences_sign_in_details_keys_permissio">Include your preferences. Sign-in details, keys, permissions and widget placements stay out.</string>
     <string name="backup_sheet_sign_in_in_your_browser_cobalt_uses_a_separate_app_pass">Sign in in your browser. Cobalt uses a separate app password for backup access.</string>
+    <string name="backup_preference_appearance">Appearance</string>
+    <string name="backup_preference_appearance_description">Themes, wallpaper colors, blur and recents</string>
+    <string name="backup_preference_text_and_reading">Text and reading</string>
+    <string name="backup_preference_text_and_reading_description">Custom typography, fonts and scrollbar</string>
+    <string name="backup_preference_folders_and_layout">Folders and layout</string>
+    <string name="backup_preference_folders_and_layout_description">Folder ranking, grid/list view and sort order</string>
+    <string name="backup_preference_reminders">Reminders</string>
+    <string name="backup_preference_reminders_description">Adaptive delivery hours and active folders</string>
+    <string name="backup_preference_side_dock">Side dock</string>
+    <string name="backup_preference_side_dock_description">Edge panel position, thickness and gestures</string>
+    <string name="backup_preference_screening">Screening</string>
+    <string name="backup_preference_screening_description">Daily movie recommendations and preferences</string>
 </resources>

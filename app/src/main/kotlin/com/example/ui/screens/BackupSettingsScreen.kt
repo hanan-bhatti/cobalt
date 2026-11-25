@@ -1013,18 +1013,19 @@ private fun BackupMetricPill(
         if (section == null) Text(stringResource(R.string.backup_settings_screen_app_preferences), style = MaterialTheme.typography.titleMedium)
         BackupDescription(stringResource(R.string.backup_sheet_include_your_preferences_sign_in_details_keys_permissio))
         val prefInfo = listOf(
-            Triple("Appearance", R.drawable.ic_settings_theme, "Themes, wallpaper colors, blur and recents"),
-            Triple("Text and reading", R.drawable.ic_settings_font, "Custom typography, fonts and scrollbar"),
-            Triple("Folders and layout", R.drawable.ic_custom_folder, "Folder ranking, grid/list view and sort order"),
-            Triple("Reminders", R.drawable.ic_custom_reminder, "Adaptive delivery hours and active folders"),
-            Triple("Side dock", R.drawable.ic_custom_sidedock, "Edge panel position, thickness and gestures"),
-            Triple("Screening", R.drawable.ic_custom_movie, "Daily movie recommendations and preferences")
+            "Appearance" to Triple(R.string.backup_preference_appearance, R.drawable.ic_settings_theme, R.string.backup_preference_appearance_description),
+            "Text and reading" to Triple(R.string.backup_preference_text_and_reading, R.drawable.ic_settings_font, R.string.backup_preference_text_and_reading_description),
+            "Folders and layout" to Triple(R.string.backup_preference_folders_and_layout, R.drawable.ic_custom_folder, R.string.backup_preference_folders_and_layout_description),
+            "Reminders" to Triple(R.string.backup_preference_reminders, R.drawable.ic_custom_reminder, R.string.backup_preference_reminders_description),
+            "Side dock" to Triple(R.string.backup_preference_side_dock, R.drawable.ic_custom_sidedock, R.string.backup_preference_side_dock_description),
+            "Screening" to Triple(R.string.backup_preference_screening, R.drawable.ic_custom_movie, R.string.backup_preference_screening_description)
         )
         ExpressiveSettingsGroup {
-            prefInfo.forEachIndexed { index, (group, icon, desc) ->
+            prefInfo.forEachIndexed { index, (group, copy) ->
+                val (label, icon, description) = copy
                 BackupSelectableRow(
-                    title = group,
-                    description = desc,
+                    title = stringResource(label),
+                    description = stringResource(description),
                     checked = group in value.settings,
                     leadingIcon = { SettingsIconBadge(icon) },
                     shape = connectedPillShape(index, prefInfo.size),
