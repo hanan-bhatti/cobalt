@@ -33,4 +33,9 @@
     <string name="folio_gold">Folio gold</string>
     <string name="folio_color_help">Choose a color for this Folio.</string>
     <string name="folio_order_help">Choose which two items appear first</string>
+    <string name="folio_preview_description">Pocket Folio preview</string>
+    <plurals name="folio_preview_folder">
+        <item quantity="one">Pocket Folio preview: %1$s, %2$d item.</item>
+        <item quantity="other">Pocket Folio preview: %1$s, %2$d items.</item>
+    </plurals>
 </resources>

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import android.appwidget.AppWidgetManager
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -331,7 +332,13 @@ private fun FolioLivePreview(config: FolioConfig, folder: CustomFolderEntity?, i
     }
     BoxWithConstraints(Modifier.widthIn(max = 316.dp).fillMaxWidth().aspectRatio(316f / 248f)) {
         Image(bitmap, null, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().then(if (interactive) Modifier.clickable(onClick = onChooseFolder) else Modifier).semantics { contentDescription = folder?.let { "Pocket Folio preview, ${it.name}, ${items.size} items." } ?: "Pocket Folio preview" })
+        val previewDescription = if (folder == null) {
+            stringResource(R.string.folio_preview_description)
+        } else {
+            pluralStringResource(R.plurals.folio_preview_folder, items.size, folder.name, items.size)
+        }
+        Box(Modifier.fillMaxSize().then(if (interactive) Modifier.clickable(onClick = onChooseFolder) else Modifier)
+            .semantics { contentDescription = previewDescription })
         val previewItems = items.take(5)
         var previewRows by remember(previewItems, colors, configuration.fontScale, typography) {
             mutableStateOf<List<Pair<SavedItem, androidx.compose.ui.graphics.ImageBitmap>>>(emptyList())
