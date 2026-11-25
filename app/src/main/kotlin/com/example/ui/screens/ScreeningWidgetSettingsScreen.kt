@@ -141,9 +141,9 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                             }
                         }
                     }
-                    AiInfoLabel("Customize", "These choices apply to this Screening Card only. Tap artwork to open details. Thumbs save recommendation preferences; tap the selected thumb again to clear it. The bottom line shows a saved Trakt playback position.")
+                    AiInfoLabel(stringResource(R.string.folio_customize_title), stringResource(R.string.screening_customize_help))
                     if (configurationId == null && !creating && activeIds.size > 1) Text(
-                        "Card ${pager.currentPage + 1} of ${activeIds.size} · swipe to switch", style = MaterialTheme.typography.bodySmall,
+                        stringResource(R.string.screening_card_pager, pager.currentPage + 1, activeIds.size), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ExpressiveSettingsGroup { ScreeningSourceSelectorItem(entry.config.source, ::changeSource) }
                     if (entry.pick == null && screening.ready) Text(stringResource(R.string.screening_widget_settings_screen_no_eligible_picks_for_this_source_choose_another_source),
@@ -170,10 +170,10 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                             }
                         }
                     }, enabled = !busy && !pendingPin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (configurationId != null) "Save widget" else if (!creating) "Add another card" else "Add to home screen")
+                        Text(if (configurationId != null) stringResource(R.string.screening_save_widget) else if (!creating) stringResource(R.string.screening_card_add_another) else stringResource(R.string.screening_add_home))
                     }
                     if (configurationId != null || creating) Text(
-                        if (configurationId != null) "Save to apply your choices. Back keeps the current settings." else "Confirm placement in your launcher’s dialog.",
+                        if (configurationId != null) stringResource(R.string.screening_save_help) else stringResource(R.string.screening_placement_help),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text(stringResource(R.string.screening_widget_settings_screen_cancel_new_widget)) }
                 } else {

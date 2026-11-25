@@ -93,4 +93,11 @@
         <item quantity="one">%1$s and %2$d other</item>
         <item quantity="other">%1$s and %2$d others</item>
     </plurals>
+    <string name="screening_customize_help">Tap the artwork to open details. Tap a thumb to rate the pick, or tap it again to clear your rating. The line at the bottom shows your saved Trakt progress.</string>
+    <string name="screening_card_pager">Card %1$d of %2$d · Swipe to switch</string>
+    <string name="screening_card_add_another">Add another card</string>
+    <string name="screening_save_widget">Save widget</string>
+    <string name="screening_add_home">Add to home screen</string>
+    <string name="screening_save_help">Save to apply your choices. Back keeps the current settings.</string>
+    <string name="screening_placement_help">Confirm placement in your launcher’s dialog.</string>
 </resources>
