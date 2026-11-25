@@ -34,7 +34,6 @@ import com.example.data.remote.trakt.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
-import java.util.Locale
 
 internal fun SavedItem.hasTraktIdentity() = mediaType in listOf("movie", "tv") &&
     ((traktId ?: 0) > 0 || (tmdbId ?: 0) > 0 || !imdbId.isNullOrBlank())
@@ -147,7 +146,7 @@ internal fun MediaMoviePlaybackProgress(progress: Double?) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.trakt_media_controls_watch_progress), style = MaterialTheme.typography.titleSmall)
-            Text("${String.format(Locale.US, "%.1f", progress).removeSuffix(".0")}%", style = MaterialTheme.typography.labelLarge,
+            Text(stringResource(R.string.trakt_controls_movie_percent, java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(progress)), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary)
         }
         LinearProgressIndicator(progress = { (progress / 100.0).toFloat() },
@@ -284,7 +283,7 @@ internal fun SeasonEpisodeRow(episode: TraktEpisodeEntity, season: TvSeasonProgr
         Box(Modifier.size(width = 96.dp, height = 60.dp).clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
             if (!thumbnail.isNullOrBlank()) AsyncImage(thumbnail, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text("E${episode.number.toString().padStart(2, '0')}", style = MaterialTheme.typography.titleSmall,
+            else Text(stringResource(R.string.trakt_controls_episode_short_padded, episode.number), style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             episode.runtime?.takeIf { it > 0 }?.let { duration ->
                 Surface(color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f), shape = RoundedCornerShape(4.dp),
@@ -297,8 +296,8 @@ internal fun SeasonEpisodeRow(episode: TraktEpisodeEntity, season: TvSeasonProgr
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(episode.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.trakt_controls_episode_number, episode.number), style = MaterialTheme.typography.titleSmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull("E${episode.number}", date)
-                .joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val episodeLabel = stringResource(R.string.trakt_controls_episode_short, episode.number)
+            Text(if (date != null) stringResource(R.string.trakt_controls_episode_date, episodeLabel, date) else episodeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (completion != null) {
                 Text(if (playback != null) stringResource(
                     if (watched) R.string.trakt_controls_rewatch_progress else R.string.trakt_controls_episode_progress,
