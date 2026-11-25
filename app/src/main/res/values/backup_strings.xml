@@ -15,4 +15,13 @@
     <string name="backup_operation_restoring">Restoring backup</string>
     <string name="backup_operation_checking">Checking backup</string>
     <string name="backup_operation_copying_changes">Copying recent changes</string>
+    <string name="backup_restore_points_ready">Restore points ready</string>
+    <string name="backup_needs_attention">Backup needs attention</string>
+    <string name="backup_setup_title">Set up your backup</string>
+    <string name="backup_overview">Backup overview</string>
+    <string name="backup_opening">Opening backup…</string>
+    <string name="backup_preparing_copy">Preparing backup…</string>
+    <string name="backup_setup_hint">Choose a password and where to save your backup.</string>
+    <string name="backup_choose_destination">Choose where to save your backups.</string>
+    <string name="backup_last_complete">Last complete backup · %1$s</string>
 </resources>

@@ -394,30 +394,30 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
     val statusTitle = if (progress.running) {
         com.example.backup.backupOperationLabel(context, progress.operation)
     } else if (progress.paused) {
-        if (progress.restoreRun) "Restore paused" else if (progress.checkRun) "Backup check paused" else "Backup paused"
+        if (progress.restoreRun) stringResource(R.string.notification_backup_restore_paused) else if (progress.checkRun) stringResource(R.string.notification_backup_check_paused) else stringResource(R.string.notification_backup_paused)
     } else if (progress.completed && progress.restoreRun) {
-        if (progress.restoreReview) "Restore points ready" else "Restore complete"
+        if (progress.restoreReview) stringResource(R.string.backup_restore_points_ready) else stringResource(R.string.notification_backup_restore_complete)
     } else if (isAttention) {
-        "Backup needs attention"
+        stringResource(R.string.backup_needs_attention)
     } else if (config.repositoryId.isEmpty()) {
-        "Set up your backup"
+        stringResource(R.string.backup_setup_title)
     } else {
-        "Backup overview"
+        stringResource(R.string.backup_overview)
     }
 
     val last = active.minOfOrNull { it.lastBackup } ?: 0
     val statusSubtitle = if (progress.running || progress.paused) {
-        if (progress.total > 0) "${number(progress.processed)} of ${number(progress.total)} ${if (progress.checkRun) "files" else "items"}"
-        else if (progress.paused) "Completed progress is saved." else if (progress.restoreRun) "Opening your backup…" else "Preparing your copy…"
+        if (progress.total > 0) stringResource(if (progress.checkRun) R.string.backup_files_progress else R.string.backup_items_progress, progress.processed, progress.total)
+        else if (progress.paused) stringResource(R.string.notification_backup_resume_ready) else if (progress.restoreRun) stringResource(R.string.backup_opening) else stringResource(R.string.backup_preparing_copy)
     } else if (config.repositoryId.isEmpty()) {
-        "Choose a password, then connect a device folder or cloud account."
+        stringResource(R.string.backup_setup_hint)
     } else if (!connected) {
-        "Protection is ready. Choose where to save your copies."
+        stringResource(R.string.backup_choose_destination)
     } else {
-        "Last complete backup · ${backupDate(last)}"
+        stringResource(R.string.backup_last_complete, backupDate(last))
     }
 
-    AiSettingsPage("Backup & restore", "Protected copies in your own storage", onBack) {
+    AiSettingsPage(stringResource(R.string.settings_backup_restore), stringResource(R.string.settings_backup_restore_summary), onBack) {
         item {
             SettingsGroupLabel(statusTitle, modifier = Modifier.semantics { heading() })
             BackupCard {
