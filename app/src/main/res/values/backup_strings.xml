@@ -157,4 +157,9 @@
     <string name="backup_preference_side_dock_description">Edge panel position, thickness and gestures</string>
     <string name="backup_preference_screening">Screening</string>
     <string name="backup_preference_screening_description">Daily movie recommendations and preferences</string>
+    <string name="backup_point_details">%1$s · %2$s</string>
+    <plurals name="backup_attention_summary">
+        <item quantity="one">%1$s saved · %2$s needs attention</item>
+        <item quantity="other">%1$s saved · %2$s need attention</item>
+    </plurals>
 </resources>

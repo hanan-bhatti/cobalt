@@ -330,7 +330,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         BackupSheet(stringResource(R.string.backup_sheet_review_restore), stringResource(R.string.backup_sheet_existing_items_stay_different_versions_return_as_separa),
             { checkpoint = null; service.dismissRestore() }, scroll = false) {
             BackupChoicePanel(chosen, reviewed.folders.map { it.name }, available, folderMap, { chosen = it }, restoring = true, header = {
-                BackupDescription("${backupPointLabel(point)} · ${backupDate(point.created)}")
+                BackupDescription(stringResource(R.string.backup_point_details, backupPointLabel(point), backupDate(point.created)))
                 if (point.kind == "snapshot") BackupToggle("Include recent changes", "Review newer recovery copies from this phone.", recent, !loading) { recent = it }
                 BackupDescription(stringResource(R.string.backup_sheet_files_are_checked_before_items_are_added_you_can_retry))
                 if (reviewed.issues.isNotEmpty()) BackupError("${number(reviewed.issues.map { it.itemId }.distinct().size)} items need attention in this copy. Available content can still be restored.")
@@ -425,7 +425,10 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                 if (progress.running || progress.paused) {
                     BackupLiveTransferProgress(progress, statusSubtitle)
                     if ((progress.operation == "Backing up" || progress.operation == "Copying recent changes") && progress.attention > 0) {
-                        BackupDescription("${number(progress.saved)} saved · ${number(progress.attention)} ${if (progress.attention == 1) "needs" else "need"} attention")
+                        BackupDescription(pluralStringResource(
+                            R.plurals.backup_attention_summary, progress.attention,
+                            number(progress.saved), number(progress.attention)
+                        ))
                     }
                     if (progress.message.isNotBlank()) {
                         BackupMessage(progress.message, backupNotice(progress))
@@ -1078,7 +1081,7 @@ internal fun BackupAdvancedSettingsPage(
                             var battery by remember(config.minimumBattery) { mutableFloatStateOf(config.minimumBattery.toFloat()) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(stringResource(R.string.backup_settings_screen_minimum_battery), style = MaterialTheme.typography.titleMedium)
-                                Text("${number(battery.toInt())}%", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.notification_backup_percent, battery.toInt()), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             }
                             val minimumBatteryDescription = stringResource(R.string.a11y_minimum_battery)
                             Slider(
