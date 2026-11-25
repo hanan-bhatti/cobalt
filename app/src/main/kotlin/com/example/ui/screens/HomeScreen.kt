@@ -1211,8 +1211,8 @@ fun HomeScreen(
         val liveItem = items.find { it.id == item.id } ?: item
 
         com.example.ui.components.MoveToFolderDialog(
-            title = "Move / Assign Folders",
-            subtitle = "Assign folders to \"${liveItem.displayTitle(context)}\"",
+            title = stringResource(com.example.R.string.home_choose_folders),
+            subtitle = stringResource(com.example.R.string.home_choose_folders_item, liveItem.displayTitle(context)),
             customFolders = customFolders,
             customFolderEntities = customFolderEntities,
             allItems = items,
@@ -1241,8 +1241,8 @@ fun HomeScreen(
     // Bulk Tag / Category Assignment Dialog
     if (showBulkTagDialog) {
         com.example.ui.components.MoveToFolderDialog(
-            title = "Move to Folder",
-            subtitle = "Assign ${selectedItemIds.size} selected items to a folder",
+            title = stringResource(com.example.R.string.home_add_to_folder),
+            subtitle = stringResource(com.example.R.string.home_add_to_folder_hint, selectedItemIds.size),
             customFolders = customFolders,
             customFolderEntities = customFolderEntities,
             allItems = items,
@@ -1572,20 +1572,20 @@ fun OnboardingSharingGuide(
 
             OnboardingStepRow(
                 stepNumber = "1",
-                title = "Share from any app",
-                description = "Open Chrome, YouTube, Photos, X, or any app and tap Share."
+                title = stringResource(com.example.R.string.home_share_step_title),
+                description = stringResource(com.example.R.string.home_share_step_body)
             )
 
             OnboardingStepRow(
                 stepNumber = "2",
-                title = "Select Cobalt",
-                description = "Pick Cobalt from the share sheet to save it instantly."
+                title = stringResource(com.example.R.string.home_select_step_title),
+                description = stringResource(com.example.R.string.home_select_step_body)
             )
 
             OnboardingStepRow(
                 stepNumber = "3",
-                title = "Or add it manually",
-                description = "Use the + button for a quick note, link, or code snippet."
+                title = stringResource(com.example.R.string.home_manual_step_title),
+                description = stringResource(com.example.R.string.home_manual_step_body)
             )
         }
     }

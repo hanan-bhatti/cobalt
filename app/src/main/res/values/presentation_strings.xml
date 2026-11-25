@@ -1085,4 +1085,14 @@
         <item quantity="one">The chart skips %1$d response without a token count.</item>
         <item quantity="other">The chart skips %1$d responses without token counts.</item>
     </plurals>
+    <string name="home_choose_folders">Choose folders</string>
+    <string name="home_choose_folders_item">Choose folders for “%1$s”.</string>
+    <string name="home_add_to_folder">Add to folder</string>
+    <string name="home_add_to_folder_hint">Choose a folder for the selected items: %1$d.</string>
+    <string name="home_share_step_title">Share from an app</string>
+    <string name="home_share_step_body">Open the app and tap Share.</string>
+    <string name="home_select_step_title">Choose Cobalt</string>
+    <string name="home_select_step_body">Tap Cobalt in the share sheet.</string>
+    <string name="home_manual_step_title">Or add it in Cobalt</string>
+    <string name="home_manual_step_body">Tap + to add a note, link or code snippet.</string>
 </resources>
