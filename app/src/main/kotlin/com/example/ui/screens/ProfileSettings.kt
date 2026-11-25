@@ -128,57 +128,57 @@ import com.example.utils.DevicePerformance
  * Inspired by PixelPlayer's Material 3 Expressive category architecture.
  */
 enum class SettingsCategory(
-    val title: String,
+    @androidx.annotation.StringRes val titleRes: Int,
     @androidx.annotation.StringRes val subtitleRes: Int,
     val iconRes: Int
 ) {
     APPEARANCE(
-        title = "Appearance & Display",
+        titleRes = R.string.profile_category_appearance,
         subtitleRes = R.string.profile_settings_subtitle_themes_dynamic_wallpaper_palette_and_frosted_blur,
         iconRes = R.drawable.ic_settings_appearance
     ),
     ORGANIZATION(
-        title = "Archive & Organization",
+        titleRes = R.string.profile_category_organization,
         subtitleRes = R.string.profile_settings_subtitle_folder_ranking_adaptive_suggestions_and_activity_heatm,
         iconRes = R.drawable.ic_custom_organization
     ),
     REMINDERS(
-        title = "Adaptive Reminders",
+        titleRes = R.string.profile_category_reminders,
         subtitleRes = R.string.profile_settings_subtitle_self_learning_resurfacing_for_neglected_notes_and_fold,
         iconRes = R.drawable.ic_custom_reminder
     ),
     INTELLIGENCE(
-        title = "AI models",
+        titleRes = R.string.profile_category_intelligence,
         subtitleRes = R.string.profile_settings_subtitle_providers_text_capture_and_voice_notes,
         iconRes = R.drawable.ic_custom_ai_brain
     ),
     FLOATING_DOCK(
-        title = "Floating Dock & Capture",
+        titleRes = R.string.profile_category_floating_dock,
         subtitleRes = R.string.profile_settings_subtitle_screen_edge_handle_instant_ocr_trigger_and_physics,
         iconRes = R.drawable.ic_settings_floating_dock
     ),
     WIDGETS(
-        title = "Home Screen Widgets",
+        titleRes = R.string.profile_category_widgets,
         subtitleRes = R.string.profile_settings_subtitle_preview_personalize_and_place_your_collections,
         iconRes = R.drawable.ic_settings_widgets
     ),
     STORAGE_RECOVERY(
-        title = "Storage",
+        titleRes = R.string.profile_category_storage_recovery,
         subtitleRes = R.string.profile_settings_subtitle_saved_notes_draft_recovery_trash_saved_history_and_cac,
         iconRes = R.drawable.ic_custom_storage
     ),
     DATA_MIGRATION(
-        title = "Note storage update",
+        titleRes = R.string.profile_category_data_migration,
         subtitleRes = R.string.profile_settings_subtitle_note_storage_update_and_verification_results,
         iconRes = R.drawable.ic_custom_sync
     ),
     WEB_COMPANION(
-        title = "Web Companion",
+        titleRes = R.string.profile_category_web_companion,
         subtitleRes = R.string.profile_settings_subtitle_local_browser_access_rotating_pin_lan_sync,
         iconRes = R.drawable.ic_custom_globe
     ),
     SYSTEM_HEALTH(
-        title = "Background activity",
+        titleRes = R.string.profile_category_system_health,
         subtitleRes = R.string.profile_settings_subtitle_battery_settings_and_background_updates,
         iconRes = R.drawable.ic_settings_system_health
     )
@@ -264,7 +264,7 @@ fun ExpressiveCategoryItem(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = category.title,
+                    text = stringResource(category.titleRes),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -707,7 +707,7 @@ fun SettingsCategoryDetailScreen(
         }
 
         CollapsibleCommonTopBar(
-            title = category.title,
+            title = stringResource(category.titleRes),
             subtitle = stringResource(category.subtitleRes),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,

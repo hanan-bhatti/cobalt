@@ -487,4 +487,14 @@
     <string name="jikan_url_invalid">Enter a full Jikan v4 URL.</string>
     <string name="jikan_url_extra_parts">Remove credentials, the query or the fragment from the URL.</string>
     <string name="jikan_url_https_required">Use HTTPS for public servers. HTTP works only on private networks.</string>
+    <string name="profile_category_appearance">Appearance &amp; Display</string>
+    <string name="profile_category_organization">Archive &amp; Organization</string>
+    <string name="profile_category_reminders">Adaptive Reminders</string>
+    <string name="profile_category_intelligence">AI models</string>
+    <string name="profile_category_floating_dock">Floating Dock &amp; Capture</string>
+    <string name="profile_category_widgets">Home Screen Widgets</string>
+    <string name="profile_category_storage_recovery">Storage</string>
+    <string name="profile_category_data_migration">Note storage update</string>
+    <string name="profile_category_web_companion">Web Companion</string>
+    <string name="profile_category_system_health">Background activity</string>
 </resources>
