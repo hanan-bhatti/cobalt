@@ -492,7 +492,7 @@ private fun WindowedNoteInput(
         else onValueChange(value.replaceRange(window.start, window.end, updated.text))
     }
     Column(modifier.fillMaxWidth()) {
-        Text("Editing a short section · ${window.start + 1}–${window.end} of ${value.length} characters", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(com.example.R.string.editor_section_count, window.start + 1, window.end, value.length), style = MaterialTheme.typography.labelMedium)
         if (isProcessing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         MarkdownAccessoryToolbar(textFieldValue = field, onApplyFormat = { apply(it) })
         TextField(value = field, onValueChange = { apply(it) }, enabled = !isProcessing,

@@ -497,7 +497,7 @@ private fun ExpressiveBugReportContent(
                     OutlinedTextField(
                         value = stepText,
                         onValueChange = { stepsToReproduce[index] = it },
-                        placeholder = { Text("Step ${index + 1}...", fontSize = 13.sp) },
+                        placeholder = { Text(stringResource(com.example.R.string.feedback_step_hint, index + 1), fontSize = 13.sp) },
                         singleLine = true,
                         maxLines = 1,
                         textStyle = MaterialTheme.typography.bodyMedium,

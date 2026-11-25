@@ -243,7 +243,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     if (destination.lastAttempt > 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(stringResource(R.string.backup_settings_screen_last_attempt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${backupItems(destination.savedItems)} saved of ${number(destination.selectedItems)} selected", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(com.example.R.string.backup_saved_selected, backupItems(destination.savedItems), number(destination.selectedItems)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -461,7 +461,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
 
                     if (attention > 0) {
                         TextButton(actions.report, Modifier.fillMaxWidth(), enabled = !progress.running) {
-                            Text("View ${backupItems(attention)} needing attention", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(com.example.R.string.backup_attention_action, backupItems(attention)), color = MaterialTheme.colorScheme.error)
                         }
                     }
 

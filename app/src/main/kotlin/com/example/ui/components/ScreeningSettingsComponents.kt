@@ -90,7 +90,7 @@ fun ScreeningFeedbackSheet(title: String, busy: Boolean, onAnswer: (ScreeningFee
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.screening_settings_components_what_do_you_think), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            Text("About $title", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(stringResource(com.example.R.string.a11y_about_setting, title), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp))
             Spacer(Modifier.height(16.dp))
             FeedbackRow("Good pick", "Show me more picks like this.", R.drawable.ic_custom_helpful, !busy) { onAnswer(ScreeningFeedback.USEFUL) }

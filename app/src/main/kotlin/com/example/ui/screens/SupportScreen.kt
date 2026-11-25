@@ -385,7 +385,7 @@ private fun ExpressiveHelpCenterContent(
                         FilterChip(
                             selected = selectedCategoryId == null,
                             onClick = { selectedCategoryId = null },
-                            label = { Text("All Topics (${faqList.size})") },
+                            label = { Text(stringResource(com.example.R.string.support_all_topics_count, faqList.size)) },
                             shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -408,7 +408,7 @@ private fun ExpressiveHelpCenterContent(
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
-                            label = { Text("${category.name} ($count)") },
+                            label = { Text(stringResource(com.example.R.string.support_topic_count, category.name, count)) },
                             shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,

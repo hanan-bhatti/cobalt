@@ -999,4 +999,10 @@
     <string name="survey_rating_description">%1$d out of 10</string>
     <string name="survey_rating_choose">Not answered. Adjust to choose a rating.</string>
     <string name="survey_rating_scale_label">%1$d · %2$s</string>
+    <string name="backup_saved_selected">%1$s saved of %2$s selected</string>
+    <string name="backup_attention_action">View %1$s needing attention</string>
+    <string name="feedback_step_hint">Step %1$d…</string>
+    <string name="support_all_topics_count">All topics (%1$d)</string>
+    <string name="support_topic_count">%1$s (%2$d)</string>
+    <string name="editor_section_count">Editing a short section · %1$d–%2$d of %3$d characters</string>
 </resources>
