@@ -48,4 +48,21 @@
     <string name="screening_detail_ranking_points">Ranking points</string>
     <string name="screening_detail_variety_adjustment">Variety adjustment</string>
     <string name="screening_detail_selection_points">Selection points</string>
+    <string name="screening_history_liked">Liked</string>
+    <string name="screening_history_not_for_me">Not for me</string>
+    <string name="screening_history_thumb_cleared">Thumb cleared</string>
+    <string name="screening_history_feedback_ignored">Feedback ignored</string>
+    <string name="screening_history_feedback_restored">Feedback restored</string>
+    <string name="screening_history_title_allowed_again">Title allowed again</string>
+    <string name="screening_history_feedback_reset">Feedback reset</string>
+    <string name="screening_history_rating_updated">Rating updated</string>
+    <string name="screening_history_good_pick">Good pick</string>
+    <string name="screening_history_not_interested">Not interested</string>
+    <string name="screening_history_maybe_later">Maybe later</string>
+    <string name="screening_history_still_watching">Still watching</string>
+    <string name="screening_history_paused">Paused</string>
+    <string name="screening_history_finished">Finished</string>
+    <string name="screening_history_feedback_updated">Feedback updated</string>
+    <string name="screening_history_widget_surface">Home screen card</string>
+    <string name="screening_history_surface_date">%1$s · %2$s</string>
 </resources>

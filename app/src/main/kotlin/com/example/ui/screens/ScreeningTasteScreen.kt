@@ -295,7 +295,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 }
                 if (latestPublication != null) item {
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_last_suggestion), { detail = "publication"; learningDetails = false },
-                        subtitle = "${tasteSurface(latestPublication.surface)} · ${tasteDate(latestPublication.at)}",
+                        subtitle = stringResource(R.string.screening_history_surface_date, tasteSurface(latestPublication.surface), tasteDate(latestPublication.at)),
                         leadingIcon = { TasteIcon(R.drawable.ic_custom_history) })
                 }
                 item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), { go("titles") },

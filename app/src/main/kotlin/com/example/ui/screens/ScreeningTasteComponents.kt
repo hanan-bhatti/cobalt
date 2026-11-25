@@ -416,19 +416,22 @@ internal fun tasteEvidenceEffect(e: ScreeningEvidence): String = when {
     else -> "Adds no genre preference."
 }
 
+@Composable
 internal fun tasteHistoryLabel(c: ScreeningHistoryChange): String = when (c.action) {
-    "LIKED" -> "Liked"; "DISLIKED" -> "Not for me"; "CLEAR" -> "Thumb cleared"; "IGNORE" -> "Feedback ignored"
-    "RESTORE" -> "Feedback restored"; "ALLOW" -> "Title allowed again"; "RESET" -> "Feedback reset"
-    "RATING_OBSERVED" -> "Rating updated"; "USEFUL" -> "Good pick"; "NOT_INTERESTED" -> "Not interested"
-    "NOT_NOW" -> "Maybe later"; "STILL_WATCHING" -> "Still watching"; "PAUSED" -> "Paused"; "WATCHED" -> "Finished"
-    else -> "Feedback updated"
+    "LIKED" -> stringResource(R.string.screening_history_liked); "DISLIKED" -> stringResource(R.string.screening_history_not_for_me); "CLEAR" -> stringResource(R.string.screening_history_thumb_cleared); "IGNORE" -> stringResource(R.string.screening_history_feedback_ignored)
+    "RESTORE" -> stringResource(R.string.screening_history_feedback_restored); "ALLOW" -> stringResource(R.string.screening_history_title_allowed_again); "RESET" -> stringResource(R.string.screening_history_feedback_reset)
+    "RATING_OBSERVED" -> stringResource(R.string.screening_history_rating_updated); "USEFUL" -> stringResource(R.string.screening_history_good_pick); "NOT_INTERESTED" -> stringResource(R.string.screening_history_not_interested)
+    "NOT_NOW" -> stringResource(R.string.screening_history_maybe_later); "STILL_WATCHING" -> stringResource(R.string.screening_history_still_watching); "PAUSED" -> stringResource(R.string.screening_history_paused); "WATCHED" -> stringResource(R.string.screening_history_finished)
+    else -> stringResource(R.string.screening_history_feedback_updated)
 }
 
 internal fun tastePoints(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)
 internal fun tasteSigned(value: Double): String = String.format(Locale.getDefault(), "%+.2f", if (value == 0.0) 0.0 else value)
 internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) "Date not recorded" else
     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
-internal fun tasteSurface(value: String): String = if (value.startsWith("Widget ")) "Home screen card" else value
+@Composable
+internal fun tasteSurface(value: String): String =
+    if (value.startsWith("Widget ")) stringResource(R.string.screening_history_widget_surface) else value
 internal fun tasteGenreSummary(values: List<String>): String = values.take(3).joinToString { ScreeningGenres.label(it) } +
     if (values.size > 3) " +${values.size - 3} others" else ""
 
