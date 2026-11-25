@@ -37,7 +37,7 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
     val importMarkdown = rememberMarkdownImportAction(viewModel)
     var guide by rememberSaveable { mutableStateOf(false) }
     var guideTopic by rememberSaveable { mutableStateOf<String?>(null) }
-    AiSettingsPage("Import & export", "Bring content in or save a copy", onBack) {
+    AiSettingsPage(stringResource(com.example.R.string.settings_page_import_export_title), stringResource(com.example.R.string.settings_page_import_export_subtitle), onBack) {
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_bookmarks))
             ExpressiveSettingsGroup {

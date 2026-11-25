@@ -120,7 +120,7 @@ fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpe
 
 @Composable
 fun WidgetGalleryScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onOpenFolio: () -> Unit, onOpenScreening: () -> Unit) {
-    AiSettingsPage("Widgets", "Choose a widget for your home screen", onBack) {
+    AiSettingsPage(stringResource(com.example.R.string.settings_page_widgets_title), stringResource(com.example.R.string.settings_page_widgets_subtitle), onBack) {
         item { WidgetGalleryList(viewModel, onOpenFolio, onOpenScreening) }
     }
 }

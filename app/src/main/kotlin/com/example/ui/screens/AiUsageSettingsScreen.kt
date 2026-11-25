@@ -52,7 +52,7 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
     val tokens = reported.sumOf { it.optLong("tokens") }
     val unknown = week.size - reported.size
     val taskLabels = mapOf("IMAGE" to "Image text extraction", "AUDIO" to "Audio transcription", "TEXT" to "Voice text formatting")
-    AiSettingsPage("AI usage", "Last 7 days · on this device", onBack) {
+    AiSettingsPage(stringResource(com.example.R.string.settings_page_ai_usage_title), stringResource(com.example.R.string.settings_page_ai_usage_subtitle), onBack) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 UsageStat("Reported tokens", numbers.format(tokens), Modifier.weight(1f))

@@ -25,7 +25,7 @@ internal fun AiAdvancedSettings(viewModel: CobaltViewModel, store: AiProviderSto
     var savedPrompt by remember { mutableStateOf(prompt) }
     var beforeRestore by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
-    AiSettingsPage("Advanced settings", "Fine-tune image text capture", onBack) {
+    AiSettingsPage(stringResource(com.example.R.string.settings_page_advanced_settings_title), stringResource(com.example.R.string.settings_page_advanced_settings_subtitle), onBack) {
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.ai_advanced_settings_screen_section_text_detail))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
@@ -103,7 +103,7 @@ internal fun AiPromptGuide(onBack: () -> Unit) {
         "Compare a small sample" to "Choose a screenshot you know well. Compare the title, words, reading order and every link with the image. Include an Urdu or Arabic example if you capture those scripts. Save one change and compare again. One good result does not prove every future capture will be correct.",
         "Return to standard rules" to "Use default clears the draft instructions. Tap Save instructions to apply that change, or Undo default to bring the draft back. Your saved captures are not changed."
     )
-    AiSettingsPage("Capture instructions", "A guide to clear, accurate extraction", onBack) {
+    AiSettingsPage(stringResource(com.example.R.string.settings_page_capture_instructions_title), stringResource(com.example.R.string.settings_page_capture_instructions_subtitle), onBack) {
         sections.forEach { (title, body) ->
             item {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

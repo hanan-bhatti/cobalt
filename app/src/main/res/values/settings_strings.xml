@@ -271,4 +271,18 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="settings_page_advanced_settings_title">Advanced settings</string>
+    <string name="settings_page_advanced_settings_subtitle">Fine-tune image text capture</string>
+    <string name="settings_page_capture_instructions_title">Capture instructions</string>
+    <string name="settings_page_capture_instructions_subtitle">A guide to clear, accurate extraction</string>
+    <string name="settings_page_ai_models_title">AI models</string>
+    <string name="settings_page_ai_models_subtitle">Providers, text capture and voice notes</string>
+    <string name="settings_page_ai_usage_title">AI usage</string>
+    <string name="settings_page_ai_usage_subtitle">Last 7 days · on this device</string>
+    <string name="settings_page_background_activity_title">Background activity</string>
+    <string name="settings_page_background_activity_subtitle">Keep updates running</string>
+    <string name="settings_page_import_export_title">Import &amp; export</string>
+    <string name="settings_page_import_export_subtitle">Bring content in or save a copy</string>
+    <string name="settings_page_widgets_title">Widgets</string>
+    <string name="settings_page_widgets_subtitle">Choose a widget for your home screen</string>
 </resources>

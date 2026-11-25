@@ -55,7 +55,7 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
     NoteStorageNavHost(navController = navigation, startDestination = "main") {
         composable("main") {
             NoteStorageRoute(navigation, this) {
-                AiSettingsPage("AI models", "Providers, text capture and voice notes", onBack) {
+                AiSettingsPage(stringResource(com.example.R.string.settings_page_ai_models_title), stringResource(com.example.R.string.settings_page_ai_models_subtitle), onBack) {
                     item {
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_provider))
                         ExpressiveSettingsGroup {

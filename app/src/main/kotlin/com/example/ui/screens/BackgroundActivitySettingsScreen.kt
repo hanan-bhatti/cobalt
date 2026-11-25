@@ -44,7 +44,7 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
         } catch (_: Exception) { error = "Could not open settings. Open Cobalt’s app settings from Android Settings." }
     }
     var showHelp by rememberSaveable { mutableStateOf(false) }
-    AiSettingsPage("Background activity", "Keep updates running", onBack) {
+    AiSettingsPage(stringResource(com.example.R.string.settings_page_background_activity_title), stringResource(com.example.R.string.settings_page_background_activity_subtitle), onBack) {
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_battery))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
