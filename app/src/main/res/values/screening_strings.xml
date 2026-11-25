@@ -15,4 +15,8 @@
     <string name="screening_widget_feedback">%1$s: %2$s.</string>
     <string name="screening_widget_feedback_selected">%1$s: %2$s. Selected. Tap again to clear.</string>
     <string name="screening_widget_saved_pick">Saved pick. Open Cobalt to refresh.</string>
+    <string name="screening_direction_no_feedback">No feedback yet</string>
+    <string name="screening_direction_balanced">Balanced feedback</string>
+    <string name="screening_direction_more_often">More often</string>
+    <string name="screening_direction_less_often">Less often</string>
 </resources>

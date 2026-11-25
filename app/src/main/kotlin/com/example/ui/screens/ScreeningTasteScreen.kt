@@ -305,7 +305,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
 
     when (detail) {
         "genre" -> if (genre != null) TasteSheet(genre.label, ::closeDetail) {
-            TasteBadge(genre.direction)
+            TasteBadge(screeningDirectionLabel(genre.direction))
             Text(pluralStringResource(com.example.R.plurals.screening_taste_based_on, genre.titleCount, genre.titleCount),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val entries = profile.evidence.filter { genre.key in it.genres }

@@ -30,7 +30,7 @@ class ScreeningTasteTest {
         val learned = profile(listOf(item("positive", listOf("Drama"), 10), item("negative", listOf("Horror"), 1)))
         val overview = ScreeningGenres.overview(learned.genres)
         assertTrue(overview.others.isEmpty())
-        assertEquals(setOf("More often", "Less often"), overview.visible.map { it.direction }.toSet())
+        assertEquals(setOf(ScreeningTasteDirection.MORE_OFTEN, ScreeningTasteDirection.LESS_OFTEN), overview.visible.map { it.direction }.toSet())
     }
 
     @Test fun linkedDuplicateRatingsContributeOnceAcrossProviderAliases() {
@@ -67,8 +67,8 @@ class ScreeningTasteTest {
     @Test fun noEvidenceAndConflictingEvidenceHaveDifferentStates() {
         val learned = profile(listOf(item("unknown", listOf("Mystery")), item("up", rating = 10), item("down", rating = 1)))
         val unknown = learned.genres.first { it.key == "mystery" }; val balanced = learned.genres.first { it.key == "drama" }
-        assertNull(unknown.weight); assertEquals("No feedback yet", unknown.direction); assertEquals(0, unknown.titleCount)
-        assertEquals(0.0, balanced.weight!!, .000001); assertEquals("Balanced feedback", balanced.direction); assertEquals(2, balanced.titleCount)
+        assertNull(unknown.weight); assertEquals(ScreeningTasteDirection.NO_FEEDBACK, unknown.direction); assertEquals(0, unknown.titleCount)
+        assertEquals(0.0, balanced.weight!!, .000001); assertEquals(ScreeningTasteDirection.BALANCED, balanced.direction); assertEquals(2, balanced.titleCount)
     }
 
     @Test fun latestReactionReplacesPriorAliasesAndClearRemovesItsInfluence() {

@@ -109,6 +109,8 @@ data class ScreeningEvidence(
     val influence: Double get() = if (contributes) reward * amount else 0.0
 }
 
+enum class ScreeningTasteDirection { NO_FEEDBACK, BALANCED, MORE_OFTEN, LESS_OFTEN }
+
 data class ScreeningGenreTaste(
     val key: String,
     val weight: Double?,
@@ -117,11 +119,11 @@ data class ScreeningGenreTaste(
     val evidenceIds: List<String>
 ) {
     val label: String get() = ScreeningGenres.label(key)
-    val direction: String get() = when {
-        weight == null -> "No feedback yet"
-        abs(weight) < .000001 -> "Balanced feedback"
-        weight > 0 -> "More often"
-        else -> "Less often"
+    val direction: ScreeningTasteDirection get() = when {
+        weight == null -> ScreeningTasteDirection.NO_FEEDBACK
+        abs(weight) < .000001 -> ScreeningTasteDirection.BALANCED
+        weight > 0 -> ScreeningTasteDirection.MORE_OFTEN
+        else -> ScreeningTasteDirection.LESS_OFTEN
     }
 }
 

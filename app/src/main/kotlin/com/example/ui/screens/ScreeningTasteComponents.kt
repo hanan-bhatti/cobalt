@@ -153,14 +153,14 @@ internal fun TasteGenreGroup(genres: List<ScreeningGenreTaste>, onGenre: (String
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(genre.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(genre.direction, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text(screeningDirectionLabel(genre.direction), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
                     Text(if (genre.titleCount == 0) stringResource(R.string.screening_genre_no_evidence) else pluralStringResource(R.plurals.screening_genre_title_count, genre.titleCount, genre.titleCount),
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                 }
                 val evidenceDescription = pluralStringResource(
-                    R.plurals.screening_genre_evidence, genre.titleCount, genre.label, genre.direction, genre.titleCount
+                    R.plurals.screening_genre_evidence, genre.titleCount, genre.label, screeningDirectionLabel(genre.direction), genre.titleCount
                 )
                 Canvas(Modifier.fillMaxWidth().height(8.dp).semantics {
                     contentDescription = evidenceDescription
@@ -431,3 +431,14 @@ internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) "Date not
 internal fun tasteSurface(value: String): String = if (value.startsWith("Widget ")) "Home screen card" else value
 internal fun tasteGenreSummary(values: List<String>): String = values.take(3).joinToString { ScreeningGenres.label(it) } +
     if (values.size > 3) " +${values.size - 3} others" else ""
+
+@Composable
+internal fun screeningDirectionLabel(direction: com.example.media.recommendation.ScreeningTasteDirection): String =
+    stringResource(
+        when (direction) {
+            com.example.media.recommendation.ScreeningTasteDirection.NO_FEEDBACK -> R.string.screening_direction_no_feedback
+            com.example.media.recommendation.ScreeningTasteDirection.BALANCED -> R.string.screening_direction_balanced
+            com.example.media.recommendation.ScreeningTasteDirection.MORE_OFTEN -> R.string.screening_direction_more_often
+            com.example.media.recommendation.ScreeningTasteDirection.LESS_OFTEN -> R.string.screening_direction_less_often
+        }
+    )
