@@ -939,7 +939,7 @@ fun DetailScreen(
                     onDismissRequest = { showLeaveAppDialog = false },
                     title = "Leaving App",
                     message = "You are about to visit an external link in your browser. Do you want to leave the application?",
-                    confirmButtonText = "Leave App",
+                    confirmButtonText = stringResource(com.example.R.string.detail_leave_app),
                     onConfirm = {
                         showLeaveAppDialog = false
                         com.example.util.CobaltCustomTabsLauncher.launch(
@@ -950,7 +950,7 @@ fun DetailScreen(
                             itemTitle = item.displayTitle(context)
                         )
                     },
-                    dismissButtonText = "Cancel",
+                    dismissButtonText = stringResource(com.example.R.string.trash_cancel),
                     isDestructive = false,
                     icon = painterResource(id = R.drawable.ic_custom_link_external)
                 )
@@ -1098,7 +1098,7 @@ fun DetailScreen(
                 viewModel.deleteSavedItem(item)
                 onClose()
             },
-            dismissButtonText = "Cancel",
+            dismissButtonText = stringResource(com.example.R.string.trash_cancel),
             isDestructive = true
         )
     }

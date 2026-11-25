@@ -49,8 +49,8 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
     var showServer by rememberSaveable { mutableStateOf(false) }
     if (resetIgnored) ExpressiveAlertDialog(onDismissRequest = { resetIgnored = false }, title = "Allow removed titles to return?",
         text = { Text(stringResource(R.string.media_settings_screen_titles_removed_in_cobalt_may_be_imported_again_during_t)) },
-        confirmButtonText = "Allow titles to return", onConfirm = { scope.launch { db.mediaTombstoneDao().clearAll() }; resetIgnored = false },
-        dismissButtonText = "Cancel", onDismiss = { resetIgnored = false })
+        confirmButtonText = stringResource(com.example.R.string.media_allow_titles_again), onConfirm = { scope.launch { db.mediaTombstoneDao().clearAll() }; resetIgnored = false },
+        dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { resetIgnored = false })
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding().nestedScroll(header.nestedScrollConnection)) {
         LazyColumn(state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
             top = height + 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),

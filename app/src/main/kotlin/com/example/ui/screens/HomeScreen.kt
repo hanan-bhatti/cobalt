@@ -1185,7 +1185,7 @@ fun HomeScreen(
                 }
                 itemToDelete = null
             },
-            dismissButtonText = "Cancel",
+            dismissButtonText = stringResource(com.example.R.string.trash_cancel),
             isDestructive = true
         )
     }
@@ -1200,7 +1200,7 @@ fun HomeScreen(
                 viewModel.deleteSelectedItems()
                 showBulkDeleteConfirm = false
             },
-            dismissButtonText = "Cancel",
+            dismissButtonText = stringResource(com.example.R.string.trash_cancel),
             isDestructive = true
         )
     }

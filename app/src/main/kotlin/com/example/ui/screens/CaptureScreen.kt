@@ -3497,7 +3497,7 @@ fun CaptureScreen(
                 safeClearFocus()
                 viewModel.deleteEditingItem()
             },
-            dismissButtonText = "Cancel",
+            dismissButtonText = stringResource(com.example.R.string.trash_cancel),
             isDestructive = true
         )
     }

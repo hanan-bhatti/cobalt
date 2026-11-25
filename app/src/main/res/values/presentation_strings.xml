@@ -1102,4 +1102,6 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <string name="media_allow_titles_again">Allow titles to return</string>
+    <string name="detail_leave_app">Leave app</string>
 </resources>
