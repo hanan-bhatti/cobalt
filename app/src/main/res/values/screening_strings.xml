@@ -126,4 +126,9 @@
     <string name="screening_pick_already_answered">Your response is already saved.</string>
     <string name="screening_pick_review_saved">Review saved titles from Screening Card.</string>
     <string name="screening_pick_question_unavailable">This question is no longer available.</string>
+    <string name="screening_recommend_source">Recommend</string>
+    <string name="screening_recommend_source_help">Choose which titles this card can suggest</string>
+    <string name="screening_feedback_good_pick_help">Show more titles like this.</string>
+    <string name="screening_feedback_hide_help">Hide this title from future picks.</string>
+    <string name="screening_feedback_skip_help">Skip this title for 7 days.</string>
 </resources>

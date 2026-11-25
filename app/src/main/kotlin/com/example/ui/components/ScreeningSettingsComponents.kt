@@ -24,11 +24,11 @@ import com.example.widget.ScreeningSource
 @Composable
 fun ScreeningSourceSelectorItem(selected: ScreeningSource, onSelected: (ScreeningSource) -> Unit) {
     ExpressiveSettingsSelectorItem(
-        title = "Recommend",
+        title = stringResource(R.string.screening_recommend_source),
         options = ScreeningSource.entries.associate { it.name to stringResource(it.labelRes) },
         selectedKey = selected.name,
         onSelectionChanged = { onSelected(ScreeningSource.valueOf(it)) },
-        description = "Choose the titles this card can suggest",
+        description = stringResource(R.string.screening_recommend_source_help),
         sheetContent = { dismiss -> ScreeningSourceSheet(selected, { onSelected(it); dismiss() }, dismiss) }
     )
 }
@@ -93,9 +93,9 @@ fun ScreeningFeedbackSheet(title: String, busy: Boolean, onAnswer: (ScreeningFee
             Text(stringResource(com.example.R.string.a11y_about_setting, title), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp))
             Spacer(Modifier.height(16.dp))
-            FeedbackRow("Good pick", "Show me more picks like this.", R.drawable.ic_custom_helpful, !busy) { onAnswer(ScreeningFeedback.USEFUL) }
-            FeedbackRow("Not interested", "Hide this title from future picks.", R.drawable.ic_custom_unhelpful, !busy) { onAnswer(ScreeningFeedback.NOT_INTERESTED) }
-            FeedbackRow("Maybe later", "Skip this title for 7 days.", R.drawable.ic_custom_history, !busy) { onAnswer(ScreeningFeedback.NOT_NOW) }
+            FeedbackRow(stringResource(R.string.screening_history_good_pick), stringResource(R.string.screening_feedback_good_pick_help), R.drawable.ic_custom_helpful, !busy) { onAnswer(ScreeningFeedback.USEFUL) }
+            FeedbackRow(stringResource(R.string.notification_screening_not_interested), stringResource(R.string.screening_feedback_hide_help), R.drawable.ic_custom_unhelpful, !busy) { onAnswer(ScreeningFeedback.NOT_INTERESTED) }
+            FeedbackRow(stringResource(R.string.screening_history_maybe_later), stringResource(R.string.screening_feedback_skip_help), R.drawable.ic_custom_history, !busy) { onAnswer(ScreeningFeedback.NOT_NOW) }
         }
     }
 }
