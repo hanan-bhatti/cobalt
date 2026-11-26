@@ -50,4 +50,6 @@
     <string name="trash_move_many_body">You can restore these items from Trash for %1$d days or delete them permanently sooner.</string>
     <string name="trash_delete_one_body">Trash is off. You have %1$d seconds to undo. After that, this item and its saved versions and recovery files are gone.</string>
     <string name="trash_delete_many_body">Trash is off. You have %1$d seconds to undo. After that, these items and their saved versions and recovery files are gone.</string>
+    <string name="delete_feedback_trashed">Moved to Trash</string>
+    <string name="delete_feedback_deleted">Item deleted</string>
 </resources>

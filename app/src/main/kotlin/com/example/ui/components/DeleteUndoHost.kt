@@ -39,6 +39,7 @@ import kotlin.math.roundToInt
 /** Shared screen overlay. The ViewModel owns expiry, independent of a screen's composition. */
 @Composable
 fun DeleteUndoHost(viewModel: CobaltViewModel, modifier: Modifier = Modifier) {
+    val dismissLabel = stringResource(R.string.expressive_crash_report_dialog_dismiss)
     val item by viewModel.lastDeletedItemForUndo.collectAsState()
     val remaining = remember(item?.id) { Animatable(1f) }
     var offset by remember(item?.id) { mutableFloatStateOf(0f) }
@@ -62,7 +63,7 @@ fun DeleteUndoHost(viewModel: CobaltViewModel, modifier: Modifier = Modifier) {
                         offset = 0f
                     }, onDragCancel = { offset = 0f }) { change, amount -> change.consume(); offset += amount }
                 }
-                .semantics { customActions = listOf(CustomAccessibilityAction("Dismiss") { viewModel.clearUndoToast(); true }) }
+                .semantics { customActions = listOf(CustomAccessibilityAction(dismissLabel) { viewModel.clearUndoToast(); true }) }
                 .drawWithCache {
                     val inset = 1.dp.toPx()
                     val outline = Path().apply { addRoundRect(RoundRect(Rect(inset, inset, size.width - inset, size.height - inset), CornerRadius(21.dp.toPx()))) }
@@ -78,7 +79,7 @@ fun DeleteUndoHost(viewModel: CobaltViewModel, modifier: Modifier = Modifier) {
             Row(Modifier.padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_custom_delete), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
-                Text(if (viewModel.trashEnabled()) "Moved to Trash" else "Item deleted", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(if (viewModel.trashEnabled()) R.string.delete_feedback_trashed else R.string.delete_feedback_deleted), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                 TextButton(onClick = { viewModel.restoreLastDeletedItems() }, modifier = Modifier.testTag("undo_button")) { Text(stringResource(R.string.delete_undo_host_undo)) }
             }
         }
