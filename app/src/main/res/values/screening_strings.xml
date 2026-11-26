@@ -225,4 +225,28 @@
         <item quantity="one">From %1$d title</item>
         <item quantity="other">From %1$d titles</item>
     </plurals>
+    <string name="screening_details_starting_points">Starting points</string>
+    <string name="screening_details_rediscovery">Rediscovery</string>
+    <string name="screening_details_saved_watchlist">Saved watchlist</string>
+    <string name="screening_details_recent_progress">Recent progress</string>
+    <string name="screening_details_genre_feedback">Genre feedback</string>
+    <string name="screening_details_your_thumb">Your thumb</string>
+    <string name="screening_details_time_since_saving">Time since saving</string>
+    <string name="screening_details_previous_suggestions">Previous suggestions</string>
+    <string name="screening_details_shorter_movie">Shorter movie</string>
+    <string name="screening_details_ignored">Ignored</string>
+    <string name="screening_details_removed_or_replaced">Removed or replaced</string>
+    <string name="screening_details_screening">Screening</string>
+    <string name="screening_details_back_to_genre">Back to genre</string>
+    <string name="screening_details_close_details">Close details</string>
+    <string name="screening_details_no_new_weighted_choice_is_recorded_for">No new weighted choice is recorded for this calculation.</string>
+    <string name="screening_details_clear_search">Clear search</string>
+    <string name="screening_details_no_titles_here">No titles here</string>
+    <string name="screening_details_no_matching_titles">No matching titles</string>
+    <string name="screening_details_try_another_filter_or_save_a_movie">Try another filter or save a movie or show.</string>
+    <string name="screening_details_try_another_title_or_clear_your_search">Try another title or clear your search.</string>
+    <string name="screening_details_show_all_titles">Show all titles</string>
+    <string name="screening_details_saved_media">Saved media</string>
+    <string name="screening_details_all">All</string>
+    <string name="screening_details_shortlist_count">Shortlist: %1$d of %2$d eligible titles.</string>
 </resources>

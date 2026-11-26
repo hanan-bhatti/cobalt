@@ -190,7 +190,7 @@ internal fun TasteEvidenceRow(evidence: ScreeningEvidence, item: SavedItem?, onC
             Text(evidence.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(tasteEvidenceLabel(evidence), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (evidence.ignored || !evidence.active) Text(if (evidence.ignored) "Ignored" else "Removed or replaced",
+            if (evidence.ignored || !evidence.active) Text(if (evidence.ignored) stringResource(R.string.screening_details_ignored) else stringResource(R.string.screening_details_removed_or_replaced),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -203,7 +203,7 @@ internal fun TasteHistoryRow(change: ScreeningHistoryChange) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center) { TasteIcon(R.drawable.ic_custom_history) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(change.title ?: "Screening", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(change.title ?: stringResource(R.string.screening_details_screening), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(tasteHistoryLabel(change), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(tasteDate(change.at), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -271,9 +271,9 @@ internal fun TasteSheet(title: String, onDismiss: () -> Unit, onBack: (() -> Uni
             .padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) IconButton(onClick = onBack) { TasteIcon(R.drawable.ic_custom_back, description = "Back to genre") }
+                if (onBack != null) IconButton(onClick = onBack) { TasteIcon(R.drawable.ic_custom_back, description = stringResource(R.string.screening_details_back_to_genre)) }
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                IconButton(onClick = onDismiss) { TasteIcon(R.drawable.ic_custom_close, description = "Close details") }
+                IconButton(onClick = onDismiss) { TasteIcon(R.drawable.ic_custom_close, description = stringResource(R.string.screening_details_close_details)) }
             }
             content()
         }
@@ -294,12 +294,12 @@ internal fun TasteScoreDetails(trace: ScreeningScoreTrace) {
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     TasteGroup {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            val names = mapOf("base" to "Starting points", "near_finish" to "Close to finishing", "continue" to "Continue watching",
-                "rediscovery" to "Rediscovery", "watchlist" to "Saved watchlist", "recent_progress" to "Recent progress",
-                "preference" to "Genre feedback", "title_preference" to "Your thumb", "age" to "Time since saving",
-                "fatigue" to "Previous suggestions", "short_pick" to "Shorter movie")
+            val names = mapOf("base" to R.string.screening_details_starting_points, "near_finish" to R.string.screening_explain_close_to_finishing, "continue" to R.string.screening_explain_continue_watching,
+                "rediscovery" to R.string.screening_details_rediscovery, "watchlist" to R.string.screening_details_saved_watchlist, "recent_progress" to R.string.screening_details_recent_progress,
+                "preference" to R.string.screening_details_genre_feedback, "title_preference" to R.string.screening_details_your_thumb, "age" to R.string.screening_details_time_since_saving,
+                "fatigue" to R.string.screening_details_previous_suggestions, "short_pick" to R.string.screening_details_shorter_movie)
             trace.features.filterValues { abs(it) > .000001 }.forEach { (key, value) ->
-                TasteKeyValue(names[key] ?: key, tasteSigned(value))
+                TasteKeyValue(names[key]?.let { stringResource(it) } ?: key, tasteSigned(value))
             }
             HorizontalDivider()
             TasteKeyValue(stringResource(R.string.screening_detail_ranking_points), tastePoints(trace.rawPoints))
@@ -307,8 +307,8 @@ internal fun TasteScoreDetails(trace: ScreeningScoreTrace) {
             TasteKeyValue(stringResource(R.string.screening_detail_selection_points), tastePoints(trace.selectionPoints))
         }
     }
-    Text(if (trace.shortlist.isEmpty()) "No new weighted choice is recorded for this calculation."
-        else "${trace.shortlist.size} titles in the weighted shortlist, from ${trace.poolSize} eligible titles.",
+    Text(if (trace.shortlist.isEmpty()) stringResource(R.string.screening_details_no_new_weighted_choice_is_recorded_for)
+        else stringResource(R.string.screening_details_shortlist_count, trace.shortlist.size, trace.poolSize),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(stringResource(com.example.R.string.screening_taste_calculated, tasteDate(trace.generatedAt)),
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -327,7 +327,7 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)) {
-                TasteIcon(R.drawable.ic_custom_back, description = "Back")
+                TasteIcon(R.drawable.ic_custom_back, description = stringResource(R.string.common_back))
             }
             val color = MaterialTheme.colorScheme
             val searchTitlesDescription = stringResource(R.string.a11y_search_saved_titles)
@@ -344,7 +344,7 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
                             if (search.isEmpty()) Text(stringResource(R.string.screening_taste_components_search_saved_titles), style = MaterialTheme.typography.bodyLarge, color = color.onSurfaceVariant)
                             field()
                         }
-                        if (search.isNotEmpty()) IconButton(onClick = { onSearch("") }) { TasteIcon(R.drawable.ic_custom_close, description = "Clear search") }
+                        if (search.isNotEmpty()) IconButton(onClick = { onSearch("") }) { TasteIcon(R.drawable.ic_custom_close, description = stringResource(R.string.screening_details_clear_search)) }
                     }
                 })
         }
@@ -361,15 +361,15 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("all" to "All", "ready" to "Ready to suggest", "excluded" to "Not suggested")) { (key, label) ->
-                        FilterChip(selected = filter == key, onClick = { onFilter(key) }, label = { Text(label) })
+                    items(listOf("all" to R.string.screening_details_all, "ready" to R.string.screening_eligibility_ready, "excluded" to R.string.screening_badge_excluded)) { (key, label) ->
+                        FilterChip(selected = filter == key, onClick = { onFilter(key) }, label = { Text(stringResource(label)) })
                     }
                 }
             }
             if (filtered.isEmpty()) item {
-                TasteEmpty(if (search.isBlank()) "No titles here" else "No matching titles",
-                    if (search.isBlank()) "Try another filter or save a movie or show." else "Try another title or clear your search.",
-                    if (search.isNotBlank()) "Clear search" else "Show all titles", { onSearch(""); onFilter("all") })
+                TasteEmpty(if (search.isBlank()) stringResource(R.string.screening_details_no_titles_here) else stringResource(R.string.screening_details_no_matching_titles),
+                    if (search.isBlank()) stringResource(R.string.screening_details_try_another_filter_or_save_a_movie) else stringResource(R.string.screening_details_try_another_title_or_clear_your_search),
+                    if (search.isNotBlank()) stringResource(R.string.screening_details_clear_search) else stringResource(R.string.screening_details_show_all_titles), { onSearch(""); onFilter("all") })
             }
             items(filtered, key = { it.first.key }) { (title, state) ->
                 TasteGroup { TasteMediaRow(title.item, tasteKind(title.item), { focus.clearFocus(); onSelect(title.item.id) }, tasteEligibilityLabel(state)) }
@@ -378,8 +378,9 @@ internal fun TasteSavedTitles(items: List<Pair<ScreeningCanonicalTitle, Screenin
     }
 }
 
+@Composable
 internal fun tasteKind(item: SavedItem): String = when (ScreeningRecommendationEngine.kind(item)) {
-    "movie" -> "Movie"; "tv" -> "TV show"; else -> item.mediaType?.replaceFirstChar { it.titlecase() } ?: "Saved media"
+    "movie" -> stringResource(R.string.dock_movie); "tv" -> stringResource(R.string.screening_widget_kind_show); else -> item.mediaType?.replaceFirstChar { it.titlecase() } ?: stringResource(R.string.screening_details_saved_media)
 }
 
 @Composable
