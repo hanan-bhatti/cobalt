@@ -54,7 +54,7 @@ class TraktSyncWorker(
                 TraktSyncEngine.uploadStarted(applicationContext)
                 authManager.refreshAccessTokenIfNeeded()
                 val sent = com.example.data.remote.trakt.TraktOutbox.drain(applicationContext, TraktSyncEngine.getApiService())
-                TraktSyncEngine.uploadFinished(sent)
+                TraktSyncEngine.uploadFinished(applicationContext, sent)
                 return Result.success()
             }
             val result = TraktSyncEngine.performSync(

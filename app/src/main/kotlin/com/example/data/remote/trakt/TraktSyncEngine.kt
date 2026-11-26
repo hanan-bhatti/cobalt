@@ -61,9 +61,12 @@ data class TraktSyncSummary(
     val totalItems: Int = 0,
     val pendingChanges: Int = 0
 ) {
-    val message: String
-        get() = "Synced $moviesSynced movies and $showsSynced TV series ($totalItems total items updated)." +
-            if (pendingChanges > 0) " $pendingChanges local changes remain queued. Review Pending Trakt changes." else ""
+    fun message(context: Context): String =
+        if (pendingChanges > 0) {
+            context.getString(com.example.R.string.trakt_sync_summary_pending, moviesSynced, showsSynced, totalItems, pendingChanges)
+        } else {
+            context.getString(com.example.R.string.trakt_sync_summary, moviesSynced, showsSynced, totalItems)
+        }
 }
 
 object TraktSyncEngine {
@@ -95,9 +98,9 @@ object TraktSyncEngine {
     }
 
     internal fun uploadStarted(context: Context) { _syncStatus.value = TraktSyncStatus.Syncing(context.getString(com.example.R.string.trakt_sync_sending)) }
-    internal fun uploadFinished(result: TraktDrainResult) {
+    internal fun uploadFinished(context: Context, result: TraktDrainResult) {
         _syncStatus.value = TraktSyncStatus.Success(result.uploaded, if (result.unmatched)
-            "Matched changes sent. Unrecognized titles remain queued for retry." else "${result.uploaded} changes sent to Trakt.")
+            context.getString(com.example.R.string.trakt_sync_upload_unmatched) else context.resources.getQuantityString(com.example.R.plurals.trakt_sync_upload_sent, result.uploaded, result.uploaded))
     }
     internal fun uploadFailed(failure: Throwable) { _syncStatus.value = TraktSyncStatus.Error(TraktFailurePolicy.message(failure)) }
 
@@ -242,8 +245,8 @@ object TraktSyncEngine {
                         Log.i(TAG, "All Trakt categories are up-to-date with local library. Skipping download.")
                         val pending = db.traktOutboxDao().pendingCount(authManager.syncSessionId())
                         val summary = TraktSyncSummary(pendingChanges = pending)
-                        val upToDateMsg = if (pending == 0) "Everything is already up-to-date with Trakt."
-                            else "Trakt downloads are up-to-date. $pending local changes remain queued. Review Pending Trakt changes."
+                        val upToDateMsg = if (pending == 0) context.getString(com.example.R.string.trakt_sync_up_to_date)
+                            else context.getString(com.example.R.string.trakt_sync_up_to_date_pending, pending)
                         _syncStatus.value = TraktSyncStatus.Success(0, upToDateMsg)
                         authManager.setLastSyncTimestamp(syncStartedAt)
                         authManager.setLastSyncSummary(upToDateMsg)
@@ -904,14 +907,14 @@ object TraktSyncEngine {
             )
 
             authManager.setLastSyncTimestamp(syncStartedAt)
-            authManager.setLastSyncSummary(summary.message)
+            authManager.setLastSyncSummary(summary.message(context))
 
-            _syncStatus.value = TraktSyncStatus.Success(totalItems, summary.message)
+            _syncStatus.value = TraktSyncStatus.Success(totalItems, summary.message(context))
 
             if (isBackground && !com.example.CobaltApplication.isAppInForeground && totalItems > 0) {
                 TraktNotificationHelper.showCompleteNotification(
                     context = context,
-                    summary = summary.message
+                    summary = summary.message(context)
                 )
             } else {
                 TraktNotificationHelper.cancelNotification(context)

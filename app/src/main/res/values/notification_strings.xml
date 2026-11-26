@@ -66,4 +66,13 @@
     <string name="trakt_sync_ratings">Downloading ratings…</string>
     <string name="trakt_sync_watchlist">Downloading watchlist…</string>
     <string name="trakt_sync_disconnected">Connect your Trakt account to sync.</string>
+    <string name="trakt_sync_summary">Synced movies: %1$d. TV shows: %2$d. Items updated: %3$d.</string>
+    <string name="trakt_sync_summary_pending">Synced movies: %1$d. TV shows: %2$d. Items updated: %3$d. Pending changes: %4$d.</string>
+    <string name="trakt_sync_upload_unmatched">Matched changes sent. Unrecognized titles will retry.</string>
+    <string name="trakt_sync_up_to_date">Up to date with Trakt.</string>
+    <string name="trakt_sync_up_to_date_pending">Downloads are up to date. Pending changes: %1$d.</string>
+    <plurals name="trakt_sync_upload_sent">
+        <item quantity="one">Sent %1$d change to Trakt.</item>
+        <item quantity="other">Sent %1$d changes to Trakt.</item>
+    </plurals>
 </resources>
