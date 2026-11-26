@@ -485,7 +485,7 @@ fun HomeScreen(
                                 painter = painterResource(
                                     id = if (isAllSelected) R.drawable.ic_custom_select_all_bold else R.drawable.ic_custom_select_all
                                 ),
-                                contentDescription = if (isAllSelected) "Deselect all" else "Select all",
+                                contentDescription = if (isAllSelected) stringResource(R.string.home_copy_deselect_all) else stringResource(R.string.home_copy_select_all),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -574,7 +574,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = if (isListView) R.drawable.ic_custom_grid else R.drawable.ic_custom_list),
-                                contentDescription = if (isListView) "Switch to Grid View" else "Switch to List View",
+                                contentDescription = if (isListView) stringResource(R.string.home_copy_switch_to_grid_view) else stringResource(R.string.home_copy_switch_to_list_view),
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
                         }
@@ -721,14 +721,14 @@ fun HomeScreen(
                     // State C: User has saved items, but current category/filter has no results
                     val filterCategory = remember(selectedFolder) {
                         when (selectedFolder) {
-                            "Videos" -> Triple("No videos found", "There are no saved videos matching this view.", R.drawable.ic_custom_video)
-                            "Images" -> Triple("No images found", "There are no saved images matching this view.", R.drawable.ic_custom_image)
-                            "Links" -> Triple("No links found", "There are no saved links matching this view.", R.drawable.ic_custom_link)
-                            "Notes" -> Triple("No notes found", "There are no saved notes matching this view.", R.drawable.ic_custom_text)
-                            "Audio" -> Triple("No audio found", "There are no saved audio clips matching this view.", R.drawable.ic_custom_voice)
-                            "Code" -> Triple("No code found", "There are no saved code snippets matching this view.", R.drawable.ic_custom_code)
-                            "Archive" -> Triple("Archive is empty", "There are no archived items matching this view.", R.drawable.ic_custom_archive)
-                            else -> Triple("No items in $selectedFolder", "There are no saved items matching this view.", R.drawable.ic_custom_folder)
+                            "Videos" -> Triple(stringResource(R.string.home_copy_no_videos_found), stringResource(R.string.home_copy_there_are_no_saved_videos_matching_this_view), R.drawable.ic_custom_video)
+                            "Images" -> Triple(stringResource(R.string.home_copy_no_images_found), stringResource(R.string.home_copy_there_are_no_saved_images_matching_this_view), R.drawable.ic_custom_image)
+                            "Links" -> Triple(stringResource(R.string.home_copy_no_links_found), stringResource(R.string.home_copy_there_are_no_saved_links_matching_this_view), R.drawable.ic_custom_link)
+                            "Notes" -> Triple(stringResource(R.string.home_copy_no_notes_found), stringResource(R.string.home_copy_there_are_no_saved_notes_matching_this_view), R.drawable.ic_custom_text)
+                            "Audio" -> Triple(stringResource(R.string.home_copy_no_audio_found), stringResource(R.string.home_copy_there_are_no_saved_audio_clips_matching_this), R.drawable.ic_custom_voice)
+                            "Code" -> Triple(stringResource(R.string.home_copy_no_code_found), stringResource(R.string.home_copy_there_are_no_saved_code_snippets_matching_this), R.drawable.ic_custom_code)
+                            "Archive" -> Triple(stringResource(R.string.home_copy_archive_is_empty), stringResource(R.string.home_copy_there_are_no_archived_items_matching_this_view), R.drawable.ic_custom_archive)
+                            else -> Triple(stringResource(R.string.home_copy_empty_folder, selectedFolder), stringResource(R.string.home_copy_there_are_no_saved_items_matching_this_view), R.drawable.ic_custom_folder)
                         }
                     }
                     Box(

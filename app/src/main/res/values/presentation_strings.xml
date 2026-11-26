@@ -1159,4 +1159,24 @@
         <item quantity="one">Save %1$d link</item>
         <item quantity="other">Save %1$d links</item>
     </plurals>
+    <string name="home_copy_no_videos_found">No videos found</string>
+    <string name="home_copy_there_are_no_saved_videos_matching_this_view">There are no saved videos matching this view.</string>
+    <string name="home_copy_no_images_found">No images found</string>
+    <string name="home_copy_there_are_no_saved_images_matching_this_view">There are no saved images matching this view.</string>
+    <string name="home_copy_no_links_found">No links found</string>
+    <string name="home_copy_there_are_no_saved_links_matching_this_view">There are no saved links matching this view.</string>
+    <string name="home_copy_no_notes_found">No notes found</string>
+    <string name="home_copy_there_are_no_saved_notes_matching_this_view">There are no saved notes matching this view.</string>
+    <string name="home_copy_no_audio_found">No audio found</string>
+    <string name="home_copy_there_are_no_saved_audio_clips_matching_this">There are no saved audio clips matching this view.</string>
+    <string name="home_copy_no_code_found">No code found</string>
+    <string name="home_copy_there_are_no_saved_code_snippets_matching_this">There are no saved code snippets matching this view.</string>
+    <string name="home_copy_archive_is_empty">Archive is empty</string>
+    <string name="home_copy_there_are_no_archived_items_matching_this_view">There are no archived items matching this view.</string>
+    <string name="home_copy_there_are_no_saved_items_matching_this_view">There are no saved items matching this view.</string>
+    <string name="home_copy_deselect_all">Deselect all</string>
+    <string name="home_copy_select_all">Select all</string>
+    <string name="home_copy_switch_to_grid_view">Switch to Grid View</string>
+    <string name="home_copy_switch_to_list_view">Switch to List View</string>
+    <string name="home_copy_empty_folder">No items in %1$s</string>
 </resources>
