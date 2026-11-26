@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_action_ocr">OCR</string>
+    <string name="dock_action_note">Note</string>
+    <string name="dock_action_link">Link</string>
+    <string name="dock_action_hub">Hub</string>
+    <string name="dock_paste_link">Paste a link…</string>
+    <string name="dock_write_note">Write a note…</string>
+    <string name="dock_clear_input">Clear input</string>
+    <string name="dock_paste_clipboard">Paste from clipboard</string>
+    <string name="dock_save_link">Save link</string>
+    <string name="dock_save_note">Save note</string>
+    <string name="dock_link_saved">Already saved</string>
+    <string name="dock_link_child_saved">A page from this site is already saved</string>
+    <string name="dock_link_parent_saved">This site is already saved</string>
+    <string name="dock_just_now">Just now</string>
+    <string name="dock_transcript">TRANSCRIPT</string>
+    <string name="dock_extracted_text">EXTRACTED TEXT</string>
+    <string name="dock_visit_link">Visit link</string>
+    <string name="dock_copy_preview">Copy preview</string>
+    <string name="dock_copy">Copy</string>
+    <string name="dock_open_link">Open link</string>
+    <string name="dock_open_hub">Open in Hub</string>
+    <string name="dock_share">Share</string>
+    <string name="dock_open_cobalt">Open in Cobalt</string>
+    <string name="dock_movie">Movie</string>
+    <string name="dock_tv">TV</string>
+    <string name="dock_minutes_ago">%1$dm ago</string>
+    <string name="dock_hours_ago">%1$dh ago</string>
+    <string name="dock_days_ago">%1$dd ago</string>
+    <string name="dock_paste_value">Paste %1$s</string>
+    <string name="dock_media_type_year">%1$s • %2$s</string>
+    <string name="dock_clip_note_preview">Note preview</string>
+    <string name="dock_clip_content">Copied content</string>
+</resources>

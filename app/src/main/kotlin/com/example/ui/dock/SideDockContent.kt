@@ -560,7 +560,7 @@ fun SideDockContent(
                             ) {
                                 QuickActionItem(
                                     iconRes = R.drawable.ic_custom_ocr,
-                                    label = "OCR",
+                                    label = stringResource(R.string.dock_action_ocr),
                                     isSelected = false,
                                     useBlur = useBlur,
                                     onClick = {
@@ -569,7 +569,7 @@ fun SideDockContent(
                                 )
                                 QuickActionItem(
                                     iconRes = R.drawable.ic_custom_text,
-                                    label = "Note",
+                                    label = stringResource(R.string.dock_action_note),
                                     isSelected = dockInputMode == DockInputMode.NOTE,
                                     useBlur = useBlur,
                                     onClick = {
@@ -580,7 +580,7 @@ fun SideDockContent(
                                 )
                                 QuickActionItem(
                                     iconRes = R.drawable.ic_custom_link,
-                                    label = "Link",
+                                    label = stringResource(R.string.dock_action_link),
                                     isSelected = dockInputMode == DockInputMode.LINK,
                                     useBlur = useBlur,
                                     onClick = {
@@ -591,7 +591,7 @@ fun SideDockContent(
                                 )
                                 QuickActionItem(
                                     iconRes = R.drawable.ic_custom_movie,
-                                    label = "Hub",
+                                    label = stringResource(R.string.dock_action_hub),
                                     isSelected = currentMode == SideDockMode.HUB,
                                     useBlur = useBlur,
                                     onClick = {
@@ -600,7 +600,7 @@ fun SideDockContent(
                                 )
                                 QuickActionItem(
                                     iconRes = R.drawable.ic_nav_home_outline,
-                                    label = "Home",
+                                    label = stringResource(R.string.settings_home),
                                     isSelected = false,
                                     useBlur = useBlur,
                                     onClick = {
@@ -650,9 +650,9 @@ fun SideDockContent(
                                                 if (currentText.isEmpty()) {
                                                     val clipboardValue = if (dockInputMode == DockInputMode.LINK) clipboardUrl.orEmpty() else clipboardText
                                                     val placeholderText = if (clipboardValue.isNotBlank()) {
-                                                        "Paste " + com.example.util.ItemTitleResolver.truncateSafely(
-                                                            clipboardValue.take(160).replace(Regex("\\s+"), " ").trim(), 80)
-                                                    } else if (dockInputMode == DockInputMode.LINK) "Paste a link…" else "Write a note…"
+                                                        stringResource(R.string.dock_paste_value, com.example.util.ItemTitleResolver.truncateSafely(
+                                                            clipboardValue.take(160).replace(Regex("\\s+"), " ").trim(), 80))
+                                                    } else if (dockInputMode == DockInputMode.LINK) stringResource(R.string.dock_paste_link) else stringResource(R.string.dock_write_note)
                                                     Text(
                                                         text = placeholderText,
                                                         style = MaterialTheme.typography.bodyMedium.copy(
@@ -706,7 +706,7 @@ fun SideDockContent(
                                                 IconButton(onClick = {
                                                     if (dockInputMode == DockInputMode.LINK) linkText = "" else { noteText = ""; pendingDockNote = null }
                                                 }, enabled = !dockSaving, modifier = Modifier.size(24.dp)) {
-                                                    Icon(painterResource(R.drawable.ic_dock_close), "Clear input",
+                                                    Icon(painterResource(R.drawable.ic_dock_close), stringResource(R.string.dock_clear_input),
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                                 }
                                             } else if (if (dockInputMode == DockInputMode.LINK) hasClipboardUrl else clipboardText.isNotBlank()) {
@@ -718,7 +718,7 @@ fun SideDockContent(
                                                     } else noteText = clipboardText
                                                     inputFocusRequester.requestFocus()
                                                 }, enabled = !dockSaving, modifier = Modifier.size(24.dp)) {
-                                                    Icon(painterResource(R.drawable.ic_custom_paste), "Paste from clipboard",
+                                                    Icon(painterResource(R.drawable.ic_custom_paste), stringResource(R.string.dock_paste_clipboard),
                                                         tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                                 }
                                             }
@@ -739,7 +739,7 @@ fun SideDockContent(
                                             ) {
                                                 Icon(
                                                     painter = painterResource(id = R.drawable.ic_custom_send),
-                                                    contentDescription = if (dockInputMode == DockInputMode.LINK) "Save Link" else "Save Note",
+                                                    contentDescription = if (dockInputMode == DockInputMode.LINK) stringResource(R.string.dock_save_link) else stringResource(R.string.dock_save_note),
                                                     tint = if (isSendable) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                                     modifier = Modifier.size(18.dp)
                                                 )
@@ -754,9 +754,9 @@ fun SideDockContent(
                                             }
                                             if (inlineEval != null && inlineEval.type != LinkRulesConfig.LinkHierarchyType.NONE) {
                                                 val bannerNotice = when (inlineEval.type) {
-                                                    LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> "Already saved in your library"
-                                                    LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> "Inner page already saved from this site"
-                                                    LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> "Main website already in your library"
+                                                    LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> stringResource(R.string.dock_link_saved)
+                                                    LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> stringResource(R.string.dock_link_child_saved)
+                                                    LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> stringResource(R.string.dock_link_parent_saved)
                                                     else -> ""
                                                 }
                                                 if (bannerNotice.isNotEmpty()) {
@@ -1127,6 +1127,7 @@ private fun RecentItemRow(
     }
 }
 
+@Composable
 private fun formatTimestamp(timestamp: Long): String {
     val diff = System.currentTimeMillis() - timestamp
     val oneMinute = 60 * 1000L
@@ -1134,11 +1135,10 @@ private fun formatTimestamp(timestamp: Long): String {
     val oneDay = 24 * oneHour
 
     return when {
-        diff < 0L -> "Just now"
-        diff < oneMinute -> "Just now"
-        diff < oneHour -> "${diff / oneMinute}m ago"
-        diff < oneDay -> "${diff / oneHour}h ago"
-        diff < 7 * oneDay -> "${diff / oneDay}d ago"
+        diff < oneMinute -> stringResource(R.string.dock_just_now)
+        diff < oneHour -> stringResource(R.string.dock_minutes_ago, diff / oneMinute)
+        diff < oneDay -> stringResource(R.string.dock_hours_ago, diff / oneHour)
+        diff < 7 * oneDay -> stringResource(R.string.dock_days_ago, diff / oneDay)
         else -> SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(timestamp))
     }
 }
@@ -1204,7 +1204,7 @@ private fun DockItemDetailBody(
             else -> item.content
         }
         coroutineScope.launch {
-            val clipData = ClipData.newPlainText(if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) "Note preview" else "Copied content", textToCopy)
+            val clipData = ClipData.newPlainText(if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) context.getString(R.string.dock_clip_note_preview) else context.getString(R.string.dock_clip_content), textToCopy)
             clipboard.setClipEntry(clipData.toClipEntry())
             Toast.makeText(context, if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) context.getString(R.string.dock_preview_copied) else context.getString(R.string.dock_copied), Toast.LENGTH_SHORT).show()
         }
@@ -1383,7 +1383,7 @@ private fun DockItemDetailBody(
                         // Only show clean extracted text / transcription if present:
                         if (!item.extractedText.isNullOrBlank()) {
                             Text(
-                                text = if (item.type == SavedItemType.AUDIO) "TRANSCRIPT" else "EXTRACTED TEXT",
+                                text = if (item.type == SavedItemType.AUDIO) stringResource(R.string.dock_transcript) else stringResource(R.string.dock_extracted_text),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
@@ -1442,7 +1442,7 @@ private fun DockItemDetailBody(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = host ?: "Visit Link",
+                                    text = host ?: stringResource(R.string.dock_visit_link),
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         color = MaterialTheme.colorScheme.primary,
                                         fontSize = 11.5.sp,
@@ -1551,16 +1551,16 @@ private fun DockItemDetailBody(
                     Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         DockPreviewAction(R.drawable.ic_custom_copy,
-                            if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) "Copy preview" else "Copy",
+                            if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) stringResource(R.string.dock_copy_preview) else stringResource(R.string.dock_copy),
                             enabled = hasTextToCopy, onClick = { copyContent() })
                         if (item.type == SavedItemType.LINK && item.content.startsWith("http")) {
-                            DockPreviewAction(R.drawable.ic_custom_globe, "Open link", onClick = { onOpenLink(item.content) })
+                            DockPreviewAction(R.drawable.ic_custom_globe, stringResource(R.string.dock_open_link), onClick = { onOpenLink(item.content) })
                         } else if (item.type == SavedItemType.MEDIA) {
-                            DockPreviewAction(R.drawable.ic_custom_movie, "Open in Hub", onClick = onOpenInApp)
+                            DockPreviewAction(R.drawable.ic_custom_movie, stringResource(R.string.dock_open_hub), onClick = onOpenInApp)
                         } else {
-                            DockPreviewAction(R.drawable.ic_custom_share, "Share", onClick = { shareContent() })
+                            DockPreviewAction(R.drawable.ic_custom_share, stringResource(R.string.dock_share), onClick = { shareContent() })
                         }
-                        DockPreviewAction(R.drawable.ic_custom_link_external, "Open in Cobalt", onClick = onOpenInApp)
+                        DockPreviewAction(R.drawable.ic_custom_link_external, stringResource(R.string.dock_open_cobalt), onClick = onOpenInApp)
                     }
                 }
             }
@@ -1888,12 +1888,12 @@ private fun MediaHubSubpageContent(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 val typeLabel = when (item.mediaType.lowercase()) {
-                                    "movie" -> "Movie"
-                                    "tv", "tv show", "tv_show" -> "TV"
-                                    "anime" -> "Anime"
+                                    "movie" -> stringResource(R.string.dock_movie)
+                                    "tv", "tv show", "tv_show" -> stringResource(R.string.dock_tv)
+                                    "anime" -> stringResource(R.string.screening_source_anime_label)
                                     else -> item.mediaType.replaceFirstChar { it.uppercase() }
                                 }
-                                val meta = if (!item.releaseYear.isNullOrBlank()) "$typeLabel • ${item.releaseYear}" else typeLabel
+                                val meta = if (!item.releaseYear.isNullOrBlank()) stringResource(R.string.dock_media_type_year, typeLabel, item.releaseYear) else typeLabel
                                 Text(
                                     text = meta,
                                     style = MaterialTheme.typography.labelSmall.copy(
