@@ -1430,7 +1430,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(if (isExpanded) "Collapse Details" else "View Details", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(if (isExpanded) R.string.folder_hide_details else R.string.folder_show_details), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                     onClick = {
                         showContextMenu = false
                         isExpanded = !isExpanded
@@ -1552,7 +1552,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(if (isArchived) "Unarchive" else "Archive", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
                     onClick = {
                         showContextMenu = false
                         if (isArchived) {

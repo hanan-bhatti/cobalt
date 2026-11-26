@@ -612,7 +612,7 @@ fun ClassicArchiveItemCard(
             )
             val isArchived = item.isArchived
             DropdownMenuItem(
-                text = { Text(if (isArchived) "Restore from Archive" else "Archive") },
+                text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action)) },
                 onClick = { showContextMenu = false; onArchive() },
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
@@ -978,7 +978,7 @@ fun ClassicArchiveItemRow(
             )
             val isArchived = item.isArchived
             DropdownMenuItem(
-                text = { Text(if (isArchived) "Restore from Archive" else "Archive") },
+                text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action)) },
                 onClick = { showContextMenu = false; onArchive() },
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
@@ -1762,7 +1762,7 @@ fun EditorialArchiveItemCard(
             )
             val isArchived = item.isArchived
             DropdownMenuItem(
-                text = { Text(if (isArchived) "Restore from Archive" else "Archive", style = MaterialTheme.typography.bodyMedium) },
+                text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), style = MaterialTheme.typography.bodyMedium) },
                 onClick = { showContextMenu = false; onArchive() },
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )
@@ -2069,7 +2069,7 @@ fun EditorialArchiveItemRow(
             )
             val isArchived = item.isArchived
             DropdownMenuItem(
-                text = { Text(if (isArchived) "Restore from Archive" else "Archive", style = MaterialTheme.typography.bodyMedium) },
+                text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), style = MaterialTheme.typography.bodyMedium) },
                 onClick = { showContextMenu = false; onArchive() },
                 leadingIcon = { Icon(painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive), null, modifier = Modifier.size(20.dp)) }
             )

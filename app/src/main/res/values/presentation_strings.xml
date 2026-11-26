@@ -1188,4 +1188,8 @@
     <string name="heatmap_monday">M</string>
     <string name="heatmap_wednesday">W</string>
     <string name="heatmap_friday">F</string>
+    <string name="archive_restore_action">Restore from Archive</string>
+    <string name="archive_move_action">Move to Archive</string>
+    <string name="folder_hide_details">Hide details</string>
+    <string name="folder_show_details">View details</string>
 </resources>
