@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
@@ -160,7 +161,7 @@ fun FaqScreen(
                     Column {
                         Text(stringResource(R.string.legal_screen_faq), fontWeight = FontWeight.Bold)
                         Text(
-                            text = "${entries.size} questions answered",
+                            text = pluralStringResource(R.plurals.faq_question_count, entries.size, entries.size),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.secondary
                         )

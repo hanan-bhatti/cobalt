@@ -1311,4 +1311,12 @@
     <string name="editor_action_unavailable">This action is unavailable. Your text is unchanged.</string>
     <string name="folder_name_character_count">%1$d/%2$d</string>
     <string name="release_version_date">v%1$s • %2$s</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="faq_question_count">
+        <item quantity="one">%1$d question answered</item>
+        <item quantity="other">%1$d questions answered</item>
+    </plurals>
 </resources>

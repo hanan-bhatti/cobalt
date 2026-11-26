@@ -19,6 +19,7 @@
 package com.example.ui.screens
 
 import com.example.ui.labelResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -395,7 +396,7 @@ fun SearchScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${displayItems.size} RESULTS",
+                        text = pluralStringResource(R.plurals.search_result_count, displayItems.size, displayItems.size),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),

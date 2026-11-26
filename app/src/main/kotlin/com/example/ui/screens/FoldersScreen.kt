@@ -654,7 +654,7 @@ fun SystemCategoryCard(
                 )
             }
             Text(
-                text = "$count items",
+                text = pluralStringResource(R.plurals.folders_item_count, count, count),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                 color = baseColor.copy(alpha = 0.8f)
             )
@@ -735,7 +735,7 @@ fun PinnedFolderCard(
                     )
                 }
                 Text(
-                    text = "$count items",
+                    text = pluralStringResource(R.plurals.folders_item_count, count, count),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                 )
@@ -806,7 +806,7 @@ fun FolderDirectoryItem(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "$count items",
+                        text = pluralStringResource(R.plurals.folders_item_count, count, count),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                         color = themeColor.copy(alpha = 0.8f)
                     )
