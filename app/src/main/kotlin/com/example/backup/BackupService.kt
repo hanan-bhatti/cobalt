@@ -608,7 +608,7 @@ class BackupService private constructor(private val context:Context) {
                             mutable.update { state -> state.copy(processed = done, total = total) }
                             phase("Verifying saved files", done, total)
                         }
-                        require(repo.warnings.isEmpty()) { repo.warnings.first() }
+                        require(repo.warnings.isEmpty()) { context.getString(repo.warnings.first()) }
                         phase("Calculating saved size")
                         destinationStatus(destination) { it.copy(lastCheck = System.currentTimeMillis(), bytes = repo.size(), error = "", integrityAttention = false) }
                         completed++
@@ -749,7 +749,7 @@ class BackupService private constructor(private val context:Context) {
             val latest = repo.recoveryCheckpoints(verifyPayloads = false).firstOrNull { it.deviceId == checkpoint.deviceId && it.policyVersion == checkpoint.policyVersion }
             BackupRestorePreview(checkpoint.copy(records = records, selectedItems = records.size,
                 folders = latest?.folders ?: checkpoint.folders, preferences = latest?.preferences ?: checkpoint.preferences,
-                issues = (checkpoint.issues + latest?.issues.orEmpty()).distinctBy { it.itemId + it.part }), repo.warnings.distinct())
+                issues = (checkpoint.issues + latest?.issues.orEmpty()).distinctBy { it.itemId + it.part }), repo.warnings.distinct().map { context.getString(it) })
         } finally { key.fill(0) }
     }
     @Synchronized fun restore(checkpoint:BackupCheckpoint,selection:BackupSelection,recent:Boolean,restorePreferences:Boolean) {
@@ -820,7 +820,7 @@ class BackupService private constructor(private val context:Context) {
                 restorePassword = settings.restorePassword()
                 mutable.update { it.copy(available = points.sortedByDescending { point -> point.created }, restoreSource = source,
                     completed = true, paused = false, error = false, warning = repo.warnings.isNotEmpty(), phase = "Restore points ready",
-                    message = if (repo.warnings.isEmpty()) context.getString(R.string.backup_progress_unlocked_choose_point) else repo.warnings.distinct().joinToString("\n")) }
+                    message = if (repo.warnings.isEmpty()) context.getString(R.string.backup_progress_unlocked_choose_point) else repo.warnings.distinct().joinToString("\n") { context.getString(it) }) }
             } else {
                 val checkpoint = request.checkpoint
                 val overlay = if (request.recent && checkpoint.complete) repo.recovery(checkpoint, verifyPayloads = false) else emptyList()

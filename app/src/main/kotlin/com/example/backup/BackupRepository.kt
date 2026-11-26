@@ -72,7 +72,7 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
         sourceRead(payload.bytes)
         return payload
     }
-    val warnings=ArrayList<String>()
+    val warnings = ArrayList<Int>()
     internal var sourceRead: (Long) -> Unit = {}
     /** Bytes consumed by the uploader. SQLite may load a larger backing chunk for a split piece. */
     internal var sourceBytesRead = 0L
@@ -515,12 +515,12 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
                     val point = readCheckpoint(path); if (verifyPayloads) point.records.forEach(::verify); result.add(path to point)
                     if (newestCompleteOnly && point.complete) break
                 }
-                catch(failure:java.security.GeneralSecurityException){ warnings.add("A saved backup failed its integrity check. You can use an older backup.") }
-                catch(failure:IllegalArgumentException){ warnings.add("An incomplete saved backup was skipped. You can use an older backup.") }
-                catch(failure:com.squareup.moshi.JsonDataException){ warnings.add("An unsupported saved backup was skipped. You can use an older backup.") }
-                catch(failure:com.squareup.moshi.JsonEncodingException){warnings.add("An incomplete saved backup was skipped. You can use an older backup.")}
-                catch(failure:BackupStorageException){if(failure.code != "missing") throw failure; warnings.add("A saved backup has a missing file and was skipped. You can use an older backup.")}
-                catch(failure:java.util.zip.ZipException){warnings.add("A damaged saved backup was skipped. You can use an older backup.")}
+                catch(failure:java.security.GeneralSecurityException){ warnings.add(R.string.backup_warning_checkpoint_integrity) }
+                catch(failure:IllegalArgumentException){ warnings.add(R.string.backup_warning_checkpoint_incomplete) }
+                catch(failure:com.squareup.moshi.JsonDataException){ warnings.add(R.string.backup_warning_checkpoint_unsupported) }
+                catch(failure:com.squareup.moshi.JsonEncodingException){warnings.add(R.string.backup_warning_checkpoint_incomplete)}
+                catch(failure:BackupStorageException){if(failure.code != "missing") throw failure; warnings.add(R.string.backup_warning_checkpoint_missing_file)}
+                catch(failure:java.util.zip.ZipException){warnings.add(R.string.backup_warning_checkpoint_damaged)}
             }
         }
         return result.sortedByDescending { it.second.created }
@@ -542,7 +542,7 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
                     .onEach { if (verifyPayloads) verify(it) } }
                 catch (failure: Exception) {
                     if (!isBackupCorruption(failure)) throw failure
-                    warnings.add("A damaged or incomplete recent recovery copy was skipped.")
+                    warnings.add(R.string.backup_warning_recovery_damaged)
                     emptyList()
                 }
             }
@@ -554,10 +554,10 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
         var state:BackupCheckpoint?=null
         for(entry in entries) {
             try {state=readCheckpoint("$directory/${entry.name}");break}
-            catch(failure:java.security.GeneralSecurityException){warnings.add("A recent recovery list failed its check. An older list will be tried.")}
-            catch(failure:IllegalArgumentException){warnings.add("An incomplete recovery list was skipped.")}
-            catch(failure:com.squareup.moshi.JsonDataException){warnings.add("An unsupported recovery list was skipped.")}
-            catch(failure:com.squareup.moshi.JsonEncodingException){warnings.add("An incomplete recovery list was skipped.")}
+            catch(failure:java.security.GeneralSecurityException){warnings.add(R.string.backup_warning_recovery_integrity)}
+            catch(failure:IllegalArgumentException){warnings.add(R.string.backup_warning_recovery_incomplete)}
+            catch(failure:com.squareup.moshi.JsonDataException){warnings.add(R.string.backup_warning_recovery_unsupported)}
+            catch(failure:com.squareup.moshi.JsonEncodingException){warnings.add(R.string.backup_warning_recovery_incomplete)}
         }
         val saved=state ?: return@mapNotNull null
         val records=recovery(saved, verifyPayloads).filter {!it.tombstone && saved.selection.includes(it.item) && (!it.draft || saved.selection.drafts)}

@@ -316,4 +316,13 @@
     <string name="backup_restore_error_start_failed">The restore could not start. Free device storage and try again.</string>
     <string name="backup_restore_error_not_enough_storage">Not enough device storage to verify this restore. Free space or select fewer items.</string>
     <string name="backup_restore_error_item_changed">An item changed or was removed while restoring. Completed items are kept. Resume to check that item again.</string>
+    <string name="backup_warning_checkpoint_integrity">A saved backup failed its integrity check. You can use an older backup.</string>
+    <string name="backup_warning_checkpoint_incomplete">An incomplete saved backup was skipped. You can use an older backup.</string>
+    <string name="backup_warning_checkpoint_unsupported">An unsupported saved backup was skipped. You can use an older backup.</string>
+    <string name="backup_warning_checkpoint_missing_file">A saved backup has a missing file and was skipped. You can use an older backup.</string>
+    <string name="backup_warning_checkpoint_damaged">A damaged saved backup was skipped. You can use an older backup.</string>
+    <string name="backup_warning_recovery_damaged">A damaged or incomplete recent recovery copy was skipped.</string>
+    <string name="backup_warning_recovery_integrity">A recent recovery list failed its check. An older list will be tried.</string>
+    <string name="backup_warning_recovery_incomplete">An incomplete recovery list was skipped.</string>
+    <string name="backup_warning_recovery_unsupported">An unsupported recovery list was skipped.</string>
 </resources>
