@@ -38,7 +38,6 @@
     <string name="cobalt_selection_menus_ok">OK</string>
 
     <!-- CollapsibleCommonTopBar -->
-    <string name="collapsible_common_top_bar_a11y_back">Back</string>
 
     <!-- DeleteUndoHost -->
     <string name="delete_undo_host_undo">Undo</string>
@@ -261,7 +260,6 @@
     <string name="side_dock_content_cobalt_sidedock">Cobalt SideDock</string>
     <string name="side_dock_content_recents">RECENTS</string>
     <string name="side_dock_content_no_recent_items_yet">No recent items yet</string>
-    <string name="side_dock_content_a11y_back">Back</string>
     <string name="side_dock_content_preview_open_cobalt_for_the_complete_note">Preview · open Cobalt for the complete note</string>
     <string name="side_dock_content_retry">Retry</string>
     <string name="side_dock_content_media_hub">Media Hub</string>
@@ -275,7 +273,6 @@
     <!-- AboutScreen -->
     <string name="about_screen_about_cobalt">About Cobalt</string>
     <string name="about_screen_universal_local_archive">Universal local archive</string>
-    <string name="about_screen_a11y_back">Back</string>
     <string name="about_screen_a11y_github_repository">GitHub Repository</string>
     <string name="about_screen_cobalt">Cobalt</string>
     <string name="about_screen_a_universal_capture_tool_and_private_knowledge_archive">A universal capture tool and private knowledge archive.</string>
@@ -480,7 +477,6 @@
     <!-- FeedbackScreen -->
     <string name="feedback_screen_feedback_contributions">Feedback &amp; Contributions</string>
     <string name="feedback_screen_community_bug_reporting">COMMUNITY &amp; BUG REPORTING</string>
-    <string name="feedback_screen_a11y_back">Back</string>
     <string name="feedback_screen_bug_summary_title">Bug Summary Title *</string>
     <string name="feedback_screen_e_g_ocr_preview_freezes_on_rotation">e.g. OCR preview freezes on rotation</string>
     <string name="feedback_screen_detailed_description">Detailed Description *</string>
@@ -527,7 +523,6 @@
     <string name="folders_screen_a11y_new_folder">New Folder</string>
     <string name="folders_screen_a11y_customize">Customize</string>
     <string name="folders_screen_a11y_pinned">Pinned</string>
-    <string name="folders_screen_a11y_back">Back</string>
     <string name="folders_screen_a11y_capture">Capture</string>
     <string name="folders_screen_this_folder_is_empty">This Folder is empty</string>
     <string name="folders_screen_save_links_or_files_then_assign_them_to_this_folder_to">Save links or files, then assign them to this folder to organize.</string>
@@ -576,7 +571,6 @@
     <string name="lazy_markdown_note_this_note_could_not_be_rendered_use_plain_text_or_expor">This note could not be rendered. Use plain text or Export; its body is retained.</string>
 
     <!-- LegalScreen -->
-    <string name="legal_screen_a11y_back">Back</string>
     <string name="legal_screen_faq">FAQ</string>
 
     <!-- MediaDetailScreen -->
@@ -646,7 +640,6 @@
     <!-- ReleaseUpdatesScreen -->
     <string name="release_updates_screen_updates_changelog">Updates &amp; Changelog</string>
     <string name="release_updates_screen_version_history_releases">VERSION HISTORY &amp; RELEASES</string>
-    <string name="release_updates_screen_a11y_back">Back</string>
     <string name="release_updates_screen_cobalt">Cobalt</string>
     <string name="release_updates_screen_you_re_on_the_latest_version">You\'re on the latest version</string>
     <string name="release_updates_screen_check_again">Check Again</string>
@@ -730,7 +723,6 @@
     <string name="screening_widget_settings_screen_got_it">Got it</string>
 
     <!-- SearchScreen -->
-    <string name="search_screen_a11y_back">Back</string>
     <string name="search_screen_a11y_search">Search</string>
     <string name="search_screen_search">Search...</string>
     <string name="search_screen_a11y_clear_search">Clear search</string>
@@ -746,7 +738,6 @@
     <!-- SupportScreen -->
     <string name="support_screen_help_support">Help &amp; Support</string>
     <string name="support_screen_knowledge_base_faq">KNOWLEDGE BASE &amp; FAQ</string>
-    <string name="support_screen_a11y_back">Back</string>
     <string name="support_screen_how_can_we_help">How can we help?</string>
     <string name="support_screen_search_faqs_or_explore_categories_below">Search FAQs or explore categories below</string>
     <string name="support_screen_search_help_articles_faqs">Search help articles &amp; FAQs...</string>

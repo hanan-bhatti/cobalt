@@ -236,7 +236,7 @@ fun CollapsibleCommonTopBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_back),
-                        contentDescription = stringResource(R.string.collapsible_common_top_bar_a11y_back),
+                        contentDescription = stringResource(R.string.common_back),
                         modifier = Modifier.size(22.dp)
                     )
                 }

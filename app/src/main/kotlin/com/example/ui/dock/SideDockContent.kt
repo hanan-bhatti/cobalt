@@ -1241,7 +1241,7 @@ private fun DockItemDetailBody(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_back),
-                    contentDescription = stringResource(R.string.side_dock_content_a11y_back),
+                    contentDescription = stringResource(R.string.common_back),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1651,7 +1651,7 @@ private fun MediaHubSubpageContent(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_back),
-                    contentDescription = stringResource(R.string.side_dock_content_a11y_back),
+                    contentDescription = stringResource(R.string.common_back),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )

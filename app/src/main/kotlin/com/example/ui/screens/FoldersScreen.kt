@@ -886,7 +886,7 @@ fun FolderContentsBrowser(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = stringResource(R.string.folders_screen_a11y_back),
+                            contentDescription = stringResource(R.string.common_back),
 
                             )
                     }

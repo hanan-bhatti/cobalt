@@ -101,7 +101,7 @@ fun LegalScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = stringResource(R.string.legal_screen_a11y_back),
+                            contentDescription = stringResource(R.string.common_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -170,7 +170,7 @@ fun FaqScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = stringResource(R.string.legal_screen_a11y_back),
+                            contentDescription = stringResource(R.string.common_back),
                             modifier = Modifier.size(24.dp)
                         )
                     }

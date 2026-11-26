@@ -114,7 +114,7 @@ fun SearchScreen(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_back),
-                        contentDescription = stringResource(R.string.search_screen_a11y_back),
+                        contentDescription = stringResource(R.string.common_back),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp)
                     )
