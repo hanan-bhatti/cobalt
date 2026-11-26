@@ -668,7 +668,7 @@ private fun ExpressiveBugReportContent(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(stringResource(R.string.feedback_screen_done), maxLines = 1)
+                                Text(stringResource(R.string.common_done), maxLines = 1)
                             }
                         }
                     }
@@ -1201,7 +1201,7 @@ private fun ExpressiveFeatureRequestContent(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(stringResource(R.string.feedback_screen_done), maxLines = 1)
+                                Text(stringResource(R.string.common_done), maxLines = 1)
                             }
                         }
                     }

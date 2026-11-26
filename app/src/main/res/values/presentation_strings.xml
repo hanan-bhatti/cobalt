@@ -201,7 +201,6 @@
     <string name="text_import_action_split_now">Split now</string>
     <string name="text_import_action_split_into_notes">Split into notes</string>
     <string name="text_import_action_cancel_import">Cancel import</string>
-    <string name="text_import_action_done">Done</string>
     <string name="text_import_action_open_note">Open note</string>
     <string name="text_import_action_try_again">Try again</string>
 
@@ -375,7 +374,6 @@
 
     <!-- BookmarkTransferScreen -->
     <string name="bookmark_transfer_screen_completed_batches_are_kept_if_you_cancel">Completed batches are kept if you cancel.</string>
-    <string name="bookmark_transfer_screen_done">Done</string>
     <string name="bookmark_transfer_screen_try_again">Try again</string>
     <string name="bookmark_transfer_screen_import_bookmarks">Import bookmarks</string>
     <string name="bookmark_transfer_screen_choose_another_file">Choose another file</string>
@@ -490,7 +488,6 @@
     <string name="feedback_screen_attach_screenshot_or_recording">Attach Screenshot or Recording</string>
     <string name="feedback_screen_bug_report_submitted_thank_you_for_helping_us_improve_c">Bug Report Submitted! Thank you for helping us improve Cobalt.</string>
     <string name="feedback_screen_report_another">Report Another</string>
-    <string name="feedback_screen_done">Done</string>
     <string name="feedback_screen_preparing_github_issue">Preparing GitHub Issue...</string>
     <string name="feedback_screen_open_pre_filled_github_issue">Open Pre-filled GitHub Issue</string>
     <string name="feedback_screen_send_via_email_client">Send via Email Client</string>

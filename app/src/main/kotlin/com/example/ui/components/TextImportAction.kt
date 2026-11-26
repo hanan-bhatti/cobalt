@@ -122,7 +122,7 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_done)) }
+                        shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.common_done)) }
                     if (state.importedItem != null) {
                         Button(onClick = onOpen, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                             shape = RoundedCornerShape(20.dp)) { Text(stringResource(R.string.text_import_action_open_note)) }

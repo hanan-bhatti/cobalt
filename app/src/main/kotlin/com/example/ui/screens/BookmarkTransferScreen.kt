@@ -165,12 +165,12 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
             action = {
                 if (state.failed || state.cancelled) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = transfer::dismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
+                        OutlinedButton(onClick = transfer::dismiss, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
                         Button(onClick = {
                             if (state.exporting) transfer.prepareExport() else transfer.retryImport()
                         }, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_try_again)) }
                     }
-                } else Button(onClick = transfer::dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
+                } else Button(onClick = transfer::dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
             }
         ) {
             if (!state.exporting && state.parsed != null) item {
@@ -200,7 +200,7 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
     if (section == "links") {
         TransferSheet("Review links", if (parsed.entries.size > 100) "Showing the first 100 entries. All supported entries will be imported." else "Titles, addresses and descriptions from your file.",
             onDismiss = { section = "overview" }, action = {
-                FilledTonalButton(onClick = { section = "overview" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
+                FilledTonalButton(onClick = { section = "overview" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
             }) {
             items(parsed.entries.take(100)) { entry -> BookmarkPreviewRow(entry) }
             if (parsed.entries.isEmpty()) item { TransferExplanation("No supported links", "This file may contain empty folders or unsupported addresses.") }
@@ -247,7 +247,7 @@ private fun BookmarkImportFolders(state: BookmarkTransferController.State, trans
     var destinationPath by remember { mutableStateOf<List<String>?>(null) }
     val names = state.mapping.values.map { it.trim() }
     TransferSheet("Review folders", "Keep the file's folders or put all links in one destination.", onBack, action = {
-        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
+        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
     }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,7 +332,7 @@ private fun BookmarkExportSelection(state: BookmarkTransferController.State, tra
     val details = remember(folders) { folders.associateBy { it.name } }
     val visible = remember(state.exportFolders, search) { state.exportFolders.filter { it.contains(search.trim(), ignoreCase = true) } }
     TransferSheet("Choose links & folders", "${count(state.exportCount)} links selected for export", onBack, action = {
-        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_done)) }
+        FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
     }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

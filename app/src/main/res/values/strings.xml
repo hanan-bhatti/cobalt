@@ -58,4 +58,5 @@
     <string name="capture_destination_folders">Category: %1$s. Folders: %2$s. You can change folders before saving.</string>
     <string name="common_close">Close</string>
     <string name="common_back">Back</string>
+    <string name="common_done">Done</string>
 </resources>
