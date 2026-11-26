@@ -1,5 +1,7 @@
 package com.example.widget
 
+import com.example.R
+
 import com.example.media.recommendation.ScreeningRecommendation
 import com.example.media.recommendation.ScreeningRecommendationEngine
 import com.example.data.model.SavedItem
@@ -50,16 +52,25 @@ data class ScreeningPick(
                 "manga" -> "manga"
                 else -> ScreeningRecommendationEngine.kind(item) ?: "movie"
             }
-            val genre = when (kind) {
-                "anime" -> "Anime"
-                "manga" -> "Manga"
-                else -> if (kind == "tv") "TV show" else "Movie"
+            val genre = context.getString(when (kind) {
+                "anime" -> R.string.screening_source_anime_label
+                "manga" -> R.string.screening_source_manga_label
+                "tv" -> R.string.screening_widget_kind_show
+                else -> R.string.dock_movie
+            })
+            val duration = item.runtime?.takeIf { it in 1..1440 }?.let { minutes ->
+                when {
+                    minutes < 60 -> context.getString(R.string.screening_widget_duration_minutes, minutes)
+                    minutes % 60 == 0 -> context.getString(R.string.screening_widget_duration_hours, minutes / 60)
+                    else -> context.getString(R.string.screening_widget_duration_hours_minutes, minutes / 60, minutes % 60)
+                }
             }
-            val duration = item.runtime?.takeIf { it in 1..1440 }?.let {
-                if (it >= 60) "${it / 60} h${if (it % 60 > 0) " ${it % 60} min" else ""}" else "$it min"
+            val metadata = if (duration == null) genre else context.getString(R.string.screening_widget_metadata, genre, duration)
+            val title = item.title.ifBlank {
+                context.getString(if (kind == "tv") R.string.screening_widget_untitled_show else R.string.screening_widget_untitled_movie)
             }
-            return ScreeningPick(item.id, pick.key, item.title.ifBlank { "Untitled ${if (kind == "tv") "show" else "movie"}" }.take(180),
-                listOfNotNull(genre, duration).joinToString(" · ").take(180), pick.reason?.text(context).orEmpty().take(240),
+            return ScreeningPick(item.id, pick.key, title.take(180),
+                metadata.take(180), pick.reason?.text(context).orEmpty().take(240),
                 (item.backdropUrl?.takeIf { it.isNotBlank() } ?: item.thumbnailPath?.takeIf { it.isNotBlank() })?.take(2048), kind,
                 trace = ScreeningScoreTrace.from(pick))
         }

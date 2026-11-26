@@ -149,4 +149,11 @@
     <string name="screening_reason_rediscover">Saved %1$d days ago and not marked watched</string>
     <string name="screening_reason_watchlist">A pick from your saved watchlist</string>
     <string name="screening_reason_genre">Your feedback favors %1$s</string>
+    <string name="screening_widget_kind_show">TV show</string>
+    <string name="screening_widget_duration_minutes">%1$d min</string>
+    <string name="screening_widget_duration_hours">%1$d h</string>
+    <string name="screening_widget_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="screening_widget_metadata">%1$s · %2$s</string>
+    <string name="screening_widget_untitled_show">Untitled show</string>
+    <string name="screening_widget_untitled_movie">Untitled movie</string>
 </resources>
