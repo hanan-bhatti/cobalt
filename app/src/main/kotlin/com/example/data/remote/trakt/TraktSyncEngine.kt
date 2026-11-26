@@ -94,7 +94,7 @@ object TraktSyncEngine {
         _syncStatus.value = TraktSyncStatus.Idle
     }
 
-    internal fun uploadStarted() { _syncStatus.value = TraktSyncStatus.Syncing("Sending saved Trakt changes…") }
+    internal fun uploadStarted(context: Context) { _syncStatus.value = TraktSyncStatus.Syncing(context.getString(com.example.R.string.trakt_sync_sending)) }
     internal fun uploadFinished(result: TraktDrainResult) {
         _syncStatus.value = TraktSyncStatus.Success(result.uploaded, if (result.unmatched)
             "Matched changes sent. Unrecognized titles remain queued for retry." else "${result.uploaded} changes sent to Trakt.")
@@ -145,7 +145,7 @@ object TraktSyncEngine {
         val syncStartedAt = System.currentTimeMillis()
         val dirtyCategories = listOf("movies", "shows", "ratings", "watchlist").associateWith { authManager.dirtyCategory(it) }
         if (authManager.isSessionInvalid(sessionEpoch) || !authManager.hasValidToken()) {
-            val err = "Trakt is not connected. Connect account to sync."
+            val err = context.getString(com.example.R.string.trakt_sync_disconnected)
             _syncStatus.value = TraktSyncStatus.Error(err)
             return@withContext Result.failure(IllegalStateException(err))
         }
@@ -171,10 +171,10 @@ object TraktSyncEngine {
         }
 
         try {
-            updateProgress("Checking Trakt connection…", 0.02f)
+            updateProgress(context.getString(com.example.R.string.trakt_sync_checking), 0.02f)
             kotlinx.coroutines.withTimeout(20_000) { authManager.refreshAccessTokenIfNeeded() }
             // The cached profile is refreshed at login; it must not gate account data delivery.
-            updateProgress("Sending saved Trakt changes…", 0.05f)
+            updateProgress(context.getString(com.example.R.string.trakt_sync_sending), 0.05f)
             TraktOutbox.drain(context, getApiService(), db)
 
             val dao = db.savedItemDao()
@@ -269,7 +269,7 @@ object TraktSyncEngine {
                 var hasMore = true
                 var page = currentPage
                 while (hasMore) {
-                    updateProgress("Downloading watched shows (page $page)...", 0.15f + (page * 0.02f).coerceAtMost(0.25f))
+                    updateProgress(context.getString(com.example.R.string.trakt_sync_shows, page), 0.15f + (page * 0.02f).coerceAtMost(0.25f))
                     try {
                         val watchedShows = getApiService().getWatchedShows(page = page, limit = PAGE_SIZE)
                         Log.i(TAG, "Fetched ${watchedShows.size} watched shows from Trakt (page $page)")
@@ -490,7 +490,7 @@ object TraktSyncEngine {
                 var hasMore = true
                 var page = currentPage
                 while (hasMore) {
-                    updateProgress("Downloading watched movies (page $page)...", 0.45f + (page * 0.02f).coerceAtMost(0.20f))
+                    updateProgress(context.getString(com.example.R.string.trakt_sync_movies, page), 0.45f + (page * 0.02f).coerceAtMost(0.20f))
                     try {
                         val watchedMovies = getApiService().getWatchedMovies(page = page, limit = PAGE_SIZE)
                         Log.i(TAG, "Fetched ${watchedMovies.size} watched movies from Trakt (page $page)")
@@ -649,7 +649,7 @@ object TraktSyncEngine {
             }
 
             if (shouldSyncRatings && currentStep.startsWith(STEP_RATINGS)) {
-                updateProgress("Downloading personal ratings...", 0.70f)
+                updateProgress(context.getString(com.example.R.string.trakt_sync_ratings), 0.70f)
                 try {
                     val remoteRatings = mutableSetOf<Pair<String, Long>>()
                     // Re-read the snapshot on retry so omissions never clear an earlier page's records.
@@ -750,7 +750,7 @@ object TraktSyncEngine {
             }
 
             if (shouldSyncWatchlist && currentStep.startsWith(STEP_WATCHLIST)) {
-                updateProgress("Downloading watchlist...", 0.85f)
+                updateProgress(context.getString(com.example.R.string.trakt_sync_watchlist), 0.85f)
                 try {
                     val remoteWatchlist = mutableSetOf<Pair<String, Long>>()
                     var showWatchlistPage = 1

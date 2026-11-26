@@ -51,7 +51,7 @@ class TraktSyncWorker(
 
         return try {
             if (inputData.getBoolean("upload_only", false)) {
-                TraktSyncEngine.uploadStarted()
+                TraktSyncEngine.uploadStarted(applicationContext)
                 authManager.refreshAccessTokenIfNeeded()
                 val sent = com.example.data.remote.trakt.TraktOutbox.drain(applicationContext, TraktSyncEngine.getApiService())
                 TraktSyncEngine.uploadFinished(sent)

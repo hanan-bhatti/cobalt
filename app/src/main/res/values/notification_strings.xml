@@ -59,4 +59,11 @@
     <string name="notification_backup_short_backup">Backup</string>
     <string name="notification_backup_short_paused">Paused</string>
     <string name="notification_backup_resume">Resume</string>
+    <string name="trakt_sync_checking">Checking Trakt connection…</string>
+    <string name="trakt_sync_sending">Sending saved changes to Trakt…</string>
+    <string name="trakt_sync_shows">Downloading watched shows (page %1$d)…</string>
+    <string name="trakt_sync_movies">Downloading watched movies (page %1$d)…</string>
+    <string name="trakt_sync_ratings">Downloading ratings…</string>
+    <string name="trakt_sync_watchlist">Downloading watchlist…</string>
+    <string name="trakt_sync_disconnected">Connect your Trakt account to sync.</string>
 </resources>
