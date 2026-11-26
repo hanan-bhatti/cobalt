@@ -495,7 +495,7 @@ fun TraktSyncSettingsScreen(
                                 FilledTonalButton(
                                     onClick = {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clipboard.setPrimaryClip(ClipData.newPlainText("Trakt Code", authState.userCode))
+                                        clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.trakt_account_code_clipboard), authState.userCode))
                                         Toast.makeText(context, com.example.R.string.toast_trakt_sync_settings_screen_code_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                                     },
                                     shape = RoundedCornerShape(14.dp),
@@ -556,7 +556,9 @@ fun TraktSyncSettingsScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Logged in as @${authState.user?.username ?: "user"}",
+                                text = authState.user?.username?.let {
+                                    stringResource(R.string.trakt_account_signed_in_as, stringResource(R.string.trakt_account_handle, it))
+                                } ?: stringResource(R.string.trakt_account_connected),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
