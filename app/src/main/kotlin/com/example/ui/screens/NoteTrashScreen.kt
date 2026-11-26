@@ -179,13 +179,13 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
     if (turnOff) ExpressiveAlertDialog(onDismissRequest = { turnOff = false }, title = stringResource(R.string.trash_turn_off_title),
         text = { Text(stringResource(R.string.trash_turn_off_body, TrashPolicy.UNDO_GRACE_MS / 1000)) },
         confirmButtonText = stringResource(R.string.trash_turn_off), onConfirm = { turnOff = false; perform { manager.setEnabled(false); context.getString(R.string.trash_disabled) } },
-        dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { turnOff = false })
+        dismissButtonText = stringResource(R.string.common_cancel), onDismiss = { turnOff = false })
     removing?.let { item -> ExpressiveAlertDialog(onDismissRequest = { removing = null }, title = stringResource(R.string.trash_delete_title),
         text = { Text(stringResource(R.string.trash_delete_body)) },
         confirmButtonText = stringResource(R.string.trash_delete), onConfirm = { removing = null; perform { manager.deleteForever(item.id, item.deletedAt); context.getString(R.string.trash_deleted) } },
-        dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { removing = null }) }
+        dismissButtonText = stringResource(R.string.common_cancel), onDismiss = { removing = null }) }
     emptying?.let { reviewed -> ExpressiveAlertDialog(onDismissRequest = { emptying = null }, title = stringResource(R.string.trash_empty_title),
         text = { Text(pluralStringResource(R.plurals.trash_empty_body, reviewed.size, reviewed.size)) },
         confirmButtonText = stringResource(R.string.trash_empty), onConfirm = { emptying = null; perform { val count = manager.empty(reviewed); context.resources.getQuantityString(R.plurals.trash_deleted_count, count, count) } },
-        dismissButtonText = stringResource(R.string.trash_cancel), onDismiss = { emptying = null }) }
+        dismissButtonText = stringResource(R.string.common_cancel), onDismiss = { emptying = null }) }
 }

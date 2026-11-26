@@ -28,7 +28,7 @@
     <string name="reset_typography_confirm_title">Reset typography settings?</string>
     <string name="reset_typography_confirm_message">This will restore the default font, size, weight, line height, and spacing.</string>
     <string name="reset_typography_confirm_action">Reset</string>
-    <string name="reset_typography_cancel_action">Cancel</string>
+    <string name="common_cancel">Cancel</string>
     <string name="reset_typography_undo_action">Undo</string>
     <string name="reset_typography_snackbar">Typography reset to defaults</string>
 

@@ -950,7 +950,7 @@ fun DetailScreen(
                             itemTitle = item.displayTitle(context)
                         )
                     },
-                    dismissButtonText = stringResource(com.example.R.string.trash_cancel),
+                    dismissButtonText = stringResource(com.example.R.string.common_cancel),
                     isDestructive = false,
                     icon = painterResource(id = R.drawable.ic_custom_link_external)
                 )
@@ -1098,7 +1098,7 @@ fun DetailScreen(
                 viewModel.deleteSavedItem(item)
                 onClose()
             },
-            dismissButtonText = stringResource(com.example.R.string.trash_cancel),
+            dismissButtonText = stringResource(com.example.R.string.common_cancel),
             isDestructive = true
         )
     }

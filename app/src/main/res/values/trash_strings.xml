@@ -24,7 +24,7 @@
     <string name="trash_turn_off_body">New deletions skip Trash. You have %1$d seconds to undo. Items already in Trash keep their expiry dates.</string>
     <string name="trash_turn_off">Turn off</string>
     <string name="trash_disabled">Trash off</string>
-    <string name="trash_cancel">Cancel</string>
+    <string name="trash_cancel">@string/common_cancel</string>
     <string name="trash_delete_title">Delete permanently?</string>
     <string name="trash_delete_body">You’ll lose this item, its saved versions and recovery files. You can’t undo this.</string>
     <string name="trash_deleted">Item permanently deleted</string>

@@ -2204,12 +2204,12 @@ fun CaptureScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = stringResource(R.string.trash_cancel),
+                                contentDescription = stringResource(R.string.common_cancel),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.trash_cancel),
+                                text = stringResource(R.string.common_cancel),
                                 fontWeight = FontWeight.SemiBold,
                                 style = MaterialTheme.typography.labelLarge
                             )
@@ -3497,7 +3497,7 @@ fun CaptureScreen(
                 safeClearFocus()
                 viewModel.deleteEditingItem()
             },
-            dismissButtonText = stringResource(com.example.R.string.trash_cancel),
+            dismissButtonText = stringResource(com.example.R.string.common_cancel),
             isDestructive = true
         )
     }

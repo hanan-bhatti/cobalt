@@ -238,7 +238,7 @@ internal fun CobaltSelectionMenuHost(content: @Composable () -> Unit) {
                 TableDimension("Columns", columns, MarkdownTableEdits.MAX_COLUMNS) { columns = it }
             } },
             confirmButton = { TextButton(onClick = { controller.createTable = null; create(rows, columns) }) { Text(stringResource(R.string.cobalt_selection_menus_insert)) } },
-            dismissButton = { TextButton(onClick = { controller.createTable = null }) { Text(stringResource(R.string.trash_cancel)) } })
+            dismissButton = { TextButton(onClick = { controller.createTable = null }) { Text(stringResource(R.string.common_cancel)) } })
     }
     controller.error?.let { error -> AlertDialog(onDismissRequest = { controller.error = null },
         title = { Text(stringResource(R.string.cobalt_selection_menus_table_unchanged)) }, text = { Text(error) },

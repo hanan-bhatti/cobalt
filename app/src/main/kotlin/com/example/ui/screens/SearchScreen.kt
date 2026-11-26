@@ -192,7 +192,7 @@ fun SearchScreen(
                 Spacer(modifier = Modifier.width(16.dp))
 
                 Text(
-                    text = stringResource(R.string.trash_cancel),
+                    text = stringResource(R.string.common_cancel),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
                     fontSize = 16.sp,

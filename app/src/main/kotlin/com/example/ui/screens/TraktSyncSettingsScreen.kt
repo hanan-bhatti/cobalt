@@ -388,7 +388,7 @@ fun TraktSyncSettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             TextButton(onClick = { authManager.cancelAuth() }) {
-                                Text(stringResource(R.string.trash_cancel), color = MaterialTheme.colorScheme.outline)
+                                Text(stringResource(R.string.common_cancel), color = MaterialTheme.colorScheme.outline)
                             }
                         }
 
@@ -425,7 +425,7 @@ fun TraktSyncSettingsScreen(
                                     onClick = { authManager.cancelAuth() },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(stringResource(R.string.trash_cancel), color = MaterialTheme.colorScheme.outline)
+                                    Text(stringResource(R.string.common_cancel), color = MaterialTheme.colorScheme.outline)
                                 }
                                 Button(
                                     onClick = {
@@ -537,7 +537,7 @@ fun TraktSyncSettingsScreen(
                                 onClick = { authManager.cancelAuth() },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(stringResource(R.string.trash_cancel), color = MaterialTheme.colorScheme.outline)
+                                Text(stringResource(R.string.common_cancel), color = MaterialTheme.colorScheme.outline)
                             }
                         }
 
@@ -670,7 +670,7 @@ fun TraktSyncSettingsScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) { Text(stringResource(R.string.trakt_sync_settings_screen_use_default_credentials)) }
                 TextButton(onClick = { showAdvancedDialog = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.trash_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         }
@@ -720,7 +720,7 @@ fun TraktSyncSettingsScreen(
                     enabled = !isDisconnectingInProgress,
                     onClick = { showDisconnectDialog = false }
                 ) {
-                    Text(stringResource(R.string.trash_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

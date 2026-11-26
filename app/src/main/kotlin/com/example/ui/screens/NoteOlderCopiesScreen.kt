@@ -157,5 +157,5 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
                 catch (_: Exception) { message = context.getString(com.example.R.string.storage_version_restore_failed) }
                 finally { busy = false }
             }
-        }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { restoring = null }) }
+        }, dismissButtonText = stringResource(com.example.R.string.common_cancel), onDismiss = { restoring = null }) }
 }

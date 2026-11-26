@@ -335,7 +335,7 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                         }
                     }
                 },
-                dismissButtonText = stringResource(R.string.trash_cancel),
+                dismissButtonText = stringResource(R.string.common_cancel),
                 onDismiss = { confirmation = null }
             )
         }

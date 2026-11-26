@@ -319,7 +319,7 @@ fun InlineNewFolderCreator(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_close),
-                            contentDescription = stringResource(R.string.trash_cancel),
+                            contentDescription = stringResource(R.string.common_cancel),
                             modifier = Modifier.size(16.dp)
                         )
                     }

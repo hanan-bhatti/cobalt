@@ -50,7 +50,7 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
     if (resetIgnored) ExpressiveAlertDialog(onDismissRequest = { resetIgnored = false }, title = stringResource(R.string.media_settings_copy_allow_removed_titles_to_return),
         text = { Text(stringResource(R.string.media_settings_screen_titles_removed_in_cobalt_may_be_imported_again_during_t)) },
         confirmButtonText = stringResource(com.example.R.string.media_allow_titles_again), onConfirm = { scope.launch { db.mediaTombstoneDao().clearAll() }; resetIgnored = false },
-        dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { resetIgnored = false })
+        dismissButtonText = stringResource(com.example.R.string.common_cancel), onDismiss = { resetIgnored = false })
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding().nestedScroll(header.nestedScrollConnection)) {
         LazyColumn(state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
             top = height + 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),

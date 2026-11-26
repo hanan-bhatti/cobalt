@@ -1609,7 +1609,7 @@ fun FolderBrowseItemRow(
         onDismissRequest = { confirmDelete = false }, title = viewModel.deletionAction(),
         message = viewModel.deletionMessage(), confirmButtonText = viewModel.deletionAction(),
         onConfirm = { confirmDelete = false; viewModel.deleteSavedItem(item) },
-        dismissButtonText = stringResource(com.example.R.string.trash_cancel), isDestructive = true)
+        dismissButtonText = stringResource(com.example.R.string.common_cancel), isDestructive = true)
 
 }
 
@@ -1678,7 +1678,7 @@ fun FolderCustomizerDialog(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.trash_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

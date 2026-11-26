@@ -183,7 +183,7 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         text = { Text(stringResource(com.example.R.string.storage_delete_unattached_body, formatNoteSize(context, copy.bytes))) },
         confirmButtonText = stringResource(com.example.R.string.trash_delete), onConfirm = { deleting = null; perform {
             if (manager.removeUnlinked(copy)) context.getString(com.example.R.string.storage_unattached_file_removed) else context.getString(com.example.R.string.storage_unattached_file_in_use)
-        } }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { deleting = null }) }
+        } }, dismissButtonText = stringResource(com.example.R.string.common_cancel), onDismiss = { deleting = null }) }
     reviewing?.let { files -> ExpressiveAlertDialog(onDismissRequest = { reviewing = null }, title = stringResource(com.example.R.string.storage_clean_unattached_title),
         text = { Text(stringResource(com.example.R.string.storage_clean_unattached_body, files.count, formatNoteSize(context, files.bytes))) },
         confirmButtonText = stringResource(com.example.R.string.storage_unattached_delete_files), onConfirm = { reviewing = null; perform {
@@ -192,5 +192,5 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                 com.example.R.plurals.storage_unattached_removed, result.files,
                 result.files, formatNoteSize(context, result.bytes)
             )
-        } }, dismissButtonText = stringResource(com.example.R.string.trash_cancel), onDismiss = { reviewing = null }) }
+        } }, dismissButtonText = stringResource(com.example.R.string.common_cancel), onDismiss = { reviewing = null }) }
 }

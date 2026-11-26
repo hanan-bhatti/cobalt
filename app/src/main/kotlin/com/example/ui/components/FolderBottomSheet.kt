@@ -373,7 +373,7 @@ fun FolderBottomSheet(
                                         onDismiss()
                                         focusManager.clearFocus()
                                     }) {
-                                        Text(stringResource(R.string.trash_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.common_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Button(

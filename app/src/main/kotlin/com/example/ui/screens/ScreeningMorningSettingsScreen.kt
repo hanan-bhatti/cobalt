@@ -124,5 +124,5 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                 catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_couldn_t_reset_learning_try_again, Toast.LENGTH_LONG).show() }
                 finally { busy = false }
             }
-        }) { Text(stringResource(R.string.screening_morning_settings_screen_reset)) } }, dismissButton = { TextButton(onClick = { reset = false }) { Text(stringResource(R.string.trash_cancel)) } })
+        }) { Text(stringResource(R.string.screening_morning_settings_screen_reset)) } }, dismissButton = { TextButton(onClick = { reset = false }) { Text(stringResource(R.string.common_cancel)) } })
 }
