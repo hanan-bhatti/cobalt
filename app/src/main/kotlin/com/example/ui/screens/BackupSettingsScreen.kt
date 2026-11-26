@@ -130,8 +130,8 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         if (uri != null && key != null) scope.launch {
             localMessage = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use {
-                    it.write("Cobalt recovery key\nKeep this outside your backup folder and phone.\n\n$key\n".toByteArray())
-                } }.fold({ "Recovery key saved." }, { "The recovery key could not be saved. Choose another location." })
+                    it.write(context.getString(R.string.backup_recovery_key_export, key).toByteArray())
+                } }.fold({ context.getString(R.string.backup_feedback_key_saved) }, { context.getString(R.string.backup_feedback_key_save_failed) })
             }
         }
     }
@@ -156,10 +156,10 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     restoreDevice = { chooseRestore.launch(null) }, restoreCloud = { sheet = "restore_cloud" },
                     report = { sheet = "report" }, help = { sheet = "help" }, notificationSettings = ::openNotificationSettings
                 ), localMessage, notificationHint = when {
-                    !notificationsEnabled -> "Transfer notifications are off. Backup and restore progress stays available here."
-                    !liveUpdatesAllowed -> "Live Updates are off. Progress will appear as a regular notification."
+                    !notificationsEnabled -> stringResource(R.string.backup_feedback_notifications_off)
+                    !liveUpdatesAllowed -> stringResource(R.string.backup_feedback_live_updates_off)
                     else -> ""
-                }, notificationAction = if (!notificationsEnabled) "Turn on notifications" else "Allow Live Updates")
+                }, notificationAction = if (!notificationsEnabled) stringResource(R.string.backup_feedback_enable_notifications) else stringResource(R.string.backup_feedback_enable_live_updates))
             }
         }
         composable("advanced") {

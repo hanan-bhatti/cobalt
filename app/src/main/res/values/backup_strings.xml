@@ -371,4 +371,15 @@
     <string name="backup_control_connect_cloud">Connect cloud storage</string>
     <string name="backup_control_use_your_backup_password_or_full_recovery_key">Enter your password or full recovery key.</string>
     <string name="backup_control_not_yet">Not yet</string>
+    <string name="backup_feedback_key_saved">Recovery key saved.</string>
+    <string name="backup_feedback_key_save_failed">Couldn’t save the recovery key. Choose another location.</string>
+    <string name="backup_feedback_notifications_off">Notifications are off. View transfer progress here.</string>
+    <string name="backup_feedback_live_updates_off">Live Updates are off. Progress uses regular notifications.</string>
+    <string name="backup_feedback_enable_notifications">Turn on notifications</string>
+    <string name="backup_feedback_enable_live_updates">Allow Live Updates</string>
+    <string name="backup_recovery_key_export">"Cobalt recovery key
+Keep this outside your backup folder and phone.
+
+%1$s
+"</string>
 </resources>
