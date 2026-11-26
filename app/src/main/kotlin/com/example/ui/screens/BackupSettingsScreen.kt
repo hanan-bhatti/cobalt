@@ -178,12 +178,12 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     if (sheet == "setup") BackupSheet(stringResource(R.string.backup_sheet_protect_your_backup), stringResource(R.string.backup_sheet_your_password_and_recovery_key_can_each_unlock_your_cop), { sheet = "" }) {
         var password by remember { mutableStateOf("") }
         var confirm by remember { mutableStateOf("") }
-        BackupPasswordField(password, { password = it }, "Backup password")
+        BackupPasswordField(password, { password = it }, stringResource(R.string.backup_password_label))
         BackupDescription(stringResource(R.string.backup_sheet_use_15_128_characters_common_and_repeating_passwords_ar))
-        BackupPasswordField(confirm, { confirm = it }, "Confirm password")
+        BackupPasswordField(confirm, { confirm = it }, stringResource(R.string.backup_password_confirm))
         val error = BackupCrypto.passwordError(password)
-        if (password.isNotEmpty() && error != null) BackupError(error)
-        if (confirm.isNotEmpty() && password != confirm) BackupError("The passwords do not match yet.")
+        if (password.isNotEmpty() && error != null) BackupError(stringResource(error))
+        if (confirm.isNotEmpty() && password != confirm) BackupError(stringResource(R.string.backup_password_mismatch))
         if (progress.error) BackupError(progress.message)
         BackupButton(stringResource(R.string.backup_sheet_create_recovery_key), !progress.running && error == null && password == confirm) { service.create(password) }
     }

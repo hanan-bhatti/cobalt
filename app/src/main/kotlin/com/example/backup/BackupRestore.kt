@@ -1,6 +1,7 @@
 package com.example.backup
 
 import android.content.Context
+import com.example.R
 import androidx.room.withTransaction
 import com.example.data.local.AppDatabase
 import com.example.data.local.SavedItemEntity
@@ -44,10 +45,10 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                 historyState = if (selection.history) record.historyState else null)
         }
         require(records.size<=50000)
-        require(records.map { it.item.id }.distinct().size == records.size) { "This restore point contains duplicate items. Choose another restore point." }
+        require(records.map { it.item.id }.distinct().size == records.size) { context.getString(R.string.backup_restore_error_duplicate_items) }
         val session=BackupCrypto.sha("${checkpoint.repositoryId}:${checkpoint.deviceId}:${checkpoint.created}".toByteArray())
         val directory=File(context.filesDir,"backup-restore/$session")
-        check(directory.isDirectory || directory.mkdirs()) {"The restore could not start. Free device storage and try again."}
+        check(directory.isDirectory || directory.mkdirs()) {context.getString(R.string.backup_restore_error_start_failed)}
         var complete = false
         try {
         val staged=LinkedHashMap<String,File>()
@@ -66,7 +67,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
         records.forEach {record->require(!NotePersistence.isNote(record.item) || record.body!=null){"A note in this backup has no body. Try an older backup."}}
         val cached = directory.listFiles().orEmpty().filter { it.isFile }.sumOf { it.length() }.coerceAtMost(required)
         val workingSpace = Math.addExact(Math.multiplyExact(required, 2L) - cached, 16 * 1024 * 1024L)
-        require(required>=0 && android.os.StatFs(context.filesDir.path).availableBytes>workingSpace) {"Not enough device storage to verify this restore. Free space or select fewer items."}
+        require(required>=0 && android.os.StatFs(context.filesDir.path).availableBytes>workingSpace) {context.getString(R.string.backup_restore_error_not_enough_storage)}
         phase("Checking selected files")
         var prepared=0
         for(record in records) {
@@ -112,7 +113,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
             val prior=sql.query("SELECT destination FROM backup_restore_map WHERE source IN (?,?,?)",arrayOf(source,legacySource,previousSource)).use {if(it.moveToFirst())it.getString(0)else null}
             if(prior!=null && database.savedItemDao().getItemById(prior)?.let { it.isDeleted == record.item.isDeleted } == true) {mapping[record.item.id]=prior;skipped++;progress(restored+skipped,records.size);continue}
             check(record.item.id !in committed) {
-                "An item changed or was removed while restoring. Completed items are kept. Resume to check that item again."
+                context.getString(R.string.backup_restore_error_item_changed)
             }
             if(prior!=null)sql.execSQL("DELETE FROM backup_restore_map WHERE source IN (?,?,?)",arrayOf(source,legacySource,previousSource))
             val existing=database.savedItemDao().getItemById(record.item.id)?.toDomainModel()

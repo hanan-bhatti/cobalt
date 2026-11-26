@@ -1,5 +1,7 @@
 package com.example.backup
 
+import com.example.R
+
 import org.bouncycastle.crypto.generators.SCrypt
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -38,11 +40,12 @@ object BackupCrypto {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
         return hex(mac.doFinal(data))
     }
-    fun passwordError(password: String, common: Set<String> = emptySet()): String? {
+    @androidx.annotation.StringRes
+    fun passwordError(password: String, common: Set<String> = emptySet()): Int? {
         val normalized = Normalizer.normalize(password, Normalizer.Form.NFC)
         val length = normalized.codePointCount(0, normalized.length)
-        if (length !in MIN_PASSWORD..MAX_PASSWORD) return "Use a password between 15 and 128 characters."
-        if (normalized.any { it.isISOControl() } || normalized.isBlank()) return "Use letters, numbers or spaces instead of control characters."
+        if (length !in MIN_PASSWORD..MAX_PASSWORD) return R.string.backup_password_length
+        if (normalized.any { it.isISOControl() } || normalized.isBlank()) return R.string.backup_password_characters
         val compact = normalized.lowercase(Locale.ROOT).filterNot(Char::isWhitespace)
         val base = compact.replace('0', 'o').replace('3', 'e').replace('@', 'a').replace('$', 's').replace('1', 'i').replace('!', 'i')
         val compactStem=compact.trimEnd {it.isDigit() || !it.isLetterOrDigit()}
@@ -51,7 +54,7 @@ object BackupCrypto {
         if (compact in common || base in common || obvious.any { stem == it || compactStem == it || (stem.length >= it.length && stem.replace(it, "").isEmpty()) } ||
             (1..minOf(16, compact.length / 2)).any { size -> compact.length % size == 0 && compact == compact.take(size).repeat(compact.length / size) } ||
             compact.all { it in "0123456789" } || compact.all { it == compact.first() })
-            return "This password is easy to guess. Choose a longer, uncommon phrase."
+            return R.string.backup_password_guessable
         return null
     }
     fun seal(key: ByteArray, aad: String, plain: ByteArray): ByteArray = sealBytes(key, aad, plain, plain.size)

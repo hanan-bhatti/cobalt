@@ -141,7 +141,7 @@ class BackupService private constructor(private val context:Context) {
         if(progress.value.running)return
         launchAction("Protecting your backup") {
             val common=context.assets.open("backup/common-passwords.txt").bufferedReader().useLines { lines ->lines.map { it.lowercase(java.util.Locale.ROOT).filterNot(Char::isWhitespace) }.toSet() }
-            BackupCrypto.passwordError(password,common)?.let { error(it) }
+            BackupCrypto.passwordError(password,common)?.let { error(context.getString(it)) }
             val id=UUID.randomUUID().toString();val key=BackupCrypto.key();val recovery=BackupCrypto.recoveryKey()
             val header=BackupCrypto.header(id,key,password,recovery)
             pendingSetup=Triple(id,key,header);recoveryMutable.value=recovery

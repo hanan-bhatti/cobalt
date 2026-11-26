@@ -306,4 +306,14 @@
     <string name="backup_setup_restore_folder_required">Reopen the backup folder before restoring.</string>
     <string name="backup_setup_restore_unlock_required">Unlock your backup before restoring.</string>
     <string name="backup_setup_restore_no_points">No complete backups or recent recovery copies in this folder.</string>
+    <string name="backup_password_length">Use a password between 15 and 128 characters.</string>
+    <string name="backup_password_characters">Use letters, numbers or spaces instead of control characters.</string>
+    <string name="backup_password_guessable">This password is easy to guess. Choose a longer, uncommon phrase.</string>
+    <string name="backup_password_label">Backup password</string>
+    <string name="backup_password_confirm">Confirm password</string>
+    <string name="backup_password_mismatch">Passwords don’t match.</string>
+    <string name="backup_restore_error_duplicate_items">This restore point contains duplicate items. Choose another restore point.</string>
+    <string name="backup_restore_error_start_failed">The restore could not start. Free device storage and try again.</string>
+    <string name="backup_restore_error_not_enough_storage">Not enough device storage to verify this restore. Free space or select fewer items.</string>
+    <string name="backup_restore_error_item_changed">An item changed or was removed while restoring. Completed items are kept. Resume to check that item again.</string>
 </resources>
