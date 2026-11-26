@@ -234,8 +234,8 @@ internal fun CobaltSelectionMenuHost(content: @Composable () -> Unit) {
             title = { Text(stringResource(R.string.cobalt_selection_menus_insert_table)) },
             text = { Column {
                 Text(stringResource(R.string.cobalt_selection_menus_choose_the_number_of_body_rows_and_columns_you_can_add))
-                TableDimension("Rows", rows, 20) { rows = it }
-                TableDimension("Columns", columns, MarkdownTableEdits.MAX_COLUMNS) { columns = it }
+                TableDimension(stringResource(R.string.editor_table_rows), rows, 20) { rows = it }
+                TableDimension(stringResource(R.string.editor_table_columns), columns, MarkdownTableEdits.MAX_COLUMNS) { columns = it }
             } },
             confirmButton = { TextButton(onClick = { controller.createTable = null; create(rows, columns) }) { Text(stringResource(R.string.cobalt_selection_menus_insert)) } },
             dismissButton = { TextButton(onClick = { controller.createTable = null }) { Text(stringResource(R.string.common_cancel)) } })
@@ -269,13 +269,13 @@ private fun SelectionActionIcon(action: SelectionAction) {
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shadowElevation = 4.dp
             ) {
-                Text(action.label, style = MaterialTheme.typography.labelSmall)
+                Text(selectionActionLabel(action.label), style = MaterialTheme.typography.labelSmall)
             }
         },
         state = rememberTooltipState()
     ) {
         IconButton(onClick = action.run, modifier = Modifier.size(48.dp)) {
-            Icon(painterResource(requireNotNull(action.icon)), contentDescription = action.label, modifier = Modifier.size(21.dp))
+            Icon(painterResource(requireNotNull(action.icon)), contentDescription = selectionActionLabel(action.label), modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -294,7 +294,7 @@ private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shadowElevation = 4.dp
             ) {
-                Text(action.label, style = MaterialTheme.typography.labelSmall)
+                Text(selectionActionLabel(action.label), style = MaterialTheme.typography.labelSmall)
             }
         },
         state = rememberTooltipState()
@@ -302,7 +302,7 @@ private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
         Surface(onClick = action.run, enabled = enabled, shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), modifier = Modifier.size(32.dp)) {
             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                Icon(painterResource(requireNotNull(action.icon)), action.label,
+                Icon(painterResource(requireNotNull(action.icon)), selectionActionLabel(action.label),
                     Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -345,7 +345,7 @@ internal fun SelectionMenuContent(actions: List<SelectionAction>) {
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.heightIn(max = 360.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     additional.forEach { action ->
-                        DropdownMenuItem(text = { Text(action.label) },
+                        DropdownMenuItem(text = { Text(selectionActionLabel(action.label)) },
                             leadingIcon = action.icon?.let { icon -> { Icon(painterResource(icon), null, Modifier.size(21.dp)) } },
                             onClick = { expanded = false; action.run() })
                     }
@@ -353,4 +353,40 @@ internal fun SelectionMenuContent(actions: List<SelectionAction>) {
             }
         }
     }
+}
+
+
+@Composable
+private fun selectionActionLabel(label: String): String {
+    val resource = when (label) {
+        "Add column right" -> R.string.editor_action_add_column_right
+        "Add row below" -> R.string.editor_action_add_row_below
+        "Align column center" -> R.string.editor_action_align_column_center
+        "Align column left" -> R.string.editor_action_align_column_left
+        "Align column right" -> R.string.editor_action_align_column_right
+        "Bold" -> R.string.editor_action_bold
+        "Bulleted list" -> R.string.editor_action_bulleted_list
+        "Checklist" -> R.string.editor_action_checklist
+        "Code block" -> R.string.editor_action_code_block
+        "Copy" -> R.string.editor_action_copy
+        "Cut" -> R.string.editor_action_cut
+        "Heading 1" -> R.string.editor_action_heading_1
+        "Heading 2" -> R.string.editor_action_heading_2
+        "Heading 3" -> R.string.editor_action_heading_3
+        "Inline code" -> R.string.editor_action_inline_code
+        "Insert table" -> R.string.editor_action_insert_table
+        "Italic" -> R.string.editor_action_italic
+        "Link" -> R.string.editor_action_link
+        "More" -> R.string.editor_action_more
+        "Next cell" -> R.string.editor_action_next_cell
+        "Numbered list" -> R.string.editor_action_numbered_list
+        "Paste" -> R.string.editor_action_paste
+        "Quote" -> R.string.editor_action_quote
+        "Remove column" -> R.string.editor_action_remove_column
+        "Remove row" -> R.string.editor_action_remove_row
+        "Select all" -> R.string.editor_action_select_all
+        "Strikethrough" -> R.string.editor_action_strikethrough
+        else -> return label
+    }
+    return stringResource(resource)
 }
