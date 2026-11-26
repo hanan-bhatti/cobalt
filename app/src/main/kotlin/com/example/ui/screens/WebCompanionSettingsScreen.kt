@@ -274,8 +274,8 @@ fun WebCompanionSettingsScreen(
             item {
                 SettingsSubsectionHeader(
                     title = stringResource(com.example.R.string.web_companion_settings_screen_title_server_controls),
-                    description = "Read and edit notes from your laptop while Cobalt is running.",
-                    tooltipText = "Use a trusted local network. This address uses HTTP. Android may stop the server when Cobalt is closed."
+                    description = stringResource(R.string.web_companion_read_edit),
+                    tooltipText = stringResource(R.string.web_companion_network_help)
                 )
 
                 ExpressiveSettingsGroup {
@@ -306,7 +306,7 @@ fun WebCompanionSettingsScreen(
 
                     ExpressiveSettingsSelectorItem(
                         title = stringResource(com.example.R.string.web_companion_settings_screen_title_network_port),
-                        description = "Local port used by desktop browsers",
+                        description = stringResource(R.string.web_companion_port_help),
                         options = portOptions,
                         selectedKey = selectedPort,
                         onSelectionChanged = { newPort ->
@@ -328,8 +328,8 @@ fun WebCompanionSettingsScreen(
             item {
                 SettingsSubsectionHeader(
                     title = stringResource(com.example.R.string.web_companion_settings_screen_title_security_protection),
-                    description = "PIN access and checks for conflicting edits.",
-                    tooltipText = "Cobalt enforces 4-digit PIN authentication, rate limiting, and editor conflict locking."
+                    description = stringResource(R.string.web_companion_security_summary),
+                    tooltipText = stringResource(R.string.web_companion_security_help)
                 )
 
                 ExpressiveSettingsGroup {

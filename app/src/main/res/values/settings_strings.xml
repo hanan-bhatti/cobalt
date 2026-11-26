@@ -530,4 +530,9 @@
     <string name="trakt_account_credentials_help">Leave fields blank to use Cobalt’s Trakt credentials. Enter your own for a personal Trakt app or proxy.</string>
     <string name="trakt_account_code_clipboard">Trakt sign-in code</string>
     <string name="trakt_account_signed_in_as">Signed in as %1$s</string>
+    <string name="web_companion_read_edit">Read and edit notes from your computer while Cobalt is open.</string>
+    <string name="web_companion_network_help">Use a trusted local network. This address uses HTTP. Android may stop the server when you close Cobalt.</string>
+    <string name="web_companion_port_help">Port your browser connects to</string>
+    <string name="web_companion_security_summary">PIN access and edit conflict checks.</string>
+    <string name="web_companion_security_help">Connect with a 4-digit PIN. Cobalt limits PIN attempts and checks for conflicting edits.</string>
 </resources>
