@@ -150,7 +150,7 @@ fun ExpressiveCrashReportDialog(
                 OutlinedButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Crash Report", crashReportText))
+                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(com.example.R.string.clipboard_crash_report), crashReportText))
                     },
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)

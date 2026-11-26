@@ -52,7 +52,7 @@ class CobaltCustomTabsActionReceiver : BroadcastReceiver() {
             ACTION_COPY_LINK -> {
                 if (!url.isNullOrBlank()) {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    val clip = ClipData.newPlainText("URL", url)
+                    val clip = ClipData.newPlainText(context.getString(com.example.R.string.clipboard_link), url)
                     clipboard?.setPrimaryClip(clip)
                     Toast.makeText(context, com.example.R.string.toast_cobalt_custom_tabs_action_receiver_link_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                 }

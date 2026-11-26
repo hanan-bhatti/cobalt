@@ -185,4 +185,6 @@
         <item quantity="one">%1$d model available</item>
         <item quantity="other">%1$d models available</item>
     </plurals>
+    <string name="clipboard_crash_report">Crash report</string>
+    <string name="clipboard_link">Link</string>
 </resources>
