@@ -1192,4 +1192,11 @@
     <string name="archive_move_action">Move to Archive</string>
     <string name="folder_hide_details">Hide details</string>
     <string name="folder_show_details">View details</string>
+    <string name="note_editor_export_memory">Not enough memory to export. Close other apps and try again.</string>
+    <string name="note_editor_export_editor_changed">The editor changed. Start the export again.</string>
+    <string name="note_editor_export_incomplete">Export failed. Your note is safe. The file may be incomplete.</string>
+    <string name="note_editor_export_note_changed">The selected note changed. Export it again.</string>
+    <string name="note_editor_checkbox_preview_changed">The preview changed. Try the checkbox again.</string>
+    <string name="note_editor_search_limit">Use up to %1$d characters for search.</string>
+    <string name="note_editor_replacement_limit">Use up to %1$,d characters for replacement text.</string>
 </resources>

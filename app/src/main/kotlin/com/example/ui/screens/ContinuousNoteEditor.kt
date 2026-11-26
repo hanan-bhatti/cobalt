@@ -99,8 +99,8 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
             // Retain the COW snapshot before the editor can close while IO is dispatched.
             val disk = state.document?.disk
             val exportSnapshot = try { if (disk == null) state.document?.snapshot() else null }
-            catch (_: OutOfMemoryError) { message = "Not enough memory to prepare export. Retry after closing other apps."; null }
-            catch (_: Exception) { message = "The editor changed before export. Retry from this note."; null }
+            catch (_: OutOfMemoryError) { message = context.getString(R.string.note_editor_export_memory); null }
+            catch (_: Exception) { message = context.getString(R.string.note_editor_export_editor_changed); null }
             val requiresSnapshot = state.document != null && disk == null
             if (!requiresSnapshot || exportSnapshot != null) {
                 val exportJob = scope.launch {
@@ -119,13 +119,13 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                                     PrivateMarkdownStore(context), output) { cancellation.ensureActive() }
                             } ?: error("Destination unavailable")
                         }
-                        message = "Markdown exported"
+                        message = context.getString(R.string.storage_unattached_markdown_exported)
                     } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                    catch (_: Exception) { message = "Export did not finish. The original is retained; the destination may be incomplete." }
+                    catch (_: Exception) { message = context.getString(R.string.note_editor_export_incomplete) }
                 }
                 exportJob.invokeOnCompletion { exportSnapshot?.release() }
             }
-        } else if (uri != null) message = "The selected note changed. Start export again from that note."
+        } else if (uri != null) message = context.getString(R.string.note_editor_export_note_changed)
     }
     fun beginExport(name: String) { exportingId = state.id; export.launch(name) }
 
@@ -186,7 +186,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                             val updated = viewModel.fileEditorState.first { !it.busy }
                             check(updated.error == null) { updated.error.orEmpty() }
                             val verified = requireNotNull(updated.generation)
-                            check(verified.hash != ref.hash) { "The preview changed. Retry this checkbox." }
+                            check(verified.hash != ref.hash) { context.getString(R.string.note_editor_checkbox_preview_changed) }
                             adopt(verified.hash)
                         })
                 } else if (document.disk != null) {
@@ -424,7 +424,7 @@ internal fun EditorFloatingSearchReplaceBar(
                                 query = it
                                 validation = null
                             } else {
-                                validation = "Search terms are limited to 256 characters."
+                                validation = context.getString(R.string.note_editor_search_limit, 256)
                             }
                         },
                         modifier = Modifier
@@ -543,7 +543,7 @@ internal fun EditorFloatingSearchReplaceBar(
                                         replacement = it
                                         validation = null
                                     } else {
-                                        validation = "Replacement text is limited to 4,096 characters."
+                                        validation = context.getString(R.string.note_editor_replacement_limit, 4096)
                                     }
                                 },
                                 modifier = Modifier
