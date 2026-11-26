@@ -1,5 +1,6 @@
 package com.example.backup
 
+import com.example.R
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.InputStream
@@ -422,10 +423,10 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
             if (pack != null) {
                 require(java.util.UUID.fromString(pack).toString() == pack &&
                     !blob.packed && blob.bytes <= PACKED_CHUNK && blob.offset in 0..(MAX_PACK - blob.bytes))
-                if (pack !in packs) throw BackupStorageException("missing", "A saved pack is missing. It will be copied again.")
+                if (pack !in packs) throw BackupStorageException("missing", R.string.backup_storage_a_saved_pack_is_missing_it_will)
                 if (batching && smallRefs.size < 100_000) smallRefs[blob.sha256] = blob
             } else {
-                if (blob.id !in objects) throw BackupStorageException("missing", "A saved file is missing. It will be copied again.")
+                if (blob.id !in objects) throw BackupStorageException("missing", R.string.backup_storage_a_saved_file_is_missing_it_will)
                 if (verifiedBlobs.size < 100_000) verifiedBlobs.add(blob)
             }
         }

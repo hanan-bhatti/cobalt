@@ -266,4 +266,25 @@
     <string name="backup_error_connection">Couldn’t connect to the cloud server. Check your connection and provider.</string>
     <string name="backup_error_certificate">Couldn’t verify the cloud server certificate. Check the certificate.</string>
     <string name="backup_error_access">Folder access was lost. Choose the save location again, then retry.</string>
+    <string name="backup_storage_a_backup_file_is_missing_try_an">A backup file is missing. Try an older restore point or back up again to repair it.</string>
+    <string name="backup_storage_a_backup_file_already_exists_check_the">A backup file already exists. Check the backup before retrying.</string>
+    <string name="backup_storage_the_save_location_could_not_be_read">The save location could not be read. Check folder access, then retry.</string>
+    <string name="backup_storage_a_backup_file_could_not_be_read">A backup file could not be read. Check folder access, then retry.</string>
+    <string name="backup_storage_the_save_location_cannot_be_opened_choose">The save location cannot be opened. Choose the folder again, then retry.</string>
+    <string name="backup_storage_a_backup_file_already_exists_run_a">A backup file already exists. Run a backup check.</string>
+    <string name="backup_storage_cloud_sign_in_expired_connect_your_cloud">Cloud sign-in expired. Connect your cloud folder again.</string>
+    <string name="backup_storage_cloud_access_was_denied_check_your_account">Cloud access was denied. Check your account and folder permissions.</string>
+    <string name="backup_storage_a_cloud_backup_file_is_missing_check">A cloud backup file is missing. Check the folder address and run a backup check.</string>
+    <string name="backup_storage_the_provider_does_not_support_this_webdav">The provider does not support this WebDAV operation. Check that this is a WebDAV folder address.</string>
+    <string name="backup_storage_the_cloud_server_took_too_long_to">The cloud server took too long to respond. Retry when the server is available.</string>
+    <string name="backup_storage_the_cloud_folder_could_not_be_created">The cloud folder could not be created. Check the folder address and parent-folder permissions.</string>
+    <string name="backup_storage_a_cloud_file_changed_during_backup_retry">A cloud file changed during backup. Retry to check the existing copy.</string>
+    <string name="backup_storage_the_cloud_provider_is_limiting_requests_wait">The cloud provider is limiting requests. Wait a few minutes, then retry.</string>
+    <string name="backup_storage_the_cloud_provider_is_temporarily_unavailable_try">The cloud provider is temporarily unavailable. Try again later.</string>
+    <string name="backup_storage_cloud_storage_is_full_free_space_or">Cloud storage is full. Free space or choose another folder.</string>
+    <string name="backup_storage_the_cloud_address_redirects_elsewhere_enter_the">The cloud address redirects elsewhere. Enter the final HTTPS folder address.</string>
+    <string name="backup_storage_the_cloud_request_failed_check_your_provider">The cloud request failed. Check your provider and try again.</string>
+    <string name="backup_storage_a_saved_pack_is_missing_it_will">A saved pack is missing. It will be copied again.</string>
+    <string name="backup_storage_a_saved_file_is_missing_it_will">A saved file is missing. It will be copied again.</string>
+    <string name="backup_storage_http_details">%1$s (HTTP %2$d · %3$s)</string>
 </resources>

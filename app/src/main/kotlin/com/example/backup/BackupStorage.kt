@@ -1,5 +1,6 @@
 package com.example.backup
 
+import com.example.R
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -61,13 +62,13 @@ class FileBackupStorage(private val root: File) : BackupStorage {
     private fun file(path: String): File { safeBackupPath(path); return File(root, path).canonicalFile.also { require(it.path.startsWith(root.canonicalPath + File.separator)) } }
     override fun read(path: String, limit: Int): ByteArray {
         val target = file(path)
-        if (!target.isFile) throw BackupStorageException("missing", "A backup file is missing. Try an older restore point or back up again to repair it.")
+        if (!target.isFile) throw BackupStorageException("missing", R.string.backup_storage_a_backup_file_is_missing_try_an)
         return target.inputStream().use { it.readLimited(limit, target.length()) }
     }
     override fun exists(path: String) = file(path).isFile
     override fun write(path: String, data: ByteArray) {
         val target = file(path); check(target.parentFile!!.isDirectory || target.parentFile!!.mkdirs())
-        if (target.exists()) throw BackupStorageException("exists", "A backup file already exists. Check the backup before retrying.")
+        if (target.exists()) throw BackupStorageException("exists", R.string.backup_storage_a_backup_file_already_exists_check_the)
         val temp = File(target.parentFile, ".pending-${java.util.UUID.randomUUID()}")
         try { FileOutputStream(temp).use { it.write(data); it.fd.sync() }; check(temp.renameTo(target)) }
         finally { temp.delete() }
@@ -75,7 +76,7 @@ class FileBackupStorage(private val root: File) : BackupStorage {
     override fun list(path: String): List<BackupEntry> {
         val directory = if(path.isEmpty())root else file(path)
         if (!directory.exists()) return emptyList()
-        val files = directory.listFiles() ?: throw BackupStorageException("access", "The save location could not be read. Check folder access, then retry.")
+        val files = directory.listFiles() ?: throw BackupStorageException("access", R.string.backup_storage_the_save_location_could_not_be_read)
         return files.filterNot { it.name.startsWith('.') }.map { BackupEntry(it.name, it.length(), it.lastModified(), it.isDirectory) }
     }
     override fun delete(path: String) { val f = file(path); if (f.exists()) check(f.delete()) }
@@ -100,15 +101,15 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
         check(root.entry.directory) { "The save location cannot be opened. Choose the folder again, then retry." }
     }
     private fun entry(cursor: android.database.Cursor): BackupEntry {
-        val name = cursor.getString(1) ?: throw BackupStorageException("access", "A backup file could not be read. Check folder access, then retry.")
-        val mime = cursor.getString(2) ?: throw BackupStorageException("access", "A backup file could not be read. Check folder access, then retry.")
+        val name = cursor.getString(1) ?: throw BackupStorageException("access", R.string.backup_storage_a_backup_file_could_not_be_read)
+        val mime = cursor.getString(2) ?: throw BackupStorageException("access", R.string.backup_storage_a_backup_file_could_not_be_read)
         return BackupEntry(name, if (cursor.isNull(3)) 0 else cursor.getLong(3),
             if (cursor.isNull(4)) 0 else cursor.getLong(4), mime == DocumentsContract.Document.MIME_TYPE_DIR)
     }
     private fun metadata(uri: Uri): Document = resolver.query(uri, projection, null, null, null)?.use { cursor ->
-        if (!cursor.moveToFirst()) throw BackupStorageException("access", "The save location cannot be opened. Choose the folder again, then retry.")
+        if (!cursor.moveToFirst()) throw BackupStorageException("access", R.string.backup_storage_the_save_location_cannot_be_opened_choose)
         Document(uri, entry(cursor))
-    } ?: throw BackupStorageException("access", "The save location cannot be opened. Choose the folder again, then retry.")
+    } ?: throw BackupStorageException("access", R.string.backup_storage_the_save_location_cannot_be_opened_choose)
     private fun children(dir: Document): MutableMap<String, Document> {
         listings[dir.uri]?.let {return it}
         val result = LinkedHashMap<String, Document>()
@@ -120,10 +121,10 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
                 val entry = entry(cursor)
                 check(!result.containsKey(entry.name)) { "The folder contains duplicate backup files. Choose a separate folder." }
                 require(result.size < 100000) { "This backup folder has too many files. Choose a new folder." }
-                val id = cursor.getString(0) ?: throw BackupStorageException("access", "A backup file could not be read. Check folder access, then retry.")
+                val id = cursor.getString(0) ?: throw BackupStorageException("access", R.string.backup_storage_a_backup_file_could_not_be_read)
                 result[entry.name] = Document(DocumentsContract.buildDocumentUriUsingTree(dir.uri, id), entry)
             }
-        } ?: throw BackupStorageException("access", "The save location could not be read. Check folder access, then retry.")
+        } ?: throw BackupStorageException("access", R.string.backup_storage_the_save_location_could_not_be_read)
         listings[dir.uri]=result
         return result
     }
@@ -145,14 +146,14 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
     }
     private fun document(path: String): Document? { val parts = safeBackupPath(path); return directory(parts.dropLast(1), false)?.let { children(it)[parts.last()] } }
     override fun read(path: String, limit: Int): ByteArray {
-        val doc = document(path) ?: throw BackupStorageException("missing", "A backup file is missing. Try an older restore point or back up again to repair it.")
+        val doc = document(path) ?: throw BackupStorageException("missing", R.string.backup_storage_a_backup_file_is_missing_try_an)
         return (resolver.openInputStream(doc.uri) ?: error("The backup file could not be opened. Choose the folder again.")).use { it.readLimited(limit, doc.entry.bytes) }
     }
     override fun exists(path: String) = document(path)?.entry?.directory == false
     override fun write(path: String, data: ByteArray) {
         val parts = safeBackupPath(path); val parent = directory(parts.dropLast(1), true) ?: error("The backup folder could not be created.")
         val inventory = children(parent)
-        if (inventory[parts.last()] != null) throw BackupStorageException("exists", "A backup file already exists. Run a backup check.")
+        if (inventory[parts.last()] != null) throw BackupStorageException("exists", R.string.backup_storage_a_backup_file_already_exists_run_a)
         val pending = createDocument(parent, "application/octet-stream", ".pending-${java.util.UUID.randomUUID()}")
             ?: error("The backup folder is read-only. Choose another folder.")
         var promoted = false
@@ -240,19 +241,20 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
         when (code) { 404 -> "missing"; 412 -> "exists"; 507 -> "full"; 401, 403 -> "access";
             408, 429, 500, 502, 503, 504 -> "retry"; else -> "connection" },
         when (code) {
-            401 -> "Cloud sign-in expired. Connect your cloud folder again."
-            403 -> "Cloud access was denied. Check your account and folder permissions."
-            404 -> "A cloud backup file is missing. Check the folder address and run a backup check."
-            405, 501 -> "The provider does not support this WebDAV operation. Check that this is a WebDAV folder address."
-            408, 504 -> "The cloud server took too long to respond. Retry when the server is available."
-            409 -> "The cloud folder could not be created. Check the folder address and parent-folder permissions."
-            412 -> "A cloud file changed during backup. Retry to check the existing copy."
-            429 -> "The cloud provider is limiting requests. Wait a few minutes, then retry."
-            500, 502, 503 -> "The cloud provider is temporarily unavailable. Try again later."
-            507 -> "Cloud storage is full. Free space or choose another folder."
-            in 300..399 -> "The cloud address redirects elsewhere. Enter the final HTTPS folder address."
-            else -> "The cloud request failed. Check your provider and try again."
-        } + " (HTTP $code · $method)"
+            401 -> R.string.backup_storage_cloud_sign_in_expired_connect_your_cloud
+            403 -> R.string.backup_storage_cloud_access_was_denied_check_your_account
+            404 -> R.string.backup_storage_a_cloud_backup_file_is_missing_check
+            405, 501 -> R.string.backup_storage_the_provider_does_not_support_this_webdav
+            408, 504 -> R.string.backup_storage_the_cloud_server_took_too_long_to
+            409 -> R.string.backup_storage_the_cloud_folder_could_not_be_created
+            412 -> R.string.backup_storage_a_cloud_file_changed_during_backup_retry
+            429 -> R.string.backup_storage_the_cloud_provider_is_limiting_requests_wait
+            500, 502, 503 -> R.string.backup_storage_the_cloud_provider_is_temporarily_unavailable_try
+            507 -> R.string.backup_storage_cloud_storage_is_full_free_space_or
+            in 300..399 -> R.string.backup_storage_the_cloud_address_redirects_elsewhere_enter_the
+            else -> R.string.backup_storage_the_cloud_request_failed_check_your_provider
+        },
+        httpStatus = code, httpMethod = method
     )
     private fun ensureDirectory(directory: okhttp3.HttpUrl, createParents: Boolean = true) {
         val text = directory.toString()

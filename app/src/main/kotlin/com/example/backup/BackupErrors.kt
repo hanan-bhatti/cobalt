@@ -14,8 +14,33 @@ import java.security.GeneralSecurityException
 class BackupSourceException(val code: String, val part: String, cause: Throwable? = null) :
     java.io.IOException(code, cause)
 
-class BackupStorageException(val code: String, message: String, cause: Throwable? = null) :
-    java.io.IOException(message, cause)
+class BackupStorageException private constructor(
+    val code: String,
+    message: String,
+    cause: Throwable?,
+    @androidx.annotation.StringRes private val messageResource: Int?,
+    private val httpStatus: Int?,
+    private val httpMethod: String?
+) : java.io.IOException(message, cause) {
+    constructor(code: String, message: String, cause: Throwable? = null) :
+        this(code, message, cause, null, null, null)
+
+    internal constructor(
+        code: String,
+        @androidx.annotation.StringRes messageResource: Int,
+        httpStatus: Int? = null,
+        httpMethod: String? = null
+    ) : this(code, code, null, messageResource, httpStatus, httpMethod)
+
+    internal val isCloudFailure: Boolean get() = httpStatus != null
+
+    internal fun displayMessage(context: Context): String {
+        val text = messageResource?.let { context.getString(it) } ?: message.orEmpty()
+        return if (httpStatus != null) {
+            context.getString(R.string.backup_storage_http_details, text, httpStatus, httpMethod.orEmpty())
+        } else text
+    }
+}
 
 internal class BackupSourceInputStream(input: InputStream, private val part: String) : FilterInputStream(input) {
     private inline fun <T> readSource(block: () -> T): T = try { block() } catch (cancel: CancellationException) {
@@ -42,7 +67,7 @@ internal fun isBackupStorageFull(failure: Throwable): Boolean =
 internal fun backupFailureMessage(context: Context, failure: Throwable, restoring: Boolean = false): String {
     if (isBackupStorageFull(failure)) return if (restoring) context.getString(R.string.backup_error_device_full) else context.getString(R.string.backup_error_destination_full)
     return when (failure) {
-        is BackupStorageException -> failure.message.orEmpty()
+        is BackupStorageException -> failure.displayMessage(context)
         is GeneralSecurityException -> context.getString(R.string.backup_error_verify_backup)
         is java.net.SocketTimeoutException -> context.getString(R.string.backup_error_timeout)
         is java.net.UnknownHostException -> context.getString(R.string.backup_error_unknown_host)
@@ -61,7 +86,7 @@ internal fun backupFailureMessage(context: Context, failure: Throwable, restorin
 internal fun restoreFailureMessage(context: Context, failure: Throwable): String = when {
     isBackupStorageFull(failure) -> context.getString(R.string.backup_error_device_full)
     failure is SecurityException || failure is BackupStorageException && failure.code == "access" &&
-        !failure.message.orEmpty().contains("Cloud") -> context.getString(R.string.backup_error_restore_access)
+        !failure.isCloudFailure -> context.getString(R.string.backup_error_restore_access)
     failure is BackupStorageException && failure.code == "missing" -> context.getString(R.string.backup_error_restore_missing)
     failure is GeneralSecurityException || failure is java.util.zip.ZipException -> context.getString(R.string.backup_error_restore_verify)
     else -> backupFailureMessage(context, failure, restoring = true)
