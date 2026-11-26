@@ -187,4 +187,5 @@
     </plurals>
     <string name="clipboard_crash_report">Crash report</string>
     <string name="clipboard_link">Link</string>
+    <string name="clipboard_faq_answer">FAQ answer</string>
 </resources>

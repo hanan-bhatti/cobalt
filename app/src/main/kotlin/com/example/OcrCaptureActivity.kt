@@ -659,7 +659,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                             IconButton(
                                                                 onClick = {
                                                                     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                                    clipboardManager.setPrimaryClip(ClipData.newPlainText("URL", reviewItem.url))
+                                                                    clipboardManager.setPrimaryClip(ClipData.newPlainText(context.getString(com.example.R.string.clipboard_link), reviewItem.url))
                                                                     Toast.makeText(context, com.example.R.string.toast_ocr_capture_activity_url_copied, Toast.LENGTH_SHORT).show()
                                                                 },
                                                                 modifier = Modifier.size(28.dp).bounceClick()

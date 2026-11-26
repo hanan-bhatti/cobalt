@@ -2724,7 +2724,7 @@ fun CaptureScreen(
                                         IconButton(
                                             onClick = {
                                                 val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                                clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText("URL", reviewItem.url))
+                                                clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(com.example.R.string.clipboard_link), reviewItem.url))
                                                 Toast.makeText(context, com.example.R.string.toast_capture_screen_url_copied, Toast.LENGTH_SHORT).show()
                                             },
                                             modifier = Modifier.size(28.dp).bounceClick()

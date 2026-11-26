@@ -538,7 +538,7 @@ private fun ExpressiveHelpCenterContent(
                             OutlinedButton(
                                 onClick = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                    val clip = android.content.ClipData.newPlainText("FAQ Answer", "${item.question}\n\n${item.answer}")
+                                    val clip = android.content.ClipData.newPlainText(context.getString(R.string.clipboard_faq_answer), "${item.question}\n\n${item.answer}")
                                     clipboard.setPrimaryClip(clip)
                                 },
                                 shape = RoundedCornerShape(10.dp),
