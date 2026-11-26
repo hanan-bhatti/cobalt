@@ -345,7 +345,7 @@ fun InlineNewFolderCreator(
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
-                    text = if (isDuplicate) "A folder with this name already exists" else "Folder name cannot exceed 50 characters",
+                    text = if (isDuplicate) stringResource(R.string.folder_name_duplicate) else stringResource(R.string.folder_name_too_long),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Medium
