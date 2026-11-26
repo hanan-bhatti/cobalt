@@ -724,7 +724,7 @@ fun DetailScreen(
                             IconButton(
                                 onClick = {
                                     coroutineScope.launch {
-                                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Content", item.content)))
+                                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(context.getString(R.string.detail_clipboard_content), item.content)))
                                         isLinkCopied = true
                                         kotlinx.coroutines.delay(1800)
                                         isLinkCopied = false
@@ -809,11 +809,11 @@ fun DetailScreen(
                             )
                             Text(
                                 text = when (item.type) {
-                                    SavedItemType.TEXT -> "NOTE CONTENT"
-                                    SavedItemType.AUDIO -> "TRANSCRIPTION"
-                                    SavedItemType.LINK -> "DESCRIPTION"
-                                    SavedItemType.IMAGE, SavedItemType.VIDEO -> "DESCRIPTION"
-                                    else -> "CONTENT"
+                                    SavedItemType.TEXT -> stringResource(R.string.detail_note_content)
+                                    SavedItemType.AUDIO -> stringResource(R.string.detail_transcription)
+                                    SavedItemType.LINK, SavedItemType.IMAGE, SavedItemType.VIDEO ->
+                                        stringResource(R.string.detail_description)
+                                    else -> stringResource(R.string.detail_content)
                                 },
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -831,7 +831,7 @@ fun DetailScreen(
                                     .clip(RoundedCornerShape(8.dp))
                                     .clickable {
                                         coroutineScope.launch {
-                                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Content", descriptionToShow)))
+                                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(context.getString(R.string.detail_clipboard_content), descriptionToShow)))
                                             isDescCopied = true
                                             kotlinx.coroutines.delay(1800)
                                             isDescCopied = false
@@ -899,7 +899,7 @@ fun DetailScreen(
                                         .size(20.dp)
                                         .clickable {
                                             coroutineScope.launch {
-                                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Content", item.content)))
+                                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(context.getString(R.string.detail_clipboard_content), item.content)))
                                                 isLinkCopied = true
                                                 kotlinx.coroutines.delay(1800)
                                                 isLinkCopied = false
@@ -938,8 +938,8 @@ fun DetailScreen(
             if (showLeaveAppDialog) {
                 com.example.ui.components.ExpressiveConfirmationDialog(
                     onDismissRequest = { showLeaveAppDialog = false },
-                    title = "Leaving App",
-                    message = "You are about to visit an external link in your browser. Do you want to leave the application?",
+                    title = stringResource(R.string.detail_external_link_title),
+                    message = stringResource(R.string.detail_external_link_message),
                     confirmButtonText = stringResource(com.example.R.string.detail_leave_app),
                     onConfirm = {
                         showLeaveAppDialog = false

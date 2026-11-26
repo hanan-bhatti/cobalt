@@ -1097,4 +1097,11 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <string name="detail_note_content">NOTE CONTENT</string>
+    <string name="detail_transcription">TRANSCRIPTION</string>
+    <string name="detail_description">DESCRIPTION</string>
+    <string name="detail_content">CONTENT</string>
+    <string name="detail_external_link_title">Open in browser?</string>
+    <string name="detail_external_link_message">This link opens in your browser.</string>
+    <string name="detail_clipboard_content">Cobalt content</string>
 </resources>
