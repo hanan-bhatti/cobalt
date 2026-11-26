@@ -11,8 +11,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28], application = Application::class)
 class BackupErrorsTest {
     @Test fun restoreErrorsNameDeviceSpaceAndDoNotSuggestRetypingAnAuthenticatedPassword() {
-        assertTrue(restoreFailureMessage(java.io.IOException("No space left on device")).contains("device storage"))
-        val verification = restoreFailureMessage(java.security.GeneralSecurityException())
+        assertTrue(restoreFailureMessage(org.robolectric.RuntimeEnvironment.getApplication(), java.io.IOException("No space left on device")).contains("device storage"))
+        val verification = restoreFailureMessage(org.robolectric.RuntimeEnvironment.getApplication(), java.security.GeneralSecurityException())
         assertFalse(verification.contains("password"))
         assertTrue(verification.contains("verification"))
         assertTrue(verification.contains("Completed items are kept"))

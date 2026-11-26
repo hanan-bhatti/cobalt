@@ -141,7 +141,7 @@ class BackupReliabilityDeviceTest {
                 }
             }
             val failure = runCatching { engine(repo(failing)).run(true) }.exceptionOrNull()
-            assertNotNull(failure); assertTrue("$phase: $failure", backupFailureMessage(failure!!).startsWith("Storage is full"))
+            assertNotNull(failure); assertTrue("$phase: $failure", isBackupStorageFull(failure!!))
             assertEquals(older, repo().checkpoints(device, verifyPayloads = true).single().second)
             older.records.forEach(repo()::verify)
             val retry = engine(repo()).run(true)

@@ -349,7 +349,7 @@ class BackupEngineTest {
             }
         }
         val failure = runCatching { engine(repository(failing)).run(true) }.exceptionOrNull()
-        assertNotNull(failure); assertTrue(backupFailureMessage(failure!!).startsWith("Storage is full"))
+        assertNotNull(failure); assertTrue(backupFailureMessage(org.robolectric.RuntimeEnvironment.getApplication(), failure!!).startsWith("Storage is full"))
         val reader = repository()
         assertEquals(previous, reader.checkpoints(device, verifyPayloads = true).single().second)
         assertTrue(reader.warnings.isNotEmpty()); previous.records.forEach(reader::verify)
@@ -431,7 +431,7 @@ class BackupEngineTest {
         assertEquals(listOf("Public","Private"),row.item().folders)
     }
     @Test fun errorMessagesDescribeRecoveryInsteadOfLeakingPrivateFilePaths() {
-        val message = backupFailureMessage(java.io.FileNotFoundException("/data/user/0/com.hanan_bhatti.cobalt/cache/share_media_secret.jpg"))
+        val message = backupFailureMessage(org.robolectric.RuntimeEnvironment.getApplication(), java.io.FileNotFoundException("/data/user/0/com.hanan_bhatti.cobalt/cache/share_media_secret.jpg"))
         assertFalse("/data/" in message); assertFalse("share_media" in message); assertTrue("retry" in message)
     }
     @Test fun versionOneBackupsAcceptOptionalFieldsAndRejectFutureFormats() = runBlocking { fixture {

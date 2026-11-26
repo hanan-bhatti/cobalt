@@ -113,7 +113,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
                     try { recovery.copyForBackup(entry) { source -> capture(draft, BackupSourceInputStream(source, "draft")) } }
                     catch (cancel: CancellationException) { throw cancel }
                     catch (failure: Exception) {
-                        if (backupFailureMessage(failure).startsWith("Storage is full")) throw failure
+                        if (isBackupStorageFull(failure)) throw failure
                         recordFailure(draft)
                     }
                 }

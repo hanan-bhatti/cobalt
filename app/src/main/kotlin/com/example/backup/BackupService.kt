@@ -348,7 +348,7 @@ class BackupService private constructor(private val context:Context) {
         action = job
         job.start()
     }
-    private fun message(failure:Exception):String = if (progress.value.restoreRun) restoreFailureMessage(failure) else backupFailureMessage(failure)
+    private fun message(failure:Exception):String = if (progress.value.restoreRun) restoreFailureMessage(context, failure) else backupFailureMessage(context, failure)
     @Synchronized fun cancel() {
         if (!progress.value.running) return
         stopRequested.set(true)

@@ -322,7 +322,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         LaunchedEffect(point, recent) {
             loading = true; reviewError = ""
             try { preview = service.previewRestore(point, recent) }
-            catch (failure: Exception) { reviewError = backupFailureMessage(failure) }
+            catch (failure: Exception) { reviewError = backupFailureMessage(context, failure) }
             finally { loading = false }
         }
         val reviewed = preview.checkpoint

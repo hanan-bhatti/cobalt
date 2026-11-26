@@ -251,4 +251,19 @@
     <string name="backup_phase_count">%1$s · %2$s of %3$s</string>
     <string name="backup_operation_cancelled">Cancelled. You can try again.</string>
     <string name="backup_unlock_failed">Check your password or recovery key and try again.</string>
+    <string name="backup_error_destination_full">Storage is full. Your previous backup is safe. Free space in the save location, then retry.</string>
+    <string name="backup_error_device_full">Your phone’s storage is full. Completed items are kept. Free device storage, then resume the restore.</string>
+    <string name="backup_error_interrupted">The cloud request was interrupted. Retry the backup.</string>
+    <string name="backup_error_restore_interrupted">The cloud request was interrupted. Resume the restore.</string>
+    <string name="backup_error_fallback">The backup could not finish. Your previous copy is safe. Check folder access and free space, then retry.</string>
+    <string name="backup_error_restore_fallback">Restore could not finish. Completed items are kept. Check folder access and device storage, then resume.</string>
+    <string name="backup_error_restore_access">Access to the backup folder was lost. Choose the folder again to resume. Completed items are kept.</string>
+    <string name="backup_error_restore_missing">A selected backup file is missing. Choose an older restore point or repair the backup on its original device. Completed items are kept.</string>
+    <string name="backup_error_restore_verify">A selected backup file failed verification. Choose an older restore point or repair the backup on its original device. Completed items are kept.</string>
+    <string name="backup_error_verify_backup">The backup could not be unlocked or verified. Check your password or recovery key, or choose an older backup.</string>
+    <string name="backup_error_timeout">The cloud request timed out. Check your connection and retry.</string>
+    <string name="backup_error_unknown_host">Cloud server not found. Check the address and your connection.</string>
+    <string name="backup_error_connection">Couldn’t connect to the cloud server. Check your connection and provider.</string>
+    <string name="backup_error_certificate">Couldn’t verify the cloud server certificate. Check the certificate.</string>
+    <string name="backup_error_access">Folder access was lost. Choose the save location again, then retry.</string>
 </resources>

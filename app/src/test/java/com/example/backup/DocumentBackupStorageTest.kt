@@ -60,7 +60,7 @@ class DocumentBackupStorageTest {
         provider.childQueryFailure=SecurityException("The tree grant was revoked")
         val failure=runCatching {DocumentBackupStorage(context,uri).list("")}.exceptionOrNull()
         assertTrue(failure is SecurityException)
-        assertEquals("Folder access was lost. Choose the save location again, then retry.",backupFailureMessage(failure!!))
+        assertEquals("Folder access was lost. Choose the save location again, then retry.",backupFailureMessage(org.robolectric.RuntimeEnvironment.getApplication(), failure!!))
         assertArrayEquals(byteArrayOf(1,2,3),File(root,"existing.bin").readBytes())
         assertEquals(listOf("existing.bin"),root.listFiles()!!.map {it.name})
     }
