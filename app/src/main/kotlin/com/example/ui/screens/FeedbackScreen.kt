@@ -350,7 +350,7 @@ private fun ExpressiveBugReportContent(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${envReport.deviceModel} • ${envReport.osVersion}",
+                            text = stringResource(R.string.feedback_ui_device, envReport.deviceModel, envReport.osVersion),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

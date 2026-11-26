@@ -1484,7 +1484,7 @@ fun FolderBrowseItemRow(
                             onClick = {
                                 showContextMenu = false
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                val clip = android.content.ClipData.newPlainText("Cobalt Note", item.content)
+                                val clip = android.content.ClipData.newPlainText(context.getString(R.string.share_chooser_cobalt_note), item.content)
                                 clipboard.setPrimaryClip(clip)
                                 android.widget.Toast.makeText(context, com.example.R.string.dock_copied, android.widget.Toast.LENGTH_SHORT).show()
                             },
