@@ -1121,4 +1121,10 @@
     <string name="note_action_share_hint">Send to another app</string>
     <string name="note_action_delete_undo">You have %1$d seconds to undo.</string>
     <string name="note_action_heading_level">H%1$d</string>
+    <string name="capture_guide_any_app">Any app</string>
+    <string name="capture_guide_share">Share</string>
+    <string name="capture_guide_tap_share">Tap Share</string>
+    <string name="capture_guide_tap_share_hint">Use the Share button in another app.</string>
+    <string name="capture_guide_choose_cobalt">Choose Cobalt</string>
+    <string name="capture_guide_choose_cobalt_hint">Select Cobalt to save the item.</string>
 </resources>

@@ -133,7 +133,7 @@ fun HowToCaptureBottomSheet(
                 // Card 1: Any app
                 FlowStepCard(
                     iconRes = R.drawable.ic_custom_grid,
-                    label = "Any app",
+                    label = stringResource(R.string.capture_guide_any_app),
                     isHighlighted = false
                 )
 
@@ -149,7 +149,7 @@ fun HowToCaptureBottomSheet(
                 // Card 2: Share
                 FlowStepCard(
                     iconRes = R.drawable.ic_custom_share,
-                    label = "Share",
+                    label = stringResource(R.string.capture_guide_share),
                     isHighlighted = false
                 )
 
@@ -165,7 +165,7 @@ fun HowToCaptureBottomSheet(
                 // Card 3: Cobalt (Highlighted)
                 FlowStepCard(
                     iconRes = R.drawable.ic_cobalt_logo,
-                    label = "Cobalt",
+                    label = stringResource(R.string.how_to_capture_bottom_sheet_a11y_cobalt),
                     isHighlighted = true
                 )
             }
@@ -179,14 +179,14 @@ fun HowToCaptureBottomSheet(
             ) {
                 StepRow(
                     stepNumber = "1",
-                    title = "Tap Share in any app",
-                    description = "Open your browser, gallery, or any app."
+                    title = stringResource(R.string.capture_guide_tap_share),
+                    description = stringResource(R.string.capture_guide_tap_share_hint)
                 )
 
                 StepRow(
                     stepNumber = "2",
-                    title = "Choose Cobalt",
-                    description = "Select Cobalt from the share sheet to save it."
+                    title = stringResource(R.string.capture_guide_choose_cobalt),
+                    description = stringResource(R.string.capture_guide_choose_cobalt_hint)
                 )
             }
 
