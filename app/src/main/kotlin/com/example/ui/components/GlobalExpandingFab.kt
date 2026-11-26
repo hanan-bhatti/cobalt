@@ -144,13 +144,13 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         RadialMenuItem(R.drawable.ic_transfer_import, "Import", CategoryText.toThemeColor(isDark), importText),
         RadialMenuItem(R.drawable.ic_custom_more_vert, "More", MaterialTheme.colorScheme.onSurface) { showMoreActions = true }
     )
-    if (showMoreActions) FabActionSheet("More actions", listOf(
-        RadialMenuItem(R.drawable.ic_custom_movie, "Movie / Anime", CategoryMedia.toThemeColor(isDark)) { viewModel.openMediaSearchSheet() },
-        RadialMenuItem(R.drawable.ic_custom_add_folder, "New Folder", DefaultFolderColor.toThemeColor(isDark)) { showAddFolderDialog = true },
+    if (showMoreActions) FabActionSheet(stringResource(R.string.fab_copy_more_actions), listOf(
+        RadialMenuItem(R.drawable.ic_custom_movie, stringResource(R.string.fab_copy_media), CategoryMedia.toThemeColor(isDark)) { viewModel.openMediaSearchSheet() },
+        RadialMenuItem(R.drawable.ic_custom_add_folder, stringResource(R.string.fab_copy_new_folder), DefaultFolderColor.toThemeColor(isDark)) { showAddFolderDialog = true },
         RadialMenuItem(R.drawable.ic_custom_video, "Video", CategoryVideo.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.VIDEO) },
         RadialMenuItem(R.drawable.ic_custom_code, "Code", CategoryCode.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.CODE) }
     ), onDismiss = { showMoreActions = false })
-    if (compactMenu && isFabExpanded) FabActionSheet("Add to Cobalt", items, onDismiss = { isFabExpanded = false })
+    if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { isFabExpanded = false })
 
     Box(modifier = Modifier.fillMaxSize()) {
         androidx.compose.animation.AnimatedVisibility(
@@ -209,7 +209,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                 .padding(bottom = 16.dp, end = 16.dp)
         ) {
             if (compactMenu) FloatingActionButton(onClick = { isFabExpanded = true }, modifier = baseFabModifier.testTag("fab_expand")) {
-                Icon(painterResource(R.drawable.ic_custom_plus), "Add options")
+                Icon(painterResource(R.drawable.ic_custom_plus), stringResource(R.string.fab_copy_add_options))
             } else GestureRadialFab(
                 items = items,
                 isExpanded = isFabExpanded,
@@ -327,7 +327,7 @@ fun GestureRadialFab(
                         modifier = Modifier.size(22.dp))
                 }
             }
-            val label = items.getOrNull(highlightedIndex)?.label ?: "Choose an action"
+            val label = items.getOrNull(highlightedIndex)?.label ?: stringResource(R.string.fab_copy_choose_action)
             Surface(Modifier.align(Alignment.BottomEnd).offset(y = -(radius + 56.dp)),
                 shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Text(label, Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -807,7 +807,7 @@ fun QuickNoteBottomSheet(
                                     onContinueInEditor?.let { continueEditing ->
                                         IconButton(onClick = continueEditing, enabled = !isSaving, modifier = Modifier.size(36.dp)) {
                                             Icon(painterResource(R.drawable.ic_custom_link_external),
-                                                "Save draft and continue in full editor", modifier = Modifier.size(18.dp))
+                                                stringResource(R.string.fab_copy_save_continue), modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -900,10 +900,10 @@ fun QuickNoteBottomSheet(
                                     TextButton(onClick = onRetryDraft) { Text(stringResource(R.string.global_expanding_fab_retry_loading_draft)) }
                                 }
                                 if (savedDraftPreview != null) {
-                                    Text(if (locallyEdited) "Your pasted text is saved. Continue in the full editor." else "Resume your saved draft in the full editor.")
+                                    Text(if (locallyEdited) stringResource(R.string.fab_copy_pasted_saved) else stringResource(R.string.fab_copy_resume_hint))
                                     Text(savedDraftPreview, maxLines = 3)
                                     TextButton(onClick = onContinueInEditor ?: onRestoreDraft, enabled = !isSaving) {
-                                        Text(if (locallyEdited) "Continue editing" else "Resume draft")
+                                        Text(if (locallyEdited) stringResource(R.string.fab_copy_continue_editing) else stringResource(R.string.fab_copy_resume))
                                     }
                                 } else if (!isPreviewMode) {
                                     CobaltSelectionFormattingScope(contentValue, { updated ->

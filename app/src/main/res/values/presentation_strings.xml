@@ -1266,4 +1266,15 @@
     <string name="media_search_no_results_hint">No results. For movies and TV shows, add a TMDb key in Settings.</string>
     <string name="media_search_in_trash">In Trash</string>
     <string name="media_search_in_library">Saved</string>
+    <string name="fab_copy_more_actions">More actions</string>
+    <string name="fab_copy_media">Movie / anime</string>
+    <string name="fab_copy_new_folder">New folder</string>
+    <string name="fab_copy_add">Add to Cobalt</string>
+    <string name="fab_copy_add_options">Add options</string>
+    <string name="fab_copy_choose_action">Choose an action</string>
+    <string name="fab_copy_save_continue">Save draft and open editor</string>
+    <string name="fab_copy_pasted_saved">Text saved. Continue in the editor.</string>
+    <string name="fab_copy_resume_hint">Continue your saved draft in the editor.</string>
+    <string name="fab_copy_continue_editing">Continue editing</string>
+    <string name="fab_copy_resume">Resume draft</string>
 </resources>
