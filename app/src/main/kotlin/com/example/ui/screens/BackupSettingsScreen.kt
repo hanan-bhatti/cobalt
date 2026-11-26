@@ -206,9 +206,9 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         })
     }
     if (sheet == "destination") config.destinations.getOrNull(destinationIndex)?.let { destination ->
-        val kindLabel = if (destination.kind == "device") "Device folder" else "Cloud storage"
+        val kindLabel = if (destination.kind == "device") stringResource(R.string.backup_destination_device) else stringResource(R.string.backup_destination_cloud)
         val kindIcon = if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_cloud
-        BackupSheet(kindLabel, destination.label.ifBlank { "Your connected save location" }, { sheet = "" }) {
+        BackupSheet(kindLabel, destination.label.ifBlank { stringResource(R.string.backup_control_your_connected_save_location) }, { sheet = "" }) {
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
                     title = stringResource(R.string.backup_ui_use_this_location),
@@ -270,7 +270,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                 )
                 ExpressiveSettingsNavigationItem(
                     title = stringResource(R.string.backup_ui_change_save_location),
-                    subtitle = if (destination.kind == "device") "Choose another device folder" else "Connect different cloud storage",
+                    subtitle = if (destination.kind == "device") stringResource(R.string.backup_control_choose_another_device_folder) else stringResource(R.string.backup_control_connect_different_cloud_storage),
                     leadingIcon = { SettingsIconBadge(kindIcon) },
                     onClick = { if (destination.kind == "device") { sheet = ""; chooseDevice.launch(null) } else sheet = "cloud" },
                     enabled = !progress.running,
@@ -295,7 +295,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     if (sheet == "disconnect") BackupSheet(stringResource(R.string.backup_sheet_disconnect_location), stringResource(R.string.backup_sheet_copies_here_will_stop_existing_backup_files_will_stay_i), { sheet = "" }) {
         BackupButton(stringResource(R.string.backup_sheet_disconnect_location), !progress.running) { service.removeDestination(destinationIndex); sheet = "" }
     }
-    if (sheet == "unlock_automatic") BackupUnlockSheet("Unlock automatic backup", progress, { sheet = "" }) { secret, key ->
+    if (sheet == "unlock_automatic") BackupUnlockSheet(stringResource(R.string.backup_control_unlock_automatic_backup), progress, { sheet = "" }) { secret, key ->
         service.unlockAutomatic(secret, key); sheet = ""
     }
     if (candidates.isNotEmpty()) BackupSheet(stringResource(R.string.backup_sheet_choose_a_backup_folder), stringResource(R.string.backup_sheet_this_account_has_more_than_one_cobalt_backup), service::dismissRestoreSources) {
@@ -332,7 +332,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
             { checkpoint = null; service.dismissRestore() }, scroll = false) {
             BackupChoicePanel(chosen, reviewed.folders.map { it.name }, available, folderMap, { chosen = it }, restoring = true, header = {
                 BackupDescription(stringResource(R.string.backup_point_details, backupPointLabel(point), backupDate(point.created)))
-                if (point.kind == "snapshot") BackupToggle("Include recent changes", "Review newer recovery copies from this phone.", recent, !loading) { recent = it }
+                if (point.kind == "snapshot") BackupToggle(stringResource(R.string.backup_control_include_recent_changes), stringResource(R.string.backup_control_review_newer_recovery_copies_from_this_phone), recent, !loading) { recent = it }
                 BackupDescription(stringResource(R.string.backup_sheet_files_are_checked_before_items_are_added_you_can_retry))
                 if (reviewed.issues.isNotEmpty()) BackupError("${number(reviewed.issues.map { it.itemId }.distinct().size)} items need attention in this copy. Available content can still be restored.")
                 if (preview.warnings.isNotEmpty()) BackupMessage(preview.warnings.joinToString("\n"), BackupNotice.Warning)
@@ -435,10 +435,10 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                         BackupMessage(progress.message, backupNotice(progress))
                     }
                     if (progress.paused && !progress.running) {
-                        BackupButton(if (progress.restoreRun) "Resume restore" else if (progress.checkRun) "Resume check" else "Resume backup",
+                        BackupButton(if (progress.restoreRun) stringResource(R.string.backup_control_resume_restore) else if (progress.checkRun) stringResource(R.string.backup_control_resume_check) else stringResource(R.string.backup_control_resume_backup),
                             progress.restoreRun || active.isNotEmpty(), actions.backup)
                     } else OutlinedButton(actions.stop, Modifier.fillMaxWidth().heightIn(min = 44.dp), shape = CircleShape) {
-                        Text(if (progress.restoreRun) "Pause restore" else if (progress.checkRun) "Pause check" else "Pause backup")
+                        Text(if (progress.restoreRun) stringResource(R.string.backup_control_pause_restore) else if (progress.checkRun) stringResource(R.string.backup_control_pause_check) else stringResource(R.string.backup_control_pause_backup))
                     }
                 } else {
                     Text(statusSubtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -470,9 +470,9 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                         }
                     }
 
-                    val buttonText = if (config.repositoryId.isEmpty()) "Set up backup"
-                        else if (progress.error || attention > 0) "Retry backup"
-                        else "Back up now"
+                    val buttonText = if (config.repositoryId.isEmpty()) stringResource(R.string.backup_control_set_up_backup)
+                        else if (progress.error || attention > 0) stringResource(R.string.backup_sheet_retry_backup)
+                        else stringResource(R.string.backup_control_back_up_now)
                     val canClick = config.repositoryId.isEmpty() || active.isNotEmpty()
                     BackupButton(buttonText, enabled = canClick) {
                         if (config.repositoryId.isEmpty()) actions.setup() else actions.backup()
@@ -714,7 +714,7 @@ private fun BackupMetricPill(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        listOf(24 to "Daily", 168 to "Weekly", 48 to "Every 2 days", 12 to "Every 12 hours", 6 to "Every 6 hours").forEach { (value, label) ->
+        listOf(24 to stringResource(R.string.backup_control_daily), 168 to stringResource(R.string.backup_control_weekly), 48 to stringResource(R.string.backup_control_every_2_days), 12 to stringResource(R.string.backup_control_every_12_hours), 6 to stringResource(R.string.backup_control_every_6_hours)).forEach { (value, label) ->
             FilterChip(
                 selected = hours == value,
                 onClick = { change(value) },
@@ -855,7 +855,7 @@ private fun BackupMetricPill(
             placeholder = { Text(stringResource(R.string.backup_settings_screen_find_a_folder)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_custom_search), null, Modifier.size(20.dp)) },
             trailingIcon = if (search.isNotEmpty()) {
-                { IconButton(onClick = { search = "" }) { Icon(painterResource(R.drawable.ic_custom_close), "Clear search", Modifier.size(18.dp)) } }
+                { IconButton(onClick = { search = "" }) { Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.backup_control_clear_search), Modifier.size(18.dp)) } }
             } else null,
             singleLine = true,
             shape = CircleShape,
@@ -865,8 +865,8 @@ private fun BackupMetricPill(
             FilterChip(value.allFolders, { change(value.copy(allFolders = true)) }, label = { Text(stringResource(R.string.backup_settings_screen_all_folders)) }, shape = CircleShape)
             FilterChip(!value.allFolders, { change(value.copy(allFolders = false)) }, label = { Text(stringResource(R.string.backup_settings_screen_choose_folders)) }, shape = CircleShape)
         }
-        BackupDescription(if (value.allFolders) "Includes new folders too. Uncheck any folder you want to leave out."
-            else "Include the folders you want. Exclude always wins when an item belongs to several folders.")
+        BackupDescription(if (value.allFolders) stringResource(R.string.backup_control_includes_new_folders_too_uncheck_any_folder_you_want_to_leave_out)
+            else stringResource(R.string.backup_control_include_the_folders_you_want_exclude_always_wins_when_an_item_belongs_to_several_folders))
 
         ExpressiveSettingsGroup {
             BackupSelectableRow(
@@ -1219,7 +1219,7 @@ private fun BackupToggleRow(
 }
 
 @Composable private fun BackupCloudSheet(service: BackupService, restore: Boolean, busy: Boolean, onDismiss: () -> Unit) {
-    BackupSheet(if (restore) "Open cloud backup" else "Connect cloud storage", "Choose how to connect your own storage.", onDismiss) {
+    BackupSheet(if (restore) stringResource(R.string.backup_control_open_cloud_backup) else stringResource(R.string.backup_control_connect_cloud_storage), stringResource(R.string.backup_control_choose_how_to_connect_your_own_storage), onDismiss) {
         var webdav by remember { mutableStateOf(false) }
         var server by remember { mutableStateOf("") }
         var user by remember { mutableStateOf("") }
@@ -1228,14 +1228,14 @@ private fun BackupToggleRow(
             FilterChip(!webdav, { webdav = false }, label = { Text(stringResource(R.string.backup_settings_screen_nextcloud)) }, shape = CircleShape)
             FilterChip(webdav, { webdav = true }, label = { Text(stringResource(R.string.backup_settings_screen_webdav)) }, shape = CircleShape)
         }
-        OutlinedTextField(server, { server = it }, label = { Text(if (webdav) "HTTPS backup folder" else "Nextcloud server") },
+        OutlinedTextField(server, { server = it }, label = { Text(if (webdav) stringResource(R.string.backup_control_https_backup_folder) else stringResource(R.string.backup_control_nextcloud_server)) },
             singleLine = true, shape = RoundedCornerShape(20.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
         if (webdav) {
             OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.backup_settings_screen_username)) }, singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth())
-            BackupPasswordField(password, { password = it }, "App password")
-            BackupDescription(if (restore) "Enter the folder containing your Cobalt backup." else "Use a dedicated empty folder for your new backup.")
+            BackupPasswordField(password, { password = it }, stringResource(R.string.backup_control_app_password))
+            BackupDescription(if (restore) stringResource(R.string.backup_control_enter_the_folder_containing_your_cobalt_backup) else stringResource(R.string.backup_control_use_a_dedicated_empty_folder_for_your_new_backup))
         } else BackupDescription(stringResource(R.string.backup_sheet_sign_in_in_your_browser_cobalt_uses_a_separate_app_pass))
-        BackupButton(if (restore) "Open cloud backup" else "Connect cloud", !busy && server.startsWith("https://") && (!webdav || user.isNotBlank() && password.isNotBlank())) {
+        BackupButton(if (restore) stringResource(R.string.backup_control_open_cloud_backup) else stringResource(R.string.backup_control_connect_cloud), !busy && server.startsWith("https://") && (!webdav || user.isNotBlank() && password.isNotBlank())) {
             if (webdav) { if (restore) service.requestCloudRestore(server, user, password) else service.cloudFolder(server, user, password) }
             else service.connectNextcloud(server, restore)
             onDismiss()
@@ -1243,13 +1243,13 @@ private fun BackupToggleRow(
     }
 }
 @Composable private fun BackupUnlockSheet(title: String, progress: BackupProgress, dismiss: () -> Unit, unlock: (String, Boolean) -> Unit) {
-    BackupSheet(title, "Use your backup password or full recovery key.", dismiss) {
+    BackupSheet(title, stringResource(R.string.backup_control_use_your_backup_password_or_full_recovery_key), dismiss) {
         var secret by remember { mutableStateOf("") }; var key by remember { mutableStateOf(false) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!key, { key = false; secret = "" }, label = { Text(stringResource(R.string.backup_settings_screen_password)) }, shape = CircleShape)
             FilterChip(key, { key = true; secret = "" }, label = { Text(stringResource(R.string.backup_settings_screen_recovery_key)) }, shape = CircleShape)
         }
-        BackupPasswordField(secret, { secret = it }, if (key) "64-character recovery key" else "Backup password")
+        BackupPasswordField(secret, { secret = it }, if (key) stringResource(R.string.backup_control_64_character_recovery_key) else stringResource(R.string.backup_password_label))
         if (progress.error) BackupError(progress.message)
         BackupButton(stringResource(R.string.backup_unlock_title), !progress.running && secret.isNotBlank()) { unlock(secret, key) }
     }
@@ -1274,7 +1274,7 @@ private fun BackupToggleRow(
             .padding(horizontal = 20.dp).imePadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
-                IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_custom_close), "Close sheet", Modifier.size(24.dp)) }
+                IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.common_close), Modifier.size(24.dp)) }
             }
             BackupDescription(description)
             Spacer(Modifier.height(16.dp))
@@ -1354,7 +1354,7 @@ private fun BackupToggleRow(
     OutlinedTextField(value, change, label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth(),
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = { TextButton({ visible = !visible }) { Text(if (visible) "Hide" else "Show") } })
+        trailingIcon = { TextButton({ visible = !visible }) { Text(if (visible) stringResource(R.string.backup_control_hide) else stringResource(R.string.backup_control_show)) } })
 }
 private val backupSecureWindows = java.util.WeakHashMap<android.view.Window, Pair<Int, Boolean>>()
 @Composable private fun SecureBackupContent() {
@@ -1377,7 +1377,8 @@ private val backupSecureWindows = java.util.WeakHashMap<android.view.Window, Pai
 private fun number(value: Int) = NumberFormat.getIntegerInstance().format(value)
 @Composable
 private fun backupItems(value: Int) = pluralStringResource(R.plurals.backup_item_count, value, number(value))
-private fun backupDate(value: Long) = if (value == 0L) "Not yet" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(value))
+@Composable
+private fun backupDate(value: Long) = if (value == 0L) stringResource(R.string.backup_control_not_yet) else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(value))
 @Composable
 private fun backupPointLabel(point: BackupCheckpoint) = stringResource(
     when {
