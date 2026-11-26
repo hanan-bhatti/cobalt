@@ -321,7 +321,7 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
                 i++
             }
             if (start < n) chunk.write(buffer, start, n - start)
-            require(references.size<=100000) { "This attachment exceeds the supported size." }
+            if (!(references.size<=100000)) throw BackupFormatException(R.string.backup_repository_attachment_size)
         }
         flush(); val hash=digestHex(digest.digest())
         if (expectedHash != null && hash != expectedHash || expectedBytes != null && total != expectedBytes) {
@@ -364,7 +364,7 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
         require(payload.bytes>=0 && validDigest(payload.sha256) && payload.chunks.size<=100000)
         val digest=MessageDigest.getInstance("SHA-256"); var bytes=0L
         payload.chunks.forEach { blob -> val data=readBlob(blob); bytes=Math.addExact(bytes,data.size.toLong()); require(bytes<=payload.bytes); digest.update(data); output.write(data); restoredContent(data.size.toLong()) }
-        require(bytes==payload.bytes && digestHex(digest.digest())==payload.sha256) { "The backup is incomplete. Try another saved backup." }
+        if (!(bytes==payload.bytes && digestHex(digest.digest())==payload.sha256)) throw BackupFormatException(R.string.backup_repository_payload_incomplete)
     }
     /** A private partial file is its own chunk receipt. Verify its prefix locally, then download only missing chunks. */
     internal fun restoreToFile(payload: BackupPayload, target: java.io.File) {
@@ -398,9 +398,9 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
             }
             output.setLength(bytes); output.fd.sync()
         }
-        require(bytes == payload.bytes && digestHex(digest.digest()) == payload.sha256) { "The backup is incomplete. Try another saved backup." }
+        if (!(bytes == payload.bytes && digestHex(digest.digest()) == payload.sha256)) throw BackupFormatException(R.string.backup_repository_payload_incomplete)
         if (target.exists()) check(target.delete())
-        check(pending.renameTo(target)) { "Verified restore data could not be saved. Free storage and retry." }
+        if (!pending.renameTo(target)) throw BackupStateException(R.string.backup_repository_save_verified_data)
     }
     fun verify(record: BackupRecord) {
         allPayloads(record).forEach(::verifyPayload)
@@ -508,7 +508,7 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
         for(id in devices) {
             val entries=storage.list("devices/$id/checkpoints").filter { !it.directory && it.name.endsWith(".bin") }.sortedByDescending { it.name }
             // Keep errors visible: silently treating a damaged newest snapshot as current would mislead users.
-            require(entries.size<=1000) {"This folder has too many saved backups. Cleanup needs a smaller backup folder."}
+            if (!(entries.size<=1000)) throw BackupFormatException(R.string.backup_repository_cleanup_too_many_backups)
             for(entry in entries) {
                 cancelled(); val path="devices/$id/checkpoints/${entry.name}"
                 try {
@@ -598,14 +598,14 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
             storage.list("devices/${device.name}/state").sumOf { it.bytes } }
     fun prune(device: String, boundary: Long) {
         val own=checkpoints(device)
-        check(warnings.isEmpty()) { "Some backups could not be read. Cleanup was paused to preserve recovery copies." }
+        if (!warnings.isEmpty()) throw BackupStateException(R.string.backup_repository_cleanup_protected)
         // Read every branch and recovery record before any destructive cleanup.
         val all=checkpoints()
         val recoveries=storage.list("devices").filter {it.directory && it.name.matches(Regex("[a-f0-9-]{36}"))}.flatMap {owner->
             val dir="devices/${owner.name}/recovery"
             storage.list(dir).filterNot {it.directory}.map {"$dir/${it.name}" to recordsAt("$dir/${it.name}")}
         }
-        check(warnings.isEmpty()) {"Some backups could not be read. Cleanup was paused."}
+        if (!warnings.isEmpty()) throw BackupStateException(R.string.backup_repository_cleanup_paused)
         val retained = own.filter { it.second.complete }.take(2) + own.filter { !it.second.complete }.take(1)
         val obsolete = own.filterNot { it in retained }
         retained.forEach {it.second.records.forEach(::verify)}

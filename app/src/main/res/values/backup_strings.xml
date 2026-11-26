@@ -329,4 +329,10 @@
     <string name="backup_format_recovery_key">Enter the full 64-character recovery key.</string>
     <string name="backup_format_unsupported">This is not a supported Cobalt backup.</string>
     <string name="backup_format_version">This backup needs a different version of Cobalt.</string>
+    <string name="backup_repository_attachment_size">This attachment exceeds the supported size.</string>
+    <string name="backup_repository_payload_incomplete">The backup is incomplete. Try another saved backup.</string>
+    <string name="backup_repository_save_verified_data">Verified restore data could not be saved. Free storage and retry.</string>
+    <string name="backup_repository_cleanup_too_many_backups">This folder has too many saved backups. Cleanup needs a smaller backup folder.</string>
+    <string name="backup_repository_cleanup_protected">Some backups could not be read. Cleanup was paused to preserve recovery copies.</string>
+    <string name="backup_repository_cleanup_paused">Some backups could not be read. Cleanup was paused.</string>
 </resources>

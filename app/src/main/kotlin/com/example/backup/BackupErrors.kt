@@ -17,6 +17,9 @@ class BackupSourceException(val code: String, val part: String, cause: Throwable
 internal class BackupFormatException(@androidx.annotation.StringRes val messageResource: Int) :
     IllegalArgumentException()
 
+internal class BackupStateException(@androidx.annotation.StringRes val messageResource: Int) :
+    IllegalStateException()
+
 class BackupStorageException private constructor(
     val code: String,
     message: String,
@@ -72,6 +75,7 @@ internal fun backupFailureMessage(context: Context, failure: Throwable, restorin
     return when (failure) {
         is BackupStorageException -> failure.displayMessage(context)
         is BackupFormatException -> context.getString(failure.messageResource)
+        is BackupStateException -> context.getString(failure.messageResource)
         is GeneralSecurityException -> context.getString(R.string.backup_error_verify_backup)
         is java.net.SocketTimeoutException -> context.getString(R.string.backup_error_timeout)
         is java.net.UnknownHostException -> context.getString(R.string.backup_error_unknown_host)
