@@ -458,7 +458,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
-                                        val cleanErrorMessage = GoogleApiErrorMapper.formatUserFriendlyError(ocrError)
+                                        val cleanErrorMessage = GoogleApiErrorMapper.formatUserFriendlyError(context, ocrError)
 
                                         Text(
                                             text = cleanErrorMessage,
