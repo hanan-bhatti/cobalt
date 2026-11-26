@@ -1144,4 +1144,5 @@
     <string name="media_status_reading">Reading</string>
     <string name="media_status_updated">Status updated to %1$s</string>
     <string name="folders_ocr_excerpt">OCR: %1$s...</string>
+    <string name="media_type_generic">Media</string>
 </resources>

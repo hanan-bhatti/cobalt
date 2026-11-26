@@ -58,6 +58,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.SavedItem
 import com.example.media.mediaSynopsis
 import com.example.media.mediaTypeLabel
+import com.example.ui.labelResource
 import com.example.data.model.SavedItemType
 import com.example.data.model.getBestImagePath
 import com.example.R
@@ -249,7 +250,7 @@ fun ClassicArchiveItemCard(
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = if (item.type == SavedItemType.MEDIA) mediaTypeLabel(item.mediaType) else item.type.displayName,
+                            text = if (item.type == SavedItemType.MEDIA) mediaTypeLabel(context, item.mediaType) else context.getString(item.type.labelResource),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = typeColor,
@@ -866,7 +867,7 @@ fun ClassicArchiveItemRow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = (if (item.type == SavedItemType.MEDIA) mediaTypeLabel(item.mediaType) else item.type.displayName).uppercase(),
+                            text = (if (item.type == SavedItemType.MEDIA) mediaTypeLabel(context, item.mediaType) else context.getString(item.type.labelResource)).uppercase(),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = typeColor,
@@ -1665,7 +1666,7 @@ fun EditorialArchiveItemCard(
                                     .padding(8.dp)
                             ) {
                                 Text(
-                                    text = mediaTypeLabel(item.mediaType),
+                                    text = mediaTypeLabel(context, item.mediaType),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1957,9 +1958,9 @@ fun EditorialArchiveItemRow(
                         val metaLabel = when (item.type) {
                             SavedItemType.LINK -> extractDomain(item.content)
                             SavedItemType.CODE -> detectCodeLanguage(item.title, item.content)
-                            SavedItemType.MEDIA -> mediaTypeLabel(item.mediaType)
+                            SavedItemType.MEDIA -> mediaTypeLabel(context, item.mediaType)
                             SavedItemType.AUDIO -> "AUDIO"
-                            else -> if (item.folders.isNotEmpty()) item.folders.first() else item.type.displayName
+                            else -> if (item.folders.isNotEmpty()) item.folders.first() else context.getString(item.type.labelResource)
                         }
                         Text(
                             text = metaLabel,
