@@ -1179,4 +1179,13 @@
     <string name="home_copy_switch_to_grid_view">Switch to Grid View</string>
     <string name="home_copy_switch_to_list_view">Switch to List View</string>
     <string name="home_copy_empty_folder">No items in %1$s</string>
+    <plurals name="heatmap_captures">
+        <item quantity="one">%1$d capture</item>
+        <item quantity="other">%1$d captures</item>
+    </plurals>
+    <string name="heatmap_current_streak">🔥 %1$d-day streak</string>
+    <string name="heatmap_best_streak">Best: %1$d d</string>
+    <string name="heatmap_monday">M</string>
+    <string name="heatmap_wednesday">W</string>
+    <string name="heatmap_friday">F</string>
 </resources>

@@ -249,7 +249,7 @@ fun KnowledgeHeatmap(
                     )
                 }
                 Text(
-                    text = "$totalRecentCaptures captures",
+                    text = pluralStringResource(R.plurals.heatmap_captures, totalRecentCaptures, totalRecentCaptures),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -266,7 +266,7 @@ fun KnowledgeHeatmap(
                         color = primaryColor.copy(alpha = 0.12f)
                     ) {
                         Text(
-                            text = "🔥 $currentStreak day streak",
+                            text = stringResource(R.string.heatmap_current_streak, currentStreak),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor,
@@ -275,7 +275,7 @@ fun KnowledgeHeatmap(
                     }
                 }
                 Text(
-                    text = "Best: $maxStreak d",
+                    text = stringResource(R.string.heatmap_best_streak, maxStreak),
                     style = MaterialTheme.typography.labelSmall,
                     color = onSurfaceVariant.copy(alpha = 0.7f)
                 )
@@ -299,11 +299,11 @@ fun KnowledgeHeatmap(
                     .width(16.dp),
                 verticalArrangement = Arrangement.spacedBy(cellSizeDp + cellSpacingDp - 9.dp)
             ) {
-                Text(text = "M", fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.6f))
+                Text(text = stringResource(R.string.heatmap_monday), fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.6f))
                 Spacer(modifier = Modifier.height(cellSizeDp - 3.dp))
-                Text(text = "W", fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.6f))
+                Text(text = stringResource(R.string.heatmap_wednesday), fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.6f))
                 Spacer(modifier = Modifier.height(cellSizeDp - 3.dp))
-                Text(text = "F", fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.6f))
+                Text(text = stringResource(R.string.heatmap_friday), fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.6f))
             }
             }
 
