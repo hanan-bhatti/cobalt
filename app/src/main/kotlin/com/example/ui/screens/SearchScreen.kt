@@ -331,7 +331,7 @@ fun SearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = sortOrder.displayName,
+                                    text = stringResource(sortOrder.labelResource),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Medium
@@ -407,7 +407,7 @@ fun SearchScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = sortOrder.displayName,
+                            text = stringResource(sortOrder.labelResource),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
@@ -650,6 +650,7 @@ fun SearchItemRow(
     }
 }
 
+@Composable
 fun formatRelativeTime(timestamp: Long): String {
     val now = System.currentTimeMillis()
     val diff = now - timestamp
@@ -657,10 +658,10 @@ fun formatRelativeTime(timestamp: Long): String {
     val hours = TimeUnit.MILLISECONDS.toHours(diff)
 
     return when {
-        days == 0L && hours == 0L -> "Just now"
-        days == 0L -> "${hours}h ago"
-        days == 1L -> "Yesterday"
-        days < 7L -> "${days}d ago"
+        days == 0L && hours == 0L -> stringResource(R.string.dock_just_now)
+        days == 0L -> stringResource(R.string.dock_hours_ago, hours)
+        days == 1L -> stringResource(R.string.search_yesterday)
+        days < 7L -> stringResource(R.string.dock_days_ago, days)
         else -> {
             val sdf = SimpleDateFormat("MMM d", Locale.getDefault())
             sdf.format(Date(timestamp))
@@ -668,9 +669,9 @@ fun formatRelativeTime(timestamp: Long): String {
     }
 }
 
-enum class SearchSortOrder(val displayName: String) {
-    RELEVANCE("Best Match"),
-    NEWEST("Newest"),
-    OLDEST("Oldest"),
-    ALPHABETICAL("A-Z")
+enum class SearchSortOrder(@androidx.annotation.StringRes val labelResource: Int) {
+    RELEVANCE(R.string.search_sort_best_match),
+    NEWEST(R.string.filter_sort_newest),
+    OLDEST(R.string.filter_sort_oldest),
+    ALPHABETICAL(R.string.search_sort_alphabetical)
 }

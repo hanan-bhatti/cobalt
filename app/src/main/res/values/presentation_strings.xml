@@ -1320,4 +1320,7 @@
         <item quantity="other">%1$d questions answered</item>
     </plurals>
     <string name="home_selected_count">%1$d selected</string>
+    <string name="search_yesterday">Yesterday</string>
+    <string name="search_sort_best_match">Best match</string>
+    <string name="search_sort_alphabetical">A–Z</string>
 </resources>
