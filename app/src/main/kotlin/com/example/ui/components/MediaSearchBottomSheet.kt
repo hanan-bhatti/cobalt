@@ -151,9 +151,9 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
                 ) {
                     Text(
                         text = if (searchQuery.isBlank()) {
-                            "Type a movie, TV show, or anime name to search"
+                            stringResource(R.string.media_search_start_hint)
                         } else {
-                            "No results found.\nIf searching for Movies or TV shows, configure a free TMDb key in Settings."
+                            stringResource(R.string.media_search_no_results_hint)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -285,7 +285,7 @@ fun MediaSearchResultCard(
                                 contentColor = if (inTrash) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
                             ) {
                                 Text(
-                                    text = if (inTrash) "In Trash" else "In Library",
+                                    text = if (inTrash) stringResource(R.string.media_search_in_trash) else stringResource(R.string.media_search_in_library),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -375,7 +375,7 @@ fun MediaSearchResultCard(
                                 shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 0.dp, bottomEnd = 0.dp),
                                 modifier = Modifier.height(36.dp)
                             ) {
-                                Text(if (inTrash) "Restore" else "Save", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Text(if (inTrash) stringResource(R.string.trash_restore) else stringResource(R.string.capture_save), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
                             Button(
                                 onClick = { expandedStatusMenu = true },

@@ -1259,4 +1259,11 @@
     <string name="survey_choice_migration_trouble">Migration trouble</string>
     <string name="survey_choice_not_sure">Not sure</string>
     <string name="survey_choice_i_haven_t_upgraded">I haven’t upgraded</string>
+    <string name="folder_name_duplicate">A folder with this name already exists</string>
+    <string name="folder_name_too_long">Use up to 50 characters.</string>
+    <string name="folder_create_action">Create</string>
+    <string name="media_search_start_hint">Enter a movie, TV show, or anime title.</string>
+    <string name="media_search_no_results_hint">No results. For movies and TV shows, add a TMDb key in Settings.</string>
+    <string name="media_search_in_trash">In Trash</string>
+    <string name="media_search_in_library">Saved</string>
 </resources>

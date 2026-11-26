@@ -85,7 +85,7 @@ fun FolderBottomSheet(
     }
 
     val previewFolder = CustomFolderEntity(
-        name = if (folderNameInput.isBlank()) "New Folder" else folderNameInput,
+        name = if (folderNameInput.isBlank()) stringResource(R.string.bookmark_transfer_rows_new_folder) else folderNameInput,
         colorHex = selectedColorHex,
         iconName = selectedIconName,
         isPinned = isPinned,
@@ -259,7 +259,7 @@ fun FolderBottomSheet(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = if (isDuplicate) "A folder with this name already exists" else "Folder name cannot exceed 50 characters",
+                                        text = if (isDuplicate) stringResource(R.string.folder_name_duplicate) else stringResource(R.string.folder_name_too_long),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.error,
                                         fontWeight = FontWeight.Medium
@@ -387,7 +387,7 @@ fun FolderBottomSheet(
                                         enabled = folderNameInput.isNotBlank() && !isDuplicate && !isOverLimit,
                                         shape = CircleShape
                                     ) {
-                                        Text(if (initialFolder == null) "Create" else "Save")
+                                        Text(if (initialFolder == null) stringResource(R.string.folder_create_action) else stringResource(R.string.capture_save))
                                     }
                                 }
                             }
