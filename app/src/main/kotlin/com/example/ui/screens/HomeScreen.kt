@@ -64,6 +64,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import com.example.data.repository.SettingsRepository
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,6 +120,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -719,17 +723,15 @@ fun HomeScreen(
                 }
                 HomeEmptyState.FILTER_EMPTY -> {
                     // State C: User has saved items, but current category/filter has no results
-                    val filterCategory = remember(selectedFolder) {
-                        when (selectedFolder) {
-                            "Videos" -> Triple(context.getString(R.string.home_copy_no_videos_found), context.getString(R.string.home_copy_there_are_no_saved_videos_matching_this_view), R.drawable.ic_custom_video)
-                            "Images" -> Triple(context.getString(R.string.home_copy_no_images_found), context.getString(R.string.home_copy_there_are_no_saved_images_matching_this_view), R.drawable.ic_custom_image)
-                            "Links" -> Triple(context.getString(R.string.home_copy_no_links_found), context.getString(R.string.home_copy_there_are_no_saved_links_matching_this_view), R.drawable.ic_custom_link)
-                            "Notes" -> Triple(context.getString(R.string.home_copy_no_notes_found), context.getString(R.string.home_copy_there_are_no_saved_notes_matching_this_view), R.drawable.ic_custom_text)
-                            "Audio" -> Triple(context.getString(R.string.home_copy_no_audio_found), context.getString(R.string.home_copy_there_are_no_saved_audio_clips_matching_this), R.drawable.ic_custom_voice)
-                            "Code" -> Triple(context.getString(R.string.home_copy_no_code_found), context.getString(R.string.home_copy_there_are_no_saved_code_snippets_matching_this), R.drawable.ic_custom_code)
-                            "Archive" -> Triple(context.getString(R.string.home_copy_archive_is_empty), context.getString(R.string.home_copy_there_are_no_archived_items_matching_this_view), R.drawable.ic_custom_archive)
-                            else -> Triple(context.getString(R.string.home_copy_empty_folder, selectedFolder), context.getString(R.string.home_copy_there_are_no_saved_items_matching_this_view), R.drawable.ic_custom_folder)
-                        }
+                    val filterCategory = when (selectedFolder) {
+                        "Videos" -> Triple(context.getString(R.string.home_copy_no_videos_found), context.getString(R.string.home_copy_there_are_no_saved_videos_matching_this_view), R.drawable.ic_custom_video)
+                        "Images" -> Triple(context.getString(R.string.home_copy_no_images_found), context.getString(R.string.home_copy_there_are_no_saved_images_matching_this_view), R.drawable.ic_custom_image)
+                        "Links" -> Triple(context.getString(R.string.home_copy_no_links_found), context.getString(R.string.home_copy_there_are_no_saved_links_matching_this_view), R.drawable.ic_custom_link)
+                        "Notes" -> Triple(context.getString(R.string.home_copy_no_notes_found), context.getString(R.string.home_copy_there_are_no_saved_notes_matching_this_view), R.drawable.ic_custom_text)
+                        "Audio" -> Triple(context.getString(R.string.home_copy_no_audio_found), context.getString(R.string.home_copy_there_are_no_saved_audio_clips_matching_this), R.drawable.ic_custom_voice)
+                        "Code" -> Triple(context.getString(R.string.home_copy_no_code_found), context.getString(R.string.home_copy_there_are_no_saved_code_snippets_matching_this), R.drawable.ic_custom_code)
+                        "Archive" -> Triple(context.getString(R.string.home_copy_archive_is_empty), context.getString(R.string.home_copy_there_are_no_archived_items_matching_this_view), R.drawable.ic_custom_archive)
+                        else -> Triple(context.getString(R.string.home_copy_empty_folder, selectedFolder), context.getString(R.string.home_copy_there_are_no_saved_items_matching_this_view), R.drawable.ic_custom_folder)
                     }
                     Box(
                         modifier = Modifier
@@ -995,72 +997,108 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f).fillMaxWidth()
                         ) { targetIsList ->
                             if (targetIsList) {
+                                val isEditorialStyle = archiveCardStyle != SettingsRepository.CARD_STYLE_CLASSIC
+                                val showEditorialDayHeaders = isEditorialStyle &&
+                                    searchQuery.isBlank() &&
+                                    (homeSortOrder == "Newest" || homeSortOrder == "Oldest" || homeSortOrder.isBlank())
+                                val dayKeys = remember(items, showEditorialDayHeaders) {
+                                    if (!showEditorialDayHeaders) emptyList() else items.map { editorialDayKey(it.timestamp) }
+                                }
+                                val dayLabels = remember(items, showEditorialDayHeaders) {
+                                    if (!showEditorialDayHeaders) emptyList() else items.map { formatEditorialDayHeader(it.timestamp) }
+                                }
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
-                                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 100.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    contentPadding = if (isEditorialStyle) {
+                                        PaddingValues(top = 4.dp, bottom = 100.dp)
+                                    } else {
+                                        PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 100.dp)
+                                    },
+                                    verticalArrangement = Arrangement.spacedBy(if (isEditorialStyle) 0.dp else 10.dp)
                                 ) {
                                     if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
                                         item(key = "recent_captures_header") {
                                             HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
                                         }
                                     }
-                                    items(items, key = { it.id }) { item ->
-                                        SwipeToDismissWrapper(
-                                            item = item,
-                                            enable = !isSelectionMode,
-                                            isScrolling = listState.isScrollInProgress,
-                                            isDark = isDark,
-                                            onDismissToDelete = {
-                                                itemToDelete = item
-                                            },
-                                            onDismissToArchive = {
-                                                if (item.isArchived) {
-                                                    viewModel.unarchiveItem(item)
-                                                } else {
-                                                    viewModel.archiveItem(item)
-                                                }
-                                            },
-                                            modifier = Modifier.animateItem(),
-                                            content = {
-                                                ArchiveItemRow(
-                                                    item = item,
-                                                    onClick = {
-                                                        if (isSelectionMode) {
-                                                            viewModel.toggleSelection(item.id)
-                                                        } else {
-                                                            handleItemClick(item)
-                                                        }
-                                                    },
-                                                    onDelete = {
-                                                        itemToDelete = item
-                                                    },
-                                                    onManageFolders = { itemToManageFolders = item },
-                                                    onArchive = {
-                                                        if (item.isArchived) {
-                                                            viewModel.unarchiveItem(item)
-                                                        } else {
-                                                            viewModel.archiveItem(item)
-                                                        }
-                                                    },
-                                                    isSelected = selectedItemIds.contains(item.id),
-                                                    isSelectionMode = isSelectionMode,
-                                                    folderColors = folderColorsMap,
-                                                    onLongClick = {
-                                                        if (isSelectionMode) {
-                                                            viewModel.toggleSelection(item.id)
-                                                        } else {
-                                                            viewModel.enterSelectionMode(item.id)
-                                                        }
-                                                    },
-                                                    sharedTransitionScope = sharedTransitionScope,
-                                                    animatedVisibilityScope = animatedVisibilityScope
+                                    itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+                                        val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
+                                        val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
+                                        val nextDayKey = if (showEditorialDayHeaders && index < items.lastIndex) dayKeys[index + 1] else null
+                                        val isNewDaySection = showEditorialDayHeaders && currDayKey != prevDayKey
+                                        val isLastInDaySection = if (showEditorialDayHeaders) {
+                                            currDayKey != nextDayKey
+                                        } else {
+                                            index == items.lastIndex
+                                        }
+
+                                        Column(modifier = Modifier.animateItem()) {
+                                            if (isNewDaySection) {
+                                                EditorialDaySectionHeader(
+                                                    label = dayLabels[index],
+                                                    isFirstSection = index == 0
                                                 )
                                             }
-                                        )
+                                            SwipeToDismissWrapper(
+                                                item = item,
+                                                enable = !isSelectionMode,
+                                                isScrolling = listState.isScrollInProgress,
+                                                isDark = isDark,
+                                                backgroundShape = if (isEditorialStyle) RectangleShape else RoundedCornerShape(20.dp),
+                                                onDismissToDelete = {
+                                                    itemToDelete = item
+                                                },
+                                                onDismissToArchive = {
+                                                    if (item.isArchived) {
+                                                        viewModel.unarchiveItem(item)
+                                                    } else {
+                                                        viewModel.archiveItem(item)
+                                                    }
+                                                },
+                                                content = {
+                                                    ArchiveItemRow(
+                                                        item = item,
+                                                        onClick = {
+                                                            if (isSelectionMode) {
+                                                                viewModel.toggleSelection(item.id)
+                                                            } else {
+                                                                handleItemClick(item)
+                                                            }
+                                                        },
+                                                        onDelete = {
+                                                            itemToDelete = item
+                                                        },
+                                                        onManageFolders = { itemToManageFolders = item },
+                                                        onArchive = {
+                                                            if (item.isArchived) {
+                                                                viewModel.unarchiveItem(item)
+                                                            } else {
+                                                                viewModel.archiveItem(item)
+                                                            }
+                                                        },
+                                                        isSelected = selectedItemIds.contains(item.id),
+                                                        isSelectionMode = isSelectionMode,
+                                                        folderColors = folderColorsMap,
+                                                        onLongClick = {
+                                                            if (isSelectionMode) {
+                                                                viewModel.toggleSelection(item.id)
+                                                            } else {
+                                                                viewModel.enterSelectionMode(item.id)
+                                                            }
+                                                        },
+                                                        sharedTransitionScope = sharedTransitionScope,
+                                                        animatedVisibilityScope = animatedVisibilityScope,
+                                                        isAlternateRow = false,
+                                                        showTopDivider = isEditorialStyle && !showEditorialDayHeaders && index == 0,
+                                                        showBottomDivider = !isLastInDaySection,
+                                                        showDateOnlyTime = showEditorialDayHeaders
+                                                    )
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             } else {
@@ -1070,9 +1108,9 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
-                                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalItemSpacing = 12.dp
+                                    contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 100.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalItemSpacing = 10.dp
                                 ) {
                                     if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
                                         item(key = "recent_captures_header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
@@ -1305,6 +1343,7 @@ fun SwipeToDismissWrapper(
     enable: Boolean = true,
     isScrolling: Boolean = false,
     isDark: Boolean = isSystemInDarkTheme(),
+    backgroundShape: Shape = RoundedCornerShape(20.dp),
     content: @Composable () -> Unit
 ) {
     val isArchived = remember(item.folders) { item.isArchived }
@@ -1388,7 +1427,7 @@ fun SwipeToDismissWrapper(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(bgColor, RoundedCornerShape(20.dp))
+                    .background(bgColor, backgroundShape)
                     .padding(horizontal = 20.dp),
                 contentAlignment = alignment
             ) {
@@ -1898,4 +1937,54 @@ fun RecentCaptureMicroCard(
             )
         }
     }
+}
+
+private fun editorialDayKey(timestamp: Long): Int {
+    val cal = Calendar.getInstance().apply { timeInMillis = timestamp }
+    return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
+}
+
+private fun formatEditorialDayHeader(timestamp: Long): String {
+    val now = Calendar.getInstance()
+    val target = Calendar.getInstance().apply { timeInMillis = timestamp }
+    val todayStart = (now.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val targetStart = (target.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val diffDays = ((todayStart - targetStart) / (24L * 60L * 60L * 1000L)).toInt()
+    return when {
+        diffDays == 0 -> "TODAY"
+        diffDays == 1 -> "YESTERDAY"
+        diffDays in 2..6 -> "$diffDays DAYS AGO"
+        now.get(Calendar.YEAR) == target.get(Calendar.YEAR) ->
+            SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp)).uppercase(Locale.getDefault())
+        else ->
+            SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(timestamp)).uppercase(Locale.getDefault())
+    }
+}
+
+@Composable
+private fun EditorialDaySectionHeader(
+    label: String,
+    isFirstSection: Boolean
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp
+        ),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 18.dp,
+                end = 18.dp,
+                top = if (isFirstSection) 10.dp else 20.dp,
+                bottom = 6.dp
+            )
+    )
 }

@@ -320,7 +320,6 @@ internal fun EditorFloatingSearchReplaceBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var replacement by remember { mutableStateOf("") }
     var showReplace by remember { mutableStateOf(false) }
@@ -328,6 +327,7 @@ internal fun EditorFloatingSearchReplaceBar(
     val focusRequester = remember { FocusRequester() }
     val replaceFocusRequester = remember { FocusRequester() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         withFrameNanos { }
