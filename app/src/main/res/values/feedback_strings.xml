@@ -144,4 +144,11 @@
     <string name="ai_extraction_invalid_link_fields">The model returned invalid link fields.</string>
     <string name="ai_extraction_invalid_link_url">An extracted link is invalid. Try a clearer image or a different model.</string>
     <string name="ai_extraction_no_readable_text">No readable text or links. Try a clearer image or region.</string>
+    <string name="ai_setup_invalid_url">Enter a valid HTTP or HTTPS URL.</string>
+    <string name="ai_setup_base_url">Save the API base URL in AI models.</string>
+    <string name="ai_setup_api_key">Save an API key for %1$s in AI models.</string>
+    <string name="ai_setup_model">Choose a model in AI models.</string>
+    <string name="ai_setup_model_length">Use a model ID of 256 characters or fewer.</string>
+    <string name="ai_setup_clean_url">Remove credentials, query parameters, and fragments from the URL.</string>
+    <string name="ai_setup_https">Use HTTPS. HTTP works only with local servers.</string>
 </resources>

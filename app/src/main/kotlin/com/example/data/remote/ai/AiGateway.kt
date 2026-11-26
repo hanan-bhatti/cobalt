@@ -74,7 +74,7 @@ class AiGateway(private val context: Context) {
         .followRedirects(false).followSslRedirects(false).build()
 
     private suspend fun send(connection: AiConnection, path: String, body: RequestBody? = null): JSONObject {
-        val base = AiProviderStore.validateUrl(connection.baseUrl, allowLocalHttp = connection.provider == AiProvider.CUSTOM).toHttpUrl()
+        val base = AiProviderStore.validateUrl(context, connection.baseUrl, allowLocalHttp = connection.provider == AiProvider.CUSTOM).toHttpUrl()
         val builder = base.newBuilder()
         path.split('/').filter { it.isNotEmpty() }.forEach { builder.addPathSegment(it) }
         val request = Request.Builder().url(builder.build()).header("Accept", "application/json")
@@ -166,7 +166,7 @@ class AiGateway(private val context: Context) {
     }
 
     suspend fun extract(connection: AiConnection, imageBase64: String, sensitivity: String): String {
-        connection.requireReady()
+        connection.requireReady(context)
         val detail = when (sensitivity) {
             "Low" -> "Focus on prominent, large text."
             "High" -> "Include all readable small and faint text. Do not infer missing characters."
@@ -180,12 +180,12 @@ class AiGateway(private val context: Context) {
     }
 
     suspend fun format(connection: AiConnection, text: String): String {
-        connection.requireReady()
+        connection.requireReady(context)
         return generate(connection, "Format this voice memo in clear Markdown. Use a short factual H1 title. Preserve its original language and meaning. Do not invent facts or action items.", text, task = "TEXT")
     }
 
     suspend fun transcribe(connection: AiConnection, audioBase64: String): String {
-        connection.requireReady()
+        connection.requireReady(context)
         if (connection.provider == AiProvider.GEMINI) {
             val transcript = generate(connection, "Transcribe the speech in its original language. Use a factual H1 title and readable Markdown paragraphs. Do not invent speech or summarize away details. If no speech is audible, return exactly: No speech detected.", "Transcribe this recording.", audio = audioBase64, task = "AUDIO")
             if (transcript.trimEnd('.').equals("No speech detected", ignoreCase = true))
