@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -258,12 +259,7 @@ fun MediaSearchResultCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val formattedType = when (item.mediaType.lowercase()) {
-                            "movie" -> "Movie"
-                            "tv", "tv show", "tv_show" -> "TV shows"
-                            "anime" -> "Anime"
-                            else -> item.mediaType.replaceFirstChar { it.uppercase() }
-                        }
+                        val formattedType = com.example.media.mediaTypeLabel(LocalContext.current, item.mediaType)
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -402,7 +398,7 @@ fun MediaSearchResultCard(
                     ) {
                         watchStatusOptions.forEach { status ->
                             DropdownMenuItem(
-                                text = { Text(status) },
+                                text = { Text(com.example.media.mediaStatusLabel(LocalContext.current, status, item.mediaType)) },
                                 onClick = {
                                     expandedStatusMenu = false
                                     onSave(status)
