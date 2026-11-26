@@ -713,7 +713,7 @@ fun ExpressiveSearchableModelSelectorItem(
                         modifier = Modifier.align(Alignment.Start)
                     ) {
                         Text(
-                            text = selectedModel.ifBlank { "Default Model" },
+                            text = selectedModel.ifBlank { stringResource(R.string.settings_model_default) },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -833,7 +833,7 @@ fun ExpressiveSearchableModelSelectorItem(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (models.isEmpty()) "No models loaded yet. Tap Refresh above." else "No matching models found.",
+                                    text = if (models.isEmpty()) stringResource(R.string.settings_model_refresh_hint) else stringResource(R.string.settings_model_no_matches),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1224,13 +1224,12 @@ fun FloatingScrollbarSettingsItem(
 
     val activeCount = listOf(notes, home, mediaHub).count { it }
     val summaryBadge = when {
-        !enabled -> "Disabled"
-        activeCount == 3 -> "All screens (3)"
-        activeCount == 0 -> "Disabled"
-        notes && activeCount == 1 -> "Notes only"
-        home && activeCount == 1 -> "Home only"
-        mediaHub && activeCount == 1 -> "Media Hub only"
-        else -> "$activeCount screens"
+        !enabled || activeCount == 0 -> stringResource(R.string.settings_scrollbar_disabled)
+        activeCount == 3 -> stringResource(R.string.settings_scrollbar_all_screens, activeCount)
+        notes && activeCount == 1 -> stringResource(R.string.settings_scrollbar_notes_only)
+        home && activeCount == 1 -> stringResource(R.string.settings_scrollbar_home_only)
+        mediaHub && activeCount == 1 -> stringResource(R.string.settings_scrollbar_media_only)
+        else -> pluralStringResource(R.plurals.settings_scrollbar_screen_count, activeCount, activeCount)
     }
 
     if (compact) {
@@ -1327,7 +1326,7 @@ fun FloatingScrollbarSettingsItem(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.expressive_settings_components_floating_scrollbar),
+                        text = stringResource(R.string.settings_scrollbar),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -1378,13 +1377,13 @@ fun FloatingScrollbarSettingsItem(
                     .padding(bottom = 32.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.expressive_settings_components_floating_scrollbar),
+                    text = stringResource(R.string.settings_scrollbar),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                 )
                 Text(
-                    text = stringResource(R.string.expressive_settings_components_configure_fast_scroll_pill_appearance_and_destinations),
+                    text = stringResource(R.string.settings_scrollbar_sheet_description),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp)
@@ -1399,8 +1398,8 @@ fun FloatingScrollbarSettingsItem(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ExpressiveSettingsSwitchItem(
-                        title = "Enable Floating Scrollbar",
-                        subtitle = "Master switch for floating drag pill",
+                        title = stringResource(R.string.settings_scrollbar_enabled),
+                        subtitle = stringResource(R.string.settings_scrollbar_enabled_description),
                         checked = enabled,
                         onCheckedChange = { viewModel.setFloatingScrollbarEnabled(it) },
                         shape = RoundedCornerShape(20.dp)
@@ -1416,7 +1415,7 @@ fun FloatingScrollbarSettingsItem(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.expressive_settings_components_active_destinations),
+                                text = stringResource(R.string.settings_scrollbar_destinations),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -1425,8 +1424,8 @@ fun FloatingScrollbarSettingsItem(
 
                             // 1. Notes & Detail Screen
                             ExpressiveSettingsSwitchItem(
-                                title = "Notes & Detail Screen",
-                                subtitle = "Fast scroll through long notes, articles, and markdown",
+                                title = stringResource(R.string.settings_scrollbar_notes),
+                                subtitle = stringResource(R.string.settings_scrollbar_notes_description),
                                 checked = notes,
                                 onCheckedChange = { viewModel.setFloatingScrollbarNotes(it) },
                                 leadingIcon = {
@@ -1442,8 +1441,8 @@ fun FloatingScrollbarSettingsItem(
 
                             // 2. Home Feed
                             ExpressiveSettingsSwitchItem(
-                                title = "Home Feed",
-                                subtitle = "Scrub through saved cards and bookmarks",
+                                title = stringResource(R.string.settings_home),
+                                subtitle = stringResource(R.string.settings_scrollbar_home_description),
                                 checked = home,
                                 onCheckedChange = { viewModel.setFloatingScrollbarHome(it) },
                                 leadingIcon = {
@@ -1459,8 +1458,8 @@ fun FloatingScrollbarSettingsItem(
 
                             // 3. Media Hub
                             ExpressiveSettingsSwitchItem(
-                                title = "Media Hub",
-                                subtitle = "Navigate video, audio, image galleries, and links",
+                                title = stringResource(R.string.settings_scrollbar_media),
+                                subtitle = stringResource(R.string.settings_scrollbar_media_description),
                                 checked = mediaHub,
                                 onCheckedChange = { viewModel.setFloatingScrollbarMediaHub(it) },
                                 leadingIcon = {
@@ -1493,7 +1492,7 @@ fun FloatingScrollbarSettingsItem(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = stringResource(R.string.expressive_settings_components_floating_scrollbar_is_never_displayed_in_settings_to_ke),
+                                text = stringResource(R.string.settings_scrollbar_settings_excluded),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

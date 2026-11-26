@@ -553,4 +553,12 @@
     <string name="profile_settings_dock_switch">Show edge handle</string>
     <string name="profile_settings_dock_position">Position &amp; size</string>
     <string name="profile_settings_dock_motion">Motion</string>
+    <string name="settings_scrollbar_disabled">Disabled</string>
+    <string name="settings_scrollbar_all_screens">All screens (%1$d)</string>
+    <string name="settings_scrollbar_notes_only">Notes only</string>
+    <string name="settings_scrollbar_home_only">Home only</string>
+    <string name="settings_scrollbar_media_only">Media Hub only</string>
+    <string name="settings_model_default">Default model</string>
+    <string name="settings_model_refresh_hint">Tap Refresh to load models.</string>
+    <string name="settings_model_no_matches">No matching models.</string>
 </resources>
