@@ -20,6 +20,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import com.example.R
 import com.example.bookmarks.BookmarkHtml
 import com.example.data.local.CustomFolderEntity
@@ -64,7 +65,7 @@ internal fun BookmarkPreviewRow(entry: BookmarkHtml.Entry) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                     Icon(painterResource(R.drawable.ic_custom_folder_open), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                    Text(entry.path.joinToString(" / ").ifBlank { "Outside folders" }, style = MaterialTheme.typography.bodySmall,
+                    Text(entry.path.joinToString(" / ").ifBlank { stringResource(R.string.bookmark_picker_outside_folders) }, style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant)
                 }
             }
@@ -123,6 +124,7 @@ internal fun BookmarkDestinationPicker(
     onCreate: suspend (String, String) -> CustomFolderEntity,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var search by rememberSaveable { mutableStateOf("") }
     var creating by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -141,7 +143,7 @@ internal fun BookmarkDestinationPicker(
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.bookmark_transfer_rows_choose_a_folder), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                IconButton(onClick = onDismiss, enabled = !saving) { Icon(painterResource(R.drawable.ic_custom_close), "Close") }
+                IconButton(onClick = onDismiss, enabled = !saving) { Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.common_close)) }
             }
             Text(stringResource(R.string.bookmark_transfer_rows_select_a_folder_or_create_one_below), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -152,7 +154,7 @@ internal fun BookmarkDestinationPicker(
                     BookmarkFolderRow(folder, folder.name == selected.trim(), { onSelect(folder) }, enabled = !saving)
                 }
                 if (filtered.isEmpty()) item {
-                    Text(if (folders.isEmpty()) "No folders yet. Create your first folder below." else "No matching folders. Try another name or create a folder.",
+                    Text(if (folders.isEmpty()) stringResource(R.string.bookmark_picker_no_folders) else stringResource(R.string.bookmark_picker_no_matching_destination),
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -167,7 +169,7 @@ internal fun BookmarkDestinationPicker(
                     scope.launch {
                         try { onSelect(onCreate(name, icon)) }
                         catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { error = if (e is IllegalArgumentException) e.message else "Couldn't create this folder. Check available storage and try again." }
+                        catch (e: Exception) { error = if (e is IllegalArgumentException) e.message else context.getString(R.string.bookmark_picker_create_failed) }
                         finally { saving = false }
                     }
                 },

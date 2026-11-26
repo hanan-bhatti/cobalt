@@ -89,4 +89,8 @@
         <item quantity="one">%1$d link exported. Links in several folders appear in each folder.</item>
         <item quantity="other">%1$d links exported. Links in several folders appear in each folder.</item>
     </plurals>
+    <string name="bookmark_picker_outside_folders">Outside folders</string>
+    <string name="bookmark_picker_no_folders">Create a folder below.</string>
+    <string name="bookmark_picker_no_matching_destination">No matching folders. Try another name.</string>
+    <string name="bookmark_picker_create_failed">Couldn’t create the folder. Check storage and try again.</string>
 </resources>
