@@ -131,4 +131,11 @@
     <string name="screening_feedback_good_pick_help">Show more titles like this.</string>
     <string name="screening_feedback_hide_help">Hide this title from future picks.</string>
     <string name="screening_feedback_skip_help">Skip this title for 7 days.</string>
+    <string name="screening_feedback_save_failed">Couldn\'t save. Try again.</string>
+    <string name="screening_feedback_undo_failed">Couldn\'t undo. Check Your feedback.</string>
+    <string name="screening_feedback_removed">Removed from recommendations</string>
+    <string name="screening_feedback_restored">Used in recommendations again</string>
+    <string name="screening_feedback_thumb_cleared">Thumb cleared</string>
+    <string name="screening_feedback_filter_cleared">Recommendation filter cleared</string>
+    <string name="screening_feedback_reset">Feedback cleared. Your ratings still guide picks.</string>
 </resources>

@@ -42,7 +42,7 @@ fun ScreeningTasteScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
         activeChanges++
         scope.launch {
             val saved = finishChange(task)
-            snackbar.showSnackbar(if (saved) message else "Couldn't save that change. Try again.")
+            snackbar.showSnackbar(if (saved) message else context.getString(R.string.screening_feedback_save_failed))
         }
     }
     Box(Modifier.fillMaxSize()) {
@@ -58,19 +58,19 @@ fun ScreeningTasteScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                             check(ScreeningService.ignoreEvidence(context, evidence.id, ignored)) { "Evidence is no longer available" }
                         }
                         if (saved) {
-                            val result = snackbar.showSnackbar(if (ignored) "Removed from recommendation learning" else "Added back to recommendation learning", "Undo")
+                            val result = snackbar.showSnackbar(if (ignored) context.getString(R.string.screening_feedback_removed) else context.getString(R.string.screening_feedback_restored), context.getString(R.string.delete_undo_host_undo))
                             if (result == SnackbarResult.ActionPerformed) {
                                 activeChanges++
                                 val restored = finishChange { check(ScreeningService.ignoreEvidence(context, evidence.id, !ignored)) }
-                                if (!restored) snackbar.showSnackbar("Couldn't undo that change. Review this evidence in Your feedback.")
+                                if (!restored) snackbar.showSnackbar(context.getString(R.string.screening_feedback_undo_failed))
                             }
-                        } else snackbar.showSnackbar("Couldn't save that change. Try again.")
+                        } else snackbar.showSnackbar(context.getString(R.string.screening_feedback_save_failed))
                     }
                 }
             },
-            onClearReaction = { key -> action("Thumb cleared") { ScreeningService.clearReaction(context, key) } },
-            onRecommendAgain = { key -> action("Recommendation filter cleared") { ScreeningService.recommendAgain(context, key) } },
-            onReset = { action("Screening feedback cleared. Saved ratings still guide your picks.") { ScreeningService.resetFeedback(context) } })
+            onClearReaction = { key -> action(context.getString(R.string.screening_feedback_thumb_cleared)) { ScreeningService.clearReaction(context, key) } },
+            onRecommendAgain = { key -> action(context.getString(R.string.screening_feedback_filter_cleared)) { ScreeningService.recommendAgain(context, key) } },
+            onReset = { action(context.getString(R.string.screening_feedback_reset)) { ScreeningService.resetFeedback(context) } })
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp))
     }
 }
