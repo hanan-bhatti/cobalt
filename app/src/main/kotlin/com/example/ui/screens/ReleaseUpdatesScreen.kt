@@ -77,12 +77,12 @@ fun ReleaseUpdatesScreen(
     var releases by remember { mutableStateOf<List<ChangelogRelease>>(emptyList()) }
     var expandedVersion by remember { mutableStateOf<String?>(AppVersionManager.currentVersionName) }
 
-    var historyStatus by remember { mutableStateOf("Installed release notes. Refresh to load published releases.") }
+    var historyStatus by remember { mutableStateOf(context.getString(R.string.release_history_refresh_hint)) }
     fun updateHistoryStatus() {
         val feed = ChangelogManager.lastFeed
         historyStatus = feed?.error ?: feed?.fetchedAt?.let {
-            "Published history checked " + SimpleDateFormat("d MMM, h:mm a", Locale.getDefault()).format(Date(it))
-        } ?: "Installed release notes. Refresh to load published releases."
+            context.getString(R.string.release_history_checked, SimpleDateFormat("d MMM, h:mm a", Locale.getDefault()).format(Date(it)))
+        } ?: context.getString(R.string.release_history_refresh_hint)
     }
     LaunchedEffect(isAutoUpdateEnabled) {
         releases = ChangelogManager.getCachedReleases(context)
@@ -100,7 +100,7 @@ fun ReleaseUpdatesScreen(
             releases = ChangelogManager.getReleases(context)
             updateHistoryStatus()
             val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
-            lastCheckedTimeText = "Checked today at ${timeFmt.format(Date())}"
+            lastCheckedTimeText = context.getString(R.string.release_checked_today, timeFmt.format(Date()))
         }
     }
 
@@ -184,7 +184,7 @@ fun ReleaseUpdatesScreen(
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                                     ) {
                                         Text(
-                                            text = "v${AppVersionManager.currentVersionName} (${AppVersionManager.currentVersionCode})",
+                                            text = stringResource(R.string.release_installed_version, AppVersionManager.currentVersionName, AppVersionManager.currentVersionCode),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary,
@@ -208,7 +208,7 @@ fun ReleaseUpdatesScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = "Update v${res.latestVersionName} available!",
+                                                text = stringResource(R.string.release_update_available, res.latestVersionName),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -260,7 +260,7 @@ fun ReleaseUpdatesScreen(
                                         }
                                     }
                                     null -> Text(
-                                        text = if (isCheckingUpdates) "Checking published releases…" else "Updates have not been checked yet",
+                                        text = if (isCheckingUpdates) stringResource(R.string.release_check_in_progress) else stringResource(R.string.release_not_checked),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -432,7 +432,7 @@ fun ReleaseUpdatesScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = if (release.versionName.equals("Unreleased", ignoreCase = true)) "Upcoming" else "v${release.versionName}",
+                                    text = if (release.versionName.equals("Unreleased", ignoreCase = true)) stringResource(R.string.release_upcoming) else stringResource(R.string.release_version, release.versionName),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -481,7 +481,7 @@ fun ReleaseUpdatesScreen(
                                     painter = painterResource(
                                         id = if (isExpanded) R.drawable.ic_custom_chevron_up else R.drawable.ic_custom_chevron_down
                                     ),
-                                    contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                    contentDescription = if (isExpanded) stringResource(R.string.release_collapse_notes) else stringResource(R.string.release_expand_notes),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )

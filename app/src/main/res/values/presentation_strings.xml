@@ -1127,4 +1127,15 @@
     <string name="capture_guide_tap_share_hint">Use the Share button in another app.</string>
     <string name="capture_guide_choose_cobalt">Choose Cobalt</string>
     <string name="capture_guide_choose_cobalt_hint">Select Cobalt to save the item.</string>
+    <string name="release_history_refresh_hint">Refresh to load published releases.</string>
+    <string name="release_history_checked">Release history checked %1$s</string>
+    <string name="release_checked_today">Checked today at %1$s</string>
+    <string name="release_installed_version">v%1$s (%2$d)</string>
+    <string name="release_update_available">Version %1$s is available</string>
+    <string name="release_check_in_progress">Checking for updates…</string>
+    <string name="release_not_checked">Updates haven’t been checked</string>
+    <string name="release_upcoming">Upcoming</string>
+    <string name="release_version">v%1$s</string>
+    <string name="release_collapse_notes">Collapse release notes</string>
+    <string name="release_expand_notes">Expand release notes</string>
 </resources>
