@@ -121,7 +121,7 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                         Text(stringResource(com.example.R.string.note_recovery_export_progress, formatNoteSize(context, exported), formatNoteSize(context, exportBytes)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { exportJob?.cancel() }) { Text(stringResource(R.string.note_recovery_screen_cancel)) }
+                    TextButton(onClick = { exportJob?.cancel() }) { Text(stringResource(R.string.trash_cancel)) }
                 }
                 LinearProgressIndicator(progress = { exportFraction }, modifier = Modifier.fillMaxWidth().height(6.dp))
             }

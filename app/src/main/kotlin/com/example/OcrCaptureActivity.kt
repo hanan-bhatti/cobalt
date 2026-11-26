@@ -1156,12 +1156,12 @@ private fun OcrProgressOverlay(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.ocr_capture_activity_a11y_cancel),
+                        contentDescription = stringResource(R.string.trash_cancel),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = stringResource(R.string.ocr_capture_activity_cancel),
+                        text = stringResource(R.string.trash_cancel),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

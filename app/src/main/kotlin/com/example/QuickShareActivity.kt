@@ -94,7 +94,7 @@ class QuickShareActivity : ComponentActivity() {
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
                                 Text(stringResource(R.string.quick_share_activity_preparing_a_preview_save_it_when_you_re_ready))
                             }
-                            OutlinedButton(onClick = { viewModel.cancelCapture(); finish() }) { Text(stringResource(R.string.quick_share_activity_cancel)) }
+                            OutlinedButton(onClick = { viewModel.cancelCapture(); finish() }) { Text(stringResource(R.string.trash_cancel)) }
                         }
                     }
                 }

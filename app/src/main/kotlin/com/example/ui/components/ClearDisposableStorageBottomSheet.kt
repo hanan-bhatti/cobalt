@@ -75,7 +75,7 @@ fun ClearDisposableStorageBottomSheet(
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HoldToClearStorageButton(enabled = !busy, onConfirmed = onConfirm)
                 TextButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.clear_disposable_storage_bottom_sheet_cancel))
+                    Text(stringResource(R.string.trash_cancel))
                 }
             }
         }

@@ -795,7 +795,7 @@ fun QuickNoteBottomSheet(
                                     }
                                 ) {
                                     Text(
-                                        stringResource(R.string.global_expanding_fab_cancel),
+                                        stringResource(R.string.trash_cancel),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 14.sp
                                     )

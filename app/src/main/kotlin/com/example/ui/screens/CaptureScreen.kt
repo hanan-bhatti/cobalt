@@ -2204,12 +2204,12 @@ fun CaptureScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = stringResource(R.string.capture_screen_a11y_cancel),
+                                contentDescription = stringResource(R.string.trash_cancel),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.capture_screen_cancel),
+                                text = stringResource(R.string.trash_cancel),
                                 fontWeight = FontWeight.SemiBold,
                                 style = MaterialTheme.typography.labelLarge
                             )

@@ -153,7 +153,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
             pasteProgress?.let { progress ->
                 Row(Modifier.fillMaxWidth()) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).padding(top = 14.dp))
-                    TextButton(onClick = { if (document?.disk != null) diskNative?.cancelPaste() else native?.cancelPaste() }) { Text(stringResource(R.string.continuous_note_editor_cancel)) }
+                    TextButton(onClick = { if (document?.disk != null) diskNative?.cancelPaste() else native?.cancelPaste() }) { Text(stringResource(R.string.trash_cancel)) }
                 }
             }
             Box(

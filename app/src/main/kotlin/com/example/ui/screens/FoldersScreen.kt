@@ -1678,7 +1678,7 @@ fun FolderCustomizerDialog(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.folders_screen_cancel))
+                    Text(stringResource(R.string.trash_cancel))
                 }
             }
         )

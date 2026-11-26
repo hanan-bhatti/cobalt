@@ -422,7 +422,7 @@ fun MoveToFolderDialog(
                             .testTag("dialog_cancel_button")
                     ) {
                         Text(
-                            text = stringResource(R.string.move_to_folder_dialog_cancel),
+                            text = stringResource(R.string.trash_cancel),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

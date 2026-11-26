@@ -11,15 +11,12 @@
     <string name="ocr_capture_activity_new_folder">New Folder</string>
     <string name="ocr_capture_activity_save_formatted_note_to_cobalt">Save Formatted Note to Cobalt</string>
     <string name="ocr_capture_activity_reading_selection">Reading Selection...</string>
-    <string name="ocr_capture_activity_a11y_cancel">Cancel</string>
-    <string name="ocr_capture_activity_cancel">Cancel</string>
 
     <!-- QuickShareActivity -->
     <string name="quick_share_activity_review_shared_content">Review shared content</string>
     <string name="quick_share_activity_share_up_to_100_items_at_once_nothing_was_saved">Share up to 100 items at once. Nothing was saved.</string>
     <string name="quick_share_activity_try_again">Try again</string>
     <string name="quick_share_activity_preparing_a_preview_save_it_when_you_re_ready">Preparing a preview. Save it when you\'re ready.</string>
-    <string name="quick_share_activity_cancel">Cancel</string>
 
     <!-- AudioPlayerComponent -->
     <string name="audio_player_component_transcribing">Transcribing…</string>
@@ -34,13 +31,11 @@
     <string name="clear_disposable_storage_bottom_sheet_saved_undo_redo_history_will_reset_removed_versions_can">Saved Undo / Redo history will reset. Removed versions cannot be restored.</string>
     <string name="clear_disposable_storage_bottom_sheet_current_notes_saved_media_folders_settings_unsaved_draf">Current notes, saved media, folders, settings, unsaved drafts, active edits and recovery files.</string>
     <string name="clear_disposable_storage_bottom_sheet_hold_for_five_seconds_to_clear_release_early_to_cancel">Hold for five seconds to clear. Release early to cancel.</string>
-    <string name="clear_disposable_storage_bottom_sheet_cancel">Cancel</string>
 
     <!-- CobaltSelectionMenus -->
     <string name="cobalt_selection_menus_insert_table">Insert table</string>
     <string name="cobalt_selection_menus_choose_the_number_of_body_rows_and_columns_you_can_add">Choose the number of body rows and columns. You can add more later.</string>
     <string name="cobalt_selection_menus_insert">Insert</string>
-    <string name="cobalt_selection_menus_cancel">Cancel</string>
     <string name="cobalt_selection_menus_table_unchanged">Table unchanged</string>
     <string name="cobalt_selection_menus_ok">OK</string>
 
@@ -84,7 +79,6 @@
     <string name="folder_bottom_sheet_a11y_selected">Selected</string>
     <string name="folder_bottom_sheet_icon">Icon</string>
     <string name="folder_bottom_sheet_delete">Delete</string>
-    <string name="folder_bottom_sheet_cancel">Cancel</string>
 
     <!-- FolderSearchField -->
     <string name="folder_search_field_search_folders">Search folders...</string>
@@ -103,7 +97,6 @@
     <string name="global_expanding_fab_new_item">New Item</string>
     <string name="global_expanding_fab_a11y_new_item">New Item</string>
     <string name="global_expanding_fab_a11y_add_options">Add options</string>
-    <string name="global_expanding_fab_cancel">Cancel</string>
     <string name="global_expanding_fab_save">Save</string>
     <string name="global_expanding_fab_title">Title</string>
     <string name="global_expanding_fab_retry_loading_draft">Retry loading draft</string>
@@ -133,7 +126,6 @@
     <string name="inline_new_folder_creator_icon">Icon</string>
     <string name="inline_new_folder_creator_folder_name">Folder name...</string>
     <string name="inline_new_folder_creator_add">Add</string>
-    <string name="inline_new_folder_creator_a11y_cancel">Cancel</string>
 
     <!-- KnowledgeHeatmap -->
     <string name="knowledge_heatmap_tap_any_day_to_view_activity">Tap any day to view activity</string>
@@ -169,7 +161,6 @@
     <string name="move_to_folder_dialog_a11y_close">Close</string>
     <string name="move_to_folder_dialog_suggested">Suggested</string>
     <string name="move_to_folder_dialog_create_new_folder">Create New Folder</string>
-    <string name="move_to_folder_dialog_cancel">Cancel</string>
 
     <!-- NoteActionsBottomSheet -->
     <string name="note_actions_bottom_sheet_note_actions">NOTE ACTIONS</string>
@@ -440,8 +431,6 @@
     <string name="capture_screen_add_or_edit_link_description">Add or edit link description...</string>
     <string name="capture_screen_source_link">SOURCE LINK</string>
     <string name="capture_screen_a11y_open_link">Open Link</string>
-    <string name="capture_screen_a11y_cancel">Cancel</string>
-    <string name="capture_screen_cancel">Cancel</string>
     <string name="capture_screen_a11y_edit_mode">Edit Mode</string>
     <string name="capture_screen_edit_note">Edit Note</string>
     <string name="capture_screen_a11y_delete_file">Delete File</string>
@@ -471,7 +460,6 @@
 
     <!-- ContinuousNoteEditor -->
     <string name="continuous_note_editor_export_unsaved_edits">Export unsaved edits</string>
-    <string name="continuous_note_editor_cancel">Cancel</string>
     <string name="continuous_note_editor_read_plain_text">Read plain text</string>
     <string name="continuous_note_editor_export">Export</string>
     <string name="continuous_note_editor_retry_editing">Retry editing</string>
@@ -560,7 +548,6 @@
     <string name="folders_screen_share">Share</string>
     <string name="folders_screen_delete_folder">Delete Folder</string>
     <string name="folders_screen_delete">Delete</string>
-    <string name="folders_screen_cancel">Cancel</string>
 
     <!-- HomePullSearchBar -->
     <string name="home_pull_search_bar_search_saved_items">Search saved items</string>
@@ -651,7 +638,6 @@
 
     <!-- NoteRecoveryScreen -->
     <string name="note_recovery_screen_exporting_markdown">Exporting Markdown</string>
-    <string name="note_recovery_screen_cancel">Cancel</string>
 
     <!-- NoteUnlinkedFilesScreen -->
     <string name="note_unlinked_files_screen_showing_up_to_200_files_cleanup_reviews_all_eligible_fi">Showing up to 200 files. Cleanup reviews all eligible files.</string>
@@ -703,7 +689,6 @@
     <string name="screening_morning_settings_screen_reset_recommendation_learning">Reset recommendation learning?</string>
     <string name="screening_morning_settings_screen_clear_local_preferences_hidden_picks_and_pauses_your_sa">Clear local preferences, hidden picks and pauses. Your saved titles and progress are kept.</string>
     <string name="screening_morning_settings_screen_reset">Reset</string>
-    <string name="screening_morning_settings_screen_cancel">Cancel</string>
 
     <!-- ScreeningRecommendationsScreen -->
     <string name="screening_recommendations_screen_what_do_you_think">What do you think?</string>
@@ -758,7 +743,6 @@
     <string name="search_screen_a11y_search">Search</string>
     <string name="search_screen_search">Search...</string>
     <string name="search_screen_a11y_clear_search">Clear search</string>
-    <string name="search_screen_cancel">Cancel</string>
     <string name="search_screen_all">All</string>
     <string name="search_screen_recent_searches">RECENT SEARCHES</string>
     <string name="search_screen_clear_history">Clear History</string>
@@ -794,7 +778,6 @@
     <string name="trakt_sync_settings_screen_sign_in_with_a_device_code">Sign in with a device code</string>
     <string name="trakt_sync_settings_screen_connect_trakt">Connect Trakt</string>
     <string name="trakt_sync_settings_screen_requesting_secure_code_from_trakt">Requesting secure code from Trakt...</string>
-    <string name="trakt_sync_settings_screen_cancel">Cancel</string>
     <string name="trakt_sync_settings_screen_please_approve_access_in_your_web_browser_cobalt_will_a">Please approve access in your web browser. Cobalt will automatically connect when authorized.</string>
     <string name="trakt_sync_settings_screen_open_browser">Open Browser</string>
     <string name="trakt_sync_settings_screen_exchanging_authorization_code_with_trakt">Exchanging authorization code with Trakt...</string>
