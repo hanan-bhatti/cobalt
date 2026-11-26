@@ -576,4 +576,6 @@
     <string name="ai_model_picker_no_image">No advertised image support</string>
     <string name="ai_model_picker_image_unchecked">Image support listed, unverified</string>
     <string name="ai_model_picker_model_support">%1$s · %2$s</string>
+    <string name="appearance_hide_search_tab">Hide Search tab</string>
+    <string name="appearance_hide_search_tab_hint">Pull down on Home to search.</string>
 </resources>

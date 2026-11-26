@@ -196,8 +196,8 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                 SettingsGroupLabel("Navigation")
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
-                        title = "Hide search tab",
-                        subtitle = "Hide search from the bottom navigation bar and use pull-to-search on Home.",
+                        title = stringResource(R.string.appearance_hide_search_tab),
+                        subtitle = stringResource(R.string.appearance_hide_search_tab_hint),
                         checked = hideSearchInBottomBar,
                         onCheckedChange = repository::setHideSearchInBottomBar,
                         shape = RoundedCornerShape(24.dp),
