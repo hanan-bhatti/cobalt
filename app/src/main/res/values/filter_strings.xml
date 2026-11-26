@@ -13,4 +13,23 @@
         <item quantity="one">Show %1$d item</item>
         <item quantity="other">Show %1$d items</item>
     </plurals>
+    <string name="filter_media_sort_description">Choose the order of saved titles.</string>
+    <string name="filter_media_status">Watch status</string>
+    <string name="filter_media_format">Media format</string>
+    <string name="filter_media_format_description">Choose a media type.</string>
+    <string name="filter_media_genres">Genres</string>
+    <string name="filter_media_all_statuses">All statuses</string>
+    <string name="filter_media_all_genres">All genres</string>
+    <string name="filter_selected_value">Filtered by %1$s</string>
+    <string name="filter_sort_rating">Rating</string>
+    <string name="filter_sort_year">Year</string>
+    <string name="filter_sort_default">Default</string>
+    <string name="filter_media_all_types">All types</string>
+    <string name="filter_media_all">All</string>
+    <string name="filter_media_planned">Planned</string>
+    <string name="filter_media_in_progress">In progress</string>
+    <plurals name="filter_show_titles">
+        <item quantity="one">Show %1$d title</item>
+        <item quantity="other">Show %1$d titles</item>
+    </plurals>
 </resources>

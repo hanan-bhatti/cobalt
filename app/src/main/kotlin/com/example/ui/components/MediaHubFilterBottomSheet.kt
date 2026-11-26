@@ -19,6 +19,7 @@
 package com.example.ui.components
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -176,8 +177,8 @@ fun MediaHubFilterBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SettingsSubsectionHeader(
-                    title = "SORT BY",
-                    description = "Choose display order for your library"
+                    title = stringResource(R.string.filter_sort_by),
+                    description = stringResource(R.string.filter_media_sort_description)
                 )
                 LazyRow(
                     state = sortListState,
@@ -203,7 +204,13 @@ fun MediaHubFilterBottomSheet(
                                 .clickable { viewModel.setMediaHubSortOrder(sort) }
                         ) {
                             Text(
-                                text = sort,
+                                text = stringResource(when (sort) {
+                                    "Rating" -> R.string.filter_sort_rating
+                                    "Newest" -> R.string.filter_sort_newest
+                                    "Year" -> R.string.filter_sort_year
+                                    "Title A-Z" -> R.string.filter_sort_title
+                                    else -> R.string.filter_sort_default
+                                }),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
@@ -221,8 +228,8 @@ fun MediaHubFilterBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SettingsSubsectionHeader(
-                    title = "PROGRESS STATUS",
-                    description = if (selectedStatus != "All") "Filtered: $selectedStatus" else "All statuses"
+                    title = stringResource(R.string.filter_media_status),
+                    description = if (selectedStatus != "All") stringResource(R.string.filter_selected_value, mediaFilterStatusLabel(selectedStatus)) else stringResource(R.string.filter_media_all_statuses)
                 )
                 LazyRow(
                     state = statusListState,
@@ -235,11 +242,7 @@ fun MediaHubFilterBottomSheet(
                 ) {
                     items(statusFilters, key = { it }) { status ->
                         val isSelected = selectedStatus == status
-                        val label = when (status) {
-                            "Plan to Watch" -> "Planned"
-                            "Watching" -> "In progress"
-                            else -> status
-                        }
+                        val label = mediaFilterStatusLabel(status)
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -273,8 +276,8 @@ fun MediaHubFilterBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SettingsSubsectionHeader(
-                        title = "MEDIA FORMAT",
-                        description = "Filter by movies, TV series, anime or manga"
+                        title = stringResource(R.string.filter_media_format),
+                        description = stringResource(R.string.filter_media_format_description)
                     )
                     LazyRow(
                         state = typeListState,
@@ -300,7 +303,14 @@ fun MediaHubFilterBottomSheet(
                                     .clickable { viewModel.setMediaHubFilterType(type) }
                             ) {
                                 Text(
-                                    text = type,
+                                    text = when (type) {
+                                        "All Types" -> stringResource(R.string.filter_media_all_types)
+                                        "Movies" -> stringResource(R.string.screening_source_movies_label)
+                                        "TV shows" -> stringResource(R.string.screening_source_shows_label)
+                                        "Anime" -> stringResource(R.string.screening_source_anime_label)
+                                        "Manga" -> stringResource(R.string.screening_source_manga_label)
+                                        else -> type
+                                    },
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -320,8 +330,8 @@ fun MediaHubFilterBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SettingsSubsectionHeader(
-                        title = "GENRES",
-                        description = if (selectedGenre != "All Genres") "Filtered: $selectedGenre" else "All available genres"
+                        title = stringResource(R.string.filter_media_genres),
+                        description = if (selectedGenre != "All Genres") stringResource(R.string.filter_selected_value, selectedGenre) else stringResource(R.string.filter_media_all_genres)
                     )
                     LazyRow(
                         state = genreListState,
@@ -347,7 +357,7 @@ fun MediaHubFilterBottomSheet(
                                     .clickable { viewModel.setMediaHubFilterGenre(genre) }
                             ) {
                                 Text(
-                                    text = genre,
+                                    text = if (genre == "All Genres") stringResource(R.string.filter_media_all_genres) else genre,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -375,11 +385,21 @@ fun MediaHubFilterBottomSheet(
                 )
             ) {
                 Text(
-                    text = if (mediaCount > 0) "Show $mediaCount Titles" else "Done",
+                    text = if (mediaCount > 0) pluralStringResource(R.plurals.filter_show_titles, mediaCount, mediaCount) else stringResource(R.string.common_done),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
     }
+}
+
+@Composable
+private fun mediaFilterStatusLabel(status: String): String = when (status) {
+    "All" -> stringResource(R.string.filter_media_all)
+    "Plan to Watch" -> stringResource(R.string.filter_media_planned)
+    "Watching" -> stringResource(R.string.filter_media_in_progress)
+    "Completed" -> stringResource(R.string.trakt_controls_completed)
+    "Dropped" -> stringResource(R.string.trakt_controls_dropped)
+    else -> status
 }
