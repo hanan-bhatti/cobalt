@@ -217,7 +217,7 @@ fun FeedbackScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val tabs = listOf("Report a Bug", "Feature Request")
+                    val tabs = listOf(stringResource(R.string.feedback_ui_bug_tab), stringResource(R.string.feedback_ui_feature_tab))
                     tabs.forEachIndexed { index, title ->
                         val isSelected = pagerState.currentPage == index
                         val bgAnimColor by animateColorAsState(
@@ -344,7 +344,7 @@ private fun ExpressiveBugReportContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Reporter: ${envReport.userEmail}",
+                            text = stringResource(R.string.feedback_ui_reporter, envReport.userEmail),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -360,7 +360,7 @@ private fun ExpressiveBugReportContent(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "v${envReport.appVersion}",
+                            text = stringResource(R.string.release_version, envReport.appVersion),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -540,7 +540,7 @@ private fun ExpressiveBugReportContent(
                         attachmentUri?.let { com.example.util.FeedbackSubmissionManager.isMediaVideo(context, it) } ?: false
                     }
                     val fileDisplayName = remember(attachmentUri) {
-                        attachmentUri?.let { com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, it) } ?: "Media File"
+                        attachmentUri?.let { com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, it) } ?: context.getString(R.string.feedback_ui_attachment)
                     }
                     val fileSizeStr = remember(attachmentUri) {
                         attachmentUri?.let { com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, it) } ?: ""
@@ -575,7 +575,7 @@ private fun ExpressiveBugReportContent(
                                     }
                                 }
                                 Column {
-                                    Text(if (isVideo) "Video Attached" else "Screenshot Attached", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                    Text(if (isVideo) stringResource(R.string.feedback_ui_video_attached) else stringResource(R.string.feedback_ui_screenshot_attached), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                     val subtitle = if (fileSizeStr.isNotBlank()) "$fileDisplayName • $fileSizeStr" else fileDisplayName
                                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -681,7 +681,7 @@ private fun ExpressiveBugReportContent(
                     Button(
                         onClick = {
                             if (bugTitle.isBlank() || bugDescription.isBlank()) {
-                                errorMessage = "Please enter both a summary title and detailed description."
+                                errorMessage = context.getString(R.string.feedback_ui_bug_required)
                                 return@Button
                             }
 
@@ -752,7 +752,7 @@ private fun ExpressiveBugReportContent(
                     OutlinedButton(
                         onClick = {
                             if (bugTitle.isBlank() || bugDescription.isBlank()) {
-                                errorMessage = "Please enter both a summary title and detailed description."
+                                errorMessage = context.getString(R.string.feedback_ui_bug_required)
                                 return@OutlinedButton
                             }
 
@@ -815,7 +815,7 @@ private fun ExpressiveBugReportContent(
                     OutlinedButton(
                         onClick = {
                             if (bugTitle.isBlank() || bugDescription.isBlank()) {
-                                errorMessage = "Please enter both a summary title and detailed description."
+                                errorMessage = context.getString(R.string.feedback_ui_bug_required)
                                 return@OutlinedButton
                             }
 
@@ -946,13 +946,13 @@ private fun ExpressiveFeatureRequestContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Author: ${envReport.userEmail}",
+                            text = stringResource(R.string.feedback_ui_author, envReport.userEmail),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Targeting ${envReport.deviceModel} • ${envReport.osVersion}",
+                            text = stringResource(R.string.feedback_ui_device, envReport.deviceModel, envReport.osVersion),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -962,7 +962,7 @@ private fun ExpressiveFeatureRequestContent(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "v${envReport.appVersion}",
+                            text = stringResource(R.string.release_version, envReport.appVersion),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -1091,7 +1091,11 @@ private fun ExpressiveFeatureRequestContent(
                             onClick = { selectedPriority = priority },
                             label = {
                                 Text(
-                                    text = priority,
+                                    text = stringResource(when (priority) {
+                                        "Critical" -> R.string.feedback_ui_priority_critical
+                                        "Important" -> R.string.feedback_ui_priority_important
+                                        else -> R.string.feedback_ui_priority_optional
+                                    }),
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -1214,7 +1218,7 @@ private fun ExpressiveFeatureRequestContent(
                     Button(
                         onClick = {
                             if (featureTitle.isBlank() || problemStatement.isBlank() || proposedSolution.isBlank()) {
-                                errorMessage = "Please fill in the title, problem statement, and proposed solution."
+                                errorMessage = context.getString(R.string.feedback_ui_feature_required)
                                 return@Button
                             }
 
@@ -1279,7 +1283,7 @@ private fun ExpressiveFeatureRequestContent(
                     OutlinedButton(
                         onClick = {
                             if (featureTitle.isBlank() || problemStatement.isBlank() || proposedSolution.isBlank()) {
-                                errorMessage = "Please fill in the title, problem statement, and proposed solution."
+                                errorMessage = context.getString(R.string.feedback_ui_feature_required)
                                 return@OutlinedButton
                             }
 
@@ -1336,7 +1340,7 @@ private fun ExpressiveFeatureRequestContent(
                     OutlinedButton(
                         onClick = {
                             if (featureTitle.isBlank() || problemStatement.isBlank() || proposedSolution.isBlank()) {
-                                errorMessage = "Please fill in the title, problem statement, and proposed solution."
+                                errorMessage = context.getString(R.string.feedback_ui_feature_required)
                                 return@OutlinedButton
                             }
 

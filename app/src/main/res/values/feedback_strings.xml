@@ -98,4 +98,17 @@
     <string name="share_link">Share link</string>
     <string name="share_media">Share media</string>
     <string name="email_crash_report">Email crash report</string>
+    <string name="feedback_ui_bug_tab">Report a bug</string>
+    <string name="feedback_ui_feature_tab">Request a feature</string>
+    <string name="feedback_ui_reporter">Reporter: %1$s</string>
+    <string name="feedback_ui_author">Author: %1$s</string>
+    <string name="feedback_ui_device">%1$s • %2$s</string>
+    <string name="feedback_ui_attachment">Attachment</string>
+    <string name="feedback_ui_video_attached">Video attached</string>
+    <string name="feedback_ui_screenshot_attached">Screenshot attached</string>
+    <string name="feedback_ui_bug_required">Enter a title and description.</string>
+    <string name="feedback_ui_feature_required">Enter a title, the problem, and your proposed solution.</string>
+    <string name="feedback_ui_priority_critical">Critical</string>
+    <string name="feedback_ui_priority_important">Important</string>
+    <string name="feedback_ui_priority_optional">Nice to have</string>
 </resources>
