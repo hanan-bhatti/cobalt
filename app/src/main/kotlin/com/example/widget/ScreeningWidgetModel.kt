@@ -43,7 +43,7 @@ data class ScreeningPick(
     val trace: ScreeningScoreTrace? = null
 ) {
     companion object {
-        fun from(pick: ScreeningRecommendation): ScreeningPick {
+        fun from(context: android.content.Context, pick: ScreeningRecommendation): ScreeningPick {
             val item = pick.item
             val kind = when (item.mediaType?.trim()?.lowercase()) {
                 "anime" -> "anime"
@@ -59,7 +59,7 @@ data class ScreeningPick(
                 if (it >= 60) "${it / 60} h${if (it % 60 > 0) " ${it % 60} min" else ""}" else "$it min"
             }
             return ScreeningPick(item.id, pick.key, item.title.ifBlank { "Untitled ${if (kind == "tv") "show" else "movie"}" }.take(180),
-                listOfNotNull(genre, duration).joinToString(" · ").take(180), pick.reason.take(240),
+                listOfNotNull(genre, duration).joinToString(" · ").take(180), pick.reason?.text(context).orEmpty().take(240),
                 (item.backdropUrl?.takeIf { it.isNotBlank() } ?: item.thumbnailPath?.takeIf { it.isNotBlank() })?.take(2048), kind,
                 trace = ScreeningScoreTrace.from(pick))
         }
@@ -85,7 +85,7 @@ object ScreeningWidgetSelection {
         return entry.copy(pick = entry.pick?.copy(playbackProgress = playback?.progress, playbackSession = playback?.session))
     }
 
-    fun update(entry: ScreeningWidgetEntry, ranked: List<ScreeningRecommendation>, id: Int, day: String, advance: Boolean = false): ScreeningWidgetEntry {
+    fun update(context: android.content.Context, entry: ScreeningWidgetEntry, ranked: List<ScreeningRecommendation>, id: Int, day: String, advance: Boolean = false): ScreeningWidgetEntry {
         val pool = ranked.filter { entry.config.source.accepts(it.item) }
         val current = entry.pick?.let { old -> pool.find {
             it.key == old.key || it.item.id == old.itemId || old.key in ScreeningRecommendationEngine.aliases(it.item)
@@ -102,7 +102,7 @@ object ScreeningWidgetSelection {
                         if (pool.size > 1) setOfNotNull(current?.key) else emptySet())
                 }
         }
-        val pick = selected?.let(ScreeningPick::from)?.let { fresh ->
+        val pick = selected?.let { ScreeningPick.from(context, it) }?.let { fresh ->
             entry.pick?.takeIf { keep }?.let { old -> fresh.copy(trace = old.trace, reason = old.reason) } ?: fresh
         }
         // Enriching aliases or replacing a duplicate copy keeps the same published suggestion.

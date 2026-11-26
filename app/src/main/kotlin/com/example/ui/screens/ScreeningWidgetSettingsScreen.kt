@@ -88,7 +88,7 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
         val source = if (configurationId != null) activitySource?.let(ScreeningSource::valueOf) ?: saved.config.source
             else sourceOverrides[id] ?: saved.config.source
         val entry = saved.copy(config = ScreeningWidgetConfig(source))
-        return if (screening.ready) ScreeningWidgetSelection.update(entry, screening.insights.ranked, id, day) else entry
+        return if (screening.ready) ScreeningWidgetSelection.update(context, entry, screening.insights.ranked, id, day) else entry
     }
     val entry = remember(selectedId, inventory, screening.insights, screening.ready, activitySource, sourceOverrides, day) { preview(selectedId) }
     fun openMedia() { context.startActivity(Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "media_hub").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }

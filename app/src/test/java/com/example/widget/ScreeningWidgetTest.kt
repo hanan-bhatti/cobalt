@@ -55,35 +55,35 @@ class ScreeningWidgetTest {
     }
     @Test fun refreshKeepsPickAndNextCyclesWithoutImmediateRepeats() {
         val pool = ranked(item("one"), item("two"), item("three"))
-        var entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), pool, 10, day)
+        var entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), pool, 10, day)
         val visited = mutableSetOf(entry.pick!!.key)
-        assertEquals(entry, ScreeningWidgetSelection.update(entry, pool, 10, day))
+        assertEquals(entry, ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), entry, pool, 10, day))
         repeat(2) {
             val before = entry
-            entry = ScreeningWidgetSelection.update(entry, pool, 10, day, true)
+            entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), entry, pool, 10, day, true)
             assertNotEquals(before.pick!!.key, entry.pick!!.key)
             assertTrue(visited.add(entry.pick!!.key))
         }
         assertEquals(3, visited.size)
-        assertNotEquals(entry.pick!!.key, ScreeningWidgetSelection.update(entry, pool, 10, day, true).pick!!.key)
+        assertNotEquals(entry.pick!!.key, ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), entry, pool, 10, day, true).pick!!.key)
     }
     @Test fun sourceFiltersAndEligibilityChangesReplaceCurrentPick() {
         val movie = item("movie"); val show = item("show", "tv")
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(config = ScreeningWidgetConfig(ScreeningSource.MOVIES)), ranked(movie, show), 10, day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(config = ScreeningWidgetConfig(ScreeningSource.MOVIES)), ranked(movie, show), 10, day)
         assertEquals(movie.id, entry.pick!!.itemId); assertFalse(entry.canAdvance)
-        val shows = ScreeningWidgetSelection.update(entry.copy(config = ScreeningWidgetConfig(ScreeningSource.SHOWS)), ranked(movie, show), 10, day)
+        val shows = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), entry.copy(config = ScreeningWidgetConfig(ScreeningSource.SHOWS)), ranked(movie, show), 10, day)
         assertEquals(show.id, shows.pick!!.itemId)
-        val empty = ScreeningWidgetSelection.update(shows, ranked(movie, show.copy(watchStatus = "Completed")), 10, day)
+        val empty = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), shows, ranked(movie, show.copy(watchStatus = "Completed")), 10, day)
         assertNull(empty.pick); assertFalse(empty.canAdvance)
     }
     @Test fun animeHasItsOwnSourceWithoutChangingTheEverythingPool() {
         val movie = item("movie"); val show = item("show", "tv"); val anime = item("anime", "anime")
         val pool = ranked(movie, show, anime)
-        val all = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), pool, 10, day)
+        val all = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), pool, 10, day)
         assertEquals(3, all.poolSize)
-        val tv = ScreeningWidgetSelection.update(all.copy(config = ScreeningWidgetConfig(ScreeningSource.SHOWS)), pool, 10, day)
+        val tv = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), all.copy(config = ScreeningWidgetConfig(ScreeningSource.SHOWS)), pool, 10, day)
         assertEquals(show.id, tv.pick!!.itemId); assertEquals(1, tv.poolSize)
-        val animated = ScreeningWidgetSelection.update(tv.copy(config = ScreeningWidgetConfig(ScreeningSource.ANIME)), pool, 10, day)
+        val animated = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), tv.copy(config = ScreeningWidgetConfig(ScreeningSource.ANIME)), pool, 10, day)
         assertEquals(anime.id, animated.pick!!.itemId); assertEquals("anime", animated.pick!!.kind)
         assertTrue(animated.pick!!.metadata.contains("Anime")); assertEquals(1, animated.poolSize)
     }
@@ -94,24 +94,24 @@ class ScreeningWidgetTest {
         val restored = ScreeningWidgetStore(context)
         assertEquals(ScreeningSource.ANIME, restored.get(10).config.source)
         assertEquals(ScreeningSource.MANGA, restored.get(11).config.source)
-        val empty = ScreeningWidgetSelection.update(restored.get(11), ranked(item("movie"), item("show", "tv")), 11, day)
+        val empty = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), restored.get(11), ranked(item("movie"), item("show", "tv")), 11, day)
         assertNull(empty.pick); assertFalse(empty.canAdvance)
         assertTrue(ScreeningSource.MANGA.accepts(item("manga", "manga")))
         assertFalse(ScreeningSource.ANIME.accepts(item("manga", "manga")))
     }
     @Test fun oneTitleCannotAdvanceAndNewDayStartsFreshCycle() {
         val pool = ranked(item("one"))
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), pool, 10, day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), pool, 10, day)
         assertFalse(entry.canAdvance)
-        assertEquals(entry, ScreeningWidgetSelection.update(entry, pool, 10, day, true))
-        val tomorrow = ScreeningWidgetSelection.update(entry, pool, 10, "2026-11-13")
+        assertEquals(entry, ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), entry, pool, 10, day, true))
+        val tomorrow = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), entry, pool, 10, "2026-11-13")
         assertEquals(entry.pick, tomorrow.pick); assertEquals(entry.generation + 1, tomorrow.generation)
         assertEquals(listOf(entry.pick!!.key), tomorrow.seen)
     }
     @Test fun durablePinAndSettingsRemainIndependentAndCanceledAllocationsStayHidden() {
         bind(51); bind(52)
         val store = ScreeningWidgetStore(context)
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), ranked(item("one")), 51, day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), ranked(item("one")), 51, day)
         val token = store.stagePin(entry)
         assertFalse(ScreeningWidgetProvider.placedIds(context).contains(51))
         assertFalse(store.finishPin(token, -1)); assertTrue(store.finishPin(token, 51))
@@ -137,7 +137,7 @@ class ScreeningWidgetTest {
     @Test fun timeoutFailureAndStaleNextPreserveLastGoodPick() = runBlocking {
         bind(53)
         val pool = ranked(item("one"), item("two"))
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), pool, 53, day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), pool, 53, day)
         val store = ScreeningWidgetStore(context); store.save(53, entry)
         assertFalse(ScreeningWidgetProvider.updateWithLoader(context, timeoutMillis = 20) { delay(1_000); pool })
         assertEquals(entry, store.get(53))
@@ -159,7 +159,7 @@ class ScreeningWidgetTest {
         assertEquals(View.GONE, empty.findViewById<View>(R.id.screening_initial_message).visibility)
         assertTrue(empty.findViewById<View>(R.id.screening_body).contentDescription.contains("Open Media"))
         assertEquals(View.GONE, empty.findViewById<View>(R.id.screening_feedback).visibility)
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), ranked(item("one")), 10, day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), ranked(item("one")), 10, day)
         val single = ScreeningWidgetProvider.views(context, 10, entry).apply(context, FrameLayout(context))
         assertTrue(single.findViewById<View>(R.id.screening_body).contentDescription.contains("one"))
         assertEquals("Like one.", single.findViewById<View>(R.id.screening_like).contentDescription)
@@ -188,7 +188,7 @@ class ScreeningWidgetTest {
         assertFalse(before.sameAs(render()))
     }
     @Test fun renderFixturesForApprovedGeometryLargeTextAndMissingArtwork() {
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), ranked(item("Your Name.").copy(releaseYear = "2016", genres = listOf("Anime"), runtime = 106)), 10, day).copy(poolSize = 2)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), ranked(item("Your Name.").copy(releaseYear = "2016", genres = listOf("Anime"), runtime = 106)), 10, day).copy(poolSize = 2)
         val directory = File("build/screening-validation").apply { mkdirs() }
         val artwork = BitmapFactory.decodeFile(File("../design/widgets/assets/screening-source-artwork.png").path)
         assertNotNull(artwork)
@@ -205,7 +205,7 @@ class ScreeningWidgetTest {
     }
     @Test fun thumbsSwitchClearPersistAndRejectOldCardActionsWithoutAdvancing() {
         val store = ScreeningWidgetStore(context)
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), ranked(item("one")),10,day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), ranked(item("one")),10,day)
         store.save(10,entry); store.save(11,entry)
         assertTrue(store.toggleThumb(10,entry.generation,"one",ScreeningThumb.LIKED))
         assertEquals(ScreeningThumb.LIKED,ScreeningWidgetStore(context).get(11).thumb)
@@ -220,7 +220,7 @@ class ScreeningWidgetTest {
     }
     @Test fun actualMoviePlaybackCreatesOnlyAnAccentEdgeAndMissingPositionsClearIt() {
         val movie = item("one").copy(traktId = 42)
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(),ranked(movie),10,day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(),ranked(movie),10,day)
         val row = com.example.data.local.TraktPlaybackEntity("account","movie:trakt:42","movie",42,null,null,null,null,35.5,null)
         val progress = ScreeningWidgetSelection.withPlayback(entry,movie,"account",listOf(row))
         assertEquals(35.5,progress.pick!!.playbackProgress!!,.00001)
@@ -243,7 +243,7 @@ class ScreeningWidgetTest {
         try {
             val session = auth.playbackSession.value!!
             val store = ScreeningWidgetStore(context)
-            val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(),ranked(item("one")),10,day)
+            val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(),ranked(item("one")),10,day)
                 .let { it.copy(pick = it.pick!!.copy(playbackProgress = 35.5,playbackSession = session)) }
             store.save(10,entry)
             assertEquals(entry,ScreeningWidgetStore(context).get(10))
@@ -256,7 +256,7 @@ class ScreeningWidgetTest {
         } finally { com.example.data.remote.trakt.TraktAuthManager.setInstanceForTesting(null) }
     }
     @Test fun wideAndShortHostsHaveNoCenteringGapsAndThumbTargetsStay48Dp() {
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(),ranked(item("one")),10,day)
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(),ranked(item("one")),10,day)
         for ((w,h) in listOf(250 to 238,336 to 180,420 to 264)) {
             val options = android.os.Bundle().apply {
                 putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,w);putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,h)

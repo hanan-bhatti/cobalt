@@ -44,7 +44,7 @@ class ScreeningWidgetDeviceTest {
             repeat(2) {
                 val id = host.allocateAppWidgetId(); ids += id
                 assertTrue("Grant appwidget bind permission before running this test", manager.bindAppWidgetIdIfAllowed(id, ComponentName(context, ScreeningWidgetProvider::class.java)))
-                store.save(id, ScreeningWidgetSelection.update(ScreeningWidgetEntry(config = ScreeningWidgetConfig(ScreeningSource.MOVIES)), ranked, id, ScreeningSchedule.day(now)))
+                store.save(id, ScreeningWidgetSelection.update(context, ScreeningWidgetEntry(config = ScreeningWidgetConfig(ScreeningSource.MOVIES)), ranked, id, ScreeningSchedule.day(now)))
             }
             assertTrue(ScreeningWidgetProvider.updateAll(context))
             val before = store.get(ids[0]); val other = store.get(ids[1])

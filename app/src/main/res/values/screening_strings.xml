@@ -138,4 +138,15 @@
     <string name="screening_feedback_thumb_cleared">Thumb cleared</string>
     <string name="screening_feedback_filter_cleared">Recommendation filter cleared</string>
     <string name="screening_feedback_reset">Feedback cleared. Your ratings still guide picks.</string>
+    <plurals name="screening_reason_near_finish">
+        <item quantity="one">Only %1$d released episode left</item>
+        <item quantity="other">Only %1$d released episodes left</item>
+    </plurals>
+    <string name="screening_reason_continue_movie">Continue a movie you started</string>
+    <string name="screening_reason_counts_inconsistent">Continue watching · episode counts need updating</string>
+    <string name="screening_reason_count_unknown">Continue watching · episode total is unknown</string>
+    <string name="screening_reason_continue_episodes">Continue from %1$d of %2$d released episodes</string>
+    <string name="screening_reason_rediscover">Saved %1$d days ago and not marked watched</string>
+    <string name="screening_reason_watchlist">A pick from your saved watchlist</string>
+    <string name="screening_reason_genre">Your feedback favors %1$s</string>
 </resources>

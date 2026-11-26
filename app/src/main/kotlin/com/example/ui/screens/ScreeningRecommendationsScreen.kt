@@ -83,7 +83,7 @@ fun ScreeningRecommendationsScreen(viewModel: CobaltViewModel, onNavigateBack: (
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (current != null) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        ScreeningCardPreview(ScreeningWidgetEntry(config = ScreeningWidgetConfig(source), pick = ScreeningPick.from(current), poolSize = pool.size),
+                        ScreeningCardPreview(ScreeningWidgetEntry(config = ScreeningWidgetConfig(source), pick = ScreeningPick.from(context, current), poolSize = pool.size),
                             busy, onOpen = { viewModel.openItemById(current.item.id) })
                     }
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_recommendations_screen_why_this_pick), {
@@ -152,7 +152,7 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
         item {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item?.let { saved ->
-                    val display = remember(saved) { ScreeningPick.from(ScreeningRecommendation(saved, ScreeningRecommendationEngine.key(saved), 0.0, "", "watchlist",
+                    val display = remember(saved) { ScreeningPick.from(context, ScreeningRecommendation(saved, ScreeningRecommendationEngine.key(saved), 0.0, null, "watchlist",
                         ScreeningRecommendationEngine.progress(saved, now = System.currentTimeMillis()), com.example.media.recommendation.ScreeningQuestion.NEW_PICK, emptyMap())) }
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         ScreeningCardPreview(ScreeningWidgetEntry(pick = display, poolSize = 1), busy, { viewModel.openItemById(saved.id) })

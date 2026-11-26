@@ -214,7 +214,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 }
                 if (suggested != null) {
                     item { TasteSectionTitle("Your next pick") }
-                    item { TasteGroup { TasteMediaRow(suggested.item, suggested.reason, {
+                    item { TasteGroup { TasteMediaRow(suggested.item, suggested.reason?.text(androidx.compose.ui.platform.LocalContext.current).orEmpty(), {
                         go("why", suggested.item.id)
                     }) } }
                 }

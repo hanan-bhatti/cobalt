@@ -103,7 +103,7 @@ class ScreeningEntryUiTest {
         shadowOf(manager).addBoundWidget(301, AppWidgetProviderInfo().apply { provider = ComponentName(context, FolioWidgetProvider::class.java) })
         shadowOf(manager).addBoundWidget(302, AppWidgetProviderInfo().apply { provider = ComponentName(context, ScreeningWidgetProvider::class.java) })
         FolioConfigStore(context).save(301, FolioConfig("Ideas")); FolioConfigStore(context).save(-1, FolioConfig("Ideas"))
-        val entry = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), ScreeningRecommendationEngine.rank(listOf(movie), now = now, includeCooldowns = false), 302, ScreeningSchedule.day(now))
+        val entry = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), ScreeningRecommendationEngine.rank(listOf(movie), now = now, includeCooldowns = false), 302, ScreeningSchedule.day(now))
         ScreeningWidgetStore(context).save(302, entry); ScreeningWidgetStore(context).save(-1, entry)
         lateinit var viewModel: CobaltViewModel
         compose.runOnUiThread { viewModel = CobaltViewModel(context) }

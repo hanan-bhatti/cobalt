@@ -52,6 +52,7 @@ private data class WidgetDesign(val titleRes: Int, val subtitleRes: Int, val ico
 
 @Composable
 fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpenScreening: () -> Unit) {
+    val context = LocalContext.current
     val inventory by viewModel.widgets.state.collectAsState()
     val folders by viewModel.customFolderEntities.collectAsState()
     val items by viewModel.folioItems.collectAsState()
@@ -65,7 +66,7 @@ fun WidgetGalleryList(viewModel: CobaltViewModel, onOpenFolio: () -> Unit, onOpe
     val screeningId = inventory.screeningIds.firstOrNull() ?: -1
     val savedScreening = inventory.screenings[screeningId] ?: ScreeningWidgetEntry()
     val screeningEntry = remember(savedScreening, screening.insights, screening.ready) {
-        if (screening.ready) ScreeningWidgetSelection.update(savedScreening, screening.insights.ranked, screeningId,
+        if (screening.ready) ScreeningWidgetSelection.update(context, savedScreening, screening.insights.ranked, screeningId,
             com.example.media.recommendation.ScreeningSchedule.day(System.currentTimeMillis())) else savedScreening
     }
     val available = listOf(

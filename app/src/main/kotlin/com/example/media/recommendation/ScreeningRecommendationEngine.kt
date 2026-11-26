@@ -1,5 +1,7 @@
 package com.example.media.recommendation
 
+import com.example.R
+import android.content.Context
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import java.time.Instant
@@ -51,11 +53,23 @@ data class ScreeningProgress(
 )
 enum class ScreeningQuestion { CHECK_FINISHED, CHECK_PROGRESS, FOLLOW_UP, REDISCOVER, NEW_PICK }
 
+data class ScreeningRecommendationReason(
+    @androidx.annotation.AnyRes val label: Int,
+    val arguments: List<Any> = emptyList(),
+    val quantity: Int? = null
+) {
+    fun text(context: Context): String {
+        val args = arguments.toTypedArray()
+        return if (quantity == null) context.getString(label, *args)
+        else context.resources.getQuantityString(label, quantity, *args)
+    }
+}
+
 data class ScreeningRecommendation(
     val item: SavedItem,
     val key: String,
     val score: Double,
-    val reason: String,
+    val reason: ScreeningRecommendationReason?,
     val bucket: String,
     val progress: ScreeningProgress,
     val question: ScreeningQuestion,
@@ -155,22 +169,24 @@ object ScreeningRecommendationEngine {
             val ageDays = ((now - item.timestamp).coerceAtLeast(0).toDouble() / SCREENING_DAY).coerceAtMost(365.0)
             val idleDays = (now - (progress.lastWatchedAt ?: signal.watchingSince ?: now)).coerceAtLeast(0).toDouble() / SCREENING_DAY
             val features = linkedMapOf<String, Double>("base" to 20.0)
-            var reason: String
+            var reason: ScreeningRecommendationReason
             val bucket: String
             when {
                 watching && progress.remaining != null && progress.remaining in 1..2 -> {
                     features["near_finish"] = 25.0; bucket = "finish"
-                    reason = "Only ${progress.remaining} released episode${if (progress.remaining == 1) "" else "s"} left"
+                    reason = ScreeningRecommendationReason(
+                        R.plurals.screening_reason_near_finish, listOf(progress.remaining), quantity = progress.remaining
+                    )
                 }
                 watching -> { features["continue"] = 20.0; bucket = "continue"
                     reason = when {
-                        kind(item) == "movie" -> "Continue a movie you started"
-                        progress.inconsistent -> "Continue watching · episode counts need updating"
-                        progress.aired == null -> "Continue watching · episode total is unknown"
-                        else -> "Continue from ${progress.watched} of ${progress.aired} released episodes"
+                        kind(item) == "movie" -> ScreeningRecommendationReason(R.string.screening_reason_continue_movie)
+                        progress.inconsistent -> ScreeningRecommendationReason(R.string.screening_reason_counts_inconsistent)
+                        progress.aired == null -> ScreeningRecommendationReason(R.string.screening_reason_count_unknown)
+                        else -> ScreeningRecommendationReason(R.string.screening_reason_continue_episodes, listOf(progress.watched, progress.aired))
                     } }
-                ageDays >= 30 -> { features["rediscovery"] = 18.0; bucket = "rediscover"; reason = "Saved ${ageDays.toInt()} days ago and not marked watched" }
-                else -> { features["watchlist"] = 12.0; bucket = "watchlist"; reason = "A pick from your saved watchlist" }
+                ageDays >= 30 -> { features["rediscovery"] = 18.0; bucket = "rediscover"; reason = ScreeningRecommendationReason(R.string.screening_reason_rediscover, listOf(ageDays.toInt())) }
+                else -> { features["watchlist"] = 12.0; bucket = "watchlist"; reason = ScreeningRecommendationReason(R.string.screening_reason_watchlist) }
             }
             if (watching) features["recent_progress"] = 8.0 * exp(-idleDays / 14.0)
             features["preference"] = profile.affinity(item.genres) * 18.0
@@ -182,7 +198,7 @@ object ScreeningRecommendationEngine {
             if (kind(item) == "movie" && item.runtime?.let { it in 1..100 } == true && !watching) features["short_pick"] = 3.0
             if (!watching && features.getValue("preference") >= 1.0) {
                 val leading = profile.genres.filter { it.key in item.genres && (it.weight ?: 0.0) > 0.0 }.maxByOrNull { it.weight ?: 0.0 }
-                if (leading != null) reason = "Your feedback favors ${leading.label.lowercase()}"
+                if (leading != null) reason = ScreeningRecommendationReason(R.string.screening_reason_genre, listOf(leading.label.lowercase()))
             }
             val dueAfter = progress.paceDaysPerEpisode?.let { pace -> (pace * (progress.remaining ?: 1) + 2).coerceIn(5.0, 21.0) } ?: 7.0
             val question = when {

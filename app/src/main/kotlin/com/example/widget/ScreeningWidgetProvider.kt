@@ -102,7 +102,7 @@ class ScreeningWidgetProvider : AppWidgetProvider() {
             placedIds(context).forEach { id ->
                 val before = store.get(id)
                 val advance = id == advanceId && (expectedGeneration == null || before.generation == expectedGeneration)
-                val selected = ScreeningWidgetSelection.update(before, ranked, id, day, advance)
+                val selected = ScreeningWidgetSelection.update(context, before, ranked, id, day, advance)
                 val updated = ScreeningWidgetSelection.withPlayback(selected, ranked.firstOrNull { it.item.id == selected.pick?.itemId }?.item, session, positions)
                 // Image failures never hold the widget in a loading state or discard its title.
                 ScreeningArtworkCache.load(context, updated.pick?.artwork)

@@ -171,10 +171,10 @@ class ScreeningLearningTest {
 
     @Test fun retainedCardKeepsOriginalTraceAndAliasEnrichmentDoesNotAdvanceGeneration() {
         val saved = item(); val firstPick = pick(saved)
-        val first = ScreeningWidgetSelection.update(ScreeningWidgetEntry(), listOf(firstPick), 77, "today")
+        val first = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), ScreeningWidgetEntry(), listOf(firstPick), 77, "today")
         val upgraded = saved.copy(tmdbId = 42)
         val newPick = pick(upgraded, now + 1)
-        val retained = ScreeningWidgetSelection.update(first, listOf(newPick), 77, "today")
+        val retained = ScreeningWidgetSelection.update(org.robolectric.RuntimeEnvironment.getApplication(), first, listOf(newPick), 77, "today")
         assertEquals(first.generation, retained.generation)
         assertEquals(first.pick!!.trace, retained.pick!!.trace); assertEquals(first.pick.reason, retained.pick.reason)
         val id = "widget:77:today:${first.generation}"

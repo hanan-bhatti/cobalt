@@ -217,8 +217,8 @@ internal fun tasteReasons(pick: ScreeningRecommendation): List<TasteReason> {
     val reasons = mutableListOf<TasteReason>()
     val f = pick.features
     when {
-        (f["near_finish"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_check, stringResource(R.string.screening_explain_close_to_finishing), pick.reason)
-        (f["continue"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_play, stringResource(R.string.screening_explain_continue_watching), pick.reason)
+        (f["near_finish"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_check, stringResource(R.string.screening_explain_close_to_finishing), pick.reason?.text(androidx.compose.ui.platform.LocalContext.current))
+        (f["continue"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_play, stringResource(R.string.screening_explain_continue_watching), pick.reason?.text(androidx.compose.ui.platform.LocalContext.current))
         (f["rediscovery"] ?: 0.0) > 0 -> reasons += TasteReason(R.drawable.ic_custom_history, stringResource(R.string.screening_explain_rediscover_a_saved_title), stringResource(R.string.screening_explain_saved_date, tasteDate(pick.item.timestamp)))
         else -> reasons += TasteReason(R.drawable.ic_custom_bookmark, stringResource(R.string.screening_explain_from_your_watchlist))
     }

@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Small separate database: learning never rewrites the archive or stores note bodies. IO callers only. */
-class ScreeningStore(context: Context) {
+class ScreeningStore(private val context: Context) {
     private val helper = database(context)
     private val prefs = context.applicationContext.getSharedPreferences("cobalt_screening", Context.MODE_PRIVATE)
     private val widgetPrefs = context.applicationContext.getSharedPreferences("cobalt_screening_widgets", Context.MODE_PRIVATE)
@@ -154,7 +154,7 @@ class ScreeningStore(context: Context) {
                     if (facts.moveToFirst()) facts.getString(0) else "Saved title"
                 }
                 ScreeningDecisionSnapshot("delivery:$token", if (it.getInt(2) == 1) "Morning question" else "Review screen", source,
-                    key, it.getString(1), title, now, trace, mode, pick?.reason)
+                    key, it.getString(1), title, now, trace, mode, pick?.reason?.text(context))
             }
         } ?: return@transaction
         publish(db, value)

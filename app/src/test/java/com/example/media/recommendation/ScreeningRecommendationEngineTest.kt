@@ -20,11 +20,11 @@ class ScreeningRecommendationEngineTest {
     }
     @Test fun unknownTotalsStayUnknown() {
         val p = rank(item(status = "Watching", watched = 3, aired = 0)).single()
-        assertNull(p.progress.remaining); assertNull(p.progress.paceDaysPerEpisode); assertTrue(p.reason.contains("unknown"))
+        assertNull(p.progress.remaining); assertNull(p.progress.paceDaysPerEpisode); assertTrue(p.reason?.label == com.example.R.string.screening_reason_count_unknown)
     }
     @Test fun countContradictionsCannotClaimAlmostFinished() {
         val p = rank(item(status = "Watching", watched = 9, aired = 5)).single()
-        assertTrue(p.progress.inconsistent); assertNull(p.progress.remaining); assertFalse(p.reason.contains("left"))
+        assertTrue(p.progress.inconsistent); assertNull(p.progress.remaining); assertEquals(com.example.R.string.screening_reason_counts_inconsistent, p.reason?.label)
     }
     @Test fun terminalStatusesAndOverridesExcluded() {
         assertTrue(rank(item(status = "Completed"), item("two", "Dropped"), item("three", "Paused"), item("four", "Watching").copy(watchStatusOverride = "Completed")).isEmpty())
@@ -61,7 +61,7 @@ class ScreeningRecommendationEngineTest {
     }
     @Test fun moviesNeverShowEpisodeLanguageAndWatchedMoviesExcluded() {
         val i = item(status = "Watching").copy(mediaType = "movie", showProgress = null)
-        assertFalse(rank(i).single().reason.contains("episode"))
+        assertEquals(com.example.R.string.screening_reason_continue_movie, rank(i).single().reason?.label)
         assertTrue(rank(i.copy(watchStatus = "Plan to Watch", lastWatchedAt = now - SCREENING_DAY)).isEmpty())
         assertEquals(1, rank(i.copy(watchStatusOverride = "Watching", lastWatchedAt = now - SCREENING_DAY)).size)
     }
