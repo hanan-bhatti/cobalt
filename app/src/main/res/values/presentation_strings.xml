@@ -186,6 +186,8 @@
     <!-- StorageUsageCard -->
     <string name="storage_usage_card_on_this_device">On this device</string>
     <string name="storage_usage_card_storage_used_by_cobalt_including_notes_media_and_retain">Storage used by Cobalt, including notes, media and retained data.</string>
+    <string name="storage_usage_free_up">Free up %1$s</string>
+    <string name="storage_usage_all_clean">All clean</string>
 
     <!-- SurveyBottomSheet -->
     <string name="survey_bottom_sheet_make_cobalt_better">Make Cobalt better</string>
@@ -1138,4 +1140,8 @@
     <string name="release_version">v%1$s</string>
     <string name="release_collapse_notes">Collapse release notes</string>
     <string name="release_expand_notes">Expand release notes</string>
+    <string name="media_status_plan_to_read">Plan to Read</string>
+    <string name="media_status_reading">Reading</string>
+    <string name="media_status_updated">Status updated to %1$s</string>
+    <string name="folders_ocr_excerpt">OCR: %1$s...</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.example.media
 
+import android.content.Context
+import com.example.R
+
 internal fun mediaTypeLabel(mediaType: String?): String = when (mediaType?.lowercase(java.util.Locale.ROOT)) {
     "movie" -> "Movie"
     "tv", "tv show", "tv_show" -> "TV Show"
@@ -9,11 +12,14 @@ internal fun mediaTypeLabel(mediaType: String?): String = when (mediaType?.lower
 }
 
 /** Keep the existing persisted statuses compatible while using reading language for manga. */
-internal fun mediaStatusLabel(status: String?, mediaType: String?): String {
-    val value = status ?: "Plan to Watch"
-    return if (mediaType.equals("manga", true)) when (value) {
-        "Plan to Watch" -> "Plan to Read"
-        "Watching" -> "Reading"
-        else -> value
-    } else value
+internal fun mediaStatusLabel(context: Context, status: String?, mediaType: String?): String {
+    val reading = mediaType.equals("manga", true)
+    val label = when (status) {
+        null, "Plan to Watch" -> if (reading) R.string.media_status_plan_to_read else R.string.trakt_controls_plan_to_watch
+        "Watching" -> if (reading) R.string.media_status_reading else R.string.trakt_controls_watching
+        "Completed" -> R.string.trakt_controls_completed
+        "Dropped" -> R.string.trakt_controls_dropped
+        else -> return status
+    }
+    return context.getString(label)
 }

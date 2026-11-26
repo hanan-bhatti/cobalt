@@ -1262,7 +1262,7 @@ fun FolderBrowseItemRow(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = "OCR: ${item.extractedText!!.trim().take(120)}...",
+                                            text = stringResource(R.string.folders_ocr_excerpt, item.extractedText!!.trim().take(120)),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(8.dp),
@@ -1376,7 +1376,7 @@ fun FolderBrowseItemRow(
                                 sdf.format(Date(item.timestamp))
                             }
                             Text(
-                                text = "Saved $formattedDate",
+                                text = stringResource(R.string.screening_explain_saved_date, formattedDate),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )

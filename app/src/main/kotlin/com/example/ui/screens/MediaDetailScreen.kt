@@ -329,7 +329,7 @@ fun MediaDetailSection(
                             tint = statusContentColor
                         )
                         Text(
-                            text = com.example.media.mediaStatusLabel(currentStatus, item.mediaType),
+                            text = com.example.media.mediaStatusLabel(context, currentStatus, item.mediaType),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = statusContentColor
@@ -382,7 +382,7 @@ fun MediaDetailSection(
 
                 // Preservation Date
                 Text(
-                    text = "Preserved ${formattedDate}",
+                    text = stringResource(R.string.screening_explain_saved_date, formattedDate),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -437,13 +437,13 @@ fun MediaDetailSection(
                                         onWatchStatusChanged(status)
                                     } else {
                                         viewModel.updateSavedItem(updated)
-                                        viewModel.showToast("Status updated to ${com.example.media.mediaStatusLabel(status, item.mediaType)}")
+                                        viewModel.showToast(context.getString(R.string.media_status_updated, com.example.media.mediaStatusLabel(context, status, item.mediaType)))
                                     }
                                 }
                             }
                     ) {
                         Text(
-                            text = com.example.media.mediaStatusLabel(status, item.mediaType),
+                            text = com.example.media.mediaStatusLabel(context, status, item.mediaType),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)

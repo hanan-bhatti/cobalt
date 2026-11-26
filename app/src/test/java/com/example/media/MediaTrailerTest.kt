@@ -35,8 +35,8 @@ class MediaTrailerTest {
         try { YouTubeEmbed.origin("com.example';"); fail("Invalid identity should be rejected") } catch (_: IllegalArgumentException) {}
     }
     @Test fun mangaUsesReadingLanguageAndCannotBeSentAsATraktShow() {
-        assertEquals("Plan to Read", mediaStatusLabel(null, "manga"))
-        assertEquals("Reading", mediaStatusLabel("Watching", "manga"))
+        assertEquals("Plan to Read", mediaStatusLabel(org.robolectric.RuntimeEnvironment.getApplication(), null, "manga"))
+        assertEquals("Reading", mediaStatusLabel(org.robolectric.RuntimeEnvironment.getApplication(), "Watching", "manga"))
         val manga = com.example.data.model.SavedItem(type = com.example.data.model.SavedItemType.MEDIA, title = "Manga", content = "", mediaType = "manga", tmdbId = 1)
         try { com.example.data.remote.trakt.TraktSyncEngine.ids(manga); fail("Manga must stay local") } catch (_: IllegalArgumentException) {}
     }

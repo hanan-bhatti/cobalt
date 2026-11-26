@@ -63,7 +63,7 @@ class JikanRepositoryTest {
             val fromDisk = f.db.savedItemDao().getItemById(saved.id)!!.toDomainModel()
             assertEquals(42, fromDisk.mediaFacts!!.chapterCount)
             assertEquals(8, fromDisk.mediaFacts!!.volumeCount)
-            assertEquals("Reading", mediaStatusLabel(fromDisk.watchStatus, fromDisk.mediaType))
+            assertEquals("Reading", mediaStatusLabel(org.robolectric.RuntimeEnvironment.getApplication(), fromDisk.watchStatus, fromDisk.mediaType))
             assertEquals(0, f.db.traktOutboxDao().pendingCount("any-session"))
             f.broken = true
             var warning: String? = null

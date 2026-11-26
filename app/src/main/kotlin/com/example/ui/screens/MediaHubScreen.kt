@@ -612,7 +612,7 @@ fun MediaItemCard(
                 modifier = Modifier.padding(top = 2.dp)
             ) {
                 Text(
-                    text = com.example.media.mediaStatusLabel(status, item.mediaType),
+                    text = com.example.media.mediaStatusLabel(LocalContext.current, status, item.mediaType),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = statusFg,
