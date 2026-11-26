@@ -1148,4 +1148,15 @@
     <string name="capture_media_no_results">No results for “%1$s”</string>
     <string name="capture_media_year_type">%1$s • %2$s</string>
     <string name="capture_title_character_count">%1$d/%2$d</string>
+    <string name="ocr_capture_select_region">Draw a box around the text or links to capture.</string>
+    <string name="ocr_capture_error_title">Capture issue</string>
+    <string name="ocr_capture_title">Text capture</string>
+    <string name="ocr_capture_edit_text">Edit text</string>
+    <string name="ocr_capture_preview">Preview</string>
+    <string name="ocr_capture_no_links_selected">No links selected</string>
+    <string name="ocr_capture_links_count">Links (%1$d)</string>
+    <plurals name="ocr_capture_save_links">
+        <item quantity="one">Save %1$d link</item>
+        <item quantity="other">Save %1$d links</item>
+    </plurals>
 </resources>

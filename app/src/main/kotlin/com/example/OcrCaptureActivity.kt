@@ -17,6 +17,7 @@
  */
 
 package com.example
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.ui.screens.getFolderIconRes
@@ -270,7 +271,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
             if (capturedBitmap != null && !shownToast) {
                 Toast.makeText(
                     context,
-                    "Smart Screen Selection: Draw a box over any text or links to extract.",
+                    context.getString(R.string.ocr_capture_select_region),
                     Toast.LENGTH_LONG
                 ).show()
                 shownToast = true
@@ -433,7 +434,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = if (ocrError != null) "Extraction Notice" else "OCR Intelligence Hub",
+                                        text = if (ocrError != null) stringResource(R.string.ocr_capture_error_title) else stringResource(R.string.ocr_capture_title),
                                         fontWeight = FontWeight.Black,
                                         style = MaterialTheme.typography.titleMedium,
                                         color = if (ocrError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -544,7 +545,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                     Text(
-                                                        text = if (tab == "Links") "$tab (${extractedLinks.size})" else tab,
+                                                        text = if (tab == "Links") stringResource(R.string.ocr_capture_links_count, extractedLinks.size) else stringResource(R.string.dock_action_note),
                                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                                         style = MaterialTheme.typography.bodyMedium,
                                                         color = if (isSelected) MaterialTheme.colorScheme.onPrimary
@@ -758,7 +759,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                     Text(
-                                                        text = if (isPreviewMode) "Edit Raw Text" else "Styled Preview",
+                                                        text = if (isPreviewMode) stringResource(R.string.ocr_capture_edit_text) else stringResource(R.string.ocr_capture_preview),
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.primary,
                                                         fontWeight = FontWeight.Bold
@@ -974,7 +975,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                             Icon(painter = painterResource(id = R.drawable.ic_custom_link), contentDescription = null)
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = if (selectedCount > 0) "Save Selected Links ($selectedCount) to Cobalt" else "No Links Selected",
+                                                text = if (selectedCount > 0) pluralStringResource(R.plurals.ocr_capture_save_links, selectedCount, selectedCount) else stringResource(R.string.ocr_capture_no_links_selected),
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             )
