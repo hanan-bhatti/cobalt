@@ -1310,4 +1310,5 @@
     <string name="editor_table_failed">Couldn’t finish the table action. Your text is unchanged.</string>
     <string name="editor_action_unavailable">This action is unavailable. Your text is unchanged.</string>
     <string name="folder_name_character_count">%1$d/%2$d</string>
+    <string name="release_version_date">v%1$s • %2$s</string>
 </resources>
