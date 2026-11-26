@@ -111,9 +111,9 @@ fun SurveyBottomSheet(
             onSendEmail = {
                 val opened = FeedbackSubmissionManager.launchSurveyEmail(context, environment.appVersion, emailBody)
                 emailError = !opened
-                status = if (opened) "Your email app is ready. Tap Send there to finish."
-                    else "Couldn’t open an email app. Your answers are still here; you can copy the response below."
-            }, onCopy = { FeedbackSubmissionManager.copyToClipboard(context, "Cobalt survey", emailBody) })
+                status = if (opened) context.getString(R.string.survey_ui_email_ready)
+                    else context.getString(R.string.survey_ui_email_unavailable)
+            }, onCopy = { FeedbackSubmissionManager.copyToClipboard(context, context.getString(R.string.survey_ui_clipboard_label), emailBody) })
     }
 }
 
@@ -153,33 +153,33 @@ internal fun SurveySheetContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = onDismissRequest) {
-                Icon(painterResource(R.drawable.ic_custom_close), "Close survey", Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.survey_ui_close_survey), Modifier.size(20.dp))
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SurveyStepPill("1", "Your experience", active = step == 1, done = step > 1, modifier = Modifier.weight(1f))
-            SurveyStepPill("2", "Your ideas", active = step == 2, done = false, modifier = Modifier.weight(1f))
+            SurveyStepPill("1", stringResource(R.string.survey_ui_your_experience), active = step == 1, done = step > 1, modifier = Modifier.weight(1f))
+            SurveyStepPill("2", stringResource(R.string.survey_ui_your_ideas), active = step == 2, done = false, modifier = Modifier.weight(1f))
         }
         LazyColumn(Modifier.weight(1f).testTag("survey_questions"), state = list,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (step == 1) {
                 item(key = "experience") {
-                    SurveyQuestionCard("How’s Cobalt been for you?", "Slide from 1 to 10, or leave it blank.", R.drawable.ic_custom_heart) {
+                    SurveyQuestionCard(stringResource(R.string.survey_ui_how_s_cobalt_been_for_you), stringResource(R.string.survey_ui_slide_from_1_to_10_or_leave_it_blank), R.drawable.ic_custom_heart) {
                         response.reactionScore?.let { score ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(surveyReactionEmoji(score), style = MaterialTheme.typography.headlineMedium)
                                 Text(surveyReactionLabel(score), style = MaterialTheme.typography.titleSmall)
                             }
                         }
-                        OptionalSurveySlider(response.reactionScore, "Very poorly", "Very well", "survey_reaction_slider") { score ->
+                        OptionalSurveySlider(response.reactionScore, stringResource(R.string.survey_ui_very_poorly), stringResource(R.string.survey_ui_very_well), "survey_reaction_slider") { score ->
                             onResponseChange(response.copy(reactionScore = score, overall = score?.let(::surveyReactionLabel)))
                         }
                     }
                 }
                 item(key = "used") {
-                    SurveyQuestionCard("What have you been using?", "Pick as many as you like.", R.drawable.ic_custom_checklist) {
+                    SurveyQuestionCard(stringResource(R.string.survey_ui_what_have_you_been_using), stringResource(R.string.survey_ui_pick_as_many_as_you_like), R.drawable.ic_custom_checklist) {
                         SurveyChoices(surveyAreas, selected = { it in response.areasUsed }) {
                             onResponseChange(response.copy(areasUsed = if (it in response.areasUsed) response.areasUsed - it
                                 else response.areasUsed + it))
@@ -187,7 +187,7 @@ internal fun SurveySheetContent(
                     }
                 }
                 item(key = "update") {
-                    SurveyQuestionCard("How did the update go?", "New here? That’s an option too.", R.drawable.ic_custom_sync) {
+                    SurveyQuestionCard(stringResource(R.string.survey_ui_how_did_the_update_go), stringResource(R.string.survey_ui_new_here_that_s_an_option_too), R.drawable.ic_custom_sync) {
                         SurveyChoices(surveyUpdateChoices, selected = { response.updateExperience == it }) {
                             onResponseChange(response.copy(updateExperience = it.takeUnless { it == response.updateExperience }))
                         }
@@ -195,14 +195,14 @@ internal fun SurveySheetContent(
                 }
             } else {
                 item(key = "improve") {
-                    SurveyQuestionCard("What should we polish next?", "Choose one existing area.", R.drawable.ic_custom_sparkle) {
+                    SurveyQuestionCard(stringResource(R.string.survey_ui_what_should_we_polish_next), stringResource(R.string.survey_ui_choose_one_existing_area), R.drawable.ic_custom_sparkle) {
                         SurveyChoices(surveyImprovements, selected = { response.improvementArea == it }) {
                             onResponseChange(response.copy(improvementArea = it.takeUnless { it == response.improvementArea }))
                         }
                     }
                 }
                 item(key = "details") {
-                    SurveyQuestionCard("Anything we should know?", "What happened, and what did you expect?", R.drawable.ic_custom_feedback) {
+                    SurveyQuestionCard(stringResource(R.string.survey_ui_anything_we_should_know), stringResource(R.string.survey_ui_what_happened_and_what_did_you_expect), R.drawable.ic_custom_feedback) {
                         OutlinedTextField(response.details, onValueChange = { onResponseChange(response.copy(details = it)) },
                             placeholder = { Text(stringResource(R.string.survey_bottom_sheet_a_small_annoyance_a_bug_or_an_idea), style = MaterialTheme.typography.bodyMedium) },
                             minLines = 3, maxLines = 5, shape = RoundedCornerShape(16.dp),
@@ -214,8 +214,8 @@ internal fun SurveySheetContent(
                     }
                 }
                 item(key = "recommendation") {
-                    SurveyQuestionCard("Would you recommend Cobalt?", "Optional · leave it blank if it’s too early.", R.drawable.ic_custom_star) {
-                        OptionalSurveySlider(response.recommendation, "Not likely", "Very likely", "survey_recommendation_slider") { score ->
+                    SurveyQuestionCard(stringResource(R.string.survey_ui_would_you_recommend_cobalt), stringResource(R.string.survey_ui_optional_leave_it_blank_if_it_s_too_early), R.drawable.ic_custom_star) {
+                        OptionalSurveySlider(response.recommendation, stringResource(R.string.survey_ui_not_likely), stringResource(R.string.survey_ui_very_likely), "survey_recommendation_slider") { score ->
                             onResponseChange(response.copy(recommendation = score))
                         }
                     }
@@ -224,7 +224,7 @@ internal fun SurveySheetContent(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_custom_mail), null, tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp))
-                        TextButton(onClick = { preview = !preview }) { Text(if (preview) "Hide email preview" else "Preview email") }
+                        TextButton(onClick = { preview = !preview }) { Text(if (preview) stringResource(R.string.survey_ui_hide_email_preview) else stringResource(R.string.survey_ui_preview_email)) }
                         Spacer(Modifier.weight(1f))
                         Text(stringResource(R.string.survey_version, version), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -237,7 +237,7 @@ internal fun SurveySheetContent(
                             TextButton(onClick = { copied = onCopy() }) {
                                 Icon(painterResource(R.drawable.ic_custom_copy), null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (copied) "Copied" else "Copy response")
+                                Text(if (copied) stringResource(R.string.survey_ui_copied) else stringResource(R.string.survey_ui_copy_response))
                             }
                         }
                     }
@@ -251,7 +251,7 @@ internal fun SurveySheetContent(
                     color = if (emailError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (step == 2) OutlinedIconButton(onClick = { step = 1 }, modifier = Modifier.size(52.dp)) {
-                        Icon(painterResource(R.drawable.ic_custom_back), "Previous step", Modifier.size(20.dp))
+                        Icon(painterResource(R.drawable.ic_custom_back), stringResource(R.string.survey_ui_previous_step), Modifier.size(20.dp))
                     }
                     Button(onClick = { if (step == 1) step = 2 else onSendEmail() },
                         shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
@@ -260,7 +260,7 @@ internal fun SurveySheetContent(
                         Icon(painterResource(if (step == 1) R.drawable.ic_custom_arrow_right else R.drawable.ic_custom_mail),
                             null, Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(if (step == 1) "Next · your ideas" else "Send via email", fontWeight = FontWeight.SemiBold)
+                        Text(if (step == 1) stringResource(R.string.survey_ui_next_your_ideas) else stringResource(R.string.survey_ui_send_via_email), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (step == 1) Text(stringResource(R.string.survey_bottom_sheet_all_questions_are_optional_nothing_is_selected_for_you),
