@@ -174,4 +174,43 @@
     <string name="backup_point_incomplete">Backup with gaps</string>
     <string name="backup_type_notes">Notes</string>
     <string name="backup_type_code_notes">Code notes</string>
+    <string name="backup_progress_interrupted_previous">Last backup interrupted. Resume to continue.</string>
+    <string name="backup_progress_save_recovery_key">Keep your recovery key somewhere you can access without this phone.</string>
+    <string name="backup_progress_confirm_recovery_key">Enter the last eight characters of your recovery key.</string>
+    <string name="backup_progress_choose_folder_after_protection">Backup protection is ready. Choose a folder.</string>
+    <string name="backup_progress_automatic_unlocked">Automatic backup unlocked.</string>
+    <string name="backup_progress_folder_connected">Folder connected. Notes will back up automatically.</string>
+    <string name="backup_progress_finish_nextcloud_sign_in">Sign in to Nextcloud in your browser, then return here.</string>
+    <string name="backup_progress_pausing_restore">Pausing restore. Completed items and verified files are saved.</string>
+    <string name="backup_progress_stopping_backup">Stopping backup. Progress will be saved.</string>
+    <string name="backup_progress_restore_paused">Restore paused. Completed items and verified files are saved.</string>
+    <string name="backup_progress_backup_paused">Backup paused. Completed files are saved.</string>
+    <string name="backup_progress_restore_interrupted">Restore interrupted. Completed items and verified files are saved.</string>
+    <string name="backup_progress_backup_interrupted">Backup interrupted. Completed files are saved.</string>
+    <string name="backup_progress_automatic_paused">Automatic backup is paused. You can still back up now.</string>
+    <string name="backup_progress_waiting_to_charge">Waiting for your phone to charge.</string>
+    <string name="backup_progress_background_scheduled">Android schedules background backups.</string>
+    <string name="backup_progress_waiting_wifi_saved">Waiting for Wi-Fi. Completed copies are saved.</string>
+    <string name="backup_progress_waiting_connection_saved">Waiting for a connection. Completed copies are saved.</string>
+    <string name="backup_progress_check_complete">Backup check complete. All saved files verified.</string>
+    <string name="backup_progress_up_to_date">Already up to date.</string>
+    <string name="backup_progress_updated_no_copy">Backup updated. No files needed copying.</string>
+    <string name="backup_progress_backup_complete">Backup complete. New files verified.</string>
+    <string name="backup_progress_changes_saved">Recent changes saved. New files verified.</string>
+    <string name="backup_progress_unlocked_opening">Backup unlocked. Opening restore points…</string>
+    <string name="backup_progress_unlocked_choose_point">Backup unlocked. Choose a restore point.</string>
+    <string name="backup_progress_waiting_for_battery">Waiting for charging or at least %1$d%% battery.</string>
+    <string name="backup_progress_could_not_save">%1$s Couldn’t save progress. Free some device storage and try again.</string>
+    <plurals name="backup_progress_skipped">
+        <item quantity="one">Backup saved with %1$d skipped item. Open the report for details.</item>
+        <item quantity="other">Backup saved with %1$d skipped items. Open the report for details.</item>
+    </plurals>
+    <plurals name="backup_progress_pending">
+        <item quantity="one">Backup saved. %1$d newer change is waiting.</item>
+        <item quantity="other">Backup saved. %1$d newer changes are waiting.</item>
+    </plurals>
+    <plurals name="backup_progress_restored">
+        <item quantity="one">Restore complete. %1$d item added. %2$d already present.</item>
+        <item quantity="other">Restore complete. %1$d items added. %2$d already present.</item>
+    </plurals>
 </resources>

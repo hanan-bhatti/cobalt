@@ -1,6 +1,7 @@
 package com.example.backup
 
 import android.content.Context
+import com.example.R
 import android.content.Intent
 import android.net.Uri
 import androidx.room.InvalidationTracker
@@ -36,7 +37,7 @@ class BackupService private constructor(private val context:Context) {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val mutex=Mutex()
     private val mutable=MutableStateFlow(settings.restoredProgress() ?: BackupProgress(
-        message=if(settings.interrupted()) "Last backup was interrupted. Tap below to resume." else ""))
+        message=if(settings.interrupted()) context.getString(R.string.backup_progress_interrupted_previous) else ""))
     val progress=mutable.asStateFlow()
     private val recoveryMutable=MutableStateFlow<String?>(null)
     val recoveryKey=recoveryMutable.asStateFlow()
@@ -144,17 +145,17 @@ class BackupService private constructor(private val context:Context) {
             val id=UUID.randomUUID().toString();val key=BackupCrypto.key();val recovery=BackupCrypto.recoveryKey()
             val header=BackupCrypto.header(id,key,password,recovery)
             pendingSetup=Triple(id,key,header);recoveryMutable.value=recovery
-            mutable.update { it.copy(message="Save your recovery key somewhere you can reach without this phone.") }
+            mutable.update { it.copy(message=context.getString(R.string.backup_progress_save_recovery_key)) }
         }
     }
     fun confirmRecovery(lastEight:String) {
         val key=recoveryMutable.value ?: return
-        if(lastEight != key.takeLast(8)){mutable.update { it.copy(message="Enter the last eight characters of your recovery key.",error=true,warning=false) };return}
+        if(lastEight != key.takeLast(8)){mutable.update { it.copy(message=context.getString(R.string.backup_progress_confirm_recovery_key),error=true,warning=false) };return}
         val setup=pendingSetup ?: return
         launchAction("Saving backup protection") {
             settings.configure(setup.first,setup.second,setup.third)
             setup.second.fill(0);pendingSetup=null;recoveryMutable.value=null
-            mutable.update { it.copy(message="Backup protection is ready. Choose a folder to keep your copies.",error=false) }
+            mutable.update { it.copy(message=context.getString(R.string.backup_progress_choose_folder_after_protection),error=false) }
         }
     }
     fun dismissRecovery(){pendingSetup?.second?.fill(0);pendingSetup=null;recoveryMutable.value=null}
@@ -163,7 +164,7 @@ class BackupService private constructor(private val context:Context) {
             val header=settings.header() ?: error("Backup protection is unavailable. Open your saved folder with Restore.")
             val key=BackupCrypto.unlock(header,secret,recovery)
             try {settings.configure(BackupCrypto.headerId(header),key,header)}finally{key.fill(0)}
-            mutable.update {it.copy(message="Automatic backup unlocked. Background sync is active.")};requestCatchup()
+            mutable.update {it.copy(message=context.getString(R.string.backup_progress_automatic_unlocked))};requestCatchup()
         }
     }
     fun removeDestination(index:Int) {
@@ -215,7 +216,7 @@ class BackupService private constructor(private val context:Context) {
             val destinations=config.destinations.filterNot { it.kind==destination.kind }+destination.copy(label = label)
             settings.save(config.copy(destinations=destinations,policyVersion=config.policyVersion+1))
             BackupWork.schedule(context,settings.state.value)
-            mutable.update { it.copy(message="Folder connected. Your notes will sync automatically.") }
+            mutable.update { it.copy(message=context.getString(R.string.backup_progress_folder_connected)) }
             requestCatchup()
         } finally {key.fill(0)}
     }
@@ -234,7 +235,7 @@ class BackupService private constructor(private val context:Context) {
             val login=response.getString("login").toHttpUrl();val endpoint=response.getJSONObject("poll").getString("endpoint").toHttpUrl();val token=response.getJSONObject("poll").getString("token")
             require(listOf(login,endpoint).all { it.isHttps && it.host==root.host && it.port==root.port } && token.length<=4096)
             withContext(Dispatchers.Main){context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(login.toString())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
-            mutable.update { it.copy(message="Finish signing in to Nextcloud in your browser, then return here.") }
+            mutable.update { it.copy(message=context.getString(R.string.backup_progress_finish_nextcloud_sign_in)) }
             val deadline=System.currentTimeMillis()+10*60*1000
             var credentials:JSONObject?=null
             while(System.currentTimeMillis()<deadline && credentials==null) {
@@ -311,7 +312,7 @@ class BackupService private constructor(private val context:Context) {
             runStartedAt = 0
             if (progress.value.transferRun) runCatching { settings.finishTransfer(progress.value, systemInterrupted) }.onFailure {
                 mutable.update { state -> state.copy(error = true, warning = false,
-                    message = "${state.message} Progress could not be saved on this phone. Free device storage before retrying.".trim()) }
+                    message = context.getString(R.string.backup_progress_could_not_save, state.message).trim()) }
             }
             else runCatching { settings.markFinished() }
             activeRunJob = null
@@ -352,14 +353,14 @@ class BackupService private constructor(private val context:Context) {
         if (!progress.value.running) return
         stopRequested.set(true)
         manualPending = false
-        mutable.update { it.copy(resumeFloor = maxOf(it.resumeFloor, backupFraction(it)), message = if (it.restoreRun) "Pausing restore… Completed items and verified files are saved." else
-            "Stopping backup… Progress will be saved.", phase = if (it.restoreRun) "Pausing restore" else "Stopping backup") }
+        mutable.update { it.copy(resumeFloor = maxOf(it.resumeFloor, backupFraction(it)), message = if (it.restoreRun) context.getString(R.string.backup_progress_pausing_restore) else
+            context.getString(R.string.backup_progress_stopping_backup), phase = if (it.restoreRun) "Pausing restore" else "Stopping backup") }
         activeRunJob?.cancel()
         activeCloudCalls.forEach { it.cancel() }
         catchup?.cancel()
         if (activeRunJob == null && progress.value.transferRun) {
             mutable.update { it.copy(running = false, paused = true, message = if (it.restoreRun)
-                "Restore paused. Completed items and verified files are saved." else "Backup paused. Completed files are saved.") }
+                context.getString(R.string.backup_progress_restore_paused) else context.getString(R.string.backup_progress_backup_paused)) }
             scope.launch { runCatching { settings.finishTransfer(progress.value, interrupted = false) } }
             context.getSystemService(android.app.job.JobScheduler::class.java).cancel(BackupExecution.JOB_ID)
         }
@@ -367,8 +368,8 @@ class BackupService private constructor(private val context:Context) {
     @Synchronized fun systemPause() {
         if (!progress.value.transferRun || !progress.value.running || stopRequested.get()) return
         systemInterrupted = true
-        mutable.update { it.copy(paused = true, resumeFloor = maxOf(it.resumeFloor, backupFraction(it)), message = if (it.restoreRun) "Restore interrupted. Completed items and verified files are saved; ready to resume." else
-            "Backup interrupted. Completed files are saved; ready to resume.") }
+        mutable.update { it.copy(paused = true, resumeFloor = maxOf(it.resumeFloor, backupFraction(it)), message = if (it.restoreRun) context.getString(R.string.backup_progress_restore_interrupted) else
+            context.getString(R.string.backup_progress_backup_interrupted)) }
         activeCloudCalls.forEach { it.cancel() }
         activeRunJob?.cancel()
     }
@@ -424,8 +425,8 @@ class BackupService private constructor(private val context:Context) {
         } catch (cancel: CancellationException) {
             if (!stopRequested.get()) systemInterrupted = true
             mutable.update { it.copy(paused = true, message = if (stopRequested.get())
-                if (it.restoreRun) "Restore paused. Completed items and verified files are saved." else "Backup paused. Completed files are saved."
-                else if (it.restoreRun) "Restore interrupted. Completed items and verified files are saved; ready to resume." else "Backup interrupted. Completed files are saved; ready to resume.") }
+                if (it.restoreRun) context.getString(R.string.backup_progress_restore_paused) else context.getString(R.string.backup_progress_backup_paused)
+                else if (it.restoreRun) context.getString(R.string.backup_progress_restore_interrupted) else context.getString(R.string.backup_progress_backup_interrupted)) }
             throw cancel
         } catch (failure: Exception) {
             if (backupCanRetry(failure)) systemInterrupted = true
@@ -460,9 +461,9 @@ class BackupService private constructor(private val context:Context) {
     }
     fun waitingReason():String {
         val config=settings.state.value
-        if(!config.automatic)return "Automatic backup is paused. You can still back up now."
-        if(!eligible(config,true))return if(config.chargingOnly)"Waiting for your phone to charge." else "Waiting for charging or at least ${config.minimumBattery}% battery."
-        return "Android chooses when background work can run."
+        if(!config.automatic)return context.getString(R.string.backup_progress_automatic_paused)
+        if(!eligible(config,true))return if(config.chargingOnly)context.getString(R.string.backup_progress_waiting_to_charge) else context.getString(R.string.backup_progress_waiting_for_battery, config.minimumBattery)
+        return context.getString(R.string.backup_progress_background_scheduled)
     }
     private fun eligible(config:BackupConfig,full:Boolean):Boolean {
         val battery=context.registerReceiver(null,android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return false
@@ -489,11 +490,11 @@ class BackupService private constructor(private val context:Context) {
             return performCatchingUp(full, scheduled = true, silent = false)
         } catch (cancel: CancellationException) {
             if (stopRequested.get()) {
-                mutable.update { it.copy(paused = true, message = "Backup paused. Completed files are saved.") }
+                mutable.update { it.copy(paused = true, message = context.getString(R.string.backup_progress_backup_paused)) }
                 return true
             }
             systemInterrupted = true
-            mutable.update { it.copy(paused = true, message = "Backup interrupted. Completed files are saved; ready to resume.") }
+            mutable.update { it.copy(paused = true, message = context.getString(R.string.backup_progress_backup_interrupted)) }
             throw cancel
         } catch (failure: Exception) {
             mutable.update { it.copy(paused = true, error = true, warning = false, message = message(failure)) }
@@ -550,7 +551,7 @@ class BackupService private constructor(private val context:Context) {
                     allComplete = false
                     allUnchanged = false
                     systemInterrupted = true
-                    mutable.update { it.copy(message = if (config.wifiOnly) "Waiting for Wi-Fi. Completed copies are saved." else "Waiting for a connection. Completed copies are saved.",
+                    mutable.update { it.copy(message = if (config.wifiOnly) context.getString(R.string.backup_progress_waiting_wifi_saved) else context.getString(R.string.backup_progress_waiting_connection_saved),
                         phase = if (config.wifiOnly) "Waiting for Wi-Fi" else "Waiting for a connection", cloudTransfer = true,
                         destination = "Cloud storage", processed = 0, total = 0, processedBytes = 0, totalBytes = 0,
                         completedDestinations = completed, resumeFloor = maxOf(backupFraction(it), completed.toFloat() / active.size)) }
@@ -688,16 +689,16 @@ class BackupService private constructor(private val context:Context) {
             if (uniqueIssues.isNotEmpty()) {
                 val skipped = uniqueIssues.map { it.itemId }.distinct().size
                 mutable.update { it.copy(error = true, warning = true,
-                    message = "Backup saved with $skipped skipped ${if (skipped == 1) "item" else "items"}. Tap below to view report.") }
+                    message = context.resources.getQuantityString(R.plurals.backup_progress_skipped, skipped, skipped)) }
             } else if (allComplete && completed == active.size) {
                 mutable.update { it.copy(error = false, warning = false,
                     message = when {
-                        check -> "Backup check complete. All saved files were read and verified."
-                        allUnchanged && it.copiedBytes == 0L -> "Already up to date. No files copied."
-                        pending.value > 0 -> "Backup saved. ${pending.value} newer ${if (pending.value == 1) "change is" else "changes are"} waiting."
-                        it.full && it.copiedBytes == 0L -> "Backup updated. No content needed copying."
-                        it.full -> "Backup complete. New files copied and verified."
-                        else -> "Recent changes saved. New files verified."
+                        check -> context.getString(R.string.backup_progress_check_complete)
+                        allUnchanged && it.copiedBytes == 0L -> context.getString(R.string.backup_progress_up_to_date)
+                        pending.value > 0 -> context.resources.getQuantityString(R.plurals.backup_progress_pending, pending.value, pending.value)
+                        it.full && it.copiedBytes == 0L -> context.getString(R.string.backup_progress_updated_no_copy)
+                        it.full -> context.getString(R.string.backup_progress_backup_complete)
+                        else -> context.getString(R.string.backup_progress_changes_saved)
                     }) }
             }
             mutable.update { it.copy(completed = allComplete && completed == active.size && uniqueIssues.isEmpty(),
@@ -729,7 +730,7 @@ class BackupService private constructor(private val context:Context) {
                 // Only header authentication/PBKDF runs in the password sheet. Payload reads belong to restore.
                 settings.rememberRestore(BackupRestoreRequest(id, source), key, restorePassword)
                 lockedMutable.value=null
-                mutable.update { it.copy(restoreSource = source, message = "Backup unlocked. Opening restore points…") }
+                mutable.update { it.copy(restoreSource = source, message = context.getString(R.string.backup_progress_unlocked_opening)) }
                 restoreKey?.fill(0);restoreKey=key.copyOf();restoreRepositoryId=id
             } finally { key.fill(0) }
         }
@@ -819,7 +820,7 @@ class BackupService private constructor(private val context:Context) {
                 restorePassword = settings.restorePassword()
                 mutable.update { it.copy(available = points.sortedByDescending { point -> point.created }, restoreSource = source,
                     completed = true, paused = false, error = false, warning = repo.warnings.isNotEmpty(), phase = "Restore points ready",
-                    message = if (repo.warnings.isEmpty()) "Backup unlocked. Choose a restore point." else repo.warnings.distinct().joinToString("\n")) }
+                    message = if (repo.warnings.isEmpty()) context.getString(R.string.backup_progress_unlocked_choose_point) else repo.warnings.distinct().joinToString("\n")) }
             } else {
                 val checkpoint = request.checkpoint
                 val overlay = if (request.recent && checkpoint.complete) repo.recovery(checkpoint, verifyPayloads = false) else emptyList()
@@ -848,7 +849,7 @@ class BackupService private constructor(private val context:Context) {
                     })
                 mutable.update { it.copy(restored = result.first, skipped = result.second, completed = true, paused = false,
                     available = emptyList(), restoreSource = null, phase = "Finishing restore", error = false, warning = false,
-                    message = "Restore complete. ${result.first} ${if (result.first == 1) "item added" else "items added"}; ${result.second} already present.") }
+                    message = context.resources.getQuantityString(R.plurals.backup_progress_restored, result.first, result.first, result.second)) }
                 runCatching { com.example.widget.WidgetUpdater.update(context) }
                 restoreKey?.fill(0); restoreKey = null; restorePassword = ""
                 runCatching { settings.clearRestore() }
