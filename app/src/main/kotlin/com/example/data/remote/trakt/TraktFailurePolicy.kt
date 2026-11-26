@@ -21,5 +21,5 @@ internal object TraktFailurePolicy {
                 is java.io.IOException -> com.example.R.string.trakt_failure_offline
                 else -> com.example.R.string.trakt_failure_generic
             }
-        )
+        })
 }
