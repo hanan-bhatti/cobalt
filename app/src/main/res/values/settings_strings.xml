@@ -543,4 +543,14 @@
     <string name="web_companion_port_recommended">%1$d (recommended)</string>
     <string name="web_companion_port_localsend">%1$d (LocalSend port)</string>
     <string name="web_companion_clipboard_url">Cobalt Web Companion address</string>
+    <string name="profile_settings_reminders_title">Review reminders</string>
+    <string name="profile_settings_reminders_description">Choose when to review saved items.</string>
+    <string name="profile_settings_reminders_help">Cobalt suggests saved items you haven’t opened recently.</string>
+    <string name="profile_settings_reminders_schedule">Reminder schedule</string>
+    <string name="profile_settings_dock_title">Edge handle</string>
+    <string name="profile_settings_dock_description">Capture from other apps.</string>
+    <string name="profile_settings_dock_help">Tap the handle to capture text or images without switching apps.</string>
+    <string name="profile_settings_dock_switch">Show edge handle</string>
+    <string name="profile_settings_dock_position">Position &amp; size</string>
+    <string name="profile_settings_dock_motion">Motion</string>
 </resources>

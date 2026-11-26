@@ -444,7 +444,7 @@ fun SettingsScreen(
         }
 
         CollapsibleCommonTopBar(
-            title = "Settings",
+            title = stringResource(com.example.R.string.settings_title),
             subtitle = stringResource(com.example.R.string.profile_settings_subtitle_preferences_intelligence_capture_dock),
             collapseFraction = topBarState.collapseFraction,
             headerHeight = currentTopBarHeightDp,
@@ -558,14 +558,14 @@ fun SettingsCategoryDetailScreen(
                 SettingsCategory.REMINDERS -> {
                     item {
                         SettingsSubsectionHeader(
-                            title = "Adaptive Knowledge Reminders",
-                            description = "Configure review schedule for forgotten notes and captures.",
-                            tooltipText = "Cobalt analyzes inactive notes and active folder synergy to suggest items before you forget them."
+                            title = stringResource(com.example.R.string.profile_settings_reminders_title),
+                            description = stringResource(com.example.R.string.profile_settings_reminders_description),
+                            tooltipText = stringResource(com.example.R.string.profile_settings_reminders_help)
                         )
 
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = "Adaptive Reminder Schedule",
+                                title = stringResource(com.example.R.string.profile_settings_reminders_schedule),
                                 subtitle = stringResource(com.example.R.string.profile_settings_subtitle_delivery_time_sensitivity_notification_preview),
                                 onClick = onNavigateToRemindersSettings,
                                 shape = RoundedCornerShape(24.dp)
@@ -582,9 +582,9 @@ fun SettingsCategoryDetailScreen(
                 SettingsCategory.FLOATING_DOCK -> {
                     item {
                         SettingsSubsectionHeader(
-                            title = "Screen-Edge Floating Handle",
-                            description = "Docked handle for instant capture and OCR over any active application.",
-                            tooltipText = "The floating edge dock stays accessible while browsing or reading in other apps, letting you capture text or images in one tap without switching."
+                            title = stringResource(com.example.R.string.profile_settings_dock_title),
+                            description = stringResource(com.example.R.string.profile_settings_dock_description),
+                            tooltipText = stringResource(com.example.R.string.profile_settings_dock_help)
                         )
 
                         if (!hasOverlayPermission) {
@@ -653,7 +653,7 @@ fun SettingsCategoryDetailScreen(
 
                             ExpressiveSettingsGroup {
                                 ExpressiveSettingsSwitchItem(
-                                    title = "Floating Edge Handle",
+                                    title = stringResource(com.example.R.string.profile_settings_dock_switch),
                                     subtitle = stringResource(com.example.R.string.profile_settings_subtitle_show_docked_handle_on_screen_edge_for_fast_capture),
                                     checked = isEdgeDockEnabled,
                                     onCheckedChange = { enable ->
@@ -674,14 +674,14 @@ fun SettingsCategoryDetailScreen(
 
                                 if (isEdgeDockEnabled) {
                                     ExpressiveSettingsNavigationItem(
-                                        title = "Handle Position & Geometry",
+                                        title = stringResource(com.example.R.string.profile_settings_dock_position),
                                         subtitle = stringResource(com.example.R.string.profile_settings_subtitle_screen_edge_anchor_height_width_and_transparency),
                                         onClick = onNavigateToEdgePanelSettings,
                                         shape = connectedPillShape(dockIdx++, totalItems)
                                     )
 
                                     ExpressiveSettingsNavigationItem(
-                                        title = "Motion & Expand Physics",
+                                        title = stringResource(com.example.R.string.profile_settings_dock_motion),
                                         subtitle = stringResource(com.example.R.string.profile_settings_subtitle_spring_stiffness_bounce_damping_and_expand_animations),
                                         onClick = onNavigateToEdgeAnimSettings,
                                         shape = connectedPillShape(dockIdx++, totalItems)
