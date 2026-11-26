@@ -1309,4 +1309,5 @@
     <string name="editor_table_note_changed">The note changed. Try the table action again.</string>
     <string name="editor_table_failed">Couldn’t finish the table action. Your text is unchanged.</string>
     <string name="editor_action_unavailable">This action is unavailable. Your text is unchanged.</string>
+    <string name="folder_name_character_count">%1$d/%2$d</string>
 </resources>

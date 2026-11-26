@@ -246,7 +246,7 @@ fun InlineNewFolderCreator(
 
                     if (folderName.isNotEmpty()) {
                         Text(
-                            text = "${folderName.length}/50",
+                            text = stringResource(R.string.folder_name_character_count, folderName.length, 50),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
                                 fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.Normal
