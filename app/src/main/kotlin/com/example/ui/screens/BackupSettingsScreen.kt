@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.labelResource
 import com.example.backup.*
 import com.example.data.local.CustomFolderEntity
 import com.example.data.model.SavedItemType
@@ -830,7 +831,7 @@ private fun BackupMetricPill(
                     SavedItemType.MEDIA -> R.drawable.ic_custom_movie
                     SavedItemType.LINK -> R.drawable.ic_custom_link
                 }
-                val label = backupTypeLabel(type)
+                val label = stringResource(backupTypeLabelResource(type))
                 val countText = if (inventory.ready) stringResource(countLocation, backupItems(inventory.typeCount(type))) else null
                 BackupSelectableRow(
                     title = label,
@@ -1385,8 +1386,12 @@ private fun backupPointLabel(point: BackupCheckpoint) = stringResource(
         else -> R.string.backup_point_incomplete
     }
 )
-private fun backupTypeLabel(type: SavedItemType) = when (type) {
-    SavedItemType.TEXT -> "Notes"; SavedItemType.CODE -> "Code notes"; SavedItemType.MEDIA -> "Screening"; else -> type.displayName
+@androidx.annotation.StringRes
+private fun backupTypeLabelResource(type: SavedItemType): Int = when (type) {
+    SavedItemType.TEXT -> R.string.backup_type_notes
+    SavedItemType.CODE -> R.string.backup_type_code_notes
+    SavedItemType.MEDIA -> R.string.backup_preference_screening
+    else -> type.labelResource
 }
 
 /** Stage counts are independent of item counts, so N/N never implies publication is finished. */

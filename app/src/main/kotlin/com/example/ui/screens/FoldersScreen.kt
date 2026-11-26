@@ -19,6 +19,7 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import com.example.R
+import com.example.ui.labelResource
 import com.example.data.local.CustomFolderEntity
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
@@ -398,7 +400,7 @@ fun FoldersScreen(
                                 SavedItemType.AUDIO -> R.drawable.ic_custom_voice
                             }
                             SystemCategoryCard(
-                                name = type.displayName,
+                                name = stringResource(type.labelResource),
                                 count = count,
                                 iconResId = iconResId,
                                 onClick = { onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName } },
@@ -845,10 +847,13 @@ fun FolderContentsBrowser(
     val blurRadius by viewModel.blurRadius.collectAsState()
     val blurOpacity by viewModel.blurOpacity.collectAsState()
 
+    val systemCategory = remember(folderName) {
+        SavedItemType.entries.find { it.displayName == folderName }
+    }
+
     // Filter items matching current browsing folder (either custom tag or system type)
     val folderItems = remember(items, folderName) {
         val isItemArchived: (SavedItem) -> Boolean = { it.isArchived }
-        val systemCategory = SavedItemType.entries.find { it.displayName == folderName }
         if (systemCategory != null) {
             items.filter { it.type == systemCategory && !isItemArchived(it) }
         } else {
@@ -871,12 +876,16 @@ fun FolderContentsBrowser(
                 title = {
                     Column {
                         Text(
-                            text = folderName,
+                            text = when {
+                                systemCategory != null -> stringResource(systemCategory.labelResource)
+                                folderName == "Archive" -> stringResource(R.string.folders_archive_title)
+                                else -> folderName
+                            },
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${folderItems.size} items preserved",
+                            text = pluralStringResource(R.plurals.folders_item_count, folderItems.size, folderItems.size),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -898,9 +907,6 @@ fun FolderContentsBrowser(
             )
         },
         floatingActionButton = {
-            val systemCategory = remember(folderName) {
-                SavedItemType.entries.find { it.displayName == folderName }
-            }
             val targetType = systemCategory ?: SavedItemType.TEXT
             val fabColor = when (targetType) {
                 SavedItemType.LINK -> CategoryLink

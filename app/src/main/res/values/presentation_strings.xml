@@ -1092,4 +1092,9 @@
         <item quantity="other">%1$s folders selected</item>
     </plurals>
     <string name="folders_delete_confirmation">Delete “%1$s”? Your saved items will stay.</string>
+    <string name="folders_archive_title">Archive</string>
+    <plurals name="folders_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
 </resources>

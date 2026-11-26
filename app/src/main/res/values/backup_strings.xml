@@ -172,4 +172,6 @@
     <string name="backup_point_recovery">Recent recovery copies</string>
     <string name="backup_point_complete">Complete backup</string>
     <string name="backup_point_incomplete">Backup with gaps</string>
+    <string name="backup_type_notes">Notes</string>
+    <string name="backup_type_code_notes">Code notes</string>
 </resources>
