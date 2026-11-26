@@ -149,8 +149,8 @@ fun NoteActionsBottomSheet(
             NoteActionGroupCard {
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_search),
-                    title = "Find in note",
-                    subtitle = "Search keywords & text",
+                    title = stringResource(R.string.note_action_find),
+                    subtitle = stringResource(R.string.note_action_find_hint),
                     onClick = {
                         onDismissRequest()
                         onFindInNote()
@@ -162,8 +162,8 @@ fun NoteActionsBottomSheet(
                 )
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_outline),
-                    title = "Note outline",
-                    subtitle = "Jump to headings & sections",
+                    title = stringResource(R.string.note_actions_bottom_sheet_note_outline),
+                    subtitle = stringResource(R.string.note_action_outline_hint),
                     onClick = {
                         onDismissRequest()
                         onShowOutline()
@@ -176,8 +176,8 @@ fun NoteActionsBottomSheet(
                 if (item.byteLength < NoteSizePolicy.TIER_B_MAX_BYTES) {
                     NoteActionRowItem(
                         icon = painterResource(id = R.drawable.ic_custom_markdown),
-                        title = "Markdown view",
-                        subtitle = if (plain) "Off · reading plain text" else "On · reading formatted Markdown",
+                        title = stringResource(R.string.note_action_markdown),
+                        subtitle = if (plain) stringResource(R.string.note_action_markdown_off) else stringResource(R.string.note_action_markdown_on),
                         trailing = {
                             Switch(
                                 checked = !plain,
@@ -195,8 +195,8 @@ fun NoteActionsBottomSheet(
 
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_undo),
-                    title = "Undo last edit",
-                    subtitle = if (canUndo) "Revert to previous saved version" else "No earlier version",
+                    title = stringResource(R.string.note_action_undo),
+                    subtitle = if (canUndo) stringResource(R.string.note_action_undo_hint) else stringResource(R.string.note_action_undo_unavailable),
                     enabled = canUndo,
                     onClick = {
                         onDismissRequest()
@@ -209,8 +209,8 @@ fun NoteActionsBottomSheet(
                 )
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_redo),
-                    title = "Redo saved edit",
-                    subtitle = if (canRedo) "Re-apply reverted edit" else "No newer version",
+                    title = stringResource(R.string.note_action_redo),
+                    subtitle = if (canRedo) stringResource(R.string.note_action_redo_hint) else stringResource(R.string.note_action_redo_unavailable),
                     enabled = canRedo,
                     onClick = {
                         onDismissRequest()
@@ -223,8 +223,8 @@ fun NoteActionsBottomSheet(
             NoteActionGroupCard {
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_export),
-                    title = "Export Markdown",
-                    subtitle = "Save .md file to device storage",
+                    title = stringResource(R.string.note_action_export),
+                    subtitle = stringResource(R.string.note_action_export_hint),
                     onClick = {
                         onDismissRequest()
                         onExportMarkdown()
@@ -236,8 +236,8 @@ fun NoteActionsBottomSheet(
                 )
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_share),
-                    title = "Share note",
-                    subtitle = "Send content to other apps",
+                    title = stringResource(R.string.share_chooser_note),
+                    subtitle = stringResource(R.string.note_action_share_hint),
                     onClick = {
                         onDismissRequest()
                         onShare()
@@ -253,7 +253,11 @@ fun NoteActionsBottomSheet(
                 NoteActionRowItem(
                     icon = painterResource(id = R.drawable.ic_custom_delete),
                     title = com.example.notes.TrashPolicy.deletionAction(context, trashEnabled),
-                    subtitle = if (trashEnabled) "Restore from Storage → Trash for 30 days" else "Trash is off; only a brief Undo is available",
+                    subtitle = if (trashEnabled) {
+                        stringResource(R.string.trash_retention, com.example.notes.TrashPolicy.RETENTION_DAYS)
+                    } else {
+                        stringResource(R.string.note_action_delete_undo, com.example.notes.TrashPolicy.UNDO_GRACE_MS / 1000)
+                    },
                     iconTint = MaterialTheme.colorScheme.error,
                     iconBgColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
                     titleColor = MaterialTheme.colorScheme.error,
@@ -409,7 +413,7 @@ fun NoteOutlineBottomSheet(
                                     modifier = Modifier.padding(top = 1.dp)
                                 ) {
                                     Text(
-                                        text = "H${heading.level}",
+                                        text = stringResource(R.string.note_action_heading_level, heading.level),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
