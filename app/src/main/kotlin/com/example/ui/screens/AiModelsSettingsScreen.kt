@@ -216,7 +216,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                         saved = true
                         error = null
                     } catch (e: IllegalArgumentException) {
-                        error = e.message ?: "Check the URLs and try again."
+                        error = e.message ?: context.getString(R.string.ai_model_picker_url_error)
                     } catch (_: Exception) {
                         error = context.getString(R.string.ai_models_key_failed)
                     }
@@ -251,7 +251,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
 
 @Composable
 private fun AiProviderSheet(selected: AiProvider, onDismiss: () -> Unit, onSelect: (AiProvider) -> Unit) {
-    SettingsBottomSheet("Choose provider", "Each provider keeps its own API key and model selections.", onDismiss) {
+    SettingsBottomSheet(stringResource(R.string.ai_model_picker_choose_provider), stringResource(R.string.ai_model_picker_provider_help), onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -321,7 +321,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (e: Exception) {
-            error = e.message ?: "Could not load models. Try again."
+            error = e.message ?: context.getString(R.string.ai_model_picker_load_error)
         } finally {
             loading = false
         }
@@ -348,7 +348,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
 
     SettingsBottomSheet(
         title = if (audio) stringResource(R.string.ai_models_audio_model) else stringResource(R.string.ai_models_image_model),
-        description = "Choose from ${provider.label}, or add a custom model below.",
+        description = stringResource(R.string.ai_model_picker_provider_models, provider.label),
         onDismiss = onDismiss
     ) {
         Column(
@@ -474,9 +474,9 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                     }
                     if (filtered.isEmpty()) {
                         Text(
-                            text = if (loading) "Loading available models…"
-                            else if (query.isNotBlank()) "No models match this search."
-                            else "No models available. Check provider setup or enter a custom ID below.",
+                            text = if (loading) stringResource(R.string.ai_model_picker_loading)
+                            else if (query.isNotBlank()) stringResource(R.string.ai_model_picker_no_matches)
+                            else stringResource(R.string.ai_model_picker_no_models),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp)
@@ -513,16 +513,14 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                                 fontWeight = FontWeight.Bold,
                                 color = foreground
                             )
-                            val subtext = buildString {
-                                append(model.id)
-                                if (!audio && model.support == "No image input advertised") {
-                                    append(" · ")
-                                    append(model.support)
-                                } else if (model.support != "Not checked" && model.support.isNotBlank()) {
-                                    append(" · ")
-                                    append(model.support)
-                                }
+                            val support = when (model.support) {
+                                "No image input advertised" -> stringResource(R.string.ai_model_picker_no_image)
+                                "Image input advertised · not checked" -> stringResource(R.string.ai_model_picker_image_unchecked)
+                                "Not checked" -> ""
+                                else -> model.support
                             }
+                            val subtext = if (support.isBlank()) model.id else
+                                stringResource(R.string.ai_model_picker_model_support, model.id, support)
                             Text(
                                 text = subtext,
                                 style = MaterialTheme.typography.bodySmall,
@@ -545,7 +543,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                                 value = manual,
                                 onValueChange = { manual = it },
                                 label = stringResource(R.string.ai_models_custom_model_id),
-                                placeholder = "Enter exact model ID"
+                                placeholder = stringResource(R.string.ai_model_picker_exact_id)
                             )
                         }
                         if (manual.isNotBlank()) {
@@ -570,7 +568,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                         contentAlignment = Alignment.Center
                     ) {
                         TextButton(onClick = { setup = !setup }) {
-                            Text(if (setup) "Close provider setup" else "API key and setup link")
+                            Text(if (setup) stringResource(R.string.ai_model_picker_close_setup) else stringResource(R.string.ai_model_picker_open_setup))
                         }
                     }
 

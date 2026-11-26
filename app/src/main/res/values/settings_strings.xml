@@ -562,4 +562,18 @@
     <string name="settings_model_refresh_hint">Tap Refresh to load models.</string>
     <string name="settings_model_no_matches">No matching models.</string>
     <string name="about_screen_creator_note">I built Cobalt to save things quickly and keep them on my device. It’s open source, with no account or subscription required.</string>
+    <string name="ai_model_picker_url_error">Check the URLs and try again.</string>
+    <string name="ai_model_picker_load_error">Couldn’t load models. Try again.</string>
+    <string name="ai_model_picker_choose_provider">Choose a provider</string>
+    <string name="ai_model_picker_provider_help">Each provider has its own API key and models.</string>
+    <string name="ai_model_picker_loading">Loading models…</string>
+    <string name="ai_model_picker_no_matches">No matching models.</string>
+    <string name="ai_model_picker_no_models">Check provider setup or enter a model ID.</string>
+    <string name="ai_model_picker_exact_id">Enter the exact model ID</string>
+    <string name="ai_model_picker_close_setup">Close setup</string>
+    <string name="ai_model_picker_open_setup">API key and setup</string>
+    <string name="ai_model_picker_provider_models">Choose a %1$s model or enter a model ID.</string>
+    <string name="ai_model_picker_no_image">No advertised image support</string>
+    <string name="ai_model_picker_image_unchecked">Image support listed, unverified</string>
+    <string name="ai_model_picker_model_support">%1$s · %2$s</string>
 </resources>
