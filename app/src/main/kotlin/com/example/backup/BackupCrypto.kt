@@ -77,7 +77,7 @@ object BackupCrypto {
         return result
     }
     fun open(key: ByteArray, aad: String, encrypted: ByteArray): ByteArray {
-        require(key.size == 32 && encrypted.size >= 29 && encrypted[0] == 1.toByte()) { "The backup file is incomplete or unsupported." }
+        if (!(key.size == 32 && encrypted.size >= 29 && encrypted[0] == 1.toByte())) throw BackupFormatException(R.string.backup_format_incomplete)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, encrypted, 1, 12))
         cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
@@ -86,7 +86,7 @@ object BackupCrypto {
     private fun passwordKey(password: String, salt: ByteArray): ByteArray = SCrypt.generate(
         Normalizer.normalize(password, Normalizer.Form.NFC).toByteArray(Charsets.UTF_8), salt, 32768, 8, 3, 32)
     private fun recoveryWrappingKey(recovery: String, salt: ByteArray): ByteArray {
-        require(recovery.length == 64 && recovery.all { it in alphabet }) { "Enter the full 64-character recovery key." }
+        if (!(recovery.length == 64 && recovery.all { it in alphabet })) throw BackupFormatException(R.string.backup_format_recovery_key)
         return MessageDigest.getInstance("SHA-256").digest("cobalt-recovery-v1".toByteArray() + salt + recovery.toByteArray())
     }
     fun header(id: String, key: ByteArray, password: String, recovery: String): ByteArray {
@@ -104,9 +104,9 @@ object BackupCrypto {
         } finally { passwordKey.fill(0); recoveryKey.fill(0) }
     }
     fun headerId(header: ByteArray): String {
-        require(header.size in 1..65536) { "This is not a supported Cobalt backup." }
+        if (!(header.size in 1..65536)) throw BackupFormatException(R.string.backup_format_unsupported)
         val json = JSONObject(header.toString(Charsets.UTF_8))
-        require(json.getString("format") == "cobalt-backup" && json.getInt("version") == 1 && json.getString("kdf") == "scrypt-32768-8-3") { "This backup needs a different version of Cobalt." }
+        if (!(json.getString("format") == "cobalt-backup" && json.getInt("version") == 1 && json.getString("kdf") == "scrypt-32768-8-3")) throw BackupFormatException(R.string.backup_format_version)
         return json.getString("id").also { require(it.matches(Regex("[a-f0-9-]{36}"))) }
     }
     fun unlock(header: ByteArray, secret: String, recovery: Boolean): ByteArray {

@@ -325,4 +325,8 @@
     <string name="backup_warning_recovery_integrity">A recent recovery list failed its check. An older list will be tried.</string>
     <string name="backup_warning_recovery_incomplete">An incomplete recovery list was skipped.</string>
     <string name="backup_warning_recovery_unsupported">An unsupported recovery list was skipped.</string>
+    <string name="backup_format_incomplete">The backup file is incomplete or unsupported.</string>
+    <string name="backup_format_recovery_key">Enter the full 64-character recovery key.</string>
+    <string name="backup_format_unsupported">This is not a supported Cobalt backup.</string>
+    <string name="backup_format_version">This backup needs a different version of Cobalt.</string>
 </resources>
