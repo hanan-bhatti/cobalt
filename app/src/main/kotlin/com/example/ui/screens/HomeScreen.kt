@@ -451,7 +451,7 @@ fun HomeScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "${selectedItemIds.size} selected",
+                            text = stringResource(R.string.home_selected_count, selectedItemIds.size),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer

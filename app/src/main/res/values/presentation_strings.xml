@@ -1319,4 +1319,5 @@
         <item quantity="one">%1$d question answered</item>
         <item quantity="other">%1$d questions answered</item>
     </plurals>
+    <string name="home_selected_count">%1$d selected</string>
 </resources>
