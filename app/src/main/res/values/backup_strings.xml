@@ -287,4 +287,23 @@
     <string name="backup_storage_a_saved_pack_is_missing_it_will">A saved pack is missing. It will be copied again.</string>
     <string name="backup_storage_a_saved_file_is_missing_it_will">A saved file is missing. It will be copied again.</string>
     <string name="backup_storage_http_details">%1$s (HTTP %2$d · %3$s)</string>
+    <string name="backup_setup_protection_unavailable_restore">Backup protection unavailable. Open your backup folder in Restore.</string>
+    <string name="backup_setup_cloud_credentials">Enter the folder’s username and app password.</string>
+    <string name="backup_setup_protection_required">Set up a backup password and recovery key first.</string>
+    <string name="backup_setup_key_unavailable">Unlock the backup with your password or recovery key.</string>
+    <string name="backup_setup_folder_other_backup">This folder contains another backup. Open it in Restore or choose an empty folder.</string>
+    <string name="backup_setup_folder_invalid">Choose an empty folder or a Cobalt backup folder.</string>
+    <string name="backup_setup_protection_unavailable_unlock">Backup protection unavailable. Try unlocking your backup.</string>
+    <string name="backup_setup_nextcloud_address">Enter your Nextcloud HTTPS address.</string>
+    <string name="backup_setup_nextcloud_start_failed">Can’t start Nextcloud sign-in. Check the server address.</string>
+    <string name="backup_setup_nextcloud_expired">Nextcloud sign-in expired. Connect again.</string>
+    <string name="backup_setup_nextcloud_no_folders">No Cobalt backup folders in this Nextcloud account.</string>
+    <string name="backup_setup_recovery_in_progress">Finish note recovery or the storage update before backing up.</string>
+    <string name="backup_setup_location_required">Choose a save location first.</string>
+    <string name="backup_setup_unlock_required">Unlock your backup with your password or recovery key.</string>
+    <string name="backup_setup_backup_required">Create a backup before running a check.</string>
+    <string name="backup_setup_choices_changed">Backup choices changed. Retry to use the new choices.</string>
+    <string name="backup_setup_restore_folder_required">Reopen the backup folder before restoring.</string>
+    <string name="backup_setup_restore_unlock_required">Unlock your backup before restoring.</string>
+    <string name="backup_setup_restore_no_points">No complete backups or recent recovery copies in this folder.</string>
 </resources>

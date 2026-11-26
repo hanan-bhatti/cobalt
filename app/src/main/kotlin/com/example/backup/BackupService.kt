@@ -161,7 +161,7 @@ class BackupService private constructor(private val context:Context) {
     fun dismissRecovery(){pendingSetup?.second?.fill(0);pendingSetup=null;recoveryMutable.value=null}
     fun unlockAutomatic(secret:String,recovery:Boolean) {
         launchAction("Unlocking automatic backup") {
-            val header=settings.header() ?: error("Backup protection is unavailable. Open your saved folder with Restore.")
+            val header=settings.header() ?: error(context.getString(R.string.backup_setup_protection_unavailable_restore))
             val key=BackupCrypto.unlock(header,secret,recovery)
             try {settings.configure(BackupCrypto.headerId(header),key,header)}finally{key.fill(0)}
             mutable.update {it.copy(message=context.getString(R.string.backup_progress_automatic_unlocked))};requestCatchup()
@@ -187,7 +187,7 @@ class BackupService private constructor(private val context:Context) {
     }
     fun cloudFolder(url:String,user:String,password:String) {
         launchAction("Connecting cloud folder") {
-            require(user.isNotBlank() && user.length<=200 && password.isNotBlank() && password.length<=4096) { "Enter the username and app password for this folder." }
+            require(user.isNotBlank() && user.length<=200 && password.isNotBlank() && password.length<=4096) { context.getString(R.string.backup_setup_cloud_credentials) }
             val destination=BackupDestination("webdav",url.trim().trimEnd('/'),user)
             settings.cloudPassword(destination,password)
             connect(destination)
@@ -195,18 +195,18 @@ class BackupService private constructor(private val context:Context) {
     }
     private suspend fun connect(destination:BackupDestination) {
         val config=settings.state.value
-        require(config.repositoryId.isNotEmpty()) { "Create your backup password and recovery key first." }
-        val key=settings.key() ?: error("The saved backup key cannot be opened. Unlock your backup with your password or recovery key.")
+        require(config.repositoryId.isNotEmpty()) { context.getString(R.string.backup_setup_protection_required) }
+        val key=settings.key() ?: error(context.getString(R.string.backup_setup_key_unavailable))
         try {
             val storage=storage(destination)
             if(storage.exists("repository.json")) {
                 val header=storage.read("repository.json",65536)
-                require(BackupCrypto.headerId(header)==config.repositoryId) { "This folder contains another backup. Use Restore a backup to open it, or choose an empty folder." }
+                require(BackupCrypto.headerId(header)==config.repositoryId) { context.getString(R.string.backup_setup_folder_other_backup) }
                 BackupCrypto.verifyHeader(header,key)
             } else {
                 // Never claim an arbitrary existing folder for the repository.
-                require(storage.list("").isEmpty()) { "Choose an empty folder or an existing Cobalt backup folder." }
-                val header=settings.header() ?: error("Backup protection is unavailable. Try unlocking your backup.")
+                require(storage.list("").isEmpty()) { context.getString(R.string.backup_setup_folder_invalid) }
+                val header=settings.header() ?: error(context.getString(R.string.backup_setup_protection_unavailable_unlock))
                 storage.write("repository.json",header);BackupCrypto.verifyHeader(storage.read("repository.json",65536),key)
             }
             NoteWriteLock.mutex.withLock { journal.enable() }
@@ -228,10 +228,10 @@ class BackupService private constructor(private val context:Context) {
     fun connectNextcloud(server:String,restore:Boolean=false) {
         launchAction("Connecting Nextcloud") {
             val root=server.trim().trimEnd('/').toHttpUrl()
-            require(root.isHttps && root.username.isEmpty() && root.password.isEmpty() && root.query==null) { "Enter your Nextcloud HTTPS server address." }
+            require(root.isHttps && root.username.isEmpty() && root.password.isEmpty() && root.query==null) { context.getString(R.string.backup_setup_nextcloud_address) }
             val client=WebDavBackupStorage.client()
             val response=client.newCall(Request.Builder().url(root.newBuilder().addPathSegments("index.php/login/v2").build()).post(ByteArray(0).toRequestBody()).build()).execute().use {
-                require(it.isSuccessful){"Nextcloud sign-in could not start. Check the server address."};JSONObject(it.body!!.byteStream().use { stream ->stream.readLimited(65536) }.toString(Charsets.UTF_8)) }
+                require(it.isSuccessful){context.getString(R.string.backup_setup_nextcloud_start_failed)};JSONObject(it.body!!.byteStream().use { stream ->stream.readLimited(65536) }.toString(Charsets.UTF_8)) }
             val login=response.getString("login").toHttpUrl();val endpoint=response.getJSONObject("poll").getString("endpoint").toHttpUrl();val token=response.getJSONObject("poll").getString("token")
             require(listOf(login,endpoint).all { it.isHttps && it.host==root.host && it.port==root.port } && token.length<=4096)
             withContext(Dispatchers.Main){context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(login.toString())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
@@ -242,10 +242,10 @@ class BackupService private constructor(private val context:Context) {
                 currentCoroutineContext().ensureActive();delay(1500)
                 client.newCall(Request.Builder().url(endpoint).post(okhttp3.FormBody.Builder().add("token",token).build()).build()).execute().use {
                     if(it.code==200)credentials=JSONObject(it.body!!.byteStream().use { stream ->stream.readLimited(65536) }.toString(Charsets.UTF_8))
-                    else require(it.code==404) { "Nextcloud sign-in expired. Try connecting again." }
+                    else require(it.code==404) { context.getString(R.string.backup_setup_nextcloud_expired) }
                 }
             }
-            val result=credentials ?: error("Nextcloud sign-in expired. Try connecting again.")
+            val result=credentials ?: error(context.getString(R.string.backup_setup_nextcloud_expired))
             val returned=result.getString("server").trimEnd('/').toHttpUrl()
             require(returned.isHttps && returned.host==root.host && returned.port==root.port)
             val user=result.getString("loginName");val password=result.getString("appPassword")
@@ -253,7 +253,7 @@ class BackupService private constructor(private val context:Context) {
             if(restore) {
                 val rootStorage=WebDavBackupStorage(folder,user,password)
                 val candidates=rootStorage.list("").filter { it.directory && it.name.matches(Regex("[a-f0-9-]{36}")) }
-                require(candidates.isNotEmpty()) {"No Cobalt backup folders were found in this Nextcloud account."}
+                require(candidates.isNotEmpty()) {context.getString(R.string.backup_setup_nextcloud_no_folders)}
                 val sources=candidates.map {BackupDestination("webdav","$folder/${it.name}",user)}
                 restorePassword=password
                 if(sources.size==1)lockedMutable.value=sources.single()else candidatesMutable.value=sources
@@ -526,13 +526,13 @@ class BackupService private constructor(private val context:Context) {
     }
     private suspend fun perform(full: Boolean, check: Boolean, scheduled: Boolean = false, silent: Boolean = false): Boolean {
         require(!NoteMigrationManager.shouldPauseBackground(context) && !StartupCrashGuard.shouldPause(context)) {
-            "Finish note recovery or the storage update before backing up."
+            context.getString(R.string.backup_setup_recovery_in_progress)
         }
         val config = settings.state.value
         val active = config.destinations.filter { it.enabled }
-        require(active.isNotEmpty()) { "Choose a save location first." }
+        require(active.isNotEmpty()) { context.getString(R.string.backup_setup_location_required) }
         mutable.update { it.copy(completed = false, paused = false, message = "", error = false, warning = false) }
-        val key = settings.key() ?: error("Unlock your backup with your password or recovery key.")
+        val key = settings.key() ?: error(context.getString(R.string.backup_setup_unlock_required))
         val cancellation = currentCoroutineContext()
         val checkCancelled = { cancellation.ensureActive(); if (stopRequested.get()) throw CancellationException("Transfer stopped") }
         var completed = 0
@@ -600,7 +600,7 @@ class BackupService private constructor(private val context:Context) {
                     repo.batching = !check
                     if (check) {
                         val snapshots = repo.checkpoints().map { it.second } + repo.recoveryCheckpoints(verifyPayloads = false)
-                        require(snapshots.isNotEmpty()) { "Create a backup before running a check." }
+                        require(snapshots.isNotEmpty()) { context.getString(R.string.backup_setup_backup_required) }
                         val adapter = BackupRepository.moshi.adapter(BackupRecord::class.java)
                         val records = snapshots.flatMap { it.records }.distinctBy { adapter.toJson(it.copy(sequence = 0)) }
                         mutable.update { it.copy(operation = "Checking backup", checkRun = true, processed = 0, totalBytes = 0) }
@@ -630,7 +630,7 @@ class BackupService private constructor(private val context:Context) {
                             }
                         }, beforePublish = {
                             require(settings.state.value.policyVersion == config.policyVersion) {
-                                "Backup choices changed. Your new choices will be used on the next attempt."
+                                context.getString(R.string.backup_setup_choices_changed)
                             }
                         }, phase = { label, done, total -> phase(label, done, total) })
                     val result = engine.run(full, destination.recoveredSequence)
@@ -738,8 +738,8 @@ class BackupService private constructor(private val context:Context) {
     fun dismissRestore(){restoreKey?.fill(0);restoreKey=null;restorePassword="";mutable.update {it.copy(available=emptyList(),restoreSource=null)};scope.launch {runCatching { settings.clearRestore() }} }
     suspend fun previewRestore(checkpoint: BackupCheckpoint, recent: Boolean): BackupRestorePreview = withContext(Dispatchers.IO) {
         if (!recent) return@withContext BackupRestorePreview(checkpoint)
-        val source = progress.value.restoreSource ?: error("Open the backup folder again before restoring.")
-        val key = restoreKey?.copyOf() ?: error("Unlock your backup before restoring.")
+        val source = progress.value.restoreSource ?: error(context.getString(R.string.backup_setup_restore_folder_required))
+        val key = restoreKey?.copyOf() ?: error(context.getString(R.string.backup_setup_restore_unlock_required))
         try {
             val repo = BackupRepository(restoreStorage(source), restoreRepositoryId, key)
             val overlay = repo.recovery(checkpoint, verifyPayloads = false)
@@ -815,7 +815,7 @@ class BackupService private constructor(private val context:Context) {
             if (request.checkpoint == null) {
                 mutable.update { it.copy(operation = "Opening backup", restoreReview = true, phase = "Reading restore points") }
                 val points = repo.checkpoints(verifyPayloads = false).map { it.second } + repo.recoveryCheckpoints(verifyPayloads = false)
-                require(points.isNotEmpty()) { "This folder has no complete backups or recent recovery copies yet." }
+                require(points.isNotEmpty()) { context.getString(R.string.backup_setup_restore_no_points) }
                 restoreKey?.fill(0); restoreKey = key.copyOf(); restoreRepositoryId = request.repositoryId
                 restorePassword = settings.restorePassword()
                 mutable.update { it.copy(available = points.sortedByDescending { point -> point.created }, restoreSource = source,

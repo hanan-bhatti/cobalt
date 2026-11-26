@@ -1,11 +1,12 @@
 package com.example.backup
 
 import android.content.Context
+import com.example.R
 import com.example.util.SecretPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class BackupSettingsStore(context: Context) {
+class BackupSettingsStore(private val context: Context) {
     private val restoreDirectory = java.io.File(context.filesDir, "backup-restore-requests")
     private val prefs=context.getSharedPreferences("cobalt_backup",Context.MODE_PRIVATE)
     private val secrets=SecretPreferences(prefs,"cobalt_backup")
@@ -59,8 +60,9 @@ class BackupSettingsStore(context: Context) {
     fun restoredProgress(): BackupProgress? = savedProgress()?.let {
         it.copy(running = false, paused = it.paused || it.running && !it.completed,
             uploadBytesPerSecond = 0, transferUpdatedAt = 0, phaseStartedAt = 0,
-            message = if (it.running && !it.completed) if (it.restoreRun) "Restore interrupted. Completed items and verified files are saved; ready to resume."
-                else "Backup interrupted. Completed files are saved; ready to resume." else it.message)
+            message = if (it.running && !it.completed) {
+                context.getString(if (it.restoreRun) R.string.backup_progress_restore_interrupted else R.string.backup_progress_backup_interrupted)
+            } else it.message)
     }
     fun dismissLiveUpdate(session: String) { check(prefs.edit().putString("dismissed_live_update", session).commit()) }
     fun liveUpdateDismissed(session: String) = prefs.getString("dismissed_live_update", null) == session
