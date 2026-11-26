@@ -18,6 +18,7 @@
 
 package com.example.ui.dock
 
+import com.example.ui.labelResource
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.content.res.Configuration
@@ -1176,14 +1177,14 @@ private fun DockItemDetailBody(
     val scrollState = rememberScrollState()
     val detailContainerColor = if (useBlur) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.surfaceContainer
 
-    val (iconRes, iconTint, typeName) = when (item.type) {
-        SavedItemType.LINK -> Triple(R.drawable.ic_custom_link, Color(0xFF42A5F5), item.type.displayName)
-        SavedItemType.IMAGE -> Triple(R.drawable.ic_custom_image, Color(0xFF66BB6A), item.type.displayName)
-        SavedItemType.VIDEO -> Triple(R.drawable.ic_custom_video, Color(0xFFAB47BC), item.type.displayName)
-        SavedItemType.AUDIO -> Triple(R.drawable.ic_custom_voice, MaterialTheme.colorScheme.primary, item.type.displayName)
-        SavedItemType.MEDIA -> Triple(R.drawable.ic_custom_movie, Color(0xFFE91E63), item.type.displayName)
-        SavedItemType.CODE -> Triple(R.drawable.ic_custom_code, Color(0xFFFFB74D), item.type.displayName)
-        else -> Triple(R.drawable.ic_custom_text, MaterialTheme.colorScheme.primary, item.type.displayName)
+    val (iconRes, iconTint) = when (item.type) {
+        SavedItemType.LINK -> Pair(R.drawable.ic_custom_link, Color(0xFF42A5F5))
+        SavedItemType.IMAGE -> Pair(R.drawable.ic_custom_image, Color(0xFF66BB6A))
+        SavedItemType.VIDEO -> Pair(R.drawable.ic_custom_video, Color(0xFFAB47BC))
+        SavedItemType.AUDIO -> Pair(R.drawable.ic_custom_voice, MaterialTheme.colorScheme.primary)
+        SavedItemType.MEDIA -> Pair(R.drawable.ic_custom_movie, Color(0xFFE91E63))
+        SavedItemType.CODE -> Pair(R.drawable.ic_custom_code, Color(0xFFFFB74D))
+        else -> Pair(R.drawable.ic_custom_text, MaterialTheme.colorScheme.primary)
     }
 
     val displayTitle = remember(item) { getCleanItemTitle(item, context) }
@@ -1265,7 +1266,7 @@ private fun DockItemDetailBody(
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = typeName,
+                        text = stringResource(item.type.labelResource),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = iconTint,

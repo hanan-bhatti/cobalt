@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import com.example.ui.labelResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.EnterExitState
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -303,7 +304,7 @@ fun DetailScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = item.type.displayName,
+                                text = stringResource(item.type.labelResource),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

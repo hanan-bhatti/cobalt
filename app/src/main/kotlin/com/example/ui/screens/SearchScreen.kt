@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import com.example.ui.labelResource
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -232,7 +233,7 @@ fun SearchScreen(
                     FilterChip(
                         selected = selectedFilter == type,
                         onClick = { selectedFilter = type },
-                        label = { Text(type.displayName) },
+                        label = { Text(stringResource(type.labelResource)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -619,7 +620,7 @@ fun SearchItemRow(
             // Meta info (Type • Date)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = item.type.displayName,
+                    text = stringResource(item.type.labelResource),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
