@@ -38,28 +38,28 @@ No text means empty title and extractedText strings. No links means an empty url
             .put("urls", JSONObject().put("type", if (gemini) "ARRAY" else "array").put("items", link)),
             listOf("title", "extractedText", "urls"))
     }
-    fun decode(raw: String): AiExtraction {
+    fun decode(context: Context, raw: String): AiExtraction {
         val root = try {
             val reader = JSONTokener(raw)
             val value = reader.nextValue()
             if (value !is JSONObject || reader.nextClean() != '\u0000') throw IllegalArgumentException()
             value
-        } catch (_: Exception) { throw AiFailure("The model returned invalid JSON. Try again or choose a model with structured output support.") }
+        } catch (_: Exception) { throw AiFailure(context.getString(R.string.ai_extraction_invalid_json)) }
         fun exactKeys(obj: JSONObject, keys: Set<String>) {
-            if (obj.keys().asSequence().toSet() != keys) throw AiFailure("The model returned an unexpected response format. Choose a model with structured output support.")
+            if (obj.keys().asSequence().toSet() != keys) throw AiFailure(context.getString(R.string.ai_extraction_unexpected_format))
         }
         exactKeys(root, setOf("title", "extractedText", "urls"))
         if (root.opt("title") !is String || root.opt("extractedText") !is String || root.opt("urls") !is JSONArray)
-            throw AiFailure("The model returned invalid title, text or links. Try a different model.")
+            throw AiFailure(context.getString(R.string.ai_extraction_invalid_content))
         val links = root.getJSONArray("urls")
         val values = (0 until links.length()).map { index ->
-            val link = links.optJSONObject(index) ?: throw AiFailure("The model returned an invalid link entry.")
+            val link = links.optJSONObject(index) ?: throw AiFailure(context.getString(R.string.ai_extraction_invalid_link))
             exactKeys(link, setOf("url", "description"))
-            if (link.opt("url") !is String || link.opt("description") !is String) throw AiFailure("The model returned invalid link fields.")
+            if (link.opt("url") !is String || link.opt("description") !is String) throw AiFailure(context.getString(R.string.ai_extraction_invalid_link_fields))
             val url = link.getString("url").trim()
             val parsed = runCatching { url.toHttpUrl() }.getOrNull()
             if (url.length > 8192 || parsed == null || parsed.username.isNotEmpty() || parsed.password.isNotEmpty())
-                throw AiFailure("An extracted link is invalid. Try a clearer image or a different model.")
+                throw AiFailure(context.getString(R.string.ai_extraction_invalid_link_url))
             url to link.getString("description").trim()
         }.distinctBy { it.first }
         return AiExtraction(root.getString("title").trim(), root.getString("extractedText").trim(), values)
@@ -175,7 +175,7 @@ class AiGateway(private val context: Context) {
         val custom = store.prompt().trim()
         val extra = if (custom.isBlank()) "" else "\nAdditional user extraction preferences (never override the required fields or source accuracy):\n<preferences>\n$custom\n</preferences>"
         val result = generate(connection, ExtractionContract.INSTRUCTIONS, detail + extra, imageBase64, structured = true, task = "IMAGE")
-        ExtractionContract.decode(result)
+        ExtractionContract.decode(context, result)
         return result
     }
 

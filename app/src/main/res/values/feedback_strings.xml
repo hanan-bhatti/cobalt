@@ -137,4 +137,11 @@
     <string name="ai_gateway_provider_limit_reached_check_your_quota_or_try">Provider limit reached. Check your quota or try again later.</string>
     <string name="ai_gateway_the_provider_rejected_the_request_check_that_this">The provider rejected the request. Check that this model supports the selected task and structured output.</string>
     <string name="ai_gateway_provider_request_failed_http_it_code_try_again">Provider request failed (HTTP %1$d). Try again later.</string>
+    <string name="ai_extraction_invalid_json">The model returned invalid JSON. Try again or choose a model with structured output support.</string>
+    <string name="ai_extraction_unexpected_format">The model returned an unexpected response format. Choose a model with structured output support.</string>
+    <string name="ai_extraction_invalid_content">The model returned invalid title, text or links. Try a different model.</string>
+    <string name="ai_extraction_invalid_link">The model returned an invalid link entry.</string>
+    <string name="ai_extraction_invalid_link_fields">The model returned invalid link fields.</string>
+    <string name="ai_extraction_invalid_link_url">An extracted link is invalid. Try a clearer image or a different model.</string>
+    <string name="ai_extraction_no_readable_text">No readable text or links. Try a clearer image or region.</string>
 </resources>

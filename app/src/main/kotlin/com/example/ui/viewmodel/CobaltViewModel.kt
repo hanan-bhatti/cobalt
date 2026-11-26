@@ -1158,9 +1158,9 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         if (requestRevision != imageRequestRevision) return
         val current = _activeCaptureItem.value?.takeIf { it.id == itemId } ?: return
-        val parsed = com.example.data.remote.ai.ExtractionContract.decode(raw)
+        val parsed = com.example.data.remote.ai.ExtractionContract.decode(context, raw)
         if (parsed.text.isBlank() && parsed.urls.isEmpty()) {
-            _ocrError.value = "No readable text or links found. Try a clearer image or region."
+            _ocrError.value = context.getString(com.example.R.string.ai_extraction_no_readable_text)
             return
         }
         val fallbackLine = parsed.text.lineSequence().map { it.trim().trimStart('#', '*', '-', ' ') }
