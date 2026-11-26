@@ -12,8 +12,6 @@
     <string name="screening_widget_no_picks">No picks available. Open Media in Cobalt.</string>
     <string name="screening_widget_like">Like</string>
     <string name="screening_widget_dislike">Not for me</string>
-    <string name="screening_widget_feedback">%1$s: %2$s.</string>
-    <string name="screening_widget_feedback_selected">%1$s: %2$s. Selected. Tap again to clear.</string>
     <string name="screening_widget_saved_pick">Saved pick. Open Cobalt to refresh.</string>
     <string name="screening_direction_no_feedback">No feedback yet</string>
     <string name="screening_direction_balanced">Balanced feedback</string>
@@ -156,4 +154,8 @@
     <string name="screening_widget_metadata">%1$s · %2$s</string>
     <string name="screening_widget_untitled_show">Untitled show</string>
     <string name="screening_widget_untitled_movie">Untitled movie</string>
+    <string name="screening_widget_like_title">Like %1$s.</string>
+    <string name="screening_widget_dislike_title">Not for me: %1$s.</string>
+    <string name="screening_widget_like_selected">Liked %1$s. Tap again to clear.</string>
+    <string name="screening_widget_dislike_selected">Marked %1$s as not for me. Tap again to clear.</string>
 </resources>

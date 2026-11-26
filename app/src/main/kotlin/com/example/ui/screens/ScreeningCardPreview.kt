@@ -123,13 +123,7 @@ fun ScreeningCardPreview(entry: ScreeningWidgetEntry, busy: Boolean = false, onO
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(ScreeningThumb.LIKED to R.drawable.ic_custom_helpful, ScreeningThumb.DISLIKED to R.drawable.ic_custom_unhelpful).forEach { (choice, res) ->
                     val selected = display.thumb == choice
-                    val label = stringResource(
-                        if (choice == ScreeningThumb.LIKED) R.string.screening_widget_like else R.string.screening_widget_dislike
-                    )
-                    val description = stringResource(
-                        if (selected) R.string.screening_widget_feedback_selected else R.string.screening_widget_feedback,
-                        label, pick.title
-                    )
+                    val description = stringResource(choice.descriptionResource(selected), pick.title)
                     Box(Modifier.size(48.dp).clip(CircleShape).background(if (selected) accent else Color.Transparent)
                         .clickable(enabled = !busy && !voting, onClick = { vote(choice) }).semantics {
                             contentDescription = description

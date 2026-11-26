@@ -162,10 +162,8 @@ class ScreeningWidgetProvider : AppWidgetProvider() {
                 root.setOnClickPendingIntent(viewId, if (entry.pick != null)
                     PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else null)
                 root.setBoolean(viewId, "setEnabled", entry.pick != null)
-                val label = context.getString(if (choice == ScreeningThumb.LIKED) R.string.screening_widget_like else R.string.screening_widget_dislike)
                 root.setContentDescription(viewId, context.getString(
-                    if (entry.thumb == choice) R.string.screening_widget_feedback_selected else R.string.screening_widget_feedback,
-                    label, entry.pick?.title.orEmpty()
+                    choice.descriptionResource(entry.thumb == choice), entry.pick?.title.orEmpty()
                 ))
             }
             return root

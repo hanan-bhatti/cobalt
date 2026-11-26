@@ -29,7 +29,15 @@ enum class ScreeningSource(val labelRes: Int, val descriptionRes: Int) {
 }
 
 data class ScreeningWidgetConfig(val source: ScreeningSource = ScreeningSource.ALL)
-enum class ScreeningThumb { LIKED, DISLIKED }
+enum class ScreeningThumb {
+    LIKED, DISLIKED;
+
+    @androidx.annotation.StringRes
+    fun descriptionResource(selected: Boolean): Int = when (this) {
+        LIKED -> if (selected) R.string.screening_widget_like_selected else R.string.screening_widget_like_title
+        DISLIKED -> if (selected) R.string.screening_widget_dislike_selected else R.string.screening_widget_dislike_title
+    }
+}
 
 /** Only display metadata and an item identity; no bodies, synopsis or episode history. */
 data class ScreeningPick(

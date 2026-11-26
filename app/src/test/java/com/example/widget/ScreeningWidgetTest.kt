@@ -163,7 +163,7 @@ class ScreeningWidgetTest {
         val single = ScreeningWidgetProvider.views(context, 10, entry).apply(context, FrameLayout(context))
         assertTrue(single.findViewById<View>(R.id.screening_body).contentDescription.contains("one"))
         assertEquals("Like one.", single.findViewById<View>(R.id.screening_like).contentDescription)
-        assertEquals("Not for me one.", single.findViewById<View>(R.id.screening_dislike).contentDescription)
+        assertEquals("Not for me: one.", single.findViewById<View>(R.id.screening_dislike).contentDescription)
         assertTrue(single.findViewById<View>(R.id.screening_like).isEnabled)
     }
     @Test fun bothWidgetsUseAppLightDarkAndDynamicPalettes() {
