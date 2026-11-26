@@ -129,8 +129,8 @@ fun TraktSyncSettingsScreen(
             TraktSyncWorker.enqueueOneTimeSync(context)
             Toast.makeText(
                 context,
-                if (isGranted) "Trakt background sync started. You'll receive a notification when finished."
-                else "Trakt background sync started.",
+                if (isGranted) context.getString(R.string.trakt_account_background_notified)
+                else context.getString(R.string.trakt_account_background_started),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -300,8 +300,8 @@ fun TraktSyncSettingsScreen(
                     val isCustom = authManager.isCustomConfigured()
                     ExpressiveSettingsNavigationItem(
                         title = stringResource(com.example.R.string.trakt_sync_settings_screen_title_api_credentials_endpoint),
-                        subtitle = if (isCustom) "Custom developer keys or proxy active" else "Default Cobalt Trakt client",
-                        trailingBadge = if (isCustom) "Custom" else null,
+                        subtitle = if (isCustom) stringResource(R.string.trakt_account_custom_active) else stringResource(R.string.trakt_account_default_client),
+                        trailingBadge = if (isCustom) stringResource(R.string.trakt_account_custom) else null,
                         onClick = { showAdvancedDialog = true },
                         shape = connectedPillShape(0, 1), compact = true
                     )
@@ -608,8 +608,8 @@ fun TraktSyncSettingsScreen(
         var customRedirectUriInput by remember { mutableStateOf(authManager.getCustomRedirectUri() ?: "") }
 
         SettingsBottomSheet(
-            "API credentials & endpoint",
-            "Leave fields empty to use Cobalt’s Trakt credentials. Use custom values for a personal Trakt app or proxy.",
+            stringResource(R.string.trakt_account_credentials),
+            stringResource(R.string.trakt_account_credentials_help),
             { showAdvancedDialog = false }
         ) {
             Column(

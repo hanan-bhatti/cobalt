@@ -521,4 +521,11 @@
     <string name="trakt_account_never_synced">Not synced yet</string>
     <string name="trakt_account_just_synced">Last synced just now</string>
     <string name="trakt_account_last_sync_at">Last synced %1$s</string>
+    <string name="trakt_account_background_notified">Trakt sync started. You’ll get a notification when it finishes.</string>
+    <string name="trakt_account_background_started">Trakt sync started.</string>
+    <string name="trakt_account_custom_active">Using custom keys or a proxy</string>
+    <string name="trakt_account_default_client">Using Cobalt’s Trakt client</string>
+    <string name="trakt_account_custom">Custom</string>
+    <string name="trakt_account_credentials">API credentials &amp; endpoint</string>
+    <string name="trakt_account_credentials_help">Leave fields blank to use Cobalt’s Trakt credentials. Enter your own for a personal Trakt app or proxy.</string>
 </resources>
