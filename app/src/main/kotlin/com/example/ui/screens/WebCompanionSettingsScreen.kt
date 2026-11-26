@@ -144,13 +144,13 @@ fun WebCompanionSettingsScreen(
 
                                 Column {
                                     Text(
-                                        text = if (isRunning) "Web Server Running" else "Web Server Inactive",
+                                        text = if (isRunning) stringResource(R.string.web_companion_running) else stringResource(R.string.web_companion_inactive),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = if (isRunning) "Listening on the local network" else "Server is stopped",
+                                        text = if (isRunning) stringResource(R.string.web_companion_listening) else stringResource(R.string.web_companion_stopped),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -181,7 +181,7 @@ fun WebCompanionSettingsScreen(
                                     onClick = {
                                         serverUrl?.let { url ->
                                             coroutineScope.launch {
-                                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt Web Companion URL", url)))
+                                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(context.getString(R.string.web_companion_clipboard_url), url)))
                                                 Toast.makeText(context, com.example.R.string.toast_web_companion_settings_screen_url_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                                             }
                                         }
@@ -281,7 +281,7 @@ fun WebCompanionSettingsScreen(
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSwitchItem(
                         title = stringResource(com.example.R.string.web_companion_settings_screen_title_enable_web_companion),
-                        subtitle = if (isRunning) "Active at ${serverUrl ?: ""}" else "Server is stopped",
+                        subtitle = if (isRunning) stringResource(R.string.web_companion_active_at, serverUrl.orEmpty()) else stringResource(R.string.web_companion_stopped),
                         checked = isRunning,
                         onCheckedChange = { enable ->
                             if (enable) {
@@ -298,10 +298,10 @@ fun WebCompanionSettingsScreen(
                     )
 
                     val portOptions = mapOf(
-                        "8080" to "8080 (Recommended)",
+                        "8080" to stringResource(R.string.web_companion_port_recommended, 8080),
                         "8888" to "8888",
                         "9090" to "9090",
-                        "53317" to "53317 (LocalSend Port)"
+                        "53317" to stringResource(R.string.web_companion_port_localsend, 53317)
                     )
 
                     ExpressiveSettingsSelectorItem(

@@ -535,4 +535,12 @@
     <string name="web_companion_port_help">Port your browser connects to</string>
     <string name="web_companion_security_summary">PIN access and edit conflict checks.</string>
     <string name="web_companion_security_help">Connect with a 4-digit PIN. Cobalt limits PIN attempts and checks for conflicting edits.</string>
+    <string name="web_companion_running">Web server running</string>
+    <string name="web_companion_inactive">Web server off</string>
+    <string name="web_companion_listening">Available on your local network</string>
+    <string name="web_companion_stopped">Server is stopped</string>
+    <string name="web_companion_active_at">Active at %1$s</string>
+    <string name="web_companion_port_recommended">%1$d (recommended)</string>
+    <string name="web_companion_port_localsend">%1$d (LocalSend port)</string>
+    <string name="web_companion_clipboard_url">Cobalt Web Companion address</string>
 </resources>
