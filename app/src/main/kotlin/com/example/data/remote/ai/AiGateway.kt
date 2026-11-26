@@ -1,6 +1,7 @@
 package com.example.data.remote.ai
 
 import android.content.Context
+import com.example.R
 import android.util.Base64
 import com.example.data.repository.SettingsRepository
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -85,20 +86,20 @@ class AiGateway(private val context: Context) {
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(AiFailure("Could not reach ${connection.provider.label}. Check the API URL and connection, then try again."))
+                    if (continuation.isActive) continuation.resumeWithException(AiFailure(context.getString(R.string.ai_gateway_could_not_reach_connection_provider_label_check_the, connection.provider.label)))
                 }
                 override fun onResponse(call: Call, response: Response) {
                     try {
                         val result = response.use {
                             if (!it.isSuccessful) throw AiFailure(when (it.code) {
-                                401, 403 -> "${connection.provider.label} rejected this request. Check the API key and model access."
-                                404 -> "API endpoint or model not found. Check the base URL and model ID."
-                                429 -> "Provider limit reached. Check your quota or try again later."
-                                400, 422 -> "The provider rejected the request. Check that this model supports the selected task and structured output."
-                                else -> "Provider request failed (HTTP ${it.code}). Try again later."
+                                401, 403 -> context.getString(R.string.ai_gateway_connection_provider_label_rejected_this_request_check_the, connection.provider.label)
+                                404 -> context.getString(R.string.ai_gateway_api_endpoint_or_model_not_found_check_the)
+                                429 -> context.getString(R.string.ai_gateway_provider_limit_reached_check_your_quota_or_try)
+                                400, 422 -> context.getString(R.string.ai_gateway_the_provider_rejected_the_request_check_that_this)
+                                else -> context.getString(R.string.ai_gateway_provider_request_failed_http_it_code_try_again, it.code)
                             })
-                            val raw = it.body?.string() ?: throw AiFailure("The provider returned an empty response.")
-                            try { JSONObject(raw) } catch (_: Exception) { throw AiFailure("The endpoint did not return JSON. Check the API base URL.") }
+                            val raw = it.body?.string() ?: throw AiFailure(context.getString(R.string.ai_gateway_the_provider_returned_an_empty_response))
+                            try { JSONObject(raw) } catch (_: Exception) { throw AiFailure(context.getString(R.string.ai_gateway_the_endpoint_did_not_return_json_check_the)) }
                         }
                         if (continuation.isActive) continuation.resume(result)
                     } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(e) }
@@ -119,7 +120,7 @@ class AiGateway(private val context: Context) {
                 discoverGeminiPage(connection, token)
             } else send(connection, "models")
             val array = data.optJSONArray(if (connection.provider == AiProvider.GEMINI) "models" else "data")
-                ?: throw AiFailure("This endpoint does not provide a model list. Enter a model ID manually.")
+                ?: throw AiFailure(context.getString(R.string.ai_gateway_this_endpoint_does_not_provide_a_model_list))
             for (i in 0 until array.length()) {
                 val entry = array.optJSONObject(i) ?: continue
                 val native = connection.provider == AiProvider.GEMINI
@@ -136,11 +137,11 @@ class AiGateway(private val context: Context) {
                 result += AiModel(id, entry.optString(if (native) "displayName" else "name", id), support)
             }
             token = if (connection.provider == AiProvider.GEMINI) data.optString("nextPageToken") else ""
-            if (token.isNotBlank() && !seenPages.add(token)) throw AiFailure("The provider repeated a model-list page. Try again later.")
+            if (token.isNotBlank() && !seenPages.add(token)) throw AiFailure(context.getString(R.string.ai_gateway_the_provider_repeated_a_model_list_page_try))
         } while (token.isNotBlank() && seenPages.size < 100)
-        if (token.isNotBlank()) throw AiFailure("The provider returned too many model pages. Enter a model ID manually.")
+        if (token.isNotBlank()) throw AiFailure(context.getString(R.string.ai_gateway_the_provider_returned_too_many_model_pages_enter))
         if (connection.baseUrl != store.endpoint(connection.provider) || connection.key != store.key(connection.provider))
-            throw AiFailure("Provider settings changed while loading models. Refresh again.")
+            throw AiFailure(context.getString(R.string.ai_gateway_provider_settings_changed_while_loading_models_refresh_again))
         return result.distinctBy { it.id }.sortedBy { it.label.lowercase() }.also { store.cacheModels(connection.provider, it) }
     }
 
@@ -154,12 +155,12 @@ class AiGateway(private val context: Context) {
         val call = client.newCall(Request.Builder().url(url).header("x-goog-api-key", connection.key).build())
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) { if (continuation.isActive) continuation.resumeWithException(AiFailure("Could not load the next model page. Try again.")) }
+            override fun onFailure(call: Call, e: IOException) { if (continuation.isActive) continuation.resumeWithException(AiFailure(context.getString(R.string.ai_gateway_could_not_load_the_next_model_page_try))) }
             override fun onResponse(call: Call, response: Response) {
                 try {
-                    val data = response.use { if (!it.isSuccessful) throw AiFailure("Could not load models (HTTP ${it.code})."); JSONObject(it.body?.string().orEmpty()) }
+                    val data = response.use { if (!it.isSuccessful) throw AiFailure(context.getString(R.string.ai_gateway_could_not_load_models_http_it_code, it.code)); JSONObject(it.body?.string().orEmpty()) }
                     if (continuation.isActive) continuation.resume(data)
-                } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(AiFailure("Could not read the next model page. Try again.")) }
+                } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(AiFailure(context.getString(R.string.ai_gateway_could_not_read_the_next_model_page_try))) }
             }
         })
     }
@@ -188,10 +189,10 @@ class AiGateway(private val context: Context) {
         if (connection.provider == AiProvider.GEMINI) {
             val transcript = generate(connection, "Transcribe the speech in its original language. Use a factual H1 title and readable Markdown paragraphs. Do not invent speech or summarize away details. If no speech is audible, return exactly: No speech detected.", "Transcribe this recording.", audio = audioBase64, task = "AUDIO")
             if (transcript.trimEnd('.').equals("No speech detected", ignoreCase = true))
-                throw AiFailure("No speech detected. Try a clearer recording.")
+                throw AiFailure(context.getString(R.string.ai_gateway_no_speech_detected_try_a_clearer_recording))
             return transcript
         }
-        if (connection.provider == AiProvider.OPENROUTER) throw AiFailure("This connection has no Cobalt audio-upload adapter yet. Choose Gemini, OpenAI, Groq or a compatible transcription endpoint for voice notes.")
+        if (connection.provider == AiProvider.OPENROUTER) throw AiFailure(context.getString(R.string.ai_gateway_this_connection_has_no_cobalt_audio_upload_adapter))
         val bytes = Base64.decode(audioBase64, Base64.DEFAULT)
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("model", connection.model)
@@ -200,7 +201,7 @@ class AiGateway(private val context: Context) {
         val response = send(connection, "audio/transcriptions", body)
         record(connection, "AUDIO", response.optJSONObject("usage"), native = false)
         return response.optString("text").trim().takeIf { it.isNotEmpty() }
-            ?: throw AiFailure("No speech was returned. Try a clearer recording or check this model’s audio support.")
+            ?: throw AiFailure(context.getString(R.string.ai_gateway_no_speech_was_returned_try_a_clearer_recording))
     }
 
     private suspend fun generate(
@@ -233,23 +234,23 @@ class AiGateway(private val context: Context) {
         val response = send(connection, path, request.body())
         record(connection, task, response.optJSONObject(if (native) "usageMetadata" else "usage"), native)
         val output = if (native) {
-            if (!response.optJSONObject("promptFeedback")?.optString("blockReason").isNullOrBlank()) throw AiFailure("The provider blocked this request. Try a different capture.")
-            val candidate = response.optJSONArray("candidates")?.optJSONObject(0) ?: throw AiFailure("The provider returned no result.")
-            if (candidate.optString("finishReason") != "STOP") throw AiFailure("The provider did not finish the response. Try a smaller capture or another model.")
-            val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: throw AiFailure("The model returned no text.")
+            if (!response.optJSONObject("promptFeedback")?.optString("blockReason").isNullOrBlank()) throw AiFailure(context.getString(R.string.ai_gateway_the_provider_blocked_this_request_try_a_different))
+            val candidate = response.optJSONArray("candidates")?.optJSONObject(0) ?: throw AiFailure(context.getString(R.string.ai_gateway_the_provider_returned_no_result))
+            if (candidate.optString("finishReason") != "STOP") throw AiFailure(context.getString(R.string.ai_gateway_the_provider_did_not_finish_the_response_try))
+            val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: throw AiFailure(context.getString(R.string.ai_gateway_the_model_returned_no_text))
             (0 until parts.length()).mapNotNull { parts.optJSONObject(it)?.takeIf { part -> !part.optBoolean("thought") }?.let { part -> part.optString("text").ifBlank { part.optJSONObject("audioTranscription")?.optString("text").orEmpty() } } }.joinToString("")
         } else {
-            val choice = response.optJSONArray("choices")?.optJSONObject(0) ?: throw AiFailure("The provider returned no result.")
-            val message = choice.optJSONObject("message") ?: throw AiFailure("The provider returned no message.")
-            if (message.opt("refusal") is String && message.optString("refusal").isNotBlank()) throw AiFailure("The model declined this request. Try a different capture.")
-            if (choice.optString("finish_reason") != "stop") throw AiFailure("The model did not finish the response. Try a smaller capture or another model.")
+            val choice = response.optJSONArray("choices")?.optJSONObject(0) ?: throw AiFailure(context.getString(R.string.ai_gateway_the_provider_returned_no_result))
+            val message = choice.optJSONObject("message") ?: throw AiFailure(context.getString(R.string.ai_gateway_the_provider_returned_no_message))
+            if (message.opt("refusal") is String && message.optString("refusal").isNotBlank()) throw AiFailure(context.getString(R.string.ai_gateway_the_model_declined_this_request_try_a_different))
+            if (choice.optString("finish_reason") != "stop") throw AiFailure(context.getString(R.string.ai_gateway_the_model_did_not_finish_the_response_try))
             when (val content = message.opt("content")) {
                 is String -> content
                 is JSONArray -> (0 until content.length()).mapNotNull { content.optJSONObject(it)?.takeIf { part -> part.optString("type") == "text" }?.optString("text") }.joinToString("")
                 else -> ""
             }
         }
-        return output.trim().takeIf { it.isNotEmpty() } ?: throw AiFailure("The model returned no text. Try another capture or model.")
+        return output.trim().takeIf { it.isNotEmpty() } ?: throw AiFailure(context.getString(R.string.ai_gateway_the_model_returned_no_text_try_another_capture))
     }
     private fun record(connection: AiConnection, task: String, usage: JSONObject?, native: Boolean) {
         AiUsageStore(context).record(connection.provider.label, connection.model, task,
