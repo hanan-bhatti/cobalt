@@ -1145,4 +1145,7 @@
     <string name="media_status_updated">Status updated to %1$s</string>
     <string name="folders_ocr_excerpt">OCR: %1$s...</string>
     <string name="media_type_generic">Media</string>
+    <string name="capture_media_no_results">No results for “%1$s”</string>
+    <string name="capture_media_year_type">%1$s • %2$s</string>
+    <string name="capture_title_character_count">%1$d/%2$d</string>
 </resources>

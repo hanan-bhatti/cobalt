@@ -2876,7 +2876,7 @@ fun CaptureScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No results found for \"$searchQuery\"",
+                                text = stringResource(R.string.capture_media_no_results, searchQuery),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -2925,15 +2925,11 @@ fun CaptureScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
-                                        val typeLabel = when (result.mediaType.lowercase()) {
-                                            "movie" -> "Movie"
-                                            "tv" -> "TV Show"
-                                            "anime" -> "Anime"
-                                            "manga" -> "Manga"
-                                            else -> result.mediaType
-                                        }
+                                        val typeLabel = com.example.media.mediaTypeLabel(LocalContext.current, result.mediaType)
                                         Text(
-                                            text = "${result.releaseYear ?: "N/A"} • $typeLabel",
+                                            text = result.releaseYear?.let {
+                                                stringResource(R.string.capture_media_year_type, it, typeLabel)
+                                            } ?: typeLabel,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.SemiBold,
@@ -3657,7 +3653,7 @@ private fun CaptureTitleSection(
 
             if (titleLength > 0) {
                 Text(
-                    text = "$titleLength/200",
+                    text = stringResource(R.string.capture_title_character_count, titleLength, 200),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 11.sp,
                         fontWeight = if (isTitleOverLimit) FontWeight.Bold else FontWeight.Normal
