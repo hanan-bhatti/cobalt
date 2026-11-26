@@ -1238,4 +1238,25 @@
     <string name="survey_ui_email_ready">Tap Send in your email app to finish.</string>
     <string name="survey_ui_email_unavailable">Couldn’t open email. Copy your response below.</string>
     <string name="survey_ui_clipboard_label">Cobalt survey</string>
+    <string name="survey_choice_notes">Notes</string>
+    <string name="survey_choice_links">Links</string>
+    <string name="survey_choice_images_media">Images &amp; media</string>
+    <string name="survey_choice_folders_search">Folders &amp; search</string>
+    <string name="survey_choice_movies_tv">Movies &amp; TV</string>
+    <string name="survey_choice_sharing">Sharing</string>
+    <string name="survey_choice_saved_history">Saved history</string>
+    <string name="survey_choice_dock_ocr">Dock &amp; OCR</string>
+    <string name="survey_choice_widgets">Widgets</string>
+    <string name="survey_choice_appearance">Appearance</string>
+    <string name="survey_choice_reminders">Reminders</string>
+    <string name="survey_choice_editing_saving">Editing &amp; saving</string>
+    <string name="survey_choice_finding_things">Finding things</string>
+    <string name="survey_choice_storage_updates">Storage &amp; updates</string>
+    <string name="survey_choice_look_readability">Look &amp; readability</string>
+    <string name="survey_choice_speed_stability">Speed &amp; stability</string>
+    <string name="survey_choice_no_problems_noticed">No problems noticed</string>
+    <string name="survey_choice_something_changed">Something changed</string>
+    <string name="survey_choice_migration_trouble">Migration trouble</string>
+    <string name="survey_choice_not_sure">Not sure</string>
+    <string name="survey_choice_i_haven_t_upgraded">I haven’t upgraded</string>
 </resources>

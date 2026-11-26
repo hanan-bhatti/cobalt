@@ -43,38 +43,38 @@ import org.json.JSONObject
 
 private data class SurveyChoice(
     val answer: String,
-    val label: String,
+    @androidx.annotation.StringRes val labelResource: Int,
     @param:DrawableRes @get:DrawableRes val icon: Int
 )
 private val surveyAreas = listOf(
-    SurveyChoice("Notes / Markdown", "Notes", R.drawable.ic_custom_text),
-    SurveyChoice("Links", "Links", R.drawable.ic_custom_link),
-    SurveyChoice("Images / video / audio", "Images & media", R.drawable.ic_custom_image),
-    SurveyChoice("Folders / search", "Folders & search", R.drawable.ic_custom_folder),
-    SurveyChoice("Media tracking", "Movies & TV", R.drawable.ic_custom_movie),
-    SurveyChoice("Sharing", "Sharing", R.drawable.ic_custom_share),
-    SurveyChoice("Saved history / storage", "Saved history", R.drawable.ic_custom_history),
-    SurveyChoice("Dock / OCR", "Dock & OCR", R.drawable.ic_custom_sidedock),
-    SurveyChoice("Widgets", "Widgets", R.drawable.ic_settings_widgets),
-    SurveyChoice("Appearance / fonts", "Appearance", R.drawable.ic_custom_settings),
-    SurveyChoice("Reminders", "Reminders", R.drawable.ic_custom_reminder)
+    SurveyChoice("Notes / Markdown", R.string.survey_choice_notes, R.drawable.ic_custom_text),
+    SurveyChoice("Links", R.string.survey_choice_links, R.drawable.ic_custom_link),
+    SurveyChoice("Images / video / audio", R.string.survey_choice_images_media, R.drawable.ic_custom_image),
+    SurveyChoice("Folders / search", R.string.survey_choice_folders_search, R.drawable.ic_custom_folder),
+    SurveyChoice("Media tracking", R.string.survey_choice_movies_tv, R.drawable.ic_custom_movie),
+    SurveyChoice("Sharing", R.string.survey_choice_sharing, R.drawable.ic_custom_share),
+    SurveyChoice("Saved history / storage", R.string.survey_choice_saved_history, R.drawable.ic_custom_history),
+    SurveyChoice("Dock / OCR", R.string.survey_choice_dock_ocr, R.drawable.ic_custom_sidedock),
+    SurveyChoice("Widgets", R.string.survey_choice_widgets, R.drawable.ic_settings_widgets),
+    SurveyChoice("Appearance / fonts", R.string.survey_choice_appearance, R.drawable.ic_custom_settings),
+    SurveyChoice("Reminders", R.string.survey_choice_reminders, R.drawable.ic_custom_reminder)
 )
 private val surveyImprovements = listOf(
-    SurveyChoice("Editing / saving", "Editing & saving", R.drawable.ic_custom_text),
-    SurveyChoice("Finding / organizing items", "Finding things", R.drawable.ic_custom_search),
-    SurveyChoice("Media tracking", "Movies & TV", R.drawable.ic_custom_movie),
-    SurveyChoice("Sharing", "Sharing", R.drawable.ic_custom_share),
-    SurveyChoice("Storage / migration", "Storage & updates", R.drawable.ic_custom_storage),
-    SurveyChoice("Appearance / readability", "Look & readability", R.drawable.ic_custom_settings),
-    SurveyChoice("Dock / OCR", "Dock & OCR", R.drawable.ic_custom_sidedock),
-    SurveyChoice("Speed / stability", "Speed & stability", R.drawable.ic_custom_sparkle)
+    SurveyChoice("Editing / saving", R.string.survey_choice_editing_saving, R.drawable.ic_custom_text),
+    SurveyChoice("Finding / organizing items", R.string.survey_choice_finding_things, R.drawable.ic_custom_search),
+    SurveyChoice("Media tracking", R.string.survey_choice_movies_tv, R.drawable.ic_custom_movie),
+    SurveyChoice("Sharing", R.string.survey_choice_sharing, R.drawable.ic_custom_share),
+    SurveyChoice("Storage / migration", R.string.survey_choice_storage_updates, R.drawable.ic_custom_storage),
+    SurveyChoice("Appearance / readability", R.string.survey_choice_look_readability, R.drawable.ic_custom_settings),
+    SurveyChoice("Dock / OCR", R.string.survey_choice_dock_ocr, R.drawable.ic_custom_sidedock),
+    SurveyChoice("Speed / stability", R.string.survey_choice_speed_stability, R.drawable.ic_custom_sparkle)
 )
 private val surveyUpdateChoices = listOf(
-    SurveyChoice("No problems noticed", "No problems noticed", R.drawable.ic_custom_check),
-    SurveyChoice("Something missing or changed unexpectedly", "Something changed", R.drawable.ic_custom_feedback),
-    SurveyChoice("Update / migration trouble", "Migration trouble", R.drawable.ic_custom_sync),
-    SurveyChoice("Not sure", "Not sure", R.drawable.ic_custom_help),
-    SurveyChoice("I haven’t upgraded", "I haven’t upgraded", R.drawable.ic_custom_history)
+    SurveyChoice("No problems noticed", R.string.survey_choice_no_problems_noticed, R.drawable.ic_custom_check),
+    SurveyChoice("Something missing or changed unexpectedly", R.string.survey_choice_something_changed, R.drawable.ic_custom_feedback),
+    SurveyChoice("Update / migration trouble", R.string.survey_choice_migration_trouble, R.drawable.ic_custom_sync),
+    SurveyChoice("Not sure", R.string.survey_choice_not_sure, R.drawable.ic_custom_help),
+    SurveyChoice("I haven’t upgraded", R.string.survey_choice_i_haven_t_upgraded, R.drawable.ic_custom_history)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -310,7 +310,7 @@ private fun SurveyChoices(options: List<SurveyChoice>, selected: (String) -> Boo
         options.forEach { option ->
             FilterChip(selected(option.answer), onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(option.answer)
-            }, label = { Text(option.label, style = MaterialTheme.typography.labelLarge) },
+            }, label = { Text(stringResource(option.labelResource), style = MaterialTheme.typography.labelLarge) },
                 leadingIcon = { Icon(painterResource(option.icon), null, Modifier.size(16.dp)) },
                 shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
