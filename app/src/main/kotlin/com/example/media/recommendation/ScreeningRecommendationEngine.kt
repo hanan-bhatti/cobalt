@@ -215,23 +215,28 @@ object ScreeningRecommendationEngine {
 
     fun eligibility(item: SavedItem, signal: ScreeningItemSignal, now: Long,
                     zone: ZoneId = ZoneId.systemDefault(), includeCooldowns: Boolean = false): ScreeningEligibility {
-        if (item.type != SavedItemType.MEDIA || kind(item) == null) return ScreeningEligibility(false, "This format is not supported by Screening yet")
-        if (item.isDeleted) return ScreeningEligibility(false, "Title removed")
-        if (item.isArchived) return ScreeningEligibility(false, "In the archive")
-        if (item.isUnavailable) return ScreeningEligibility(false, "Title unavailable")
+        if (item.type != SavedItemType.MEDIA || kind(item) == null) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_unsupported))
+        if (item.isDeleted) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_removed))
+        if (item.isArchived) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_archived))
+        if (item.isUnavailable) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_unavailable))
         val status = watchStatus(item)
-        if (status in setOf("completed", "watched")) return ScreeningEligibility(false, "Already marked finished")
-        if (status in setOf("dropped", "on hold", "on_hold", "paused", "not interested")) return ScreeningEligibility(false, "Saved status: ${status.replace('_', ' ')}")
-        if (signal.notInterested) return ScreeningEligibility(false, "Hidden by a Not interested response")
-        if (signal.suppressedUntil > now) return ScreeningEligibility(false, "Temporarily skipped", signal.suppressedUntil)
+        if (status in setOf("completed", "watched")) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_finished))
+        if (status in setOf("dropped", "on hold", "on_hold", "paused", "not interested")) return ScreeningEligibility(false, ScreeningRecommendationReason(when (status) {
+            "dropped" -> R.string.screening_eligibility_dropped
+            "on hold", "on_hold" -> R.string.screening_eligibility_on_hold
+            "paused" -> R.string.screening_eligibility_paused
+            else -> R.string.screening_eligibility_not_interested
+        }))
+        if (signal.notInterested) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_hidden))
+        if (signal.suppressedUntil > now) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_skipped), signal.suppressedUntil)
         if (includeCooldowns && signal.lastShownAt?.let { it in 1..now && now - it < 2 * SCREENING_DAY } == true)
-            return ScreeningEligibility(false, "Recently suggested", signal.lastShownAt!! + 2 * SCREENING_DAY)
+            return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_recent), signal.lastShownAt!! + 2 * SCREENING_DAY)
         val p = progress(item, signal, now, zone)
-        if (p.unreleased) return ScreeningEligibility(false, "No released episodes yet")
-        if (kind(item) == "tv" && p.caughtUp) return ScreeningEligibility(false, "Caught up with released episodes")
+        if (p.unreleased) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_unreleased))
+        if (kind(item) == "tv" && p.caughtUp) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_caught_up))
         if (kind(item) == "movie" && status != "watching" && item.lastWatchedAt?.let { it in 1..now } == true)
-            return ScreeningEligibility(false, "Already recorded as watched")
-        return ScreeningEligibility(true, "Eligible for this source")
+            return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_watched))
+        return ScreeningEligibility(true, ScreeningRecommendationReason(R.string.screening_eligibility_ready))
     }
 
     /** Recompute variety within the actual source/exclusion pool, then retain its adjusted utility. */

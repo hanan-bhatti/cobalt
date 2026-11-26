@@ -382,18 +382,19 @@ internal fun tasteKind(item: SavedItem): String = when (ScreeningRecommendationE
     "movie" -> "Movie"; "tv" -> "TV show"; else -> item.mediaType?.replaceFirstChar { it.titlecase() } ?: "Saved media"
 }
 
-internal fun tasteEligibilityLabel(state: ScreeningEligibility): String = when {
-    state.eligible -> "Ready to suggest"
-    state.reason.startsWith("Already") -> "Finished"
-    state.reason.startsWith("Hidden") -> "Hidden"
-    state.reason.startsWith("Temporarily") -> "Skipped"
-    state.reason.startsWith("Caught up") -> "Caught up"
-    state.reason.startsWith("Outside") -> "Other source"
-    state.reason == "Title unavailable" -> "Unavailable"
-    state.reason.contains("not supported") -> "Unsupported"
-    state.reason.startsWith("No released") -> "Not released"
-    else -> "Not suggested"
-}
+@Composable
+internal fun tasteEligibilityLabel(state: ScreeningEligibility): String = stringResource(when (state.reason.label) {
+    R.string.screening_eligibility_ready -> R.string.screening_eligibility_ready
+    R.string.screening_eligibility_finished, R.string.screening_eligibility_watched -> R.string.screening_badge_finished
+    R.string.screening_eligibility_hidden -> R.string.screening_badge_hidden
+    R.string.screening_eligibility_skipped -> R.string.screening_badge_skipped
+    R.string.screening_eligibility_caught_up -> R.string.screening_badge_caught_up
+    R.string.screening_source_outside -> R.string.screening_badge_outside
+    R.string.screening_eligibility_unavailable -> R.string.screening_badge_unavailable
+    R.string.screening_eligibility_unsupported -> R.string.screening_badge_unsupported
+    R.string.screening_eligibility_unreleased -> R.string.screening_badge_unreleased
+    else -> R.string.screening_badge_excluded
+})
 
 @Composable
 internal fun tasteEvidenceLabel(e: ScreeningEvidence): String = when (e.kind) {

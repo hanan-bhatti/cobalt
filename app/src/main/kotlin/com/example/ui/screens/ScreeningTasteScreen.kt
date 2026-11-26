@@ -111,7 +111,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
     val current = if (selectedItem == null) suggested else pool.find { it.key == title?.key }
     val selectedTitle = title ?: if (selectedItem == null) titles.find { it.key == current?.key } else null
     fun signal(t: ScreeningCanonicalTitle) = snapshot.signalsByKey.getValue(t.key)
-    val outsideSource = stringResource(R.string.screening_source_outside, stringResource(source.labelRes))
+    val outsideSource = ScreeningRecommendationReason(R.string.screening_source_outside, listOf(stringResource(source.labelRes)))
     fun eligibility(t: ScreeningCanonicalTitle) = if (!source.accepts(t.item))
         ScreeningEligibility(false, outsideSource)
         else snapshot.eligibilityByKey.getValue(t.key)
@@ -281,7 +281,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 if (state != null && !state.eligible) item {
                     TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         TasteBadge(tasteEligibilityLabel(state))
-                        Text(state.reason, style = MaterialTheme.typography.bodyLarge)
+                        Text(state.reason.text(LocalContext.current), style = MaterialTheme.typography.bodyLarge)
                         state.until?.let { TasteKeyValue(stringResource(R.string.screening_detail_skipped_until), tasteDate(it)) }
                         if (selectedSignal?.notInterested == true || (selectedSignal?.suppressedUntil ?: 0L) > profile.generatedAt)
                             FilledTonalButton(onClick = { selectedTitle?.let { onRecommendAgain(it.key) } }, enabled = !busy,

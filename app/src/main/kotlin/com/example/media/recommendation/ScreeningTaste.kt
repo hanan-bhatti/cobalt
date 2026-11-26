@@ -239,4 +239,4 @@ data class ScreeningDecisionSnapshot(
     val reason: String? = null
 )
 
-data class ScreeningEligibility(val eligible: Boolean, val reason: String, val until: Long? = null)
+data class ScreeningEligibility(val eligible: Boolean, val reason: ScreeningRecommendationReason, val until: Long? = null)
