@@ -34,10 +34,10 @@ class CobaltOcrTileService : TileService() {
     private fun updateTileState() {
         val tile = qsTile ?: return
         tile.state = Tile.STATE_ACTIVE
-        tile.label = "Screen Capture"
+        tile.label = getString(R.string.notification_capture_channel)
         
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            tile.subtitle = "Smart OCR"
+            tile.subtitle = getString(R.string.ocr_tile_subtitle)
         }
         tile.icon = android.graphics.drawable.Icon.createWithResource(applicationContext, R.drawable.ic_custom_ocr)
         tile.updateTile()

@@ -83,4 +83,5 @@
     <string name="trakt_failure_incomplete">Trakt returned incomplete episode history. Your progress is saved. Retry sync.</string>
     <string name="trakt_failure_offline">Couldn’t reach Trakt. Your changes are saved. Sync will retry when you’re online.</string>
     <string name="trakt_failure_generic">Sync couldn’t finish. Your changes are saved. Try again.</string>
+    <string name="ocr_tile_subtitle">Smart OCR</string>
 </resources>
