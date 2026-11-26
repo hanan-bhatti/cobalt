@@ -73,7 +73,7 @@ fun InAppTrailerPlayer(trailerUrl: String, modifier: Modifier = Modifier) {
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                     AsyncImage("https://img.youtube.com/vi/$video/hqdefault.jpg", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                        Icon(painterResource(R.drawable.ic_custom_play), "Play trailer", Modifier.padding(16.dp).size(28.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                        Icon(painterResource(R.drawable.ic_custom_play), stringResource(R.string.trailer_play), Modifier.padding(16.dp).size(28.dp), tint = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             }
@@ -99,10 +99,10 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
         TrailerEvents(onReady = { ready = true }, onState = { playing = it == 1 }, onError = { code ->
             playing = false
             failure = when (code) {
-                100 -> "This trailer has been removed or made private."
-                101, 150 -> "The provider has restricted embedded playback for this trailer."
-                153 -> "YouTube could not verify the player. Retry the trailer."
-                else -> "This trailer couldn’t play. Check your connection and retry."
+                100 -> context.getString(R.string.trailer_removed)
+                101, 150 -> context.getString(R.string.trailer_restricted)
+                153 -> context.getString(R.string.trailer_verification)
+                else -> context.getString(R.string.trailer_failed)
             }
         })
     }
@@ -126,7 +126,7 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
                     rendererGone = true
                     events.release()
                     view.destroy()
-                    failure = "The video player stopped. Retry the trailer."
+                    failure = context.getString(R.string.trailer_stopped)
                     return true
                 }
             }
@@ -172,7 +172,7 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
     }
     LaunchedEffect(web) {
         delay(20_000)
-        if (!ready && failure == null) failure = "The trailer is taking too long to load. Check your connection and retry."
+        if (!ready && failure == null) failure = context.getString(R.string.trailer_timeout)
     }
     if (failure == null) {
         AndroidView(factory = { web }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
@@ -186,12 +186,12 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
             IconButton(onClick = {
                 web.evaluateJavascript(if (playing) "cobaltPlayer.pauseVideo();" else "cobaltPlayer.playVideo();", null)
             }, enabled = ready) {
-                Icon(painterResource(if (playing) R.drawable.ic_custom_pause else R.drawable.ic_custom_play), if (playing) "Pause trailer" else "Play trailer", Modifier.size(24.dp))
+                Icon(painterResource(if (playing) R.drawable.ic_custom_pause else R.drawable.ic_custom_play), if (playing) stringResource(R.string.trailer_pause) else stringResource(R.string.trailer_play), Modifier.size(24.dp))
             }
             if (!ready) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(stringResource(R.string.in_app_trailer_player_loading_trailer), style = MaterialTheme.typography.bodySmall)
-            } else Text(if (playing) "Playing trailer" else "Trailer paused", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else Text(if (playing) stringResource(R.string.trailer_playing) else stringResource(R.string.trailer_paused), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {

@@ -1199,4 +1199,14 @@
     <string name="note_editor_checkbox_preview_changed">The preview changed. Try the checkbox again.</string>
     <string name="note_editor_search_limit">Use up to %1$d characters for search.</string>
     <string name="note_editor_replacement_limit">Use up to %1$,d characters for replacement text.</string>
+    <string name="trailer_play">Play trailer</string>
+    <string name="trailer_pause">Pause trailer</string>
+    <string name="trailer_playing">Playing trailer</string>
+    <string name="trailer_paused">Trailer paused</string>
+    <string name="trailer_removed">This trailer has been removed or made private.</string>
+    <string name="trailer_restricted">The provider has restricted embedded playback for this trailer.</string>
+    <string name="trailer_verification">YouTube could not verify the player. Retry the trailer.</string>
+    <string name="trailer_failed">This trailer couldn’t play. Check your connection and retry.</string>
+    <string name="trailer_stopped">The video player stopped. Retry the trailer.</string>
+    <string name="trailer_timeout">The trailer is taking too long to load. Check your connection and retry.</string>
 </resources>
