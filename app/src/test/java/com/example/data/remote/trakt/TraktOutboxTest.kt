@@ -299,7 +299,7 @@ class TraktOutboxTest {
             try { TraktOutbox.drain(f.context, api, f.db); fail("Capacity failure should be retained") } catch (_: retrofit2.HttpException) {}
             assertEquals(1, f.db.traktOutboxDao().pending(f.auth.syncSessionId()).size)
             assertFalse(TraktFailurePolicy.retryable(failure))
-            assertTrue(TraktFailurePolicy.message(failure).contains("capacity"))
+            assertEquals(f.context.getString(com.example.R.string.trakt_failure_capacity), TraktFailurePolicy.message(f.context, failure))
             assertTrue(TraktFailurePolicy.retryable(java.io.IOException("offline")))
         }
     }

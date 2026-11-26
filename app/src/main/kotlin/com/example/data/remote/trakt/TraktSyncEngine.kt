@@ -102,7 +102,7 @@ object TraktSyncEngine {
         _syncStatus.value = TraktSyncStatus.Success(result.uploaded, if (result.unmatched)
             context.getString(com.example.R.string.trakt_sync_upload_unmatched) else context.resources.getQuantityString(com.example.R.plurals.trakt_sync_upload_sent, result.uploaded, result.uploaded))
     }
-    internal fun uploadFailed(failure: Throwable) { _syncStatus.value = TraktSyncStatus.Error(TraktFailurePolicy.message(failure)) }
+    internal fun uploadFailed(context: Context, failure: Throwable) { _syncStatus.value = TraktSyncStatus.Error(TraktFailurePolicy.message(context, failure)) }
 
     private val syncMutex = Mutex()
     private val writeMutex = Mutex()
@@ -924,13 +924,13 @@ object TraktSyncEngine {
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.TimeoutCancellationException) {
                 val failure = java.io.IOException("Trakt took too long to respond. Your saved information is available; sync will retry.", e)
-                if (!authManager.isSessionInvalid(sessionEpoch)) _syncStatus.value = TraktSyncStatus.Error(failure.message.orEmpty())
+                if (!authManager.isSessionInvalid(sessionEpoch)) _syncStatus.value = TraktSyncStatus.Error(TraktFailurePolicy.message(context, failure))
                 return@withContext Result.failure(failure)
             }
             if (e is kotlinx.coroutines.CancellationException) throw e
             if (authManager.isSessionInvalid(sessionEpoch)) return@withContext Result.failure(e)
             Log.e(TAG, "Trakt sync execution error: ${e.message}", e)
-            val errorMsg = TraktFailurePolicy.message(e)
+            val errorMsg = TraktFailurePolicy.message(context, e)
             _syncStatus.value = TraktSyncStatus.Error(errorMsg)
             if (isBackground && !com.example.CobaltApplication.isAppInForeground) {
                 TraktNotificationHelper.showErrorNotification(context, errorMsg)

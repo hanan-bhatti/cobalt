@@ -9,14 +9,17 @@ internal object TraktFailurePolicy {
         is java.io.IOException -> true
         else -> false
     }
-    fun message(failure: Throwable) = when ((failure as? retrofit2.HttpException)?.code()) {
-        420 -> "Your Trakt account has reached a capacity limit. Free space or check your account plan, then retry. Your changes are still saved locally."
-        401 -> "Trakt authorization has expired. Reconnect your account to continue syncing."
-        403 -> "Trakt did not allow this request. Check your account permissions, then retry."
-        429 -> "Trakt is limiting requests. Your changes are saved and sync will retry later."
-        400, 404, 409, 422 -> "Trakt could not accept this request. Your changes are saved; check the title or account configuration before retrying."
-        else -> if (failure is TraktIncompleteSnapshotException) failure.message!!
-            else if (failure is java.io.IOException) "Couldn’t reach Trakt. Your changes are saved and sync will retry when the connection returns."
-            else failure.localizedMessage ?: "Sync could not finish. Your local data is saved."
-    }
+    fun message(context: android.content.Context, failure: Throwable): String =
+        context.getString(when ((failure as? retrofit2.HttpException)?.code()) {
+            420 -> com.example.R.string.trakt_failure_capacity
+            401 -> com.example.R.string.trakt_failure_authorization
+            403 -> com.example.R.string.trakt_failure_permission
+            429 -> com.example.R.string.trakt_failure_rate_limit
+            400, 404, 409, 422 -> com.example.R.string.trakt_failure_request
+            else -> when (failure) {
+                is TraktIncompleteSnapshotException -> com.example.R.string.trakt_failure_incomplete
+                is java.io.IOException -> com.example.R.string.trakt_failure_offline
+                else -> com.example.R.string.trakt_failure_generic
+            }
+        )
 }

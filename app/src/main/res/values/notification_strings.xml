@@ -75,4 +75,12 @@
         <item quantity="one">Sent %1$d change to Trakt.</item>
         <item quantity="other">Sent %1$d changes to Trakt.</item>
     </plurals>
+    <string name="trakt_failure_capacity">Your Trakt account is full. Free space or check your plan, then retry. Your changes are saved.</string>
+    <string name="trakt_failure_authorization">Trakt access expired. Reconnect your account to sync.</string>
+    <string name="trakt_failure_permission">Trakt denied the request. Check your account permissions and try again.</string>
+    <string name="trakt_failure_rate_limit">Trakt is limiting requests. Your changes are saved. Sync will retry later.</string>
+    <string name="trakt_failure_request">Trakt couldn’t accept the request. Check the title or your Trakt settings, then retry. Your changes are saved.</string>
+    <string name="trakt_failure_incomplete">Trakt returned incomplete episode history. Your progress is saved. Retry sync.</string>
+    <string name="trakt_failure_offline">Couldn’t reach Trakt. Your changes are saved. Sync will retry when you’re online.</string>
+    <string name="trakt_failure_generic">Sync couldn’t finish. Your changes are saved. Try again.</string>
 </resources>

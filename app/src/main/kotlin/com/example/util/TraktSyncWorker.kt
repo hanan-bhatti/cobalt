@@ -71,7 +71,7 @@ class TraktSyncWorker(
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.e(TAG, "Worker execution failed: ${e.message}", e)
-            if (authManager.hasValidToken()) TraktSyncEngine.uploadFailed(e)
+            if (authManager.hasValidToken()) TraktSyncEngine.uploadFailed(applicationContext, e)
             if (com.example.data.remote.trakt.TraktFailurePolicy.retryable(e)) Result.retry() else Result.failure()
         } finally {
             if (authManager.hasValidToken()) runCatching { scheduleDeferredRetry(applicationContext) }
