@@ -1,0 +1,16 @@
+<resources>
+    <string name="filter_sort_by">Sort by</string>
+    <string name="filter_home_sort_description">Choose the order of saved items.</string>
+    <string name="filter_folders">Folders</string>
+    <string name="filter_all_folders">All</string>
+    <string name="filter_all_folders_description">All folders and categories</string>
+    <string name="filter_current_folder">Current filter: %1$s</string>
+    <string name="filter_sort_newest">Newest</string>
+    <string name="filter_sort_oldest">Oldest</string>
+    <string name="filter_sort_title">Title A–Z</string>
+    <string name="filter_sort_size">Size</string>
+    <plurals name="filter_show_items">
+        <item quantity="one">Show %1$d item</item>
+        <item quantity="other">Show %1$d items</item>
+    </plurals>
+</resources>

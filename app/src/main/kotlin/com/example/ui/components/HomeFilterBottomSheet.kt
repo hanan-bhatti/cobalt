@@ -19,6 +19,8 @@
 package com.example.ui.components
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.example.ui.labelResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -163,8 +165,8 @@ fun HomeFilterBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SettingsSubsectionHeader(
-                    title = "SORT BY",
-                    description = "Change the order of your captured items"
+                    title = stringResource(R.string.filter_sort_by),
+                    description = stringResource(R.string.filter_home_sort_description)
                 )
                 LazyRow(
                     state = sortListState,
@@ -190,7 +192,12 @@ fun HomeFilterBottomSheet(
                                 .clickable { viewModel.setHomeSortOrder(sort) }
                         ) {
                             Text(
-                                text = sort,
+                                text = stringResource(when (sort) {
+                                    "Oldest" -> R.string.filter_sort_oldest
+                                    "Title A-Z" -> R.string.filter_sort_title
+                                    "Size" -> R.string.filter_sort_size
+                                    else -> R.string.filter_sort_newest
+                                }),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
@@ -208,8 +215,15 @@ fun HomeFilterBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SettingsSubsectionHeader(
-                    title = "FOLDERS",
-                    description = if (selectedFolder != "All") "Current filter: $selectedFolder" else "All folders & categories"
+                    title = stringResource(R.string.filter_folders),
+                    description = when (selectedFolder) {
+                        "All" -> stringResource(R.string.filter_all_folders_description)
+                        "Archive" -> stringResource(R.string.filter_current_folder, stringResource(R.string.folders_archive_title))
+                        else -> {
+                            val category = SavedItemType.entries.find { it.displayName == selectedFolder }
+                            stringResource(R.string.filter_current_folder, category?.let { stringResource(it.labelResource) } ?: selectedFolder)
+                        }
+                    }
                 )
 
                 LazyRow(
@@ -225,7 +239,7 @@ fun HomeFilterBottomSheet(
                     item(key = "folder_all") {
                         val isSelected = selectedFolder == "All"
                         FolderChipItem(
-                            folder = "All",
+                            folder = stringResource(R.string.filter_all_folders),
                             isSelected = isSelected,
                             painter = painterResource(id = R.drawable.ic_custom_folder),
                             onClick = { viewModel.setFolderFilter("All") }
@@ -263,7 +277,7 @@ fun HomeFilterBottomSheet(
                             else -> painterResource(id = R.drawable.ic_custom_folder)
                         }
                         FolderChipItem(
-                            folder = category,
+                            folder = SavedItemType.entries.find { it.displayName == category }?.let { stringResource(it.labelResource) } ?: category,
                             isSelected = isSelected,
                             painter = painter,
                             onClick = { viewModel.setFolderFilter(category) }
@@ -274,7 +288,7 @@ fun HomeFilterBottomSheet(
                     item(key = "folder_archive") {
                         val isSelected = selectedFolder == "Archive"
                         FolderChipItem(
-                            folder = "Archive",
+                            folder = stringResource(R.string.folders_archive_title),
                             isSelected = isSelected,
                             painter = painterResource(id = R.drawable.ic_custom_archive),
                             onClick = { viewModel.setFolderFilter("Archive") }
@@ -298,7 +312,7 @@ fun HomeFilterBottomSheet(
                 )
             ) {
                 Text(
-                    text = if (itemCount > 0) "Show $itemCount Items" else "Done",
+                    text = if (itemCount > 0) pluralStringResource(R.plurals.filter_show_items, itemCount, itemCount) else stringResource(R.string.common_done),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
