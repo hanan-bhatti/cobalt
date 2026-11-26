@@ -313,7 +313,7 @@ fun AboutScreen(
                         }
 
                         Text(
-                            text = "Cobalt was created because I wanted a fast, no-nonsense second brain. Most apps today lock your thoughts behind monthly subscriptions, mandatory accounts, and invasive analytics.\n\nCobalt flips that: it's fast, completely local, open source, and built to get things out of your head with zero friction.",
+                            text = stringResource(R.string.about_screen_creator_note),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 22.sp

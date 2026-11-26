@@ -381,9 +381,9 @@
     <string name="nav_screening_widget_settings_screen_recommendation_insights">Recommendation insights</string>
     <string name="nav_screening_widget_settings_screen_morning_check_in">Morning check-in</string>
     <string name="nav_widget_settings_screen_folder">Folder</string>
-    <string name="about_screen_subtitle_notes_media_and_database_records_remain_strictly_on_yo">Notes, media, and database records remain strictly on your device. No cloud sync by default, no ads, and zero telemetry SDKs.</string>
-    <string name="about_screen_subtitle_fast_capture_for_raw_thoughts_markdown_notes_code_snip">Fast capture for raw thoughts, markdown notes, code snippets, web bookmarks, audio memos, photos, and Trakt/TMDB media watchlist.</string>
-    <string name="about_screen_subtitle_state_of_the_art_encrypted_backups_protected_by_your_p">State-of-the-art encrypted backups protected by your password and recovery key. Works with device folders and personal WebDAV storage.</string>
+    <string name="about_screen_subtitle_notes_media_and_database_records_remain_strictly_on_yo">Your library lives on your device. Cobalt has no ads or analytics.</string>
+    <string name="about_screen_subtitle_fast_capture_for_raw_thoughts_markdown_notes_code_snip">Save notes, links, code, photos, voice memos and watchlist titles.</string>
+    <string name="about_screen_subtitle_state_of_the_art_encrypted_backups_protected_by_your_p">Back up to a device folder or WebDAV. Use your password or recovery key to restore.</string>
     <string name="about_screen_subtitle_github_com_hanan_bhatti_cobalt_star_or_fork">github.com/hanan-bhatti/cobalt · Star or fork</string>
     <string name="about_screen_subtitle_share_ideas_suggest_features_or_file_bug_reports">Share ideas, suggest features or file bug reports</string>
     <string name="about_screen_subtitle_bundled_fonts_jetpack_libraries_and_assets">Bundled fonts, Jetpack libraries and assets</string>
@@ -447,9 +447,9 @@
     <string name="web_companion_settings_screen_subtitle_notes_currently_open_in_mobile_editor_are_locked_from">Notes currently open in mobile editor are locked from web overwrites</string>
     <string name="web_companion_settings_screen_subtitle_access_notes_from_desktop_via_local_wi_fi">Access notes from desktop via local Wi-Fi</string>
     <string name="widget_settings_screen_subtitle_your_favorite_folder_within_reach">Your favorite folder, within reach.</string>
-    <string name="about_screen_title_local_first_privacy">Local-First Privacy</string>
-    <string name="about_screen_title_universal_capture">Universal Capture</string>
-    <string name="about_screen_title_zero_knowledge_protection">Zero-Knowledge Protection</string>
+    <string name="about_screen_title_local_first_privacy">Local storage</string>
+    <string name="about_screen_title_universal_capture">Quick capture</string>
+    <string name="about_screen_title_zero_knowledge_protection">Encrypted backups</string>
     <string name="about_screen_title_source_code_on_github">Source code on GitHub</string>
     <string name="about_screen_title_send_feedback_report_issues">Send feedback &amp; report issues</string>
     <string name="about_screen_title_open_source_licenses">Open source licenses</string>
@@ -561,4 +561,5 @@
     <string name="settings_model_default">Default model</string>
     <string name="settings_model_refresh_hint">Tap Refresh to load models.</string>
     <string name="settings_model_no_matches">No matching models.</string>
+    <string name="about_screen_creator_note">I built Cobalt to save things quickly and keep them on my device. It’s open source, with no account or subscription required.</string>
 </resources>
