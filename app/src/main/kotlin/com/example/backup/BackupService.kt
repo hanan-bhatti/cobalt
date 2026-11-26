@@ -329,11 +329,11 @@ class BackupService private constructor(private val context:Context) {
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try { settings.markInterrupted(); block(); succeeded = true }
             catch (cancel: CancellationException) {
-                mutable.update { it.copy(message = "$operation was cancelled. You can try again.") }
+                mutable.update { it.copy(message = context.getString(R.string.backup_operation_cancelled)) }
                 throw cancel
             } catch (failure: Exception) { mutable.update { it.copy(error = true, warning = false, message =
                 if (operation == "Unlocking backup" && failure is java.security.GeneralSecurityException)
-                    "That password or recovery key could not unlock this backup. Check it and try again." else message(failure)) } }
+                    context.getString(R.string.backup_unlock_failed) else message(failure)) } }
         }
         if (!reserveRun(owner, operation, job)) { job.cancel(); return }
         // Completion also runs if Stop cancels the job before its first instruction.

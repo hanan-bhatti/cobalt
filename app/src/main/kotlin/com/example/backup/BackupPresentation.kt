@@ -78,7 +78,7 @@ internal fun backupProgressSummary(context: android.content.Context, progress: B
             com.example.R.string.backup_files_progress else com.example.R.string.backup_items_progress,
         progress.processed, progress.total
     )
-    else -> progress.phase.ifBlank { context.getString(com.example.R.string.backup_preparing) }
+    else -> backupPhaseLabel(context, progress.phase)
 }
 
 /** Operation values are also used by transfer logic. Resolve their labels at display time. */
@@ -89,6 +89,14 @@ internal fun backupOperationLabel(context: android.content.Context, operation: S
         "Checking backup" -> com.example.R.string.backup_operation_checking
         "Copying recent changes" -> com.example.R.string.backup_operation_copying_changes
         "", "Backing up" -> com.example.R.string.notification_backup_running
+        "Connecting Nextcloud" -> com.example.R.string.backup_operation_connecting_nextcloud
+        "Connecting backup folder" -> com.example.R.string.backup_operation_connecting_backup_folder
+        "Connecting cloud folder" -> com.example.R.string.backup_operation_connecting_cloud_folder
+        "Opening backup folder" -> com.example.R.string.backup_operation_opening_backup_folder
+        "Protecting your backup" -> com.example.R.string.backup_operation_protecting_your_backup
+        "Saving backup protection" -> com.example.R.string.backup_operation_saving_backup_protection
+        "Unlocking automatic backup" -> com.example.R.string.backup_operation_unlocking_automatic_backup
+        "Unlocking backup" -> com.example.R.string.backup_operation_unlocking_backup
         else -> return operation
     }
     return context.getString(label)
@@ -112,4 +120,45 @@ internal fun backupElapsedDuration(seconds: Long): String = when {
     seconds < 60 -> "${seconds.coerceAtLeast(0)}s"
     seconds < 3600 -> "${seconds / 60}m ${seconds % 60}s"
     else -> "${seconds / 3600}h ${seconds % 3600 / 60}m ${seconds % 60}s"
+}
+
+internal fun backupPhaseLabel(context: android.content.Context, phase: String): String {
+    val label = when (phase) {
+        "" -> com.example.R.string.backup_preparing
+        "Already up to date" -> com.example.R.string.backup_phase_already_up_to_date
+        "Backing up items" -> com.example.R.string.backup_phase_backing_up_items
+        "Calculating saved size" -> com.example.R.string.backup_phase_calculating_saved_size
+        "Checking resumable items" -> com.example.R.string.backup_phase_checking_resumable_items
+        "Checking selected files" -> com.example.R.string.backup_phase_checking_selected_files
+        "Cleaning up older backup files" -> com.example.R.string.backup_phase_cleaning_up_older_backup_files
+        "Copying items" -> com.example.R.string.backup_phase_copying_items
+        "Copying recovery drafts" -> com.example.R.string.backup_phase_copying_recovery_drafts
+        "Finding resumable items" -> com.example.R.string.backup_phase_finding_resumable_items
+        "Finishing restore" -> com.example.R.string.backup_phase_finishing_restore
+        "Opening save location" -> com.example.R.string.backup_phase_opening_save_location
+        "Pausing restore" -> com.example.R.string.backup_phase_pausing_restore
+        "Preparing backup" -> com.example.R.string.backup_phase_preparing_backup
+        "Preparing items" -> com.example.R.string.backup_phase_preparing_items
+        "Preparing restore" -> com.example.R.string.backup_phase_preparing_restore
+        "Publishing backup index" -> com.example.R.string.backup_phase_publishing_backup_index
+        "Reading restore points" -> com.example.R.string.backup_phase_reading_restore_points
+        "Reading saved backup index" -> com.example.R.string.backup_phase_reading_saved_backup_index
+        "Restore points ready" -> com.example.R.string.backup_phase_restore_points_ready
+        "Restoring items" -> com.example.R.string.backup_phase_restoring_items
+        "Restoring preferences" -> com.example.R.string.backup_phase_restoring_preferences
+        "Resuming saved progress" -> com.example.R.string.backup_phase_resuming_saved_progress
+        "Save location complete" -> com.example.R.string.backup_phase_save_location_complete
+        "Stopping backup" -> com.example.R.string.backup_phase_stopping_backup
+        "Verifying saved files" -> com.example.R.string.backup_phase_verifying_saved_files
+        "Waiting for Wi-Fi" -> com.example.R.string.backup_phase_waiting_for_wi_fi
+        "Waiting for a connection" -> com.example.R.string.backup_phase_waiting_for_a_connection
+        else -> return phase
+    }
+    return context.getString(label)
+}
+
+internal fun backupDestinationLabel(context: android.content.Context, destination: String): String = when (destination) {
+    "Device folder" -> context.getString(com.example.R.string.backup_destination_device)
+    "Cloud storage" -> context.getString(com.example.R.string.backup_destination_cloud)
+    else -> destination
 }

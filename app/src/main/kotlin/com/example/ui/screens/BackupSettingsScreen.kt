@@ -1454,9 +1454,11 @@ private fun BackupLiveTransferProgress(progress: BackupProgress, itemSummary: St
         }
         val isGenericPhase = copyingItems || progress.phase.isBlank() || progress.phase == "Preparing backup" || progress.phase == "Preparing restore"
         if (!isGenericPhase) {
-            val count = if (total > 0 && done > 0) " · ${number(done)} of ${number(total)}" else ""
+            val phaseLabel = com.example.backup.backupPhaseLabel(context, progress.phase)
             Text(
-                progress.phase + count,
+                if (total > 0 && done > 0) {
+                    stringResource(R.string.backup_phase_count, phaseLabel, number(done), number(total))
+                } else phaseLabel,
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

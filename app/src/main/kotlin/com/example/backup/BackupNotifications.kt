@@ -42,7 +42,7 @@ object BackupNotifications {
             progress.completed -> if (progress.checkRun) context.getString(R.string.notification_backup_check_complete) else context.getString(R.string.notification_backup_complete)
             else -> backupOperationLabel(context, progress.operation)
         }
-        val title = if (progress.running && progress.destination.isNotBlank()) context.getString(R.string.notification_backup_destination, baseTitle, progress.destination) else baseTitle
+        val title = if (progress.running && progress.destination.isNotBlank()) context.getString(R.string.notification_backup_destination, baseTitle, backupDestinationLabel(context, progress.destination)) else baseTitle
         val summary = when {
             progress.completed && progress.message.isNotBlank() -> progress.message
             progress.paused -> context.getString(R.string.notification_backup_resume_ready)
@@ -87,7 +87,8 @@ object BackupNotifications {
                 val isGenericPhase = progress.phase.isBlank() || progress.phase == "Copying items" ||
                     progress.phase == "Backing up items" || progress.phase == "Preparing backup" ||
                     progress.phase == "Preparing restore"
-                if (!isGenericPhase && progress.phase != summary) add(progress.phase)
+                val phaseLabel = backupPhaseLabel(context, progress.phase)
+                if (!isGenericPhase && phaseLabel != summary) add(phaseLabel)
                 if (progress.cloudTransfer) add(context.getString(R.string.notification_backup_speed, android.text.format.Formatter.formatFileSize(context, rate)))
             }.joinToString(" · ")
             if (detail.isNotBlank()) builder.setSubText(detail)
