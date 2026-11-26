@@ -38,7 +38,7 @@ class ScreeningConfigurationActivity : ComponentActivity() {
             MyApplicationTheme(darkTheme = dark, dynamicColor = dynamic, typographyPrefs = typography) {
                 if (paused) AlertDialog(onDismissRequest = { finish() }, title = { Text(stringResource(R.string.screening_configuration_activity_open_cobalt_first)) },
                     text = { Text(stringResource(R.string.screening_configuration_activity_finish_note_recovery_or_migration_in_cobalt_before_sett)) },
-                    confirmButton = { TextButton(onClick = { finish() }) { Text(stringResource(R.string.screening_configuration_activity_close)) } })
+                    confirmButton = { TextButton(onClick = { finish() }) { Text(stringResource(R.string.common_close)) } })
                 else ScreeningWidgetSettingsScreen(viewModel, onNavigateBack = { finish() }, configurationId = id, onConfigured = {
                     setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); finish()
                 })

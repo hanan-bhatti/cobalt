@@ -429,7 +429,7 @@ fun DetailScreen(
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = stringResource(R.string.detail_screen_a11y_close),
+                                contentDescription = stringResource(R.string.common_close),
                                 tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -1017,7 +1017,7 @@ fun DetailScreen(
                                 .padding(32.dp)
                                 .background(Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
                         ) {
-                            Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.detail_screen_a11y_close), tint = Color.White)
+                            Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.common_close), tint = Color.White)
                         }
                     }
                 }

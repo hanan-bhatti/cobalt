@@ -341,7 +341,7 @@ fun NoteOutlineBottomSheet(
                 IconButton(onClick = onDismissRequest) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.note_actions_bottom_sheet_a11y_close),
+                        contentDescription = stringResource(R.string.common_close),
                         modifier = Modifier.size(20.dp)
                     )
                 }

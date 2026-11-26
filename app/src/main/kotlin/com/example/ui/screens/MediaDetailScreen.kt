@@ -664,7 +664,7 @@ fun MediaDetailSection(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.media_detail_screen_a11y_close),
+                        contentDescription = stringResource(R.string.common_close),
                         tint = Color.White
                     )
                 }

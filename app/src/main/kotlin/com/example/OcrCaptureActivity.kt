@@ -446,7 +446,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                         },
                                         modifier = Modifier.size(28.dp)
                                     ) {
-                                        Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.ocr_capture_activity_a11y_close), modifier = Modifier.size(18.dp))
+                                        Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(18.dp))
                                     }
                                 }
 
@@ -483,7 +483,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                 shape = RoundedCornerShape(16.dp),
                                                 modifier = Modifier.weight(1f).height(44.dp)
                                             ) {
-                                                Text(stringResource(R.string.ocr_capture_activity_close), fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.common_close), fontWeight = FontWeight.SemiBold)
                                             }
 
                                             Button(

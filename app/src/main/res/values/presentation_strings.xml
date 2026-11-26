@@ -2,8 +2,6 @@
 
     <!-- OcrCaptureActivity -->
     <string name="ocr_capture_activity_a11y_exit_ocr_capture">Exit OCR Capture</string>
-    <string name="ocr_capture_activity_a11y_close">Close</string>
-    <string name="ocr_capture_activity_close">Close</string>
     <string name="ocr_capture_activity_select_again">Select Again</string>
     <string name="ocr_capture_activity_a11y_copy_url">Copy URL</string>
     <string name="ocr_capture_activity_note_title">Note Title</string>
@@ -151,21 +149,18 @@
 
     <!-- MediaSearchBottomSheet -->
     <string name="media_search_bottom_sheet_search_movies_tv_anime">Search Movies, TV &amp; Anime</string>
-    <string name="media_search_bottom_sheet_a11y_close">Close</string>
     <string name="media_search_bottom_sheet_search_title">Search title...</string>
     <string name="media_search_bottom_sheet_a11y_clear">Clear</string>
     <string name="media_search_bottom_sheet_saved">Saved</string>
     <string name="media_search_bottom_sheet_a11y_select_status">Select status</string>
 
     <!-- MoveToFolderDialog -->
-    <string name="move_to_folder_dialog_a11y_close">Close</string>
     <string name="move_to_folder_dialog_suggested">Suggested</string>
     <string name="move_to_folder_dialog_create_new_folder">Create New Folder</string>
 
     <!-- NoteActionsBottomSheet -->
     <string name="note_actions_bottom_sheet_note_actions">NOTE ACTIONS</string>
     <string name="note_actions_bottom_sheet_note_outline">Note outline</string>
-    <string name="note_actions_bottom_sheet_a11y_close">Close</string>
     <string name="note_actions_bottom_sheet_no_headings_found">No headings found</string>
     <string name="note_actions_bottom_sheet_add_markdown_headings_like_heading_or_subheading_to_see">Add markdown headings like \'# Heading\' or \'## Subheading\' to see an outline here.</string>
     <string name="note_actions_bottom_sheet_find_in_note">Find in note…</string>
@@ -179,7 +174,6 @@
 
     <!-- ReleaseNotesBottomSheet -->
     <string name="release_notes_bottom_sheet_what_s_new_in_cobalt">What\'s New in Cobalt</string>
-    <string name="release_notes_bottom_sheet_a11y_close">Close</string>
     <string name="release_notes_bottom_sheet_no_detailed_release_notes_found_for_this_version">No detailed release notes found for this version.</string>
     <string name="release_notes_bottom_sheet_view_full_changelog_version_history">View Full Changelog &amp; Version History</string>
 
@@ -265,7 +259,6 @@
 
     <!-- SideDockContent -->
     <string name="side_dock_content_cobalt_sidedock">Cobalt SideDock</string>
-    <string name="side_dock_content_a11y_close">Close</string>
     <string name="side_dock_content_recents">RECENTS</string>
     <string name="side_dock_content_no_recent_items_yet">No recent items yet</string>
     <string name="side_dock_content_a11y_back">Back</string>
@@ -476,7 +469,6 @@
     <!-- DetailScreen -->
     <string name="detail_screen_preparing_share">Preparing Share...</string>
     <string name="detail_screen_downloading_the_saved_media_so_it_can_be_shared">Downloading the saved media so it can be shared.</string>
-    <string name="detail_screen_a11y_close">Close</string>
     <string name="detail_screen_a11y_share_item">Share item</string>
     <string name="detail_screen_a11y_share">Share</string>
     <string name="detail_screen_a11y_edit">Edit</string>
@@ -596,7 +588,6 @@
     <string name="media_detail_screen_view_on_trakt_tv">View on Trakt.tv</string>
     <string name="media_detail_screen_open_source_link">Open Source Link</string>
     <string name="media_detail_screen_trailer">TRAILER</string>
-    <string name="media_detail_screen_a11y_close">Close</string>
 
     <!-- MediaHubScreen -->
     <string name="media_hub_screen_media_hub">Media Hub</string>
@@ -836,12 +827,10 @@
     <!-- FolioConfigurationActivity -->
     <string name="folio_configuration_activity_open_cobalt_first">Open Cobalt first</string>
     <string name="folio_configuration_activity_finish_note_recovery_or_migration_in_cobalt_before_sett">Finish note recovery or migration in Cobalt before setting up your widget.</string>
-    <string name="folio_configuration_activity_close">Close</string>
 
     <!-- ScreeningConfigurationActivity -->
     <string name="screening_configuration_activity_open_cobalt_first">Open Cobalt first</string>
     <string name="screening_configuration_activity_finish_note_recovery_or_migration_in_cobalt_before_sett">Finish note recovery or migration in Cobalt before setting up your widget.</string>
-    <string name="screening_configuration_activity_close">Close</string>
     <string name="quick_share_item_position">Shared item %1$d of %2$d</string>
     <string name="welcome_links">Links</string>
     <string name="welcome_images">Images</string>

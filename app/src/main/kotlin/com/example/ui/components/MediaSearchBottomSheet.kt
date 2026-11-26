@@ -86,7 +86,7 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
                 IconButton(onClick = { viewModel.closeMediaSearchSheet() }) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.media_search_bottom_sheet_a11y_close)
+                        contentDescription = stringResource(R.string.common_close)
                     )
                 }
             }

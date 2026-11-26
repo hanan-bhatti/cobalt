@@ -161,7 +161,7 @@ fun MoveToFolderDialog(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_custom_close),
-                            contentDescription = stringResource(R.string.move_to_folder_dialog_a11y_close),
+                            contentDescription = stringResource(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )

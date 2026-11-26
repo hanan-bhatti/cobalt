@@ -116,7 +116,7 @@ fun ReleaseNotesBottomSheet(
                 IconButton(onClick = onDismissRequest) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.release_notes_bottom_sheet_a11y_close),
+                        contentDescription = stringResource(R.string.common_close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

@@ -545,7 +545,7 @@ fun SideDockContent(
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_dock_close),
-                                        contentDescription = stringResource(R.string.side_dock_content_a11y_close),
+                                        contentDescription = stringResource(R.string.common_close),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -1283,7 +1283,7 @@ private fun DockItemDetailBody(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_dock_close),
-                    contentDescription = stringResource(R.string.side_dock_content_a11y_close),
+                    contentDescription = stringResource(R.string.common_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1689,7 +1689,7 @@ private fun MediaHubSubpageContent(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_dock_close),
-                    contentDescription = stringResource(R.string.side_dock_content_a11y_close),
+                    contentDescription = stringResource(R.string.common_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
