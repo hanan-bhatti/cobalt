@@ -27,6 +27,10 @@ object BookmarkHtml {
             else listOf(folder)
     }
 
+    enum class ReadError { FILE_TOO_LARGE, INVALID_EXPORT, TOO_COMPLEX, TOO_DEEP, TOO_MANY_LINKS }
+
+    class ReadException(val reason: ReadError) : IllegalArgumentException(reason.name)
+
     private class FolderNode {
         val children = linkedMapOf<String, FolderNode>()
         val bookmarks = mutableListOf<Entry>()
@@ -47,7 +51,7 @@ object BookmarkHtml {
                 checkCancelled()
                 val count = source.read(block)
                 if (count < 0) break
-                require(buffer.size() + count <= MAX_BYTES) { "Choose a bookmark file smaller than 10 MB." }
+                if (buffer.size() + count > MAX_BYTES) throw ReadException(ReadError.FILE_TOO_LARGE)
                 buffer.write(block, 0, count)
             }
             buffer.toByteArray()
@@ -55,7 +59,7 @@ object BookmarkHtml {
         val document = Jsoup.parse(bytes.inputStream(), null, "")
         val bookmarkDoctype = document.childNodes().filterIsInstance<DocumentType>()
             .any { it.name().equals("NETSCAPE-Bookmark-file-1", ignoreCase = true) }
-        require(document.selectFirst("dl") != null && (bookmarkDoctype || document.selectFirst("dt a[href], dt h3") != null)) { "This file isn't a browser bookmark export. Choose a bookmarks HTML file." }
+        if (document.selectFirst("dl") == null || (!bookmarkDoctype && document.selectFirst("dt a[href], dt h3") == null)) throw ReadException(ReadError.INVALID_EXPORT)
         val entries = mutableListOf<Entry>()
         val folders = linkedSetOf<List<String>>()
         val stack = mutableListOf<List<String>>()
@@ -67,19 +71,19 @@ object BookmarkHtml {
         NodeTraversor.traverse(object : NodeVisitor {
             override fun head(node: Node, depth: Int) {
                 checkCancelled()
-                require(++nodes <= 400_000 && depth <= 256) { "This bookmark file is too complex. Export a smaller selection and try again." }
+                if (++nodes > 400_000 || depth > 256) throw ReadException(ReadError.TOO_COMPLEX)
                 val element = node as? Element ?: return
                 when (element.normalName()) {
                     "h3" -> { pending = element.text().trim().take(200).ifBlank { "Untitled folder" }; lastEntry = -1 }
                     "dl" -> {
                         val path = stack.lastOrNull().orEmpty() + listOfNotNull(pending)
-                        require(path.size <= 64) { "This file has too many nested folders." }
+                        if (path.size > 64) throw ReadException(ReadError.TOO_DEEP)
                         stack.add(path)
                         if (path.isNotEmpty()) folders.add(path)
                         pending = null
                     }
                     "a" -> {
-                        require(++anchors <= MAX_LINKS) { "Choose a file with no more than 50,000 bookmarks." }
+                        if (++anchors > MAX_LINKS) throw ReadException(ReadError.TOO_MANY_LINKS)
                         val url = element.attr("href").trim()
                         if (stack.isEmpty() || key(url) == null) { skipped++; lastEntry = -1; return }
                         val added = element.attr("add_date").toLongOrNull()?.takeIf { it in 1..(System.currentTimeMillis() / 1000 + 86400) }?.times(1000)

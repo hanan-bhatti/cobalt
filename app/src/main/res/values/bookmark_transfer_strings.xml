@@ -69,4 +69,24 @@
         <item quantity="other">%1$s links selected for export</item>
     </plurals>
     <string name="bookmark_transfer_choose_help_topic">Choose a topic</string>
+    <string name="bookmark_error_file_too_large">Choose a bookmark file smaller than 10 MB.</string>
+    <string name="bookmark_error_invalid_export">This file isn\'t a browser bookmark export. Choose a bookmarks HTML file.</string>
+    <string name="bookmark_error_too_complex">This bookmark file is too complex. Export a smaller selection and try again.</string>
+    <string name="bookmark_error_too_deep">This file has too many nested folders.</string>
+    <string name="bookmark_error_too_many_links">Choose a file with no more than 50,000 bookmarks.</string>
+    <string name="bookmark_result_folder_name_length">Use 1 to 200 characters.</string>
+    <string name="bookmark_result_file_placeholder">Bookmark file</string>
+    <string name="bookmark_result_import_cancelled">Import cancelled. No bookmarks saved.</string>
+    <string name="bookmark_result_read_failed">Can\'t read this bookmark file. Choose it again.</string>
+    <string name="bookmark_result_import_saved">Bookmarks saved. Previews and missing descriptions load when you’re online.</string>
+    <string name="bookmark_result_import_partial">Import stopped. Import the file again to add the remaining bookmarks.</string>
+    <string name="bookmark_result_import_failed">Import stopped. Bookmarks imported so far are saved. Check storage and try again.</string>
+    <string name="bookmark_result_export_cancelled">Export cancelled.</string>
+    <string name="bookmark_result_export_load_failed">Can\'t load your links. Try exporting again.</string>
+    <string name="bookmark_result_export_partial">Export cancelled. The file may be incomplete.</string>
+    <string name="bookmark_result_export_failed">Export failed. The file may be incomplete. Choose another location and try again.</string>
+    <plurals name="bookmark_links_exported">
+        <item quantity="one">%1$d link exported. Links in several folders appear in each folder.</item>
+        <item quantity="other">%1$d links exported. Links in several folders appear in each folder.</item>
+    </plurals>
 </resources>

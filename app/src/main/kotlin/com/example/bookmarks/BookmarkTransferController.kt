@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.room.withTransaction
+import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.local.CustomFolderEntity
 import com.example.data.local.SavedItemEntity
@@ -58,7 +59,7 @@ class BookmarkTransferController(private val context: Context, private val scope
 
     suspend fun createDestinationFolder(name: String, icon: String): CustomFolderEntity = withContext(Dispatchers.IO) {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty() && trimmed.length <= 200) { "Use a folder name between 1 and 200 characters." }
+        require(trimmed.isNotEmpty() && trimmed.length <= 200) { context.getString(R.string.bookmark_result_folder_name_length) }
         val folder = NoteWriteLock.mutex.withLock {
             db.withTransaction {
                 db.customFolderDao().insertBookmarkFolder(CustomFolderEntity(name = trimmed, iconName = icon))
@@ -102,7 +103,7 @@ class BookmarkTransferController(private val context: Context, private val scope
             try {
                 val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                     if (it.moveToFirst()) it.getString(0) else null
-                } ?: "Bookmark file"
+                } ?: context.getString(R.string.bookmark_result_file_placeholder)
                 mutable.update { it.copy(fileName = name) }
                 val cancellation = currentCoroutineContext()
                 val parsed = (context.contentResolver.openInputStream(uri) ?: error("The file couldn't be opened. Choose it again.")).use {
@@ -120,8 +121,8 @@ class BookmarkTransferController(private val context: Context, private val scope
                     existingLinks = unique.count { key -> key in active }, trashLinks = unique.count { key -> key in trash },
                     duplicates = parsed.entries.size - unique.size) }
             } catch (_: CancellationException) {
-                mutable.update { it.copy(phase = Phase.RESULT, cancelled = true, message = "Import cancelled. No bookmarks were saved.") }
-            } catch (e: Exception) { failure(e, "The bookmark file couldn't be read. Choose it again.") }
+                mutable.update { it.copy(phase = Phase.RESULT, cancelled = true, message = context.getString(R.string.bookmark_result_import_cancelled)) }
+            } catch (e: Exception) { failure(if (e is BookmarkHtml.ReadException) readErrorResource(e.reason) else R.string.bookmark_result_read_failed) }
         }
     }
 
@@ -209,13 +210,13 @@ class BookmarkTransferController(private val context: Context, private val scope
                         mutable.update { it.copy(counts = counts, processed = processed) }
                     }
                 }
-                mutable.update { it.copy(phase = Phase.RESULT, counts = counts, message = "Your bookmarks are saved. Previews and missing descriptions load in the background when online. Saved titles and descriptions are kept.") }
+                mutable.update { it.copy(phase = Phase.RESULT, counts = counts, message = context.getString(R.string.bookmark_result_import_saved)) }
             } catch (_: CancellationException) {
                 mutable.update { it.copy(phase = Phase.RESULT, counts = counts, cancelled = true,
-                    message = "Import stopped. Completed bookmarks are kept. Import the file again to add the rest.") }
+                    message = context.getString(R.string.bookmark_result_import_partial)) }
             } catch (_: Exception) {
                 mutable.update { it.copy(phase = Phase.RESULT, counts = counts, failed = true,
-                    message = "Import stopped before finishing. Completed bookmarks are kept. Check available storage and try again.") }
+                    message = context.getString(R.string.bookmark_result_import_failed)) }
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) {
                     if (counts.previews > 0) runCatching {
@@ -239,8 +240,8 @@ class BookmarkTransferController(private val context: Context, private val scope
                 mutable.update { it.copy(phase = Phase.EXPORT_REVIEW, exportFolders = supported.flatMap { row -> row.folders }.distinct().sorted(),
                     unsupportedExport = all.size - supported.size) }
                 updateExportOptions()
-            } catch (_: CancellationException) { mutable.update { it.copy(phase = Phase.RESULT, cancelled = true, message = "Export cancelled. Your saved links are unchanged.") } }
-            catch (_: Exception) { failure(null, "Your links couldn't be loaded. Try exporting again.") }
+            } catch (_: CancellationException) { mutable.update { it.copy(phase = Phase.RESULT, cancelled = true, message = context.getString(R.string.bookmark_result_export_cancelled)) } }
+            catch (_: Exception) { failure(R.string.bookmark_result_export_load_failed) }
         }
     }
     fun updateExportOptions(all: Boolean = state.value.allFolders, folders: Set<String> = state.value.selectedFolders,
@@ -271,15 +272,23 @@ class BookmarkTransferController(private val context: Context, private val scope
                 (context.contentResolver.openOutputStream(uri, "wt") ?: error("The destination couldn't be opened.")).use {
                     BookmarkHtml.write(it, entries) { cancellation.ensureActive() }
                 }
-                mutable.update { it.copy(phase = Phase.RESULT, message = "${items.size} links exported. Links in several folders appear in each folder.") }
+                mutable.update { it.copy(phase = Phase.RESULT, message = context.resources.getQuantityString(R.plurals.bookmark_links_exported, items.size, items.size)) }
             } catch (_: CancellationException) { mutable.update { it.copy(phase = Phase.RESULT, cancelled = true,
-                message = "Export cancelled. The destination file may be incomplete. Your saved links are unchanged.") } }
-            catch (_: Exception) { failure(null, "Export couldn't finish. Choose a writable destination and try again. The destination file may be incomplete.") }
+                message = context.getString(R.string.bookmark_result_export_partial)) } }
+            catch (_: Exception) { failure(R.string.bookmark_result_export_failed) }
         }
     }
-    private fun failure(error: Exception?, fallback: String) {
+    private fun readErrorResource(reason: BookmarkHtml.ReadError): Int = when (reason) {
+        BookmarkHtml.ReadError.FILE_TOO_LARGE -> R.string.bookmark_error_file_too_large
+        BookmarkHtml.ReadError.INVALID_EXPORT -> R.string.bookmark_error_invalid_export
+        BookmarkHtml.ReadError.TOO_COMPLEX -> R.string.bookmark_error_too_complex
+        BookmarkHtml.ReadError.TOO_DEEP -> R.string.bookmark_error_too_deep
+        BookmarkHtml.ReadError.TOO_MANY_LINKS -> R.string.bookmark_error_too_many_links
+    }
+
+    private fun failure(@androidx.annotation.StringRes message: Int) {
         mutable.update { it.copy(phase = Phase.RESULT, failed = true,
-            message = if (error is IllegalArgumentException) error.message ?: fallback else fallback) }
+            message = context.getString(message)) }
     }
     private fun uniqueName(base: String, used: Set<String>): String {
         if (base !in used) return base
