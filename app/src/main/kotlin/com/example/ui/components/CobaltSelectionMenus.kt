@@ -26,6 +26,7 @@ import com.example.ui.screens.FormatType
 import com.example.ui.screens.applyMarkdownFormat
 import kotlinx.coroutines.*
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import com.example.notes.MarkdownTableEdits
 
 internal data class SelectionAction(val label: String, val icon: Int?, val formatting: Boolean = false, val run: () -> Unit)
@@ -117,6 +118,7 @@ internal fun CobaltSelectionFormattingScope(value: TextFieldValue, onChange: (Te
 @Composable
 internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (TextFieldValue) -> Unit): (String) -> Unit {
     val controller = LocalCobaltSelectionController.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val latestValue by rememberUpdatedState(value)
     val latestChange by rememberUpdatedState(onChange)
@@ -146,10 +148,10 @@ internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (Tex
                                 MarkdownTableEdits.plan(original.text.length, original.selection.min, command,
                                     { start, count -> original.text.substring(start, start + count) })
                             }
-                            check(latestValue.text == original.text) { "The note changed. Try the table action again." }
+                            check(latestValue.text == original.text) { context.getString(R.string.editor_table_note_changed) }
                             latestChange(TextFieldValue(original.text.replaceRange(edit.start, edit.end, edit.text), TextRange(edit.caret)))
                         } catch (cancel: CancellationException) { throw cancel }
-                        catch (failure: Exception) { controller?.error = failure.message ?: "Table action could not finish. No text was changed." }
+                        catch (failure: Exception) { controller?.error = failure.message ?: context.getString(R.string.editor_table_failed) }
                         finally { busy = false }
                     }
                 }
@@ -157,7 +159,7 @@ internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (Tex
                 val normalized = original.copy(selection = TextRange(original.selection.min, original.selection.max))
                 val format = FormatType.entries.firstOrNull { it.name == command }
                 if (format != null) applyMarkdownFormat(normalized, format, latestChange)
-                else controller?.error = "This editor action is unavailable. Your text is unchanged."
+                else controller?.error = context.getString(R.string.editor_action_unavailable)
             }
             controller?.dismiss()
     }
