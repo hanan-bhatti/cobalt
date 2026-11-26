@@ -148,22 +148,22 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
     }
     androidx.activity.compose.BackHandler(enabled = pageStack.isNotEmpty() && detail == null, onBack = ::back)
     val heading = when (page) {
-        "others" -> "Other genres"; "feedback" -> "Your feedback"; "why" -> "Why this pick?"
-        "history" -> "Learning history"; "hidden" -> "Hidden titles"; else -> "Recommendation insights"
+        "others" -> stringResource(R.string.screening_taste_other_genres); "feedback" -> stringResource(R.string.screening_pick_feedback_heading); "why" -> stringResource(R.string.screening_taste_why_this_pick)
+        "history" -> stringResource(R.string.screening_taste_learning_history); "hidden" -> stringResource(R.string.screening_taste_hidden_titles); else -> stringResource(R.string.screening_taste_recommendation_insights)
     }
     val subtitle = when (page) {
-        "others" -> "Every genre stays part of your taste."
-        "feedback" -> "What shapes your next pick."
-        "why" -> "The reasons behind this suggestion."
-        "history" -> "Your recent feedback changes."
-        "hidden" -> "Review titles you have skipped."
-        else -> "Genres, titles and recommendation feedback"
+        "others" -> stringResource(R.string.screening_taste_every_genre_stays_part_of_your_taste)
+        "feedback" -> stringResource(R.string.screening_taste_what_shapes_your_next_pick)
+        "why" -> stringResource(R.string.screening_taste_the_reasons_behind_this_suggestion)
+        "history" -> stringResource(R.string.screening_taste_your_recent_feedback_changes)
+        "hidden" -> stringResource(R.string.screening_taste_review_titles_you_have_skipped)
+        else -> stringResource(R.string.screening_taste_genres_titles_and_recommendation_feedback)
     }
 
     if (page == "titles") TasteSavedTitles(titles.map { it to eligibility(it) }, source, search, { search = it },
         titleFilter, { titleFilter = it }, ::back, { go("why", it) })
     else NoteSettingsPage(heading, subtitle, ::back, itemSpacing = 24.dp, actions = {
-        IconButton(onClick = { detail = "help" }) { TasteIcon(R.drawable.ic_custom_info, description = "About your taste") }
+        IconButton(onClick = { detail = "help" }) { TasteIcon(R.drawable.ic_custom_info, description = stringResource(R.string.screening_taste_about_your_taste)) }
     }) {
         if (error != null) item {
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -174,7 +174,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
         when (page) {
             "overview" -> {
                 item {
-                    TasteSectionTitle("Explore")
+                    TasteSectionTitle(stringResource(R.string.screening_taste_explore))
                     com.example.ui.components.ExpressiveSettingsGroup {
                         ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.settings_nav_saved_titles), { go("titles") },
                             subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_review_eligibility_and_why_a_title_is_suggested), trailingBadge = titles.size.toString(),
@@ -190,12 +190,12 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                             leadingIcon = { com.example.ui.components.SettingsIconBadge(R.drawable.ic_custom_history) }, compact = true)
                     }
                 }
-                item { TasteSectionTitle("Your genres") }
+                item { TasteSectionTitle(stringResource(R.string.screening_taste_your_genres)) }
                 if (overview.visible.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text(if (profile.titleCount == 0) "No taste feedback yet." else
-                                "From ${profile.titleCount} ${if (profile.titleCount == 1) "title" else "titles"}",
+                            Text(if (profile.titleCount == 0) stringResource(R.string.screening_taste_no_taste_feedback_yet) else
+                                pluralStringResource(R.plurals.screening_taste_title_count, profile.titleCount, profile.titleCount),
                                 Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TasteGenreGroup(overview.visible) { genreKey = it; detail = "genre"; learningDetails = false }
@@ -206,21 +206,21 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                             leadingIcon = { TasteIcon(R.drawable.ic_custom_bar_chart) })
                     }
                 } else item {
-                    TasteEmpty(if (profile.titleCount == 0) "Your taste starts here" else "No genres to show yet",
-                        if (profile.titleCount == 0) "Rate a saved title or give a pick a thumb." else
-                            "Your feedback is saved. Genre information is not recorded yet.",
-                        if (titles.isEmpty()) "Open Media" else "Review a saved title",
+                    TasteEmpty(if (profile.titleCount == 0) stringResource(R.string.screening_taste_your_taste_starts_here) else stringResource(R.string.screening_taste_no_genres_to_show_yet),
+                        if (profile.titleCount == 0) stringResource(R.string.screening_taste_rate_a_saved_title_or_give_a) else
+                            stringResource(R.string.screening_taste_your_feedback_is_saved_genre_information_is),
+                        if (titles.isEmpty()) stringResource(R.string.screening_taste_open_media) else stringResource(R.string.screening_taste_review_a_saved_title),
                         { if (titles.isEmpty()) onOpenMedia() else go("titles") })
                 }
                 if (suggested != null) {
-                    item { TasteSectionTitle("Your next pick") }
+                    item { TasteSectionTitle(stringResource(R.string.screening_taste_your_next_pick)) }
                     item { TasteGroup { TasteMediaRow(suggested.item, suggested.reason?.text(androidx.compose.ui.platform.LocalContext.current).orEmpty(), {
                         go("why", suggested.item.id)
                     }) } }
                 }
                 val recent = profile.evidence.filter { it.active && !it.ignored }.sortedByDescending { it.at ?: 0L }.take(3)
                 if (recent.isNotEmpty()) {
-                    item { TasteSectionTitle("Recent feedback") }
+                    item { TasteSectionTitle(stringResource(R.string.screening_taste_recent_feedback)) }
                     item { TasteGroup { recent.forEachIndexed { index, e ->
                         TasteEvidenceRow(e, titles.find { it.key == e.key }?.item, { showEvidence(e) })
                         if (index != recent.lastIndex) TasteDivider()
@@ -237,16 +237,16 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             "feedback" -> {
                 item {
                     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf("active" to "Active", "all" to "All feedback")) { (key, label) ->
-                            FilterChip(selected = feedbackFilter == key, onClick = { feedbackFilter = key }, label = { Text(label) })
+                        items(listOf("active" to R.string.screening_taste_active, "all" to R.string.screening_taste_all_feedback)) { (key, label) ->
+                            FilterChip(selected = feedbackFilter == key, onClick = { feedbackFilter = key }, label = { Text(stringResource(label)) })
                         }
                     }
                 }
                 val feedback = profile.evidence.filter { feedbackFilter == "all" || (it.active && !it.ignored) }
                     .sortedWith(compareByDescending<ScreeningEvidence> { it.at ?: 0L }.thenBy { it.id })
                 if (feedback.isEmpty()) item {
-                    TasteEmpty("No active feedback", "Your ratings and reactions will appear here.",
-                        if (profile.evidence.isEmpty()) "Review a saved title" else "Show all feedback",
+                    TasteEmpty(stringResource(R.string.screening_taste_no_active_feedback), stringResource(R.string.screening_taste_your_ratings_and_reactions_will_appear_here),
+                        if (profile.evidence.isEmpty()) stringResource(R.string.screening_taste_review_a_saved_title) else stringResource(R.string.screening_taste_show_all_feedback),
                         { if (profile.evidence.isEmpty()) go("titles") else feedbackFilter = "all" })
                 }
                 items(feedback.chunked(8), key = { it.first().id }) { entries ->
@@ -277,7 +277,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             }
             "why" -> {
                 if (selectedTitle != null) item { TasteMediaHero(selectedTitle.item) { onOpenTitle(selectedTitle.item.id) } }
-                else item { TasteEmpty("No suggestion available", "Browse your saved titles to inspect another pick.") }
+                else item { TasteEmpty(stringResource(R.string.screening_taste_no_suggestion_available), stringResource(R.string.screening_taste_browse_your_saved_titles_to_inspect_another)) }
                 if (state != null && !state.eligible) item {
                     TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         TasteBadge(tasteEligibilityLabel(state))
@@ -289,7 +289,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     } }
                 }
                 if (current != null) {
-                    item { TasteSectionTitle("Why it fits") }
+                    item { TasteSectionTitle(stringResource(R.string.screening_taste_why_it_fits)) }
                     item { TasteReasons(tasteReasons(current)) }
                     item { TasteScoreCard(ScreeningScoreTrace.from(current)) { detail = "score" } }
                 }
@@ -321,7 +321,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 TasteKeyValue(stringResource(R.string.screening_detail_evidence_amount), tastePoints(genre.evidenceAmount))
             }
         }
-        "evidence" -> if (evidence != null) TasteSheet("Your feedback", ::closeDetail,
+        "evidence" -> if (evidence != null) TasteSheet(stringResource(R.string.screening_pick_feedback_heading), ::closeDetail,
             if (parentGenre != null) ({ backToGenre() }) else null) {
             val item = titles.find { it.key == evidence.key }?.item
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -351,8 +351,8 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 val rating = evidence.kind == ScreeningEvidenceKind.RATING
                 Button(onClick = { onIgnore(evidence, !evidence.ignored) }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(if (evidence.ignored) if (rating) "Use rating again" else "Use response again"
-                        else if (rating) "Ignore rating" else "Ignore response")
+                    Text(if (evidence.ignored) if (rating) stringResource(R.string.screening_taste_use_rating_again) else stringResource(R.string.screening_taste_use_response_again)
+                        else if (rating) stringResource(R.string.screening_taste_ignore_rating) else stringResource(R.string.screening_taste_ignore_response))
                 }
             } else if (evidence.active && evidence.kind in setOf(ScreeningEvidenceKind.LIKE, ScreeningEvidenceKind.DISLIKE)) {
                 Button(onClick = { onClearReaction(evidence.key) }, enabled = !busy,
@@ -361,10 +361,10 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             evidence.itemId?.let { id -> TextButton(onClick = { onOpenTitle(id) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_taste_screen_open_saved_title)) } }
         }
-        "score" -> if (current != null) TasteSheet("Score breakdown", ::closeDetail) {
+        "score" -> if (current != null) TasteSheet(stringResource(R.string.screening_taste_score_breakdown), ::closeDetail) {
             TasteScoreDetails(ScreeningScoreTrace.from(current))
         }
-        "publication" -> if (latestPublication != null) TasteSheet("Last suggestion", ::closeDetail) {
+        "publication" -> if (latestPublication != null) TasteSheet(stringResource(R.string.screening_taste_last_suggestion), ::closeDetail) {
             Text(latestPublication.title, style = MaterialTheme.typography.titleLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             latestPublication.reason?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -380,7 +380,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                 if (learningDetails) TasteScoreDetails(latestPublication.trace)
             } else Text(stringResource(R.string.screening_taste_screen_no_score_details_were_recorded), style = MaterialTheme.typography.bodyMedium)
         }
-        "help" -> TasteSheet("How your taste works", ::closeDetail) {
+        "help" -> TasteSheet(stringResource(R.string.screening_taste_how_your_taste_works), ::closeDetail) {
             Text(stringResource(R.string.screening_taste_screen_your_ratings_thumbs_and_screening_responses_guide_your),
                 style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.screening_taste_screen_opening_a_title_or_leaving_a_question_unanswered_adds_n),
