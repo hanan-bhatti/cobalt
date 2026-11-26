@@ -103,6 +103,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -189,7 +190,7 @@ class MainActivity : ComponentActivity() {
                 else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
             }
         }
-        pendingNavDestination.value = intent?.getStringExtra("NAVIGATE_TO")
+        pendingNavDestination.value = intent?.getStringExtra("NAVIGATE_TO")?.takeUnless { it == "capture" }
 
         // Force widget update on app start to overcome OEM background restrictions
         com.example.widget.WidgetUpdater.update(applicationContext)
@@ -745,40 +746,40 @@ class MainActivity : ComponentActivity() {
                                     composable("privacy") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.LegalScreen(
-                                                title = "Privacy Policy",
-                                                markdownContent = com.example.ui.screens.LegalDocs.privacyPolicy,
+                                                title = stringResource(R.string.settings_privacy),
+                                                markdownContent = stringResource(R.string.legal_privacy_markdown),
                                                 onBack = { navController.popBackStack() },
                                                 iconRes = com.example.R.drawable.ic_custom_lock,
-                                                subtitle = "DATA PROTECTION & PRIVACY"
+                                                subtitle = stringResource(R.string.legal_privacy_subtitle)
                                             )
                                         }
                                     }
                                     composable("terms") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.LegalScreen(
-                                                title = "Terms & Conditions",
-                                                markdownContent = com.example.ui.screens.LegalDocs.termsOfConditions,
+                                                title = stringResource(R.string.settings_terms),
+                                                markdownContent = stringResource(R.string.legal_terms_markdown),
                                                 onBack = { navController.popBackStack() },
                                                 iconRes = com.example.R.drawable.ic_custom_terms,
-                                                subtitle = "GNU AGPL V3 LICENSE"
+                                                subtitle = stringResource(R.string.legal_terms_subtitle)
                                             )
                                         }
                                     }
                                     composable("licenses") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.LegalScreen(
-                                                title = "Open Source Licenses",
-                                                markdownContent = com.example.ui.screens.LegalDocs.openSourceLicenses,
+                                                title = stringResource(R.string.settings_licenses),
+                                                markdownContent = stringResource(R.string.legal_licenses_markdown),
                                                 onBack = { navController.popBackStack() },
                                                 iconRes = com.example.R.drawable.ic_custom_code,
-                                                subtitle = "THIRD-PARTY LICENSES & FONTS"
+                                                subtitle = stringResource(R.string.legal_licenses_subtitle)
                                             )
                                         }
                                     }
                                     composable("faq") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.FaqScreen(
-                                                markdownContent = com.example.ui.screens.LegalDocs.faq,
+                                                markdownContent = stringResource(R.string.legal_faq_markdown),
                                                 onBack = { navController.popBackStack() }
                                             )
                                         }
@@ -1002,7 +1003,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (com.example.notes.StartupCrashGuard.isSafeMode || com.example.notes.NoteMigrationManager.shouldPauseBackground(this)) return
         handleIntent(intent)
-        intent.getStringExtra("NAVIGATE_TO")?.let { pendingNavDestination.value = it }
+        intent.getStringExtra("NAVIGATE_TO")?.takeUnless { it == "capture" }?.let { pendingNavDestination.value = it }
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -1089,6 +1090,17 @@ class MainActivity : ComponentActivity() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             startActivity(ocrIntent)
+        } else if (intent.getStringExtra("NAVIGATE_TO") == "capture") {
+            val captureType = when (intent.getStringExtra("CAPTURE_TYPE")?.lowercase()) {
+                "link" -> com.example.data.model.SavedItemType.LINK
+                "code" -> com.example.data.model.SavedItemType.CODE
+                "image" -> com.example.data.model.SavedItemType.IMAGE
+                "video" -> com.example.data.model.SavedItemType.VIDEO
+                "audio" -> com.example.data.model.SavedItemType.AUDIO
+                "media" -> com.example.data.model.SavedItemType.MEDIA
+                else -> com.example.data.model.SavedItemType.TEXT
+            }
+            viewModel.startManualCapture(captureType)
         }
     }
 }
