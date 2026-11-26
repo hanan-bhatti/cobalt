@@ -532,7 +532,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 } else {
                     _mediaSearchResults.value = emptyList()
                     postFeedback(
-                        message = "Media search timed out • Check connection and try again",
+                        message = context.getString(com.example.R.string.media_search_timeout),
                         severity = com.example.util.FeedbackSeverity.ERROR,
                         actionLabel = "Retry",
                         onAction = { searchMedia(query) }
@@ -543,7 +543,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 Log.e("CobaltVM", "searchMedia failed: ${e.message}")
                 _mediaSearchResults.value = emptyList()
                 postFeedback(
-                    message = "Media search error: ${e.localizedMessage ?: "Unknown error"}",
+                    message = context.getString(com.example.R.string.media_search_failed),
                     severity = com.example.util.FeedbackSeverity.ERROR,
                     actionLabel = "Retry",
                     onAction = { searchMedia(query) }

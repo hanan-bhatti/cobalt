@@ -179,4 +179,10 @@
     <string name="ocr_error_unable_to_extract_text_from_this_area_try_selecting">Unable to extract text from this area. Try selecting a clearer region.</string>
     <string name="ocr_error_provider_request_failed_try_again">Provider request failed. Try again.</string>
     <string name="ocr_error_unable_to_reach_google_servers_please_check_your_internet">Unable to reach Google servers. check your internet connection.</string>
+    <string name="media_search_timeout">Search timed out. Check your connection and try again.</string>
+    <string name="media_search_failed">Couldn’t search media. Try again.</string>
+    <plurals name="ai_available_model_count">
+        <item quantity="one">%1$d model available</item>
+        <item quantity="other">%1$d models available</item>
+    </plurals>
 </resources>

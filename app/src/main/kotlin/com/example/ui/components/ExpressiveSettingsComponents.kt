@@ -812,7 +812,7 @@ fun ExpressiveSearchableModelSelectorItem(
                 }
 
                 Text(
-                    text = "${filteredModels.size} model${if (filteredModels.size != 1) "s" else ""} available",
+                    text = pluralStringResource(R.plurals.ai_available_model_count, filteredModels.size, filteredModels.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
