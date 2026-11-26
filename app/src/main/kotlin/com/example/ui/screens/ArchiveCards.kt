@@ -991,17 +991,17 @@ fun ClassicArchiveItemRow(
     }
 }
 
-private fun formatRelativeDate(timestamp: Long): String {
+private fun formatRelativeDate(context: android.content.Context, timestamp: Long): String {
     val now = System.currentTimeMillis()
     val diff = (now - timestamp).coerceAtLeast(0)
     val minutes = diff / (60 * 1000)
     val hours = diff / (60 * 60 * 1000)
     val days = diff / (24 * 60 * 60 * 1000)
     return when {
-        minutes < 1 -> "Just now"
-        minutes < 60 -> "${minutes}m ago"
-        hours < 24 -> "${hours}h ago"
-        days < 7 -> "${days}d ago"
+        minutes < 1 -> context.getString(R.string.dock_just_now)
+        minutes < 60 -> context.getString(R.string.dock_minutes_ago, minutes)
+        hours < 24 -> context.getString(R.string.dock_hours_ago, hours)
+        days < 7 -> context.getString(R.string.dock_days_ago, days)
         else -> SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp))
     }
 }
@@ -1192,7 +1192,7 @@ fun EditorialArchiveItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                             Text(
                                 text = relDate,
                                 style = MaterialTheme.typography.labelSmall,
@@ -1326,7 +1326,7 @@ fun EditorialArchiveItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                             Text(
                                 text = relDate,
                                 style = MaterialTheme.typography.labelSmall,
@@ -1444,7 +1444,7 @@ fun EditorialArchiveItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                             Text(
                                 text = relDate,
                                 style = MaterialTheme.typography.labelSmall,
@@ -1537,7 +1537,7 @@ fun EditorialArchiveItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                             Text(
                                 text = relDate,
                                 style = MaterialTheme.typography.labelSmall,
@@ -1618,7 +1618,7 @@ fun EditorialArchiveItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                             Text(
                                 text = relDate,
                                 style = MaterialTheme.typography.labelSmall,
@@ -1713,7 +1713,7 @@ fun EditorialArchiveItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                            val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                             Text(
                                 text = relDate,
                                 style = MaterialTheme.typography.labelSmall,
@@ -1971,7 +1971,7 @@ fun EditorialArchiveItemRow(
                             modifier = Modifier.widthIn(max = 140.dp)
                         )
 
-                        val relDate = remember(item.timestamp) { formatRelativeDate(item.timestamp) }
+                        val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
                         Text(
                             text = relDate,
                             style = MaterialTheme.typography.labelSmall,
