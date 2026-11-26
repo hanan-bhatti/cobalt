@@ -18,6 +18,7 @@
 
 package com.example.ui.components.share
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
@@ -240,7 +241,7 @@ fun NoteShareBottomSheet(
                                 selectedStyle = it
                                 SharePreferencesManager.setNoteShareStyle(context, it)
                             },
-                            styleLabel = { it.displayName },
+                            styleLabel = { context.getString(it.labelResource) },
                             styleIcon = {
                                 when (it) {
                                     NoteShareStyle.DOCUMENT -> R.drawable.ic_custom_markdown
@@ -299,8 +300,8 @@ fun NoteShareBottomSheet(
                                 // Option 1: Share as Card (High-Resolution 4K Image)
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_image),
-                                    title = "Share card image",
-                                    subtitle = "High-resolution ${selectedStyle.displayName} visual card",
+                                    title = stringResource(R.string.share_share_card_image),
+                                    subtitle = stringResource(R.string.share_note_style_summary, stringResource(selectedStyle.labelResource)),
                                     trailing = {
                                         if (isExporting) {
                                             CircularProgressIndicator(
@@ -326,7 +327,7 @@ fun NoteShareBottomSheet(
                                                     ShareImageExporter.exportAndShareBitmap(
                                                         context = context,
                                                         bitmap = bitmap,
-                                                        chooserTitle = "Share Note Card"
+                                                        chooserTitle = context.getString(R.string.share_chooser_share_note_card)
                                                     )
                                                     onDismissRequest()
                                                 } catch (e: Throwable) {
@@ -348,8 +349,8 @@ fun NoteShareBottomSheet(
                                 // Option 2: Share as Markdown File (.md) with clean sanitized filename
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_markdown),
-                                    title = "Share as Markdown (.md)",
-                                    subtitle = "Clean file with sanitized title",
+                                    title = stringResource(R.string.share_share_as_markdown_md),
+                                    subtitle = stringResource(R.string.share_clean_file_with_sanitized_title),
                                     trailing = {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_chevron_right),
@@ -378,8 +379,8 @@ fun NoteShareBottomSheet(
                                 // Option 3: Share as Text
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_text),
-                                    title = "Share as text",
-                                    subtitle = "Direct text to messaging or notes",
+                                    title = stringResource(R.string.share_share_as_text),
+                                    subtitle = stringResource(R.string.share_direct_text_to_messaging_or_notes),
                                     trailing = {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_chevron_right),
@@ -402,8 +403,8 @@ fun NoteShareBottomSheet(
                                 // Option 4: Copy Note Text (with large-note memory protection)
                                 ShareActionRowItem(
                                     icon = painterResource(id = if (isCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    title = if (isCopied) "Text copied!" else "Copy note text",
-                                    subtitle = if (isCopied) "Copied to clipboard" else "${noteBody.length} characters",
+                                    title = if (isCopied) stringResource(R.string.share_text_copied) else stringResource(R.string.share_copy_note_text),
+                                    subtitle = if (isCopied) stringResource(R.string.share_copied_to_clipboard) else pluralStringResource(R.plurals.share_character_count, noteBody.length, noteBody.length),
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     iconBgColor = if (isCopied) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                                     titleColor = if (isCopied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -420,7 +421,7 @@ fun NoteShareBottomSheet(
                                     onClick = {
                                         if (isCopied) return@ShareActionRowItem
                                         clipboardError = null
-                                        val status = ShareImageExporter.copyToClipboardSafe(context, noteBody, label = "Cobalt Note")
+                                        val status = ShareImageExporter.copyToClipboardSafe(context, noteBody, label = context.getString(R.string.share_chooser_cobalt_note))
                                         when (status) {
                                             ShareImageExporter.CopyStatus.SUCCESS -> {
                                                 isCopied = true
@@ -430,10 +431,10 @@ fun NoteShareBottomSheet(
                                                 }
                                             }
                                             ShareImageExporter.CopyStatus.TOO_LARGE -> {
-                                                clipboardError = "Note is too large for clipboard (~${noteBody.length / 1000}KB). Please share as a .md file."
+                                                clipboardError = context.getString(R.string.share_note_copy_too_large, noteBody.length / 1000)
                                             }
                                             ShareImageExporter.CopyStatus.ERROR -> {
-                                                clipboardError = "Could not copy note text to clipboard."
+                                                clipboardError = context.getString(R.string.share_chooser_could_not_copy_note_text_to_clipboard)
                                             }
                                         }
                                     }

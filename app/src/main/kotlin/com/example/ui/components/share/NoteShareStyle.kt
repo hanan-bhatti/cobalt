@@ -18,26 +18,29 @@
 
 package com.example.ui.components.share
 
+import androidx.annotation.StringRes
+import com.example.R
+
 /**
  * Visual styles for exporting note cards.
  */
-enum class NoteShareStyle(val displayName: String, val analyticsName: String) {
+enum class NoteShareStyle(@StringRes val labelResource: Int, val analyticsName: String) {
     /**
      * Classic Editorial Document style:
      * Category, date, word count, formatted Markdown body with headings, code blocks, compact tables.
      */
-    DOCUMENT("Document", "editorial_document"),
+    DOCUMENT(R.string.share_style_document, "editorial_document"),
 
     /**
      * Clean, distraction-free presentation:
      * Removes the top metadata pill and divider, presenting title and markdown content with generous breathing room.
      */
-    MINIMAL("Minimal", "minimal_note"),
+    MINIMAL(R.string.share_style_minimal, "minimal_note"),
 
     /**
      * Tighter, punchy card format optimized for sharing to Twitter/X, Instagram, or WhatsApp.
      */
-    COMPACT("Compact", "compact_card");
+    COMPACT(R.string.share_style_compact, "compact_card");
 
     companion object {
         fun fromString(value: String?): NoteShareStyle = when (value?.uppercase()) {

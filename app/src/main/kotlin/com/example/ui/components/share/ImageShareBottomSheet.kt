@@ -200,7 +200,7 @@ fun ImageShareBottomSheet(
                                 selectedStyle = it
                                 SharePreferencesManager.setImageShareStyle(context, it)
                             },
-                            styleLabel = { it.displayName },
+                            styleLabel = { context.getString(it.labelResource) },
                             styleIcon = { if (it == ImageShareStyle.POLAROID) R.drawable.ic_custom_image else R.drawable.ic_custom_grid },
                             showAttribution = showAttribution,
                             onToggleAttribution = {
@@ -224,8 +224,8 @@ fun ImageShareBottomSheet(
                                 // Option 1: Share Photo Card (PNG)
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_image),
-                                    title = "Share photo card",
-                                    subtitle = "Framed photo with caption & copies text",
+                                    title = stringResource(R.string.share_share_photo_card),
+                                    subtitle = stringResource(R.string.share_framed_photo_with_caption_copies_text),
                                     enabled = !isExporting,
                                     trailing = {
                                         if (isExporting) {
@@ -254,7 +254,7 @@ fun ImageShareBottomSheet(
                                                         context = context,
                                                         bitmap = bitmap,
                                                         linkUrl = caption,
-                                                        chooserTitle = "Share Photo Card"
+                                                        chooserTitle = context.getString(R.string.share_share_photo_card)
                                                     )
                                                     onDismissRequest()
                                                 } catch (e: Throwable) {
@@ -276,8 +276,8 @@ fun ImageShareBottomSheet(
                                 // Option 2: Share Original Image (Raw, uncompressed)
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_share),
-                                    title = "Share original image",
-                                    subtitle = "Uncompressed, unaltered photo file",
+                                    title = stringResource(R.string.share_share_original_image),
+                                    subtitle = stringResource(R.string.share_uncompressed_unaltered_photo_file),
                                     onClick = {
                                         ShareImageExporter.shareOriginalImage(context, item)
                                         onDismissRequest()
@@ -292,8 +292,8 @@ fun ImageShareBottomSheet(
                                 // Option 3: Copy Photo Card to Clipboard
                                 ShareActionRowItem(
                                     icon = painterResource(id = if (isPhotoCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    title = if (isPhotoCopied) "Photo copied!" else "Copy photo",
-                                    subtitle = if (isPhotoCopied) "Copied to clipboard" else "Copy photo card to clipboard",
+                                    title = if (isPhotoCopied) stringResource(R.string.share_photo_copied) else stringResource(R.string.share_copy_photo),
+                                    subtitle = if (isPhotoCopied) stringResource(R.string.share_copied_to_clipboard) else stringResource(R.string.share_copy_photo_card_to_clipboard),
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     iconBgColor = if (isPhotoCopied) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                                     titleColor = if (isPhotoCopied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -331,7 +331,7 @@ fun ImageShareBottomSheet(
                                     val textToCopy = item.extractedText?.takeIf { it.isNotBlank() } ?: item.title
                                     ShareActionRowItem(
                                         icon = painterResource(id = if (isCaptionCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_text),
-                                        title = if (isCaptionCopied) "Caption copied!" else "Copy caption text",
+                                        title = if (isCaptionCopied) stringResource(R.string.share_caption_copied) else stringResource(R.string.share_copy_caption_text),
                                         subtitle = textToCopy,
                                         onClick = {
                                             if (isCaptionCopied) return@ShareActionRowItem

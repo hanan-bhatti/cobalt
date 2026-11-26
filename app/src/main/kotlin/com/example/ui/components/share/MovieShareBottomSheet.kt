@@ -199,7 +199,7 @@ fun MovieShareBottomSheet(
                                 selectedStyle = it
                                 SharePreferencesManager.setMovieShareStyle(context, it)
                             },
-                            styleLabel = { it.displayName },
+                            styleLabel = { context.getString(it.labelResource) },
                             styleIcon = { if (it == MovieShareStyle.THEATRICAL) R.drawable.ic_custom_movie else R.drawable.ic_custom_video },
                             showAttribution = showAttribution,
                             onToggleAttribution = {
@@ -223,8 +223,8 @@ fun MovieShareBottomSheet(
                                 // Option 1: Share Movie Card (PNG)
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_image),
-                                    title = "Share movie card (4K)",
-                                    subtitle = "High-res ${selectedStyle.displayName} cinematic card",
+                                    title = stringResource(R.string.share_share_movie_card_4k),
+                                    subtitle = stringResource(R.string.share_movie_style_summary, stringResource(selectedStyle.labelResource)),
                                     enabled = !isExporting,
                                     trailing = {
                                         if (isExporting) {
@@ -257,7 +257,7 @@ fun MovieShareBottomSheet(
                                                         context = context,
                                                         bitmap = bitmap,
                                                         linkUrl = shareText,
-                                                        chooserTitle = "Share Movie Card"
+                                                        chooserTitle = context.getString(R.string.share_chooser_share_movie_card)
                                                     )
                                                     onDismissRequest()
                                                 } catch (e: Throwable) {
@@ -279,8 +279,8 @@ fun MovieShareBottomSheet(
                                 // Option 2: Share Poster Image Only
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_movie),
-                                    title = "Share poster image",
-                                    subtitle = "Theatrical 2:3 clean poster artwork",
+                                    title = stringResource(R.string.share_share_poster_image),
+                                    subtitle = stringResource(R.string.share_theatrical_2_3_clean_poster_artwork),
                                     trailing = {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_chevron_right),
@@ -290,7 +290,7 @@ fun MovieShareBottomSheet(
                                         )
                                     },
                                     onClick = {
-                                        ShareImageExporter.shareOriginalImage(context, item, "Share Movie Poster")
+                                        ShareImageExporter.shareOriginalImage(context, item, context.getString(R.string.share_share_poster_image))
                                         onDismissRequest()
                                     }
                                 )
@@ -303,8 +303,8 @@ fun MovieShareBottomSheet(
                                 // Option 3: Copy Movie Card to Clipboard
                                 ShareActionRowItem(
                                     icon = painterResource(id = if (isCardCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    title = if (isCardCopied) "Card copied!" else "Copy movie card",
-                                    subtitle = if (isCardCopied) "Copied to clipboard" else "Copy movie card image to clipboard",
+                                    title = if (isCardCopied) stringResource(R.string.share_card_copied) else stringResource(R.string.share_copy_movie_card),
+                                    subtitle = if (isCardCopied) stringResource(R.string.share_copied_to_clipboard) else stringResource(R.string.share_copy_movie_card_image_to_clipboard),
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     iconBgColor = if (isCardCopied) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                                     titleColor = if (isCardCopied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -331,7 +331,7 @@ fun MovieShareBottomSheet(
                                         if (isCardCopied) return@ShareActionRowItem
                                         capturedCallback = { bitmap ->
                                             coroutineScope.launch {
-                                                ShareImageExporter.copyImageToClipboard(context, bitmap, "Movie Card")
+                                                ShareImageExporter.copyImageToClipboard(context, bitmap, context.getString(R.string.share_chooser_movie_card))
                                                 isCardCopied = true
                                                 kotlinx.coroutines.delay(650)
                                                 onDismissRequest()
@@ -361,7 +361,7 @@ fun MovieShareBottomSheet(
 
                                 ShareActionRowItem(
                                     icon = painterResource(id = if (isDetailsCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_text),
-                                    title = if (isDetailsCopied) "Details copied!" else "Copy movie details",
+                                    title = if (isDetailsCopied) stringResource(R.string.share_details_copied) else stringResource(R.string.share_copy_movie_details),
                                     subtitle = "${item.title} synopsis & metadata",
                                     trailing = if (isDetailsCopied) {
                                         {
@@ -385,7 +385,7 @@ fun MovieShareBottomSheet(
                                     onClick = {
                                         if (isDetailsCopied) return@ShareActionRowItem
                                         isDetailsCopied = true
-                                        ShareImageExporter.copyToClipboard(context, movieDetailsText, label = "Movie Details", showToast = false)
+                                        ShareImageExporter.copyToClipboard(context, movieDetailsText, label = context.getString(R.string.share_chooser_movie_details), showToast = false)
                                         coroutineScope.launch {
                                             kotlinx.coroutines.delay(650)
                                             onDismissRequest()

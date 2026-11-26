@@ -18,10 +18,13 @@
 
 package com.example.ui.components.share
 
+import androidx.annotation.StringRes
+import com.example.R
+
 /**
  * Visual styles available for exporting and sharing saved image items.
  */
-enum class ImageShareStyle(val displayName: String) {
-    POLAROID("Polaroid"),
-    MINIMAL("Minimal")
+enum class ImageShareStyle(@StringRes val labelResource: Int) {
+    POLAROID(R.string.share_style_polaroid),
+    MINIMAL(R.string.share_style_minimal)
 }

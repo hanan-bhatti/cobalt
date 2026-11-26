@@ -18,10 +18,13 @@
 
 package com.example.ui.components.share
 
+import androidx.annotation.StringRes
+import com.example.R
+
 /**
  * Visual styles available for exporting and sharing saved movie and anime items.
  */
-enum class MovieShareStyle(val displayName: String) {
-    THEATRICAL("Theatrical"),
-    BACKDROP("Backdrop")
+enum class MovieShareStyle(@StringRes val labelResource: Int) {
+    THEATRICAL(R.string.share_style_theatrical),
+    BACKDROP(R.string.share_style_backdrop)
 }

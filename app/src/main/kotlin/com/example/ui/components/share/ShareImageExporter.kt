@@ -19,6 +19,7 @@
 package com.example.ui.components.share
 
 import android.content.ClipData
+import com.example.R
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -43,7 +44,7 @@ object ShareImageExporter {
         context: Context,
         bitmap: Bitmap,
         linkUrl: String? = null,
-        chooserTitle: String = "Share Link"
+        chooserTitle: String = context.getString(R.string.share_link)
     ) = withContext(Dispatchers.IO) {
         // Automatically copy link to clipboard silently so the user has the tappable link ready
         if (!linkUrl.isNullOrBlank()) {
@@ -69,7 +70,7 @@ object ShareImageExporter {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("Shared Image", uri)
+                clipData = ClipData.newRawUri(context.getString(R.string.share_clip_shared_image), uri)
                 if (!linkUrl.isNullOrBlank()) {
                     // Share image with link only so recipients get visual + clickable URL
                     putExtra(Intent.EXTRA_TEXT, linkUrl)
@@ -120,7 +121,7 @@ object ShareImageExporter {
     fun copyToClipboardSafe(
         context: Context,
         text: String,
-        label: String = "Cobalt Content",
+        label: String = context.getString(R.string.detail_clipboard_content),
         showToast: Boolean = false
     ): CopyStatus {
         if (text.length > 150_000 || text.toByteArray(Charsets.UTF_8).size > 450_000) {
@@ -140,7 +141,7 @@ object ShareImageExporter {
         }
     }
 
-    fun copyToClipboard(context: Context, text: String, label: String = "Cobalt Link", showToast: Boolean = false) {
+    fun copyToClipboard(context: Context, text: String, label: String = context.getString(R.string.share_clip_cobalt_link), showToast: Boolean = false) {
         copyToClipboardSafe(context, text, label, showToast)
     }
 
@@ -148,7 +149,7 @@ object ShareImageExporter {
         context: Context,
         item: SavedItem,
         noteBody: String,
-        chooserTitle: String = "Share Note as Markdown"
+        chooserTitle: String = context.getString(R.string.share_share_as_markdown_md)
     ) = withContext(Dispatchers.IO) {
         val directory = File(context.cacheDir, "shares").also {
             if (!it.exists()) it.mkdirs()
@@ -168,7 +169,7 @@ object ShareImageExporter {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/markdown"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("Note Markdown", uri)
+                clipData = ClipData.newRawUri(context.getString(R.string.share_clip_note_markdown), uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             withContext(Dispatchers.Main) {
@@ -188,7 +189,7 @@ object ShareImageExporter {
         context: Context,
         item: SavedItem,
         noteBody: String,
-        chooserTitle: String = "Share Note"
+        chooserTitle: String = context.getString(R.string.share_chooser_note)
     ) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -208,7 +209,7 @@ object ShareImageExporter {
         context.startActivity(chooser)
     }
 
-    fun shareOriginalImage(context: Context, item: SavedItem, chooserTitle: String = "Share Original Photo") {
+    fun shareOriginalImage(context: Context, item: SavedItem, chooserTitle: String = context.getString(R.string.share_share_original_image)) {
         val path = item.getBestImagePath() ?: return
         try {
             val uri: android.net.Uri = when {
@@ -226,7 +227,7 @@ object ShareImageExporter {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/*"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("Shared Image", uri)
+                clipData = ClipData.newRawUri(context.getString(R.string.share_clip_shared_image), uri)
                 val caption = item.title.takeIf { it.isNotBlank() && !it.startsWith("http") } ?: item.extractedText
                 if (!caption.isNullOrBlank()) {
                     putExtra(Intent.EXTRA_TEXT, caption)
@@ -243,7 +244,7 @@ object ShareImageExporter {
         }
     }
 
-    suspend fun copyImageToClipboard(context: Context, bitmap: Bitmap, label: String = "Cobalt Image"): Boolean = withContext(Dispatchers.IO) {
+    suspend fun copyImageToClipboard(context: Context, bitmap: Bitmap, label: String = context.getString(R.string.share_clip_cobalt_image)): Boolean = withContext(Dispatchers.IO) {
         val directory = File(context.cacheDir, "shares").also {
             if (!it.exists()) it.mkdirs()
         }

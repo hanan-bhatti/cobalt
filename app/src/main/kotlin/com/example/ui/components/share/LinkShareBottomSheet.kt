@@ -198,7 +198,7 @@ fun LinkShareBottomSheet(
                                 selectedStyle = it
                                 SharePreferencesManager.setLinkShareStyle(context, it)
                             },
-                            styleLabel = { if (it == LinkShareStyle.CARD) "Card" else "List" },
+                            styleLabel = { context.getString(it.labelResource) },
                             styleIcon = { if (it == LinkShareStyle.CARD) R.drawable.ic_custom_grid else R.drawable.ic_custom_list },
                             showAttribution = showAttribution,
                             onToggleAttribution = {
@@ -222,8 +222,8 @@ fun LinkShareBottomSheet(
                                 // Option 1: Share as Image (Includes link and copies link to clipboard silently)
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_image),
-                                    title = "Share card image",
-                                    subtitle = "Visual card with link & copies URL",
+                                    title = stringResource(R.string.share_share_card_image),
+                                    subtitle = stringResource(R.string.share_visual_card_with_link_copies_url),
                                     enabled = !isExporting,
                                     trailing = {
                                         if (isExporting) {
@@ -251,7 +251,7 @@ fun LinkShareBottomSheet(
                                                         context = context,
                                                         bitmap = bitmap,
                                                         linkUrl = item.content,
-                                                        chooserTitle = "Share Link"
+                                                        chooserTitle = context.getString(R.string.share_link)
                                                     )
                                                     onDismissRequest()
                                                 } catch (e: Throwable) {
@@ -273,8 +273,8 @@ fun LinkShareBottomSheet(
                                 // Option 2: Share as Text
                                 ShareActionRowItem(
                                     icon = painterResource(id = R.drawable.ic_custom_text),
-                                    title = "Share text link",
-                                    subtitle = "Direct link URL and title",
+                                    title = stringResource(R.string.share_share_text_link),
+                                    subtitle = stringResource(R.string.share_direct_link_url_and_title),
                                     trailing = {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_share),
@@ -297,8 +297,8 @@ fun LinkShareBottomSheet(
                                 // Option 3: Copy URL (Shows in-button success state with ic_custom_copy_success)
                                 ShareActionRowItem(
                                     icon = painterResource(id = if (isCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
-                                    title = if (isCopied) "Link copied!" else "Copy link",
-                                    subtitle = if (isCopied) "Copied to clipboard" else item.content,
+                                    title = if (isCopied) stringResource(R.string.share_link_copied) else stringResource(R.string.share_copy_link),
+                                    subtitle = if (isCopied) stringResource(R.string.share_copied_to_clipboard) else item.content,
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     iconBgColor = if (isCopied) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                                     titleColor = if (isCopied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

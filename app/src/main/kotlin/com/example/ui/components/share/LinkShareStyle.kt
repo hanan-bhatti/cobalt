@@ -18,10 +18,13 @@
 
 package com.example.ui.components.share
 
+import androidx.annotation.StringRes
+import com.example.R
+
 /**
  * Visual presentation style for exported link cards.
  */
-enum class LinkShareStyle(val displayName: String) {
-    CARD("Card"),
-    LIST("List")
+enum class LinkShareStyle(@StringRes val labelResource: Int) {
+    CARD(R.string.share_style_card),
+    LIST(R.string.share_style_list)
 }
