@@ -1663,7 +1663,7 @@ fun FolderCustomizerDialog(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.folders_screen_delete_folder)) },
-            text = { Text("Are you sure you want to delete the folder \"${folder.name}\"? This won't delete saved items in it, only the folder itself.") },
+            text = { Text(stringResource(R.string.folders_delete_confirmation, folder.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {

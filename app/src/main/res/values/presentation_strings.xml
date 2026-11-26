@@ -1091,4 +1091,5 @@
         <item quantity="one">%1$s folder selected</item>
         <item quantity="other">%1$s folders selected</item>
     </plurals>
+    <string name="folders_delete_confirmation">Delete “%1$s”? Your saved items will stay.</string>
 </resources>
