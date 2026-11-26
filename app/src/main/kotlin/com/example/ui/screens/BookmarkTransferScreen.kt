@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -198,7 +199,7 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
         return
     }
     if (section == "links") {
-        TransferSheet("Review links", if (parsed.entries.size > 100) "Showing the first 100 entries. All supported entries will be imported." else "Titles, addresses and descriptions from your file.",
+        TransferSheet(stringResource(R.string.bookmark_review_links), if (parsed.entries.size > 100) "Showing the first 100 entries. All supported entries will be imported." else "Titles, addresses and descriptions from your file.",
             onDismiss = { section = "overview" }, action = {
                 FilledTonalButton(onClick = { section = "overview" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
             }) {
@@ -222,9 +223,9 @@ private fun BookmarkImportReview(state: BookmarkTransferController.State, transf
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_review_import))
             ExpressiveSettingsGroup {
-                BookmarkReviewCard("Review folders", if (state.singleFolder) "One destination · ${state.destination}" else "Keep folders · rename or choose destinations",
+                BookmarkReviewCard(stringResource(R.string.bookmark_review_folders), if (state.singleFolder) stringResource(R.string.bookmark_one_destination, state.destination) else stringResource(R.string.bookmark_keep_folders),
                     R.drawable.ic_custom_folder_open, connectedPillShape(0, 2)) { section = "folders" }
-                BookmarkReviewCard("Review links", "Check titles, addresses and descriptions", R.drawable.ic_transfer_bookmarks, connectedPillShape(1, 2)) { section = "links" }
+                BookmarkReviewCard(stringResource(R.string.bookmark_review_links), stringResource(R.string.bookmark_review_links_description), R.drawable.ic_transfer_bookmarks, connectedPillShape(1, 2)) { section = "links" }
             }
         }
         if (state.duplicates > 0 || state.trashLinks > 0 || parsed.skipped > 0) item {
@@ -246,7 +247,7 @@ private fun BookmarkImportFolders(state: BookmarkTransferController.State, trans
     var choosingExisting by remember { mutableStateOf(false) }
     var destinationPath by remember { mutableStateOf<List<String>?>(null) }
     val names = state.mapping.values.map { it.trim() }
-    TransferSheet("Review folders", "Keep the file's folders or put all links in one destination.", onBack, action = {
+    TransferSheet(stringResource(R.string.bookmark_review_folders), "Keep the file's folders or put all links in one destination.", onBack, action = {
         FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
     }) {
         item {
@@ -305,7 +306,7 @@ private fun BookmarkExportReview(state: BookmarkTransferController.State, transf
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }) {
         item { TransferOverviewCounts(listOf("Links selected" to count(state.exportCount), "Folders" to if (state.allFolders) "All" else count(state.selectedFolders.size))) }
-        item { BookmarkReviewCard("Choose links & folders", if (state.allFolders) "All links · ${if (state.includeArchived) "with" else "without"} archived links" else "${count(state.selectedFolders.size)} folders selected",
+        item { BookmarkReviewCard(stringResource(R.string.bookmark_choose_contents), if (state.allFolders) stringResource(if (state.includeArchived) R.string.bookmark_all_with_archive else R.string.bookmark_all_without_archive) else pluralStringResource(R.plurals.bookmark_selected_folder_count, state.selectedFolders.size, count(state.selectedFolders.size)),
             R.drawable.ic_custom_folder_open) { choosing = true } }
         item {
             TransferCard {
@@ -331,7 +332,7 @@ private fun BookmarkExportSelection(state: BookmarkTransferController.State, tra
     var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val details = remember(folders) { folders.associateBy { it.name } }
     val visible = remember(state.exportFolders, search) { state.exportFolders.filter { it.contains(search.trim(), ignoreCase = true) } }
-    TransferSheet("Choose links & folders", "${count(state.exportCount)} links selected for export", onBack, action = {
+    TransferSheet(stringResource(R.string.bookmark_choose_contents), "${count(state.exportCount)} links selected for export", onBack, action = {
         FilledTonalButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
     }) {
         item {

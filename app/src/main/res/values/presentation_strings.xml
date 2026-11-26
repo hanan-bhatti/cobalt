@@ -1079,4 +1079,16 @@
     <string name="media_chart_range_30_days">30D</string>
     <string name="media_chart_activity_on">Activity on %1$s</string>
     <string name="media_chart_range_total">Total items · %1$s</string>
+    <string name="bookmark_review_folders">Review folders</string>
+    <string name="bookmark_one_destination">Destination: %1$s</string>
+    <string name="bookmark_keep_folders">Keep folders, rename them or choose destinations</string>
+    <string name="bookmark_review_links">Review links</string>
+    <string name="bookmark_review_links_description">Check titles, addresses and descriptions</string>
+    <string name="bookmark_choose_contents">Choose links &amp; folders</string>
+    <string name="bookmark_all_with_archive">All links, including archived links</string>
+    <string name="bookmark_all_without_archive">All links except archived links</string>
+    <plurals name="bookmark_selected_folder_count">
+        <item quantity="one">%1$s folder selected</item>
+        <item quantity="other">%1$s folders selected</item>
+    </plurals>
 </resources>
