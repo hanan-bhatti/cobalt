@@ -31,14 +31,14 @@ data class CobaltBlurSettings(
     val fallbackOpacity: Float = DEFAULT_FALLBACK_OPACITY
 ) {
     companion object {
-        const val DEFAULT_BLUR_RADIUS_DP = 25
-        const val DEFAULT_TINT_STRENGTH = 0.30f
-        const val DEFAULT_NOISE_FACTOR = 0.02f
-        const val DEFAULT_INPUT_SCALE = 0.50f
+        const val DEFAULT_BLUR_RADIUS_DP = 20
+        const val DEFAULT_TINT_STRENGTH = 0.36f
+        const val DEFAULT_NOISE_FACTOR = 0.00f
+        const val DEFAULT_INPUT_SCALE = 0.25f
         const val DEFAULT_EFFECT_ALPHA = 1.00f
-        const val DEFAULT_VIBRANCY = 0.15f
+        const val DEFAULT_VIBRANCY = 0.00f
         const val DEFAULT_EDGE_FADE = 0.00f
-        const val DEFAULT_FALLBACK_OPACITY = 0.90f
+        const val DEFAULT_FALLBACK_OPACITY = 0.94f
     }
 }
 

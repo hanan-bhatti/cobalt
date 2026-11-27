@@ -419,7 +419,11 @@ fun MediaHubContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                itemsIndexed(mediaItems, key = { _, item -> item.id }) { index, item ->
+                itemsIndexed(
+                    items = mediaItems,
+                    key = { _, item -> item.id },
+                    contentType = { _, item -> item.getBestImagePath() != null }
+                ) { index, item ->
                     MediaItemCard(
                         item = item,
                         onClick = { onMediaClick(item) },

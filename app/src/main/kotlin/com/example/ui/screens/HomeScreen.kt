@@ -1002,7 +1002,11 @@ fun HomeScreen(
                                             HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
                                         }
                                     }
-                                    itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+                                    itemsIndexed(
+                                        items = items,
+                                        key = { _, item -> item.id },
+                                        contentType = { _, item -> "${item.type.name}_${!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()}_${item.isUnavailable}" }
+                                    ) { index, item ->
                                         val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
                                         val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
                                         val nextDayKey = if (showEditorialDayHeaders && index < items.lastIndex) dayKeys[index + 1] else null
@@ -1137,7 +1141,10 @@ fun HomeScreen(
                                                 }
                                             }
                                         }
-                                        item(key = item.id) {
+                                        item(
+                                            key = item.id,
+                                            contentType = "${item.type.name}_${!item.thumbnailPath.isNullOrBlank()}_${item.isUnavailable}"
+                                        ) {
                                             ArchiveItemCard(
                                                 item = item,
                                                 onClick = {

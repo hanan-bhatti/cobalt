@@ -419,8 +419,13 @@ fun ClassicArchiveItemCard(
                 val cDesc = resolveCardDescription(item)
                 if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
                     Spacer(modifier = Modifier.height(4.dp))
+                    val primaryColor = MaterialTheme.colorScheme.primary
+                    val codeFont = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily
+                    val parsedDesc = remember(cDesc, primaryColor, codeFont) {
+                        parseMarkdown(cDesc, primaryColor, codeFontFamily = codeFont)
+                    }
                     Text(
-                        text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary, codeFontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily),
+                        text = parsedDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         maxLines = 2,
