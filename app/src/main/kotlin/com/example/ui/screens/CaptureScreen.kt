@@ -130,6 +130,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.R
+import com.example.ui.labelResource
 import com.example.ui.theme.CategoryAudio
 import com.example.ui.theme.CategoryCode
 import com.example.ui.theme.CategoryImage
@@ -2031,7 +2032,7 @@ fun CaptureScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = t.displayName,
+                                        text = stringResource(t.labelResource),
                                         color = if (isSelected) catColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 12.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
