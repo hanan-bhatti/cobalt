@@ -463,10 +463,17 @@ fun VideoPlayer(
                     val activePosition = if (isDraggingSlider) sliderDragPositionMs.toLong() else currentPositionMs
                     val totalDuration = if (durationMs > 0) durationMs else 1L
                     val progressFraction = (activePosition.toFloat() / totalDuration.toFloat()).coerceIn(0f, 1f)
+                    val seekSliderState = rememberSliderState(value = progressFraction)
+                    LaunchedEffect(progressFraction, isDraggingSlider) {
+                        if (!isDraggingSlider && seekSliderState.value != progressFraction) {
+                            seekSliderState.value = progressFraction
+                        }
+                    }
 
                     Slider(
-                        value = progressFraction,
+                        state = seekSliderState,
                         onValueChange = { fraction ->
+                            seekSliderState.value = fraction
                             isDraggingSlider = true
                             sliderDragPositionMs = fraction * totalDuration
                             lastInteractionTime = System.currentTimeMillis()
