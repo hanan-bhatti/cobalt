@@ -1314,7 +1314,7 @@ fun FolderBrowseItemRow(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         val transcript = item.extractedText ?: item.content
                                         Text(
-                                            text = if (transcript.isNotBlank()) transcript.trim().take(150) else "No transcription text available.",
+                                            text = if (transcript.isNotBlank()) transcript.trim().take(150) else stringResource(R.string.folder_no_transcription),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 3,

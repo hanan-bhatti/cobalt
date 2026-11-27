@@ -846,7 +846,7 @@ fun DetailScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = if (isDescCopied) "Copied!" else "Copy",
+                                    text = stringResource(if (isDescCopied) R.string.survey_ui_copied else R.string.detail_screen_a11y_copy),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary

@@ -1369,4 +1369,5 @@
     <string name="capture_select_video">Choose video</string>
     <string name="capture_extracted_text">Extracted text</string>
     <string name="capture_notes_description">Notes / description</string>
+    <string name="folder_no_transcription">No transcription available.</string>
 </resources>
