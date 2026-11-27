@@ -316,7 +316,7 @@ private fun TheatricalStyleCard(
                 val taglineText = item.tagline?.takeIf { it.isNotBlank() } ?: item.extractedText?.takeIf { it.isNotBlank() }
                 if (!taglineText.isNullOrBlank()) {
                     Text(
-                        text = "\"$taglineText\"",
+                        text = stringResource(R.string.share_movie_tagline, taglineText),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = cobaltTypography.textFontFamily,
                             fontStyle = FontStyle.Italic,
@@ -490,7 +490,7 @@ private fun BackdropStyleCard(
                 val taglineText = item.tagline?.takeIf { it.isNotBlank() } ?: item.extractedText?.takeIf { it.isNotBlank() }
                 if (!taglineText.isNullOrBlank()) {
                     Text(
-                        text = "\"$taglineText\"",
+                        text = stringResource(R.string.share_movie_tagline, taglineText),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = cobaltTypography.textFontFamily,
                             fontStyle = FontStyle.Italic,
