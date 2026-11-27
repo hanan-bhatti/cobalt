@@ -313,7 +313,7 @@ fun AudioPlayerComponent(
                         .bounceClick()
                 ) {
                     Text(
-                        text = "${if (playbackSpeed == 1f) "1" else if (playbackSpeed == 1.25f) "1.25" else if (playbackSpeed == 1.5f) "1.5" else "2"}x",
+                        text = stringResource(R.string.audio_playback_speed, java.text.NumberFormat.getNumberInstance().format(playbackSpeed)),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp

@@ -1337,4 +1337,5 @@
         <item quantity="one">%1$d saved item</item>
         <item quantity="other">%1$d saved items</item>
     </plurals>
+    <string name="audio_playback_speed">%1$sx</string>
 </resources>
