@@ -289,7 +289,7 @@ fun MoveToFolderDialog(
                                                     ) {
                                                         Text(
                                                             text = stringResource(R.string.move_to_folder_dialog_suggested),
-                                                            fontSize = 9.sp,
+                                                            style = MaterialTheme.typography.labelSmall,
                                                             fontWeight = FontWeight.SemiBold,
                                                             color = folderColor,
                                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)

@@ -89,7 +89,7 @@ fun LegalScreen(
                             if (subtitle != null) {
                                 Text(
                                     text = subtitle,
-                                    fontSize = 10.sp,
+                                    style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
                                     letterSpacing = 1.sp
@@ -162,7 +162,7 @@ fun FaqScreen(
                         Text(stringResource(R.string.legal_screen_faq), fontWeight = FontWeight.Bold)
                         Text(
                             text = pluralStringResource(R.plurals.faq_question_count, entries.size, entries.size),
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )
                     }
@@ -280,7 +280,7 @@ private fun FaqCard(entry: FaqEntry, index: Int) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = entry.answer,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

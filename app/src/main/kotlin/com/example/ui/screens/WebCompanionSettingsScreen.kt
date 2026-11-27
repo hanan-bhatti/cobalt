@@ -160,7 +160,7 @@ fun WebCompanionSettingsScreen(
                             // Pulsing dot indicator
                             Surface(
                                 shape = CircleShape,
-                                color = if (isRunning) androidx.compose.ui.graphics.Color(0xFF22C55E) else MaterialTheme.colorScheme.outlineVariant,
+                                color = if (isRunning) com.example.ui.theme.SuccessGreen else MaterialTheme.colorScheme.outlineVariant,
                                 modifier = Modifier.size(12.dp)
                             ) {}
                         }
@@ -199,7 +199,7 @@ fun WebCompanionSettingsScreen(
                                             text = serverUrl.orEmpty(),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Icon(
@@ -256,7 +256,7 @@ fun WebCompanionSettingsScreen(
                                             text = if (activePin.length == 4) "${activePin[0]}  ${activePin[1]}  ${activePin[2]}  ${activePin[3]}" else activePin,
                                             style = MaterialTheme.typography.headlineMedium,
                                             fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily,
                                             letterSpacing = 4.sp,
                                             color = MaterialTheme.colorScheme.primary
                                         )

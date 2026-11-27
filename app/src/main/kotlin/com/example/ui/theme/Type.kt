@@ -24,36 +24,45 @@
  import androidx.compose.ui.text.font.FontWeight
  import androidx.compose.ui.unit.sp
 
- // Set of Material typography styles to start with
+ // Modular UI/UX type scale anchored at 16.sp base reading body.
+ // Display & Headlines carry editorial Serif character; UI Titles/Body/Labels use crisp SansSerif rhythm.
  val Typography = Typography(
      displayLarge = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.Serif,
          fontWeight = FontWeight.SemiBold,
-         fontSize = 34.sp,
-         lineHeight = 40.sp,
-         letterSpacing = 0.sp
+         fontSize = 32.sp,
+         lineHeight = 38.sp,
+         letterSpacing = (-0.25).sp
      ),
      displayMedium = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.Serif,
-         fontWeight = FontWeight.SemiBold,
+         fontWeight = FontWeight.Bold,
          fontSize = 28.sp,
          lineHeight = 34.sp,
-         letterSpacing = 0.sp
+         letterSpacing = (-0.2).sp
      ),
-     headlineLarge = TextStyle(
+     displaySmall = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.Serif,
          fontWeight = FontWeight.SemiBold,
          fontSize = 24.sp,
          lineHeight = 30.sp,
+         letterSpacing = (-0.15).sp
+     ),
+     headlineLarge = TextStyle(
+         textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+         fontFamily = FontFamily.Serif,
+         fontWeight = FontWeight.Bold,
+         fontSize = 22.sp,
+         lineHeight = 28.sp,
          letterSpacing = 0.sp
      ),
      headlineMedium = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.Serif,
-         fontWeight = FontWeight.SemiBold,
+         fontWeight = FontWeight.Bold,
          fontSize = 20.sp,
          lineHeight = 26.sp,
          letterSpacing = 0.sp
@@ -69,56 +78,56 @@
      titleLarge = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
-         fontWeight = FontWeight.Medium,
-         fontSize = 16.sp,
-         lineHeight = 22.sp,
+         fontWeight = FontWeight.SemiBold,
+         fontSize = 17.sp,
+         lineHeight = 23.sp,
          letterSpacing = 0.sp
      ),
      titleMedium = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
-         fontWeight = FontWeight.Medium,
-         fontSize = 14.sp,
+         fontWeight = FontWeight.SemiBold,
+         fontSize = 15.sp,
          lineHeight = 20.sp,
-         letterSpacing = 0.15.sp
+         letterSpacing = 0.1.sp
      ),
      titleSmall = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
-         fontWeight = FontWeight.Medium,
-         fontSize = 13.sp,
-         lineHeight = 18.sp,
+         fontWeight = FontWeight.SemiBold,
+         fontSize = 14.sp,
+         lineHeight = 19.sp,
          letterSpacing = 0.1.sp
      ),
      bodyLarge = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
          fontWeight = FontWeight.Normal,
-         fontSize = 15.sp,
-         lineHeight = 22.sp,
-         letterSpacing = 0.15.sp
+         fontSize = 16.sp,
+         lineHeight = 24.sp,
+         letterSpacing = 0.1.sp
      ),
      bodyMedium = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
          fontWeight = FontWeight.Normal,
-         fontSize = 13.sp,
-         lineHeight = 19.sp,
+         fontSize = 14.sp,
+         lineHeight = 20.sp,
          letterSpacing = 0.1.sp
      ),
      bodySmall = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
          fontWeight = FontWeight.Normal,
-         fontSize = 11.sp,
-         lineHeight = 15.sp,
-         letterSpacing = 0.1.sp
+         fontSize = 12.5.sp,
+         lineHeight = 17.5.sp,
+         letterSpacing = 0.15.sp
      ),
      labelLarge = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
-         fontWeight = FontWeight.Medium,
-         fontSize = 13.sp,
+         fontWeight = FontWeight.SemiBold,
+         fontSize = 14.sp,
          lineHeight = 18.sp,
          letterSpacing = 0.1.sp
      ),
@@ -126,16 +135,16 @@
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
          fontWeight = FontWeight.Medium,
-         fontSize = 11.sp,
-         lineHeight = 15.sp,
-         letterSpacing = 0.5.sp
+         fontSize = 12.sp,
+         lineHeight = 16.sp,
+         letterSpacing = 0.3.sp
      ),
      labelSmall = TextStyle(
          textDirection = androidx.compose.ui.text.style.TextDirection.Content,
          fontFamily = FontFamily.SansSerif,
          fontWeight = FontWeight.Medium,
-         fontSize = 10.sp,
+         fontSize = 10.5.sp,
          lineHeight = 14.sp,
-         letterSpacing = 0.5.sp
+         letterSpacing = 0.4.sp
      )
  )

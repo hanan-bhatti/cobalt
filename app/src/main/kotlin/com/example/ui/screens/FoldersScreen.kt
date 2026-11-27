@@ -300,7 +300,7 @@ fun FoldersScreen(
                             title = {
                                 Text(
                                     text = stringResource(R.string.folders_screen_folders),
-                                    fontSize = 24.sp,
+                                    style = MaterialTheme.typography.displaySmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
@@ -518,8 +518,8 @@ fun FoldersScreen(
                         .size(56.dp)
                         .clip(CircleShape)
                         .hazeEffect(state = gridHazeState, style = HazeStyle(
-                            backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                            tint = HazeTint(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = blurOpacity)),
+                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
                             blurRadius = blurRadius.dp,
                             noiseFactor = 0.02f
                         ))
@@ -549,8 +549,8 @@ fun FoldersScreen(
                             focusedElevation = 0.dp,
                             hoveredElevation = 0.dp
                         ),
-                        containerColor = if (useBlurGrid) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        containerColor = if (useBlurGrid) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         modifier = folderFabModifier
                             .bounceClick(folderInteractionSource)
                             .clip(CircleShape)
@@ -655,7 +655,7 @@ fun SystemCategoryCard(
             }
             Text(
                 text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = baseColor.copy(alpha = 0.8f)
             )
         }
@@ -736,7 +736,7 @@ fun PinnedFolderCard(
                 }
                 Text(
                     text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                 )
             }
@@ -807,7 +807,7 @@ fun FolderDirectoryItem(
                     )
                     Text(
                         text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = themeColor.copy(alpha = 0.8f)
                     )
                 }
@@ -881,12 +881,12 @@ fun FolderContentsBrowser(
                                 folderName == "Archive" -> stringResource(R.string.folders_archive_title)
                                 else -> folderName
                             },
-                            fontSize = 20.sp,
+                            style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = pluralStringResource(R.plurals.folders_item_count, folderItems.size, folderItems.size),
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )
                     }
@@ -1002,7 +1002,7 @@ fun FolderContentsBrowser(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.folders_screen_save_links_or_files_then_assign_them_to_this_folder_to),
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
@@ -1280,8 +1280,7 @@ fun FolderBrowseItemRow(
                                 ) {
                                     Text(
                                         text = item.content.trim().take(180),
-                                        style = if (item.type == SavedItemType.CODE) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
-                                        fontFamily = if (item.type == SavedItemType.CODE) androidx.compose.ui.text.font.FontFamily.Monospace else androidx.compose.ui.text.font.FontFamily.Default,
+                                        style = if (item.type == SavedItemType.CODE) com.example.ui.theme.LocalCobaltTypography.current.codeBlock else MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(8.dp),
                                         maxLines = 3,
@@ -1430,7 +1429,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(stringResource(if (isExpanded) R.string.folder_hide_details else R.string.folder_show_details), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(if (isExpanded) R.string.folder_hide_details else R.string.folder_show_details), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         showContextMenu = false
                         isExpanded = !isExpanded
@@ -1453,7 +1452,7 @@ fun FolderBrowseItemRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            text = { Text(stringResource(R.string.folders_screen_open_in_browser), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                            text = { Text(stringResource(R.string.folders_screen_open_in_browser), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                             onClick = {
                                 showContextMenu = false
                                 com.example.util.CobaltCustomTabsLauncher.launch(
@@ -1480,7 +1479,7 @@ fun FolderBrowseItemRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            text = { Text(stringResource(R.string.folders_screen_copy_to_clipboard), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                            text = { Text(stringResource(R.string.folders_screen_copy_to_clipboard), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                             onClick = {
                                 showContextMenu = false
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -1504,7 +1503,7 @@ fun FolderBrowseItemRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            text = { Text(stringResource(R.string.folders_screen_listen_play_audio), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                            text = { Text(stringResource(R.string.folders_screen_listen_play_audio), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                             onClick = {
                                 showContextMenu = false
                                 onClick()
@@ -1530,7 +1529,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(stringResource(R.string.folders_screen_move_assign_folders), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(R.string.folders_screen_move_assign_folders), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         showContextMenu = false
                         showMoveDialog = true
@@ -1552,7 +1551,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         showContextMenu = false
                         if (isArchived) {
@@ -1577,7 +1576,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(stringResource(R.string.folders_screen_share), fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(stringResource(R.string.folders_screen_share), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         showContextMenu = false
                         viewModel.shareItem(item, context)
@@ -1598,7 +1597,7 @@ fun FolderBrowseItemRow(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    text = { Text(viewModel.deletionAction(), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
+                    text = { Text(viewModel.deletionAction(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         showContextMenu = false
                         confirmDelete = true

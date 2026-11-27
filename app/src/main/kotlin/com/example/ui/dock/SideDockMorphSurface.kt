@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /** The miniature and the real dock render the same surface and transform, at different scale. */
@@ -36,7 +37,13 @@ internal fun SideDockMorphSurface(
     val baseSurface = if (useBlur) colors.surfaceContainerHigh.copy(
         alpha = (blurOpacity + 0.35f).coerceIn(0.45f, 0.82f)
     ) else colors.surfaceContainerHigh
-    val handleColor = if (useBlur) colors.primary.copy(alpha = handleOpacity.coerceIn(0.6f, 1f)) else colors.primary
+    val primaryLum = colors.primary.luminance()
+    val balancedHandle = if (primaryLum > 0.88f || primaryLum < 0.08f) {
+        lerp(colors.primary, colors.surfaceContainerHighest, 0.22f)
+    } else {
+        colors.primary
+    }
+    val handleColor = if (useBlur) balancedHandle.copy(alpha = handleOpacity.coerceIn(0.6f, 1f)) else balancedHandle
     val shape = if (side == "Right") RoundedCornerShape(
         topStart = morph.innerCornerDp.dp, bottomStart = morph.innerCornerDp.dp,
         topEnd = morph.outerCornerDp.dp, bottomEnd = morph.outerCornerDp.dp

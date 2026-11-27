@@ -43,11 +43,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -101,7 +106,8 @@ fun ArchiveItemCard(
     onLongClick: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    cardStyle: String = LocalArchiveCardStyle.current
+    cardStyle: String = LocalArchiveCardStyle.current,
+    showDateOnlyTime: Boolean = false
 ) {
     val activeStyle = cardStyle.ifBlank { LocalArchiveCardStyle.current }
     if (activeStyle == SettingsRepository.CARD_STYLE_CLASSIC) {
@@ -132,7 +138,8 @@ fun ArchiveItemCard(
             folderColors = folderColors,
             onLongClick = onLongClick,
             sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope
+            animatedVisibilityScope = animatedVisibilityScope,
+            showDateOnlyTime = showDateOnlyTime
         )
     }
 }
@@ -344,7 +351,7 @@ fun ClassicArchiveItemCard(
                 if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
+                        text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary, codeFontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         maxLines = 2,
@@ -854,7 +861,7 @@ fun ClassicArchiveItemRow(
                     if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
+                            text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary, codeFontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             maxLines = 1,
@@ -1157,6 +1164,12 @@ private fun EditorialSelectionIndicator(
     }
 }
 
+private class SwissGridSeamState {
+    var isLeftColumn: Boolean = true
+    var isRightColumn: Boolean = false
+    var topMediaHeightPx: Float = 0f
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun EditorialArchiveItemCard(
@@ -1171,14 +1184,15 @@ fun EditorialArchiveItemCard(
     folderColors: Map<String, String> = emptyMap(),
     onLongClick: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    showDateOnlyTime: Boolean = false
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
 
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.03f else 1.0f,
+        targetValue = if (isSelected) 0.985f else 1.0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "editorial_card_scale"
     )
@@ -1191,39 +1205,60 @@ fun EditorialArchiveItemCard(
         }
     }
 
-    val cDesc = resolveCardDescription(item)
-    val relDate = remember(item.timestamp) { formatRelativeDate(context, item.timestamp) }
-    val metaText = remember(context, item.folders, item.type, item.mediaType, relDate) {
-        editorialMetaSummary(context, item, relDate)
+    val displayTitle = item.displayTitle(context)
+    val cDesc = remember(item.id, item.content, item.linkDescription, item.extractedText, displayTitle) {
+        resolveEditorialExcerpt(item, displayTitle)
     }
+    val isQuoteStyle = item.type == SavedItemType.TEXT &&
+        (cDesc.startsWith("\"") || cDesc.startsWith("\u201C"))
+    val datePillText = remember(context, item.timestamp, showDateOnlyTime) {
+        formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime)
+    }
+    val isGitHubLink = item.type == SavedItemType.LINK &&
+        item.content.contains("github.com", ignoreCase = true)
+    val rawDisplayImage = item.getBestImagePath()
+    val hasLinkImage = item.type == SavedItemType.LINK &&
+        rawDisplayImage.isNotNullOrBlank() &&
+        !shouldSkipCroppedOgBanner(item, rawDisplayImage)
+    val isPurePhotoTile = (item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO) &&
+        !item.isUnavailable &&
+        rawDisplayImage.isNotNullOrBlank() &&
+        item.title.isBlank() &&
+        item.extractedText.isNullOrBlank() &&
+        item.folders.isEmpty()
+
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val solidHairlineColor = MaterialTheme.colorScheme.outlineVariant.compositeOver(backgroundColor)
+    val seamState = remember { SwissGridSeamState() }
 
     Box(
-        modifier = modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
+        modifier = modifier
+            .fillMaxWidth()
+            .onPlaced { coords ->
+                val x = coords.positionInParent().x
+                val parentW = coords.parentLayoutCoordinates?.size?.width?.toFloat() ?: 0f
+                seamState.isLeftColumn = x < 4f
+                seamState.isRightColumn = parentW > 0f && x >= 4f
+            }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
     ) {
-        Card(
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isSelected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                }
-            ),
-            border = BorderStroke(
-                width = if (isSelected) 1.5.dp else 0.5.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 3.dp else 0.dp),
+        Surface(
+            shape = RectangleShape,
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
+            } else {
+                backgroundColor
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .maybeSharedBounds(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     key = "card_${item.id}",
-                    clipShape = RoundedCornerShape(18.dp),
+                    clipShape = RectangleShape,
                     enabled = enableSharedBounds
                 )
                 .combinedClickable(
@@ -1232,69 +1267,146 @@ fun EditorialArchiveItemCard(
                     onClick = onClick,
                     onLongClick = onLongClick ?: { showContextMenu = true }
                 )
+                .drawWithContent {
+                    drawContent()
+                    val strokePx = 1.dp.toPx()
+                    val halfPx = strokePx / 2f
+                    val mediaH = seamState.topMediaHeightPx.coerceIn(0f, size.height)
+
+                    // Center 1dp vertical seam (0.5dp per adjacent edge to prevent double opacity)
+                    if (seamState.isLeftColumn) {
+                        val lineX = size.width - (halfPx / 2f)
+                        if (mediaH > 0f) {
+                            drawLine(
+                                color = backgroundColor,
+                                start = Offset(lineX, 0f),
+                                end = Offset(lineX, mediaH),
+                                strokeWidth = halfPx
+                            )
+                        }
+                        if (mediaH < size.height) {
+                            drawLine(
+                                color = solidHairlineColor,
+                                start = Offset(lineX, mediaH),
+                                end = Offset(lineX, size.height),
+                                strokeWidth = halfPx
+                            )
+                        }
+                    } else if (seamState.isRightColumn) {
+                        val lineX = halfPx / 2f
+                        if (mediaH > 0f) {
+                            drawLine(
+                                color = backgroundColor,
+                                start = Offset(lineX, 0f),
+                                end = Offset(lineX, mediaH),
+                                strokeWidth = halfPx
+                            )
+                        }
+                        if (mediaH < size.height) {
+                            drawLine(
+                                color = solidHairlineColor,
+                                start = Offset(lineX, mediaH),
+                                end = Offset(lineX, size.height),
+                                strokeWidth = halfPx
+                            )
+                        }
+                    }
+
+                    // Bottom 1dp seam (background cut on pure full-bleed photo tiles, hairline otherwise)
+                    val bottomY = size.height - halfPx
+                    drawLine(
+                        color = if (isPurePhotoTile) backgroundColor else solidHairlineColor,
+                        start = Offset(0f, bottomY),
+                        end = Offset(size.width, bottomY),
+                        strokeWidth = strokePx
+                    )
+                }
                 .testTag("item_card_${item.id}")
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 when (item.type) {
                     SavedItemType.TEXT -> {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            if (isSelectionMode) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
+                        SideEffect { seamState.topMediaHeightPx = 0f }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    text = displayTitle,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 6.dp)
+                                )
+                                if (isSelectionMode) {
                                     EditorialSelectionIndicator(isSelected = isSelected)
+                                } else {
+                                    EditorialDatePill(text = datePillText, overMedia = false, isDark = isDark)
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
                             }
 
-                            Text(
-                                text = item.displayTitle(context),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                            if (cDesc.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(5.dp))
                                 Text(
-                                    text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = cDesc,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontStyle = if (isQuoteStyle) FontStyle.Italic else FontStyle.Normal
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.84f),
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EditorialQuietFooter(metaText = metaText)
+                            val folderTag = item.folders.firstOrNull().orEmpty()
+                            if (folderTag.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = folderTag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
                     SavedItemType.IMAGE, SavedItemType.VIDEO -> {
-                        // Full-bleed 0dp top hero media
-                        val displayImage = item.getBestImagePath()
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(132.dp)
+                                .onPlaced { coords -> seamState.topMediaHeightPx = coords.size.height.toFloat() }
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
                             if (item.isUnavailable) {
-                                com.example.ui.components.UnavailableMediaPlaceholder(Modifier.fillMaxSize())
-                            } else if (displayImage.isNotNullOrBlank()) {
+                                com.example.ui.components.UnavailableMediaPlaceholder(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(148.dp)
+                                )
+                            } else if (rawDisplayImage.isNotNullOrBlank()) {
                                 AsyncImage(
-                                    model = displayImage,
+                                    model = rawDisplayImage,
                                     contentDescription = item.title,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 124.dp, max = 230.dp)
                                 )
                                 if (item.type == SavedItemType.VIDEO) {
                                     Box(
                                         modifier = Modifier
                                             .size(34.dp)
-                                            .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                            .background(Color.Black.copy(alpha = 0.50f), CircleShape)
                                             .align(Alignment.Center),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1302,13 +1414,15 @@ fun EditorialArchiveItemCard(
                                             painter = painterResource(id = R.drawable.ic_custom_play),
                                             contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                             tint = Color.White,
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
                                     }
                                 }
                             } else {
                                 Box(
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(132.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -1320,102 +1434,147 @@ fun EditorialArchiveItemCard(
                                 }
                             }
 
-                            if (isSelectionMode) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                            ) {
+                                if (isSelectionMode) {
+                                    EditorialSelectionIndicator(isSelected = isSelected)
+                                } else {
+                                    EditorialDatePill(text = datePillText, overMedia = true, isDark = isDark)
+                                }
+                            }
+                        }
+
+                        if (!isPurePhotoTile) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = displayTitle,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                if (cDesc.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = cDesc,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                val meta = editorialMetaSummary(context, item, includeDate = null)
+                                if (meta.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    SavedItemType.LINK -> {
+                        if (hasLinkImage) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(114.dp)
+                                    .onPlaced { coords -> seamState.topMediaHeightPx = coords.size.height.toFloat() }
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            ) {
+                                AsyncImage(
+                                    model = rawDisplayImage,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(8.dp)
                                 ) {
-                                    EditorialSelectionIndicator(isSelected = isSelected)
-                                }
-                            } else if (item.extractedText.isNotNullOrBlank()) {
-                                Surface(
-                                    color = Color.Black.copy(alpha = 0.62f),
-                                    shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_ocr),
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(11.dp)
-                                        )
-                                        Text(
-                                            text = "OCR",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White
-                                        )
+                                    if (isSelectionMode) {
+                                        EditorialSelectionIndicator(isSelected = isSelected)
+                                    } else {
+                                        EditorialDatePill(text = datePillText, overMedia = true, isDark = isDark)
                                     }
                                 }
                             }
+                        } else {
+                            SideEffect { seamState.topMediaHeightPx = 0f }
                         }
 
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            Text(
-                                text = item.displayTitle(context),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            val caption = item.extractedText?.trim().orEmpty()
-                            if (caption.isNotBlank() && caption.lowercase() != item.displayTitle(context).trim().lowercase()) {
-                                Spacer(modifier = Modifier.height(3.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp)
+                        ) {
+                            if (hasLinkImage) {
                                 Text(
-                                    text = caption,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                    text = displayTitle,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Text(
+                                        text = displayTitle,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 6.dp)
+                                    )
+                                    if (isSelectionMode) {
+                                        EditorialSelectionIndicator(isSelected = isSelected)
+                                    } else {
+                                        EditorialDatePill(text = datePillText, overMedia = false, isDark = isDark)
+                                    }
+                                }
+                            }
+
+                            if (cDesc.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = cDesc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f),
+                                    maxLines = if (hasLinkImage) 2 else 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EditorialQuietFooter(metaText = metaText)
-                        }
-                    }
-
-                    SavedItemType.LINK -> {
-                        val displayImage = item.getBestImagePath()
-                        if (displayImage.isNotNullOrBlank()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(100.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            ) {
-                                AsyncImage(
-                                    model = displayImage,
-                                    contentDescription = item.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                if (isSelectionMode) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(8.dp)
-                                    ) {
-                                        EditorialSelectionIndicator(isSelected = isSelected)
-                                    }
-                                }
-                            }
-                        }
-
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Spacer(modifier = Modifier.height(7.dp))
                             val domain = remember(item.content) { extractDomain(item.content) }
+                            val secondary = item.folders.firstOrNull()
+                                ?: if (isGitHubLink && !hasLinkImage) "Repo" else null
+                            val linkLabel = listOfNotNull(domain.takeIf { it.isNotBlank() }, secondary).joinToString(" · ")
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1425,57 +1584,30 @@ fun EditorialArchiveItemCard(
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_link),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Text(
-                                        text = domain,
+                                        text = linkLabel,
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                if (isSelectionMode && displayImage.isNullOrBlank()) {
-                                    EditorialSelectionIndicator(isSelected = isSelected)
+                                if (!isSelectionMode) {
+                                    EditorialLinkOpenButton(item = item, isDark = isDark)
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(3.dp))
-
-                            Text(
-                                text = item.displayTitle(context),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = parseMarkdown(cDesc, MaterialTheme.colorScheme.primary),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EditorialQuietFooter(
-                                metaText = metaText,
-                                trailingContent = if (!isSelectionMode) {
-                                    { EditorialLinkOpenButton(item = item, isDark = isDark) }
-                                } else null
-                            )
                         }
                     }
 
                     SavedItemType.AUDIO -> {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onPlaced { coords -> seamState.topMediaHeightPx = coords.size.height.toFloat() }
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1498,7 +1630,7 @@ fun EditorialArchiveItemCard(
                                     )
                                 }
 
-                                val heights = listOf(6.dp, 13.dp, 19.dp, 10.dp, 20.dp, 14.dp, 17.dp, 8.dp, 15.dp, 11.dp, 17.dp, 9.dp)
+                                val heights = listOf(6.dp, 13.dp, 19.dp, 10.dp, 20.dp, 14.dp, 17.dp, 8.dp, 15.dp, 11.dp)
                                 Row(
                                     modifier = Modifier.weight(1f),
                                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -1519,13 +1651,15 @@ fun EditorialArchiveItemCard(
 
                                 if (isSelectionMode) {
                                     EditorialSelectionIndicator(isSelected = isSelected)
+                                } else {
+                                    EditorialDatePill(text = datePillText, overMedia = false, isDark = isDark)
                                 }
                             }
                         }
 
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(
-                                text = item.displayTitle(context),
+                                text = displayTitle,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
@@ -1543,19 +1677,29 @@ fun EditorialArchiveItemCard(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EditorialQuietFooter(metaText = metaText)
+                            val meta = editorialMetaSummary(context, item, includeDate = null)
+                            if (meta.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = meta,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
                     SavedItemType.CODE -> {
-                        // Full-bleed flush Terminal Crown (IDE-to-Paper split card)
                         val lang = remember(item.title, item.content) { detectCodeLanguage(item.title, item.content) }
                         val codeFont = LocalCobaltTypography.current.codeFontFamily
 
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onPlaced { coords -> seamState.topMediaHeightPx = coords.size.height.toFloat() }
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                 Row(
@@ -1564,25 +1708,27 @@ fun EditorialArchiveItemCard(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.error.copy(alpha = 0.75f), CircleShape))
                                         Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.75f), CircleShape))
                                         Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), CircleShape))
+                                        Spacer(Modifier.width(2.dp))
+                                        Text(
+                                            text = lang,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = codeFont,
+                                                fontWeight = FontWeight.Medium
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                                        )
                                     }
-
-                                    Text(
-                                        text = lang,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = codeFont,
-                                            fontWeight = FontWeight.Medium
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                                    )
 
                                     if (isSelectionMode) {
                                         EditorialSelectionIndicator(isSelected = isSelected)
+                                    } else {
+                                        EditorialDatePill(text = datePillText, overMedia = false, isDark = isDark)
                                     }
                                 }
 
@@ -1595,38 +1741,47 @@ fun EditorialArchiveItemCard(
                                     text = codeText,
                                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = codeFont),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 6,
+                                    maxLines = 5,
                                     overflow = TextOverflow.Clip,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
 
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(
-                                text = item.displayTitle(context),
+                                text = displayTitle,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EditorialQuietFooter(metaText = metaText)
+                            val folderTag = item.folders.firstOrNull().orEmpty()
+                            if (folderTag.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = folderTag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
                     SavedItemType.MEDIA -> {
-                        val displayImage = item.getBestImagePath()
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(128.dp)
+                                .height(176.dp)
+                                .onPlaced { coords -> seamState.topMediaHeightPx = coords.size.height.toFloat() }
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
-                            if (displayImage.isNotNullOrBlank()) {
+                            if (rawDisplayImage.isNotNullOrBlank()) {
                                 AsyncImage(
-                                    model = displayImage,
+                                    model = rawDisplayImage,
                                     contentDescription = item.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
@@ -1644,7 +1799,7 @@ fun EditorialArchiveItemCard(
 
                             Surface(
                                 color = Color.Black.copy(alpha = 0.68f),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(8.dp)
@@ -1657,20 +1812,22 @@ fun EditorialArchiveItemCard(
                                 )
                             }
 
-                            if (isSelectionMode) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp)
-                                ) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                            ) {
+                                if (isSelectionMode) {
                                     EditorialSelectionIndicator(isSelected = isSelected)
+                                } else {
+                                    EditorialDatePill(text = datePillText, overMedia = true, isDark = isDark)
                                 }
                             }
                         }
 
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(
-                                text = item.displayTitle(context),
+                                text = displayTitle,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
@@ -1679,7 +1836,7 @@ fun EditorialArchiveItemCard(
 
                             val synopsis = item.mediaSynopsis()
                             if (synopsis.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(3.dp))
                                 Text(
                                     text = synopsis,
                                     style = MaterialTheme.typography.bodySmall,
@@ -1689,8 +1846,17 @@ fun EditorialArchiveItemCard(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EditorialQuietFooter(metaText = metaText)
+                            val meta = editorialMetaSummary(context, item, includeDate = null)
+                            if (meta.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = meta,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -1717,17 +1883,17 @@ private fun EditorialDatePill(
     modifier: Modifier = Modifier
 ) {
     val containerColor = when {
-        overMedia -> Color(0xB8141210)
-        isDark -> Color(0xFF231F1C)
+        overMedia -> com.example.ui.theme.MediaPillOverlayBg
+        isDark -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val borderColor = if (overMedia) {
-        Color.White.copy(alpha = 0.22f)
+        com.example.ui.theme.MediaPillOverlayBorder
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
     }
     val contentColor = if (overMedia) {
-        Color(0xFFFAF8F5)
+        com.example.ui.theme.MediaPillOverlayFg
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -1742,11 +1908,7 @@ private fun EditorialDatePill(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                fontWeight = FontWeight.Medium
-            ),
+            style = MaterialTheme.typography.labelSmall,
             color = contentColor,
             maxLines = 1,
             softWrap = false

@@ -478,9 +478,9 @@ fun TraktSyncSettingsScreen(
                                 ) {
                                     Text(
                                         text = authState.userCode,
-                                        fontSize = 32.sp,
+                                        style = MaterialTheme.typography.displayLarge,
                                         fontWeight = FontWeight.Black,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily,
                                         letterSpacing = 4.sp,
                                         color = MaterialTheme.colorScheme.primary
                                     )

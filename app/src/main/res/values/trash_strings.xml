@@ -52,4 +52,11 @@
     <string name="trash_delete_many_body">Trash is off. You have %1$d seconds to undo. After that, these items and their saved versions and recovery files are gone.</string>
     <string name="delete_feedback_trashed">Moved to Trash</string>
     <string name="delete_feedback_deleted">Item deleted</string>
+    <string name="trash_empty_off_title">Trash is off</string>
+    <string name="trash_empty_off_subtitle">Turn it on to keep deleted items for %1$d days.</string>
+    <string name="trash_empty_quip_1">Nothing is waiting to be deleted.</string>
+    <string name="trash_empty_quip_2">No deleted items here.</string>
+    <string name="trash_empty_quip_3">Deleted items stay here for %1$d days.</string>
+    <string name="trash_empty_quip_4">Buddy checked the bin. Still empty.</string>
+    <string name="trash_buddy_a11y">Interactive empty trash mascot. Tap to bounce.</string>
 </resources>

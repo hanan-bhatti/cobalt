@@ -177,8 +177,8 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                             val isSelected = largeOnly == isLarge
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = 1.dp,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -207,11 +207,6 @@ fun NoteRecoveryScreen(onExitSafeMode: () -> Unit, safeMode: Boolean = StartupCr
                     if (largeOnly) Text(stringResource(com.example.R.string.note_recovery_large_filter, formatNoteSize(context, NoteSizePolicy.TIER_A_MAX_BYTES)),
                         Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (loading) {
-                items(4) { index ->
-                    SkeletonStorageRow(shape = connectedPillShape(index, 4), hasBadge = true, badgeWidth = 48.dp)
                 }
             }
             if (!loading && filtered.isEmpty()) item {

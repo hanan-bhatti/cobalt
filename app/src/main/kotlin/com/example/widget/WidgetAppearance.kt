@@ -5,13 +5,11 @@ import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Build
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.core.content.res.ResourcesCompat
 import com.example.R
 import com.example.data.model.TextFontFamily
-import com.example.ui.theme.DarkColorScheme
-import com.example.ui.theme.LightColorScheme
+import com.example.data.repository.SettingsRepository
+import com.example.ui.theme.resolveAppColorScheme
 
 /** The same defaults, color roles and UI-font gate used by Cobalt's app theme. */
 object WidgetAppearance {
@@ -26,11 +24,14 @@ object WidgetAppearance {
     }
 
     fun colors(context: Context): ColorScheme {
-        val dark = isDark(context)
-        val dynamic = context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE).getBoolean("dynamic_color", true)
-        return if (dynamic && Build.VERSION.SDK_INT >= 31) {
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else if (dark) DarkColorScheme else LightColorScheme
+        val prefs = context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
+        return resolveAppColorScheme(
+            context = context,
+            darkTheme = isDark(context),
+            dynamicColor = prefs.getBoolean("dynamic_color", true),
+            colorTheme = SettingsRepository.readColorTheme(prefs),
+            dynamicColorVariant = SettingsRepository.readDynamicColorVariant(prefs),
+        )
     }
 
     fun typeface(context: Context, serif: Boolean, weight: Int): Typeface {

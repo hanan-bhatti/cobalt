@@ -82,5 +82,15 @@ internal class CaptureDraftWriteQueue<T>(
         }
     }
 
+    /** Wait for any active write of [id] (unless already publishing) and discard its durable entry. */
+    suspend fun discard(id: String, block: suspend () -> Unit) {
+        if (id in committing) {
+            pending.remove(id)
+            durable.remove(id)
+            return
+        }
+        publish(id, block)
+    }
+
     fun remove(id: String) { pending.remove(id); durable.remove(id) }
 }

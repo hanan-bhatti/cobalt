@@ -23,7 +23,7 @@ internal fun MarkdownCodeBlock(code: AnnotatedString) {
     val colors = MaterialTheme.colorScheme
     val typo = com.example.ui.theme.LocalCobaltTypography.current
     Box(Modifier.fillMaxWidth().padding(top = if (before) 0.dp else 4.dp, bottom = if (after) 0.dp else 4.dp)
-        .background(colors.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(
+        .background(colors.surfaceContainerHigh, RoundedCornerShape(
             topStart = if (before) 0.dp else 8.dp, topEnd = if (before) 0.dp else 8.dp,
             bottomStart = if (after) 0.dp else 8.dp, bottomEnd = if (after) 0.dp else 8.dp))
         .padding(start = 10.dp, end = 10.dp, top = if (before) 0.dp else 10.dp, bottom = if (after) 0.dp else 10.dp)) {

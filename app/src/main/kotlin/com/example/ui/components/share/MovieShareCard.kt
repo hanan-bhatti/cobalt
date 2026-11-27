@@ -294,8 +294,8 @@ private fun TheatricalStyleCard(
                         }
                         Text(
                             text = "★",
-                            color = Color(0xFFFFB300),
-                            fontSize = 12.sp,
+                            color = com.example.ui.theme.StarGold,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
@@ -408,7 +408,7 @@ private fun BackdropStyleCard(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("★", color = Color(0xFFFFB300), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("★", color = com.example.ui.theme.StarGold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text(
                                 text = String.format(Locale.US, "%.1f", item.rating),
                                 fontSize = 12.sp,

@@ -189,33 +189,19 @@ enum class SettingsCategory(
  * Uses high-contrast, vibrant, and theme-harmonized pairs for pristine clarity in both Light and Dark themes.
  */
 fun getSettingsCategoryColors(category: SettingsCategory, isDark: Boolean): Pair<Color, Color> {
-    return if (isDark) {
-        when (category) {
-            SettingsCategory.APPEARANCE -> Color(0xFF2E1C44) to Color(0xFFD8B4FE)
-            SettingsCategory.ORGANIZATION -> Color(0xFF382A12) to Color(0xFFFDE68A)
-            SettingsCategory.REMINDERS -> Color(0xFF3B1D0E) to Color(0xFFFDBA74)
-            SettingsCategory.INTELLIGENCE -> Color(0xFF0F2D3F) to Color(0xFF7DD3FC)
-            SettingsCategory.FLOATING_DOCK -> Color(0xFF3D141F) to Color(0xFFFDA4AF)
-            SettingsCategory.WIDGETS -> Color(0xFF0F3320) to Color(0xFF86EFAC)
-            SettingsCategory.STORAGE_RECOVERY -> Color(0xFF243529) to Color(0xFFA7F3D0)
-            SettingsCategory.DATA_MIGRATION -> Color(0xFF243529) to Color(0xFFA7F3D0)
-            SettingsCategory.WEB_COMPANION -> Color(0xFF162D3B) to Color(0xFF38BDF8)
-            SettingsCategory.SYSTEM_HEALTH -> Color(0xFF1B2144) to Color(0xFFA5B4FC)
-        }
-    } else {
-        when (category) {
-            SettingsCategory.APPEARANCE -> Color(0xFFF3E8FF) to Color(0xFF7E22CE)
-            SettingsCategory.ORGANIZATION -> Color(0xFFFEF3C7) to Color(0xFFB45309)
-            SettingsCategory.REMINDERS -> Color(0xFFFFEDD5) to Color(0xFFC2410C)
-            SettingsCategory.INTELLIGENCE -> Color(0xFFE0F2FE) to Color(0xFF0369A1)
-            SettingsCategory.FLOATING_DOCK -> Color(0xFFFFE4E6) to Color(0xFFBE123C)
-            SettingsCategory.WIDGETS -> Color(0xFFD1FAE5) to Color(0xFF047857)
-            SettingsCategory.STORAGE_RECOVERY -> Color(0xFFD1FAE5) to Color(0xFF065F46)
-            SettingsCategory.DATA_MIGRATION -> Color(0xFFD1FAE5) to Color(0xFF065F46)
-            SettingsCategory.WEB_COMPANION -> Color(0xFFE0F2FE) to Color(0xFF0284C7)
-            SettingsCategory.SYSTEM_HEALTH -> Color(0xFFE0E7FF) to Color(0xFF4338CA)
-        }
+    val accent = when (category) {
+        SettingsCategory.APPEARANCE -> com.example.ui.theme.MainSettingsAccent.APPEARANCE
+        SettingsCategory.ORGANIZATION -> com.example.ui.theme.MainSettingsAccent.NOTES_FOLDERS
+        SettingsCategory.REMINDERS -> com.example.ui.theme.MainSettingsAccent.REMINDERS
+        SettingsCategory.INTELLIGENCE -> com.example.ui.theme.MainSettingsAccent.AI_MODELS
+        SettingsCategory.FLOATING_DOCK -> com.example.ui.theme.MainSettingsAccent.SIDE_DOCK
+        SettingsCategory.WIDGETS -> com.example.ui.theme.MainSettingsAccent.WIDGETS
+        SettingsCategory.STORAGE_RECOVERY -> com.example.ui.theme.MainSettingsAccent.STORAGE
+        SettingsCategory.DATA_MIGRATION -> com.example.ui.theme.MainSettingsAccent.IMPORT_EXPORT
+        SettingsCategory.WEB_COMPANION -> com.example.ui.theme.MainSettingsAccent.WEB_COMPANION
+        SettingsCategory.SYSTEM_HEALTH -> com.example.ui.theme.MainSettingsAccent.BACKGROUND_ACTIVITY
     }
+    return accent.colors(isDark).let { it.container to it.icon }
 }
 
 /**

@@ -45,7 +45,11 @@ fun UnavailableMediaPlaceholder(
         val padding = if (isUltraCompact) 4.dp else if (isCompact) 8.dp else 16.dp
         val iconSize = if (isUltraCompact) 18.dp else if (isCompact) 24.dp else 36.dp
         val spacerHeight = if (isUltraCompact) 2.dp else if (isCompact) 4.dp else 8.dp
-        val fontSize = if (isUltraCompact) 10.sp else if (isCompact) 11.sp else 13.sp
+        val labelStyle = when {
+            isUltraCompact -> MaterialTheme.typography.labelSmall
+            isCompact -> MaterialTheme.typography.labelMedium
+            else -> MaterialTheme.typography.bodySmall
+        }
         val maxLines = if (isUltraCompact) 1 else if (isCompact) 2 else 3
 
         val textToDisplay = when {
@@ -69,8 +73,7 @@ fun UnavailableMediaPlaceholder(
             Spacer(modifier = Modifier.height(spacerHeight))
             Text(
                 text = textToDisplay,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = fontSize,
+                style = labelStyle.copy(
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

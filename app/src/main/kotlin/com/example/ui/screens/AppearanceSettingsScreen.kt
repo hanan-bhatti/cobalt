@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -34,15 +35,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.TypographyPrefs
 import com.example.data.repository.SettingsRepository
 import com.example.ui.components.*
+import com.example.ui.theme.AppColorTheme
+import com.example.ui.theme.DynamicColorVariant
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.resolveAppColorScheme
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.util.HapticManager
 import com.example.utils.DevicePerformance
@@ -54,6 +63,8 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
     val repository = viewModel.settingsRepository
     val themeMode by repository.themeMode.collectAsState()
     val dynamicColor by repository.dynamicColor.collectAsState()
+    val colorTheme by repository.colorTheme.collectAsState()
+    val dynamicColorVariant by repository.dynamicColorVariant.collectAsState()
     val archiveCardStyle by repository.archiveCardStyle.collectAsState()
     val hiddenRecents by repository.hideRecents.collectAsState()
     val hideSearchInBottomBar by repository.hideSearchInBottomBar.collectAsState()
@@ -62,9 +73,11 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
     val blurRadius by viewModel.blurRadius.collectAsState()
     val blurOpacity by viewModel.blurOpacity.collectAsState()
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val canUseBlur = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
     var haptics by remember { mutableStateOf(HapticManager.isHapticsEnabled(context)) }
     var showBlurSheet by rememberSaveable { mutableStateOf(false) }
+    var showColorPaletteSheet by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val topBarState = rememberCollapsibleTopBarState(listState, maxHeight = 160.dp)
     val topPadding = with(LocalDensity.current) { topBarState.heightPx.toDp() }
@@ -86,7 +99,9 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
         ) {
             item(key = "theme_colors") {
                 SettingsGroupLabel(stringResource(R.string.settings_theme_colors))
-                val count = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 2 else 1
+                val hasWallpaperToggle = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                val count = if (hasWallpaperToggle) 3 else 2
+                val bottomShape = connectedPillShape(count - 1, count)
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsSelectorItem(
                         title = themeTitle,
@@ -99,13 +114,42 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                         compact = true,
                         sheetContent = { dismiss -> SettingsChoiceSheet(themeTitle, themeDescription, themeChoices, themeMode, repository::setThemeMode, dismiss) }
                     )
-                    if (count == 2) {
+                    if (hasWallpaperToggle) {
                         ExpressiveSettingsSwitchItem(
                             title = stringResource(R.string.settings_wallpaper_colors),
                             subtitle = stringResource(R.string.settings_wallpaper_colors_description),
                             checked = dynamicColor,
                             onCheckedChange = repository::setDynamicColor,
-                            shape = connectedPillShape(1, count), compact = true
+                            shape = connectedPillShape(1, count),
+                            compact = true
+                        )
+                        AnimatedContent(
+                            targetState = dynamicColor,
+                            label = "ThemeColorPickerSlot",
+                        ) { wallpaperEnabled ->
+                            if (wallpaperEnabled) {
+                                DynamicWallpaperPaletteRow(
+                                    isDark = isDark,
+                                    selectedVariant = dynamicColorVariant,
+                                    fallbackTheme = colorTheme,
+                                    onVariantSelected = repository::setDynamicColorVariant,
+                                    shape = bottomShape,
+                                )
+                            } else {
+                                ColorPaletteSelectorRow(
+                                    isDark = isDark,
+                                    selectedTheme = colorTheme,
+                                    onClick = { showColorPaletteSheet = true },
+                                    shape = bottomShape,
+                                )
+                            }
+                        }
+                    } else {
+                        ColorPaletteSelectorRow(
+                            isDark = isDark,
+                            selectedTheme = colorTheme,
+                            onClick = { showColorPaletteSheet = true },
+                            shape = bottomShape,
                         )
                     }
                 }
@@ -271,6 +315,15 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                 }
             }
         }
+    }
+    if (showColorPaletteSheet) {
+        ColorPaletteBottomSheet(
+            isDark = isDark,
+            selectedTheme = colorTheme,
+            typography = typography,
+            onThemeSelected = repository::setColorTheme,
+            onDismiss = { showColorPaletteSheet = false },
+        )
     }
 }
 
@@ -529,17 +582,17 @@ private fun WireframeDatePillSkeleton(
     modifier: Modifier = Modifier
 ) {
     val bgColor = when {
-        overMedia -> Color(0xB8141210)
-        isDark -> Color(0xFF231F1C)
+        overMedia -> com.example.ui.theme.MediaPillOverlayBg
+        isDark -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val borderColor = if (overMedia) {
-        Color.White.copy(alpha = 0.24f)
+        com.example.ui.theme.MediaPillOverlayBorder
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
     }
     val barColor = if (overMedia) {
-        Color(0xFFFAF8F5).copy(alpha = 0.88f)
+        com.example.ui.theme.MediaPillOverlayFg.copy(alpha = 0.88f)
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
     }
@@ -672,5 +725,402 @@ fun WireframeCurlyLine(
                 join = StrokeJoin.Round
             )
         )
+    }
+}
+
+private fun AppColorTheme.labelRes(): Int = when (this) {
+    AppColorTheme.CLASSIC_ORANGE -> R.string.settings_color_theme_classic_orange
+    AppColorTheme.STONE_COBALT -> R.string.settings_color_theme_stone_cobalt
+}
+
+private fun AppColorTheme.descriptionRes(): Int = when (this) {
+    AppColorTheme.CLASSIC_ORANGE -> R.string.settings_color_theme_classic_orange_description
+    AppColorTheme.STONE_COBALT -> R.string.settings_color_theme_stone_cobalt_description
+}
+
+private fun DynamicColorVariant.labelRes(): Int = when (this) {
+    DynamicColorVariant.SYSTEM -> R.string.settings_wallpaper_palette_system
+    DynamicColorVariant.VIBRANT -> R.string.settings_wallpaper_palette_vibrant
+    DynamicColorVariant.EXPRESSIVE -> R.string.settings_wallpaper_palette_expressive
+    DynamicColorVariant.FRUIT_SALAD -> R.string.settings_wallpaper_palette_fruit_salad
+    DynamicColorVariant.MONOCHROME -> R.string.settings_wallpaper_palette_monochrome
+}
+
+/**
+ * Three-segment Material palette circle:
+ * top semicircle = [topColor] (primary),
+ * bottom-left quarter = [bottomLeftColor] (primaryContainer),
+ * bottom-right quarter = [bottomRightColor] (secondary).
+ */
+@Composable
+fun SplitCircleColorSwatch(
+    topColor: Color,
+    bottomLeftColor: Color,
+    bottomRightColor: Color,
+    modifier: Modifier = Modifier,
+    ringColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+) {
+    Canvas(modifier = modifier.clip(CircleShape)) {
+        drawArc(
+            color = topColor,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = true,
+        )
+        drawArc(
+            color = bottomLeftColor,
+            startAngle = 90f,
+            sweepAngle = 90f,
+            useCenter = true,
+        )
+        drawArc(
+            color = bottomRightColor,
+            startAngle = 0f,
+            sweepAngle = 90f,
+            useCenter = true,
+        )
+        drawCircle(
+            color = ringColor,
+            style = Stroke(width = 1.dp.toPx()),
+        )
+    }
+}
+
+@Composable
+private fun DynamicWallpaperPaletteRow(
+    isDark: Boolean,
+    selectedVariant: DynamicColorVariant,
+    fallbackTheme: AppColorTheme,
+    onVariantSelected: (DynamicColorVariant) -> Unit,
+    shape: androidx.compose.ui.graphics.Shape,
+) {
+    val context = LocalContext.current
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("wallpaper_palette_row"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DynamicColorVariant.entries.forEach { variant ->
+                val scheme = remember(isDark, variant, fallbackTheme) {
+                    resolveAppColorScheme(
+                        context = context,
+                        darkTheme = isDark,
+                        dynamicColor = true,
+                        colorTheme = fallbackTheme,
+                        dynamicColorVariant = variant,
+                    )
+                }
+                val isSelected = variant == selectedVariant
+                val label = stringResource(variant.labelRes())
+                Surface(
+                    onClick = {
+                        HapticManager.performClick(context)
+                        onVariantSelected(variant)
+                    },
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        },
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("wallpaper_palette_${variant.key}")
+                        .semantics {
+                            selected = isSelected
+                            contentDescription = label
+                        },
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SplitCircleColorSwatch(
+                            topColor = scheme.primary,
+                            bottomLeftColor = scheme.primaryContainer,
+                            bottomRightColor = scheme.secondary,
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorPaletteSelectorRow(
+    isDark: Boolean,
+    selectedTheme: AppColorTheme,
+    onClick: () -> Unit,
+    shape: androidx.compose.ui.graphics.Shape,
+) {
+    val context = LocalContext.current
+    val activeScheme = remember(isDark, selectedTheme) {
+        resolveAppColorScheme(
+            context = context,
+            darkTheme = isDark,
+            dynamicColor = false,
+            colorTheme = selectedTheme,
+        )
+    }
+    ExpressiveSettingsNavigationItem(
+        title = stringResource(R.string.settings_color_palette),
+        subtitle = stringResource(selectedTheme.labelRes()),
+        onClick = onClick,
+        shape = shape,
+        compact = true,
+        modifier = Modifier.testTag("color_palette_row"),
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SplitCircleColorSwatch(
+                    topColor = activeScheme.primary,
+                    bottomLeftColor = activeScheme.primaryContainer,
+                    bottomRightColor = activeScheme.secondary,
+                    modifier = Modifier.size(32.dp),
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_custom_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ColorPaletteBottomSheet(
+    isDark: Boolean,
+    selectedTheme: AppColorTheme,
+    typography: TypographyPrefs,
+    onThemeSelected: (AppColorTheme) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    SettingsBottomSheet(
+        title = stringResource(R.string.settings_color_palette),
+        description = stringResource(R.string.settings_color_palette_sheet_description),
+        onDismiss = onDismiss,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Compact live scoped preview reflecting the active dark/light mode and selected theme
+            MyApplicationTheme(
+                darkTheme = isDark,
+                dynamicColor = false,
+                colorTheme = selectedTheme,
+                typographyPrefs = typography,
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .height(18.dp)
+                                            .width(64.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(horizontal = 8.dp)
+                                                .fillMaxWidth()
+                                                .height(5.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)),
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary),
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.76f)
+                                        .height(10.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)),
+                                )
+                                WireframeCurlyLine(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .height(6.dp),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(48.dp)
+                                            .height(16.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .width(38.dp)
+                                            .height(16.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.tertiaryContainer),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Extensible built-in color theme cards
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AppColorTheme.entries.forEach { theme ->
+                    val isSelected = theme == selectedTheme
+                    val foreground = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                    val previewScheme = remember(isDark, theme) {
+                        resolveAppColorScheme(
+                            context = context,
+                            darkTheme = isDark,
+                            dynamicColor = false,
+                            colorTheme = theme,
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            HapticManager.performClick(context)
+                            onThemeSelected(theme)
+                        },
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("color_theme_option_${theme.key}")
+                            .semantics { selected = isSelected },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 68.dp)
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            SplitCircleColorSwatch(
+                                topColor = previewScheme.primary,
+                                bottomLeftColor = previewScheme.primaryContainer,
+                                bottomRightColor = previewScheme.secondary,
+                                modifier = Modifier.size(40.dp),
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(theme.labelRes()),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = foreground,
+                                )
+                                Text(
+                                    text = stringResource(theme.descriptionRes()),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isSelected) {
+                                        foreground.copy(alpha = 0.85f)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_custom_check),
+                                    contentDescription = null,
+                                    tint = foreground,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

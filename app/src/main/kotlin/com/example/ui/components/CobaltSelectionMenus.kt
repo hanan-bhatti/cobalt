@@ -302,7 +302,7 @@ private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
         state = rememberTooltipState()
     ) {
         Surface(onClick = action.run, enabled = enabled, shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), modifier = Modifier.size(32.dp)) {
+            color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(32.dp)) {
             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Icon(painterResource(requireNotNull(action.icon)), selectionActionLabel(action.label),
                     Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

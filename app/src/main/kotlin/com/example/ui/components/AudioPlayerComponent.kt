@@ -272,10 +272,9 @@ fun AudioPlayerComponent(
                 // Time readout
                 Text(
                     text = if (isPlaying || positionMs > 0) posStr else durStr,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily,
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -315,8 +314,7 @@ fun AudioPlayerComponent(
                     Text(
                         text = stringResource(R.string.audio_playback_speed, java.text.NumberFormat.getNumberInstance().format(playbackSpeed)),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
+                            fontWeight = FontWeight.Bold
                         ),
                         color = accentColor,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)

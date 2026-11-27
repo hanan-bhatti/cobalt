@@ -18,9 +18,11 @@
 
  package com.example.ui.theme
 
+ import android.app.WallpaperManager
+ import android.content.Context
  import android.os.Build
- import androidx.compose.ui.graphics.Color
  import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.material3.ColorScheme
  import androidx.compose.material3.MaterialTheme
  import androidx.compose.material3.darkColorScheme
  import androidx.compose.material3.dynamicDarkColorScheme
@@ -29,9 +31,42 @@
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.CompositionLocalProvider
  import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.graphics.Color
  import androidx.compose.ui.platform.LocalContext
+ import com.materialkolor.PaletteStyle
+ import com.materialkolor.dynamicColorScheme
 
  val LocalIsDarkTheme = staticCompositionLocalOf { false }
+ val LocalColorTheme = staticCompositionLocalOf { AppColorTheme.CLASSIC_ORANGE }
+ val LocalDynamicColorVariant = staticCompositionLocalOf { DynamicColorVariant.SYSTEM }
+
+ enum class AppColorTheme(val key: String) {
+     CLASSIC_ORANGE("classic_orange"),
+     STONE_COBALT("stone_cobalt"),
+     ;
+
+     companion object {
+         fun fromKey(key: String?): AppColorTheme =
+             entries.firstOrNull { it.key == key } ?: CLASSIC_ORANGE
+     }
+ }
+
+ enum class DynamicColorVariant(
+     val key: String,
+     val paletteStyle: PaletteStyle?,
+ ) {
+     SYSTEM("system", null),
+     VIBRANT("vibrant", PaletteStyle.Vibrant),
+     EXPRESSIVE("expressive", PaletteStyle.Expressive),
+     FRUIT_SALAD("fruit_salad", PaletteStyle.FruitSalad),
+     MONOCHROME("monochrome", PaletteStyle.Monochrome),
+     ;
+
+     companion object {
+         fun fromKey(key: String?): DynamicColorVariant =
+             entries.firstOrNull { it.key == key } ?: SYSTEM
+     }
+ }
 
  @Composable
  fun isAppInDarkTheme(): Boolean = LocalIsDarkTheme.current
@@ -56,10 +91,11 @@
      onSurface = OnSurfaceDark,
      surfaceVariant = SurfaceVariantDark,
      onSurfaceVariant = OnSurfaceVariantDark,
-     surfaceContainer = Color(0xFF241C18),
-     surfaceContainerHigh = Color(0xFF2E2420),
-     surfaceContainerHighest = Color(0xFF382D28),
-     surfaceContainerLow = Color(0xFF1E1612),
+     surfaceContainerLowest = SurfaceContainerLowestDark,
+     surfaceContainer = SurfaceContainerDark,
+     surfaceContainerHigh = SurfaceContainerHighDark,
+     surfaceContainerHighest = SurfaceContainerHighestDark,
+     surfaceContainerLow = SurfaceContainerLowDark,
      outline = OutlineDark,
      outlineVariant = OutlineVariantDark,
      inverseSurface = Surface,
@@ -87,10 +123,11 @@
      onSurface = OnSurface,
      surfaceVariant = SurfaceVariant,
      onSurfaceVariant = OnSurfaceVariant,
-     surfaceContainer = Color(0xFFF5EFE9),
-     surfaceContainerHigh = Color(0xFFECE4DC),
-     surfaceContainerHighest = Color(0xFFE4DAD0),
-     surfaceContainerLow = Color(0xFFFAF5F0),
+     surfaceContainerLowest = SurfaceContainerLowestLight,
+     surfaceContainer = SurfaceContainerLight,
+     surfaceContainerHigh = SurfaceContainerHighLight,
+     surfaceContainerHighest = SurfaceContainerHighestLight,
+     surfaceContainerLow = SurfaceContainerLowLight,
      outline = Outline,
      outlineVariant = OutlineVariant,
      inverseSurface = SurfaceDark,
@@ -98,24 +135,135 @@
      inversePrimary = PrimaryDark
  )
 
+ val StoneDarkColorScheme = darkColorScheme(
+     primary = StonePrimaryDark,
+     onPrimary = StoneOnPrimaryDark,
+     primaryContainer = StonePrimaryContainerDark,
+     onPrimaryContainer = StoneOnPrimaryContainerDark,
+     secondary = StoneSecondaryDark,
+     onSecondary = StoneOnSecondaryDark,
+     secondaryContainer = StoneSecondaryContainerDark,
+     onSecondaryContainer = StoneOnSecondaryContainerDark,
+     tertiary = StoneTertiaryDark,
+     onTertiary = StoneOnTertiaryDark,
+     tertiaryContainer = StoneTertiaryContainerDark,
+     onTertiaryContainer = StoneOnTertiaryContainerDark,
+     background = StoneBackgroundDark,
+     onBackground = StoneOnBackgroundDark,
+     surface = StoneBackgroundDark,
+     onSurface = StoneOnBackgroundDark,
+     surfaceVariant = StoneSurfaceContainerHighDark,
+     onSurfaceVariant = StoneOnSurfaceVariantDark,
+     surfaceContainerLowest = StoneSurfaceContainerLowestDark,
+     surfaceContainerLow = StoneSurfaceContainerLowDark,
+     surfaceContainer = StoneSurfaceContainerDark,
+     surfaceContainerHigh = StoneSurfaceContainerHighDark,
+     surfaceContainerHighest = StoneSurfaceContainerHighestDark,
+     outline = StoneOutlineDark,
+     outlineVariant = StoneOutlineVariantDark,
+     inverseSurface = StoneBackgroundLight,
+     inverseOnSurface = StoneOnBackgroundLight,
+     inversePrimary = StonePrimaryLight
+ )
+
+ val StoneLightColorScheme = lightColorScheme(
+     primary = StonePrimaryLight,
+     onPrimary = StoneOnPrimaryLight,
+     primaryContainer = StonePrimaryContainerLight,
+     onPrimaryContainer = StoneOnPrimaryContainerLight,
+     secondary = StoneSecondaryLight,
+     onSecondary = StoneOnSecondaryLight,
+     secondaryContainer = StoneSecondaryContainerLight,
+     onSecondaryContainer = StoneOnSecondaryContainerLight,
+     tertiary = StoneTertiaryLight,
+     onTertiary = StoneOnTertiaryLight,
+     tertiaryContainer = StoneTertiaryContainerLight,
+     onTertiaryContainer = StoneOnTertiaryContainerLight,
+     background = StoneBackgroundLight,
+     onBackground = StoneOnBackgroundLight,
+     surface = StoneBackgroundLight,
+     onSurface = StoneOnBackgroundLight,
+     surfaceVariant = StoneSurfaceContainerHighLight,
+     onSurfaceVariant = StoneOnSurfaceVariantLight,
+     surfaceContainerLowest = StoneSurfaceContainerLowestLight,
+     surfaceContainerLow = StoneSurfaceContainerLowLight,
+     surfaceContainer = StoneSurfaceContainerLight,
+     surfaceContainerHigh = StoneSurfaceContainerHighLight,
+     surfaceContainerHighest = StoneSurfaceContainerHighestLight,
+     outline = StoneOutlineLight,
+     outlineVariant = StoneOutlineVariantLight,
+     inverseSurface = StoneBackgroundDark,
+     inverseOnSurface = StoneOnBackgroundDark,
+     inversePrimary = StonePrimaryDark
+ )
+
+ fun extractWallpaperSeed(context: Context): Color {
+     runCatching {
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+             WallpaperManager.getInstance(context)
+                 .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                 ?.primaryColor
+                 ?.toArgb()
+                 ?.let { return Color(it) }
+         }
+     }
+     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+         runCatching { dynamicLightColorScheme(context).primary }.getOrDefault(Primary)
+     } else {
+         Primary
+     }
+ }
+
+ fun resolveAppColorScheme(
+     context: Context,
+     darkTheme: Boolean,
+     dynamicColor: Boolean,
+     colorTheme: AppColorTheme = AppColorTheme.CLASSIC_ORANGE,
+     dynamicColorVariant: DynamicColorVariant = DynamicColorVariant.SYSTEM,
+ ): ColorScheme {
+     if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+         val style = dynamicColorVariant.paletteStyle
+         return if (style == null) {
+             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+         } else {
+             dynamicColorScheme(
+                 seedColor = extractWallpaperSeed(context),
+                 isDark = darkTheme,
+                 style = style,
+             )
+         }
+     }
+     return when (colorTheme) {
+         AppColorTheme.CLASSIC_ORANGE -> if (darkTheme) DarkColorScheme else LightColorScheme
+         AppColorTheme.STONE_COBALT -> if (darkTheme) StoneDarkColorScheme else StoneLightColorScheme
+     }
+ }
+
  @Composable
  fun MyApplicationTheme(
      darkTheme: Boolean = false,
      dynamicColor: Boolean = false,
+     colorTheme: AppColorTheme = AppColorTheme.CLASSIC_ORANGE,
+     dynamicColorVariant: DynamicColorVariant = DynamicColorVariant.SYSTEM,
      typographyPrefs: com.example.data.model.TypographyPrefs = com.example.data.model.TypographyPrefs.DEFAULT,
      content: @Composable () -> Unit,
  ) {
      val context = LocalContext.current
-     val colorScheme = when {
-         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-         }
-         else -> if (darkTheme) DarkColorScheme else LightColorScheme
-     }
+     val colorScheme = resolveAppColorScheme(
+         context = context,
+         darkTheme = darkTheme,
+         dynamicColor = dynamicColor,
+         colorTheme = colorTheme,
+         dynamicColorVariant = dynamicColorVariant,
+     )
      val cobaltTypography = CobaltTypography.fromPrefs(typographyPrefs)
      val appTypography = cobaltTypography.toMaterialTypography(Typography)
      MaterialTheme(colorScheme = colorScheme, typography = appTypography, shapes = CobaltShapes) {
-         CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+         CompositionLocalProvider(
+             LocalIsDarkTheme provides darkTheme,
+             LocalColorTheme provides colorTheme,
+             LocalDynamicColorVariant provides dynamicColorVariant,
+         ) {
              CobaltTypographyProvider(typography = cobaltTypography) {
                  com.example.ui.components.CobaltSelectionMenuHost(content)
              }

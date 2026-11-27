@@ -46,9 +46,17 @@ class QuickShareActivity : ComponentActivity() {
         setContent {
             val mode by viewModel.settingsRepository.themeMode.collectAsState()
             val dynamic by viewModel.settingsRepository.dynamicColor.collectAsState()
+            val colorTheme by viewModel.settingsRepository.colorTheme.collectAsState()
+            val dynamicVariant by viewModel.settingsRepository.dynamicColorVariant.collectAsState()
             val fonts by viewModel.typographyPrefs.collectAsState()
             val dark = when (mode) { "Dark" -> true; "Light" -> false; else -> isSystemInDarkTheme() }
-            MyApplicationTheme(darkTheme = dark, dynamicColor = dynamic, typographyPrefs = fonts) {
+            MyApplicationTheme(
+                darkTheme = dark,
+                dynamicColor = dynamic,
+                colorTheme = colorTheme,
+                dynamicColorVariant = dynamicVariant,
+                typographyPrefs = fonts,
+            ) {
                 val item by viewModel.activeCaptureItem.collectAsState()
                 val preparing by viewModel.sharedCaptureState.collectAsState()
                 val saving by viewModel.isSaving.collectAsState()
@@ -94,7 +102,7 @@ class QuickShareActivity : ComponentActivity() {
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
                                 Text(stringResource(R.string.quick_share_activity_preparing_a_preview_save_it_when_you_re_ready))
                             }
-                            OutlinedButton(onClick = { viewModel.cancelCapture(); finish() }) { Text(stringResource(R.string.common_cancel)) }
+                            OutlinedButton(onClick = { viewModel.cancelCapture(preserveDraft = false); finish() }) { Text(stringResource(R.string.common_cancel)) }
                         }
                     }
                 }

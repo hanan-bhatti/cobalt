@@ -35,7 +35,7 @@ object FolioRenderer {
         val dark = isDark(context)
         val scheme = colors
         val color = folder?.colorHex?.takeIf { it.isNotBlank() } ?: config.colorHex
-        val accent = parseHexColor(color, androidx.compose.ui.graphics.Color(0xFFF3D986), dark).toArgb()
+        val accent = parseHexColor(color, com.example.ui.theme.FolioGold, dark).toArgb()
         val cover = if (dark) ColorUtils.blendARGB(scheme.background.toArgb(), accent, .22f) else accent
         val coverInk = if (dark) accent else if (ColorUtils.calculateLuminance(cover) > .45) scheme.onSurface.toArgb() else android.graphics.Color.WHITE
         val paper = scheme.surfaceContainerHigh.toArgb()

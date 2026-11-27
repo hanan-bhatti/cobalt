@@ -49,20 +49,7 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    private fun loadTypographyPrefsInternal(): TypographyPrefs {
-        return TypographyPrefs(
-            useCustomFont = prefs.getBoolean(KEY_USE_CUSTOM_FONT, true),
-            applyToAppUi = prefs.getBoolean(KEY_APPLY_TO_APP_UI, false),
-            textFont = TextFontFamily.fromKey(prefs.getString(KEY_TEXT_FONT, "inter")),
-            codeFont = CodeFontFamily.fromKey(prefs.getString(KEY_CODE_FONT, "jetbrains_mono")),
-            fontSize = prefs.getInt(KEY_FONT_SIZE, 16),
-            fontWeight = prefs.getInt(KEY_FONT_WEIGHT, 400),
-            lineHeight = prefs.getFloat(KEY_LINE_HEIGHT, 1.5f),
-            letterSpacing = prefs.getFloat(KEY_LETTER_SPACING, 0.0f),
-            paragraphSpacing = prefs.getInt(KEY_PARAGRAPH_SPACING, 8),
-            preset = TypographyPreset.fromKey(prefs.getString(KEY_TYPOGRAPHY_PRESET, "comfortable"))
-        ).validated()
-    }
+    private fun loadTypographyPrefsInternal(): TypographyPrefs = readTypography(prefs)
 
     private val _typographyPrefs = MutableStateFlow(loadTypographyPrefsInternal())
     val typographyPrefs: StateFlow<TypographyPrefs> = _typographyPrefs.asStateFlow()
@@ -164,6 +151,12 @@ class SettingsRepository(private val context: Context) {
 
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean(KEY_DYNAMIC_COLOR, true))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+
+    private val _colorTheme = MutableStateFlow(readColorTheme(prefs))
+    val colorTheme: StateFlow<com.example.ui.theme.AppColorTheme> = _colorTheme.asStateFlow()
+
+    private val _dynamicColorVariant = MutableStateFlow(readDynamicColorVariant(prefs))
+    val dynamicColorVariant: StateFlow<com.example.ui.theme.DynamicColorVariant> = _dynamicColorVariant.asStateFlow()
 
     private val _floatingScrollbarEnabled = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_SCROLLBAR_ENABLED, true))
     val floatingScrollbarEnabled: StateFlow<Boolean> = _floatingScrollbarEnabled.asStateFlow()
@@ -367,6 +360,18 @@ class SettingsRepository(private val context: Context) {
         com.example.widget.WidgetUpdater.update(context)
     }
 
+    fun setColorTheme(theme: com.example.ui.theme.AppColorTheme) {
+        prefs.edit().putString(KEY_COLOR_THEME, theme.key).apply()
+        _colorTheme.value = theme
+        com.example.widget.WidgetUpdater.update(context)
+    }
+
+    fun setDynamicColorVariant(variant: com.example.ui.theme.DynamicColorVariant) {
+        prefs.edit().putString(KEY_DYNAMIC_COLOR_VARIANT, variant.key).apply()
+        _dynamicColorVariant.value = variant
+        com.example.widget.WidgetUpdater.update(context)
+    }
+
     fun setAutoUpdateCheckEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AUTO_UPDATE_CHECK, enabled).apply()
         _isAutoUpdateCheckEnabled.value = enabled
@@ -452,6 +457,8 @@ class SettingsRepository(private val context: Context) {
             KEY_BLUR_RADIUS -> _blurRadius.value = prefs.getInt(KEY_BLUR_RADIUS, 25)
             KEY_BLUR_OPACITY -> _blurOpacity.value = prefs.getFloat(KEY_BLUR_OPACITY, 0.30f)
             KEY_DYNAMIC_COLOR -> _dynamicColor.value = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+            KEY_COLOR_THEME -> _colorTheme.value = readColorTheme(prefs)
+            KEY_DYNAMIC_COLOR_VARIANT -> _dynamicColorVariant.value = readDynamicColorVariant(prefs)
             KEY_FLOATING_SCROLLBAR_ENABLED -> _floatingScrollbarEnabled.value = prefs.getBoolean(KEY_FLOATING_SCROLLBAR_ENABLED, true)
             KEY_FLOATING_SCROLLBAR_NOTES -> _floatingScrollbarNotes.value = prefs.getBoolean(KEY_FLOATING_SCROLLBAR_NOTES, true)
             KEY_FLOATING_SCROLLBAR_HOME -> _floatingScrollbarHome.value = prefs.getBoolean(KEY_FLOATING_SCROLLBAR_HOME, true)
@@ -520,6 +527,8 @@ URL EXTRACTION RULES for urls:
         private const val KEY_BLUR_RADIUS = "blur_radius"
         private const val KEY_BLUR_OPACITY = "blur_opacity"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        const val KEY_COLOR_THEME = "color_theme"
+        const val KEY_DYNAMIC_COLOR_VARIANT = "dynamic_color_variant"
         private const val KEY_FLOATING_SCROLLBAR_ENABLED = "floating_scrollbar_enabled"
         private const val KEY_FLOATING_SCROLLBAR_NOTES = "floating_scrollbar_notes"
         private const val KEY_FLOATING_SCROLLBAR_HOME = "floating_scrollbar_home"
@@ -545,5 +554,26 @@ URL EXTRACTION RULES for urls:
         const val KEY_LETTER_SPACING = "pref_letter_spacing"
         const val KEY_PARAGRAPH_SPACING = "pref_paragraph_spacing"
         const val KEY_TYPOGRAPHY_PRESET = "pref_typography_preset"
+
+        fun readTypography(prefs: SharedPreferences): TypographyPrefs {
+            return TypographyPrefs(
+                useCustomFont = prefs.getBoolean(KEY_USE_CUSTOM_FONT, true),
+                applyToAppUi = prefs.getBoolean(KEY_APPLY_TO_APP_UI, false),
+                textFont = TextFontFamily.fromKey(prefs.getString(KEY_TEXT_FONT, "inter")),
+                codeFont = CodeFontFamily.fromKey(prefs.getString(KEY_CODE_FONT, "jetbrains_mono")),
+                fontSize = prefs.getInt(KEY_FONT_SIZE, 16),
+                fontWeight = prefs.getInt(KEY_FONT_WEIGHT, 400),
+                lineHeight = prefs.getFloat(KEY_LINE_HEIGHT, 1.5f),
+                letterSpacing = prefs.getFloat(KEY_LETTER_SPACING, 0.0f),
+                paragraphSpacing = prefs.getInt(KEY_PARAGRAPH_SPACING, 8),
+                preset = TypographyPreset.fromKey(prefs.getString(KEY_TYPOGRAPHY_PRESET, "comfortable"))
+            ).validated()
+        }
+
+        fun readColorTheme(prefs: SharedPreferences): com.example.ui.theme.AppColorTheme =
+            com.example.ui.theme.AppColorTheme.fromKey(prefs.getString(KEY_COLOR_THEME, null))
+
+        fun readDynamicColorVariant(prefs: SharedPreferences): com.example.ui.theme.DynamicColorVariant =
+            com.example.ui.theme.DynamicColorVariant.fromKey(prefs.getString(KEY_DYNAMIC_COLOR_VARIANT, null))
     }
 }

@@ -26,6 +26,7 @@
     <string name="feedback_models_failed">Couldn’t load models. Try again.</string>
     <string name="feedback_wait_for_save">Wait for your changes to save.</string>
     <string name="feedback_draft_storage_full">Couldn’t save your draft. Free up space and try again before closing.</string>
+    <string name="feedback_draft_media_too_large">Too large for automatic draft recovery. Save before closing.</string>
     <string name="feedback_paste_failed">Couldn’t paste. Your saved note is unchanged.</string>
     <string name="feedback_item_saved">Item saved</string>
     <string name="feedback_item_updated">Changes saved</string>

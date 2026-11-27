@@ -457,7 +457,7 @@ fun HomeScreen(
                     title = {
                         Text(
                             text = stringResource(R.string.home_selected_count, selectedItemIds.size),
-                            fontSize = 20.sp,
+                            style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -529,14 +529,11 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_screen_cobalt),
-                                    fontSize = 28.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.SansSerif,
+                                    style = MaterialTheme.typography.displayMedium,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 com.example.ui.components.AppVersionBadge(
                                     onClick = { showReleaseNotesSheet = true },
-                                    fontSize = 12.sp,
                                     horizontalPadding = 0.dp,
                                     verticalPadding = 0.dp,
                                     isFrameless = true,
@@ -545,8 +542,7 @@ fun HomeScreen(
                             }
                             Text(
                                 text = if (selectedFolder != "All") stringResource(R.string.home_folder_item_total, items.size, selectedFolder) else pluralStringResource(R.plurals.home_capture_total, items.size, items.size),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Normal,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.secondary,
                             )
                         }
@@ -774,7 +770,7 @@ fun HomeScreen(
                                 onClick = { viewModel.resetHomeFilters() },
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             ) {
@@ -805,7 +801,7 @@ fun HomeScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 modifier = Modifier.size(56.dp)
                             ) {
                                 Box(
@@ -896,9 +892,8 @@ fun HomeScreen(
 
                             Text(
                                 text = stringResource(R.string.home_screen_welcome_to_cobalt),
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 22.sp,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
@@ -908,8 +903,6 @@ fun HomeScreen(
                             Text(
                                 text = stringResource(R.string.home_screen_save_links_notes_images_code_and_anything_worth_keeping),
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 12.dp)
@@ -959,7 +952,7 @@ fun HomeScreen(
                                     .height(52.dp),
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             ) {
@@ -986,6 +979,16 @@ fun HomeScreen(
                 }
                 HomeEmptyState.CONTENT -> {
                     CompositionLocalProvider(LocalArchiveCardStyle provides archiveCardStyle) {
+                        val isEditorialStyle = archiveCardStyle != SettingsRepository.CARD_STYLE_CLASSIC
+                        val showEditorialDayHeaders = isEditorialStyle &&
+                            searchQuery.isBlank() &&
+                            (homeSortOrder == "Newest" || homeSortOrder == "Oldest" || homeSortOrder.isBlank())
+                        val dayKeys = remember(items, showEditorialDayHeaders) {
+                            if (!showEditorialDayHeaders) emptyList() else items.map { editorialDayKey(it.timestamp) }
+                        }
+                        val dayLabels = remember(items, showEditorialDayHeaders) {
+                            if (!showEditorialDayHeaders) emptyList() else items.map { formatEditorialDayHeader(it.timestamp) }
+                        }
                         AnimatedContent(
                             targetState = isListView,
                             transitionSpec = {
@@ -998,16 +1001,6 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f).fillMaxWidth()
                         ) { targetIsList ->
                             if (targetIsList) {
-                                val isEditorialStyle = archiveCardStyle != SettingsRepository.CARD_STYLE_CLASSIC
-                                val showEditorialDayHeaders = isEditorialStyle &&
-                                    searchQuery.isBlank() &&
-                                    (homeSortOrder == "Newest" || homeSortOrder == "Oldest" || homeSortOrder.isBlank())
-                                val dayKeys = remember(items, showEditorialDayHeaders) {
-                                    if (!showEditorialDayHeaders) emptyList() else items.map { editorialDayKey(it.timestamp) }
-                                }
-                                val dayLabels = remember(items, showEditorialDayHeaders) {
-                                    if (!showEditorialDayHeaders) emptyList() else items.map { formatEditorialDayHeader(it.timestamp) }
-                                }
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier
@@ -1109,50 +1102,86 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
-                                    contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 100.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalItemSpacing = 10.dp
+                                    contentPadding = if (isEditorialStyle) {
+                                        PaddingValues(top = 4.dp, bottom = 100.dp)
+                                    } else {
+                                        PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 100.dp)
+                                    },
+                                    horizontalArrangement = Arrangement.spacedBy(if (isEditorialStyle) 0.dp else 10.dp),
+                                    verticalItemSpacing = if (isEditorialStyle) 0.dp else 10.dp
                                 ) {
                                     if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
                                         item(key = "recent_captures_header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
                                             HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
                                         }
                                     }
-                                    items(items, key = { it.id }) { item ->
-                                        ArchiveItemCard(
-                                            item = item,
-                                            onClick = {
-                                                if (isSelectionMode) {
-                                                    viewModel.toggleSelection(item.id)
-                                                } else {
-                                                    handleItemClick(item)
+                                    if (isEditorialStyle && !showEditorialDayHeaders && items.isNotEmpty()) {
+                                        item(key = "editorial_grid_top_rule", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                                            HorizontalDivider(
+                                                thickness = 1.dp,
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+                                            )
+                                        }
+                                    }
+                                    items.forEachIndexed { index, item ->
+                                        val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
+                                        val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
+                                        val isNewDaySection = showEditorialDayHeaders && currDayKey != prevDayKey
+
+                                        if (isNewDaySection) {
+                                            item(
+                                                key = "grid_day_${currDayKey}_$index",
+                                                span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine
+                                            ) {
+                                                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                                                    EditorialDaySectionHeader(
+                                                        label = dayLabels[index],
+                                                        isFirstSection = index == 0
+                                                    )
+                                                    HorizontalDivider(
+                                                        thickness = 1.dp,
+                                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+                                                    )
                                                 }
-                                            },
-                                            onDelete = {
-                                                itemToDelete = item
-                                            },
-                                            onManageFolders = { itemToManageFolders = item },
-                                            onArchive = {
-                                                if (item.isArchived) {
-                                                    viewModel.unarchiveItem(item)
-                                                } else {
-                                                    viewModel.archiveItem(item)
-                                                }
-                                            },
-                                            isSelected = selectedItemIds.contains(item.id),
-                                            isSelectionMode = isSelectionMode,
-                                            folderColors = folderColorsMap,
-                                            onLongClick = {
-                                                if (isSelectionMode) {
-                                                    viewModel.toggleSelection(item.id)
-                                                } else {
-                                                    viewModel.enterSelectionMode(item.id)
-                                                }
-                                            },
-                                            sharedTransitionScope = sharedTransitionScope,
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            modifier = Modifier.animateItem()
-                                        )
+                                            }
+                                        }
+                                        item(key = item.id) {
+                                            ArchiveItemCard(
+                                                item = item,
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        viewModel.toggleSelection(item.id)
+                                                    } else {
+                                                        handleItemClick(item)
+                                                    }
+                                                },
+                                                onDelete = {
+                                                    itemToDelete = item
+                                                },
+                                                onManageFolders = { itemToManageFolders = item },
+                                                onArchive = {
+                                                    if (item.isArchived) {
+                                                        viewModel.unarchiveItem(item)
+                                                    } else {
+                                                        viewModel.archiveItem(item)
+                                                    }
+                                                },
+                                                isSelected = selectedItemIds.contains(item.id),
+                                                isSelectionMode = isSelectionMode,
+                                                folderColors = folderColorsMap,
+                                                onLongClick = {
+                                                    if (isSelectionMode) {
+                                                        viewModel.toggleSelection(item.id)
+                                                    } else {
+                                                        viewModel.enterSelectionMode(item.id)
+                                                    }
+                                                },
+                                                sharedTransitionScope = sharedTransitionScope,
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                showDateOnlyTime = showEditorialDayHeaders,
+                                                modifier = Modifier.animateItem()
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1530,7 +1559,7 @@ fun OnboardingSharingGuide(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         tonalElevation = 0.dp
     ) {
@@ -1726,7 +1755,7 @@ fun OnboardingStepRow(
             Text(
                 text = stepNumber,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -1764,12 +1793,12 @@ fun FolderChipItem(
         color = if (isSelected) {
             chipAccentColor
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            MaterialTheme.colorScheme.surfaceContainerHigh
         },
         contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onPrimary
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            MaterialTheme.colorScheme.onSurface
         },
         border = BorderStroke(
             width = 1.dp,
@@ -1851,7 +1880,7 @@ fun RecentCaptureMicroCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
         modifier = Modifier
             .width(135.dp)
@@ -1930,7 +1959,7 @@ fun RecentCaptureMicroCard(
             // Title
             Text(
                 text = item.displayTitle(context),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1974,7 +2003,6 @@ private fun EditorialDaySectionHeader(
     Text(
         text = label,
         style = MaterialTheme.typography.labelSmall.copy(
-            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp
         ),

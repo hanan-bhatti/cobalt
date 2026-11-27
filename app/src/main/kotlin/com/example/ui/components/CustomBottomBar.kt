@@ -87,8 +87,8 @@ fun CustomBottomBar(
             .fillMaxWidth()
             .clip(RoundedCornerShape(32.dp))
             .hazeEffect(state = hazeState, style = HazeStyle(
-                backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                tint = HazeTint(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = blurOpacity)),
+                backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
                 blurRadius = blurRadius.dp,
                 noiseFactor = 0.02f
             ))
@@ -97,7 +97,7 @@ fun CustomBottomBar(
         Modifier
             .fillMaxWidth()
             .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
                 shape = RoundedCornerShape(32.dp)
             )
             .padding(horizontal = 4.dp, vertical = 8.dp)

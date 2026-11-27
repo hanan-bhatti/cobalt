@@ -220,7 +220,7 @@ fun MediaDetailSection(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
-                                Text("★", color = Color(0xFFFFB300), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("★", color = com.example.ui.theme.StarGold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 Text(
                                     text = String.format(Locale.US, "%.1f", item.rating),
                                     style = MaterialTheme.typography.labelSmall,
@@ -370,7 +370,7 @@ fun MediaDetailSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("★", color = StarGold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("★", color = StarGold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Text(
                             text = stringResource(R.string.media_rating_out_of_ten, item.rating),
                             style = MaterialTheme.typography.bodySmall,
@@ -384,7 +384,6 @@ fun MediaDetailSection(
                 Text(
                     text = stringResource(R.string.screening_explain_saved_date, formattedDate),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
             }
@@ -398,7 +397,7 @@ fun MediaDetailSection(
         if (onWatchStatusChanged != null || !item.hasTraktIdentity()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.media_detail_screen_change_status),
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
                 color = MaterialTheme.colorScheme.secondary
@@ -417,7 +416,7 @@ fun MediaDetailSection(
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            MaterialTheme.colorScheme.surfaceContainerHigh
                         },
                         contentColor = if (isSelected) {
                             MaterialTheme.colorScheme.onPrimary
@@ -465,7 +464,7 @@ fun MediaDetailSection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.media_detail_screen_genres),
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
                     color = MaterialTheme.colorScheme.secondary
@@ -477,7 +476,7 @@ fun MediaDetailSection(
                     items(item.genres, key = { it }) { genre ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                         ) {
                             Text(
@@ -523,7 +522,7 @@ fun MediaDetailSection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.media_detail_screen_synopsis),
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
                     color = MaterialTheme.colorScheme.secondary
@@ -540,7 +539,7 @@ fun MediaDetailSection(
             item.tagline?.isNotBlank() == true || item.runtime != null || item.budget != null || item.revenue != null || item.status != null || item.productionCompanies.isNotEmpty()) {
             TextButton(onClick = { showMoreInfoSheet = true }, modifier = Modifier.align(Alignment.End),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                Text(stringResource(R.string.media_detail_screen_view_more_info), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.media_detail_screen_view_more_info), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
         }
 
@@ -594,7 +593,7 @@ fun MediaDetailSection(
                     )
                     Text(
                         text = stringResource(R.string.media_detail_screen_trailer),
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
                         color = MaterialTheme.colorScheme.secondary

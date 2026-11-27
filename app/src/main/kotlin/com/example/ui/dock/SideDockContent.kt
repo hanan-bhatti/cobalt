@@ -80,8 +80,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.example.ui.theme.CategoryCode
+import com.example.ui.theme.CategoryImage
+import com.example.ui.theme.CategoryLink
+import com.example.ui.theme.CategoryMedia
+import com.example.ui.theme.CategoryVideo
+import com.example.ui.theme.LocalCobaltTypography
+import com.example.ui.theme.SuccessGreen
 import com.example.data.local.CustomFolderEntity
 import com.example.ui.screens.getFolderIconRes
 import com.example.ui.screens.parseHexColor
@@ -517,7 +523,7 @@ fun SideDockContent(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                    color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -526,7 +532,7 @@ fun SideDockContent(
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_custom_sidedock),
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(15.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -656,10 +662,8 @@ fun SideDockContent(
                                                     } else if (dockInputMode == DockInputMode.LINK) stringResource(R.string.dock_paste_link) else stringResource(R.string.dock_write_note)
                                                     Text(
                                                         text = placeholderText,
-                                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                                            fontSize = 12.sp,
-                                                            lineHeight = 16.sp
+                                                        style = MaterialTheme.typography.bodySmall.copy(
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                                                         ),
                                                         maxLines = 1,
                                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -679,13 +683,10 @@ fun SideDockContent(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .focusRequester(inputFocusRequester),
-                                                    textStyle = TextStyle(
-                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Normal,
-                                                        lineHeight = 16.sp
+                                                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                                                        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                                                        color = MaterialTheme.colorScheme.onSurface
                                                     ),
                                                     singleLine = false,
                                                     minLines = 1,
@@ -766,7 +767,7 @@ fun SideDockContent(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .background(
-                                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                                                MaterialTheme.colorScheme.primaryContainer,
                                                                 RoundedCornerShape(6.dp)
                                                             )
                                                             .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -776,12 +777,12 @@ fun SideDockContent(
                                                         Icon(
                                                             painter = painterResource(id = R.drawable.ic_custom_link),
                                                             contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                                             modifier = Modifier.size(11.dp)
                                                         )
                                                         Text(
                                                             text = bannerNotice,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                            style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                             fontWeight = FontWeight.SemiBold,
                                                             maxLines = 1,
@@ -801,7 +802,6 @@ fun SideDockContent(
                                 text = stringResource(R.string.side_dock_content_recents),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 ),
                                 modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
@@ -934,22 +934,22 @@ private fun QuickActionItem(
             modifier = Modifier.size(38.dp),
             shape = RoundedCornerShape(13.dp),
             color = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer
+                MaterialTheme.colorScheme.primary
             } else if (useBlur) {
-                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.70f)
+                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f)
             } else {
-                MaterialTheme.colorScheme.surfaceContainer
+                MaterialTheme.colorScheme.surfaceContainerHighest
             },
             border = BorderStroke(
                 width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
             )
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(id = iconRes),
                     contentDescription = label,
-                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -958,9 +958,8 @@ private fun QuickActionItem(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
         )
     }
@@ -1024,21 +1023,26 @@ private fun getCleanItemDescription(item: SavedItem): String {
 }
 
 @Composable
+private fun dockItemTypeVisuals(type: SavedItemType): Pair<Int, Color> {
+    return when (type) {
+        SavedItemType.LINK -> R.drawable.ic_custom_link to CategoryLink
+        SavedItemType.IMAGE -> R.drawable.ic_custom_image to CategoryImage
+        SavedItemType.VIDEO -> R.drawable.ic_custom_video to CategoryVideo
+        SavedItemType.AUDIO -> R.drawable.ic_custom_voice to MaterialTheme.colorScheme.primary
+        SavedItemType.MEDIA -> R.drawable.ic_custom_movie to CategoryMedia
+        SavedItemType.CODE -> R.drawable.ic_custom_code to CategoryCode
+        else -> R.drawable.ic_custom_text to MaterialTheme.colorScheme.primary
+    }
+}
+
+@Composable
 private fun RecentItemRow(
     item: SavedItem,
     useBlur: Boolean = false,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val (iconRes, iconTint) = when (item.type) {
-        SavedItemType.LINK -> Pair(R.drawable.ic_custom_link, Color(0xFF42A5F5))
-        SavedItemType.IMAGE -> Pair(R.drawable.ic_custom_image, Color(0xFF66BB6A))
-        SavedItemType.VIDEO -> Pair(R.drawable.ic_custom_video, Color(0xFFAB47BC))
-        SavedItemType.AUDIO -> Pair(R.drawable.ic_custom_voice, MaterialTheme.colorScheme.primary)
-        SavedItemType.MEDIA -> Pair(R.drawable.ic_custom_movie, Color(0xFFE91E63))
-        SavedItemType.CODE -> Pair(R.drawable.ic_custom_code, Color(0xFFFFB74D))
-        else -> Pair(R.drawable.ic_custom_text, MaterialTheme.colorScheme.primary)
-    }
+    val (iconRes, iconTint) = dockItemTypeVisuals(item.type)
 
     val thumbUrl = remember(item) { item.getBestImagePath() ?: item.linkImage }
     val displayTitle = remember(item) { getCleanItemTitle(item, context) }
@@ -1093,9 +1097,7 @@ private fun RecentItemRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = displayTitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
+                    style = MaterialTheme.typography.titleSmall.copy(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     maxLines = 1,
@@ -1106,9 +1108,7 @@ private fun RecentItemRow(
                     Text(
                         text = displayDescription,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 10.5.sp,
-                            lineHeight = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
                         ),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1177,15 +1177,7 @@ private fun DockItemDetailBody(
     val scrollState = rememberScrollState()
     val detailContainerColor = if (useBlur) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.surfaceContainer
 
-    val (iconRes, iconTint) = when (item.type) {
-        SavedItemType.LINK -> Pair(R.drawable.ic_custom_link, Color(0xFF42A5F5))
-        SavedItemType.IMAGE -> Pair(R.drawable.ic_custom_image, Color(0xFF66BB6A))
-        SavedItemType.VIDEO -> Pair(R.drawable.ic_custom_video, Color(0xFFAB47BC))
-        SavedItemType.AUDIO -> Pair(R.drawable.ic_custom_voice, MaterialTheme.colorScheme.primary)
-        SavedItemType.MEDIA -> Pair(R.drawable.ic_custom_movie, Color(0xFFE91E63))
-        SavedItemType.CODE -> Pair(R.drawable.ic_custom_code, Color(0xFFFFB74D))
-        else -> Pair(R.drawable.ic_custom_text, MaterialTheme.colorScheme.primary)
-    }
+    val (iconRes, iconTint) = dockItemTypeVisuals(item.type)
 
     val displayTitle = remember(item) { getCleanItemTitle(item, context) }
     val notePreview by produceState(item.preview.ifEmpty { item.content }.take(DOCK_NOTE_PREVIEW_CHARACTERS),
@@ -1269,8 +1261,7 @@ private fun DockItemDetailBody(
                         text = stringResource(item.type.labelResource),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = iconTint,
-                            fontSize = 10.sp
+                            color = iconTint
                         )
                     )
                 }
@@ -1306,8 +1297,6 @@ private fun DockItemDetailBody(
                     text = displayTitle,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 )
@@ -1320,8 +1309,7 @@ private fun DockItemDetailBody(
                     Text(
                         text = formatTimestamp(item.timestamp),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            fontSize = 10.sp
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
                     )
                     if (item.folders.isNotEmpty()) {
@@ -1350,7 +1338,6 @@ private fun DockItemDetailBody(
                                     text = folderName,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = resolvedColor,
-                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 )
@@ -1387,9 +1374,7 @@ private fun DockItemDetailBody(
                                 text = if (item.type == SavedItemType.AUDIO) stringResource(R.string.dock_transcript) else stringResource(R.string.dock_extracted_text),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp,
-                                    letterSpacing = 1.sp
+                                    fontWeight = FontWeight.Bold
                                 )
                             )
                             Spacer(modifier = Modifier.height(4.dp))
@@ -1404,12 +1389,11 @@ private fun DockItemDetailBody(
                                         text = parseMarkdown(
                                             text = item.extractedText.trim(),
                                             primaryColor = MaterialTheme.colorScheme.primary,
-                                            onLinkClick = onOpenLink
+                                            onLinkClick = onOpenLink,
+                                            codeFontFamily = LocalCobaltTypography.current.codeFontFamily
                                         ),
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 16.sp
+                                            color = MaterialTheme.colorScheme.onSurface
                                         ),
                                         modifier = Modifier.padding(10.dp)
                                     )
@@ -1444,10 +1428,8 @@ private fun DockItemDetailBody(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = host ?: stringResource(R.string.dock_visit_link),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Medium
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = MaterialTheme.colorScheme.primary
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -1468,12 +1450,11 @@ private fun DockItemDetailBody(
                                 text = parseMarkdown(
                                     text = item.linkDescription.trim(),
                                     primaryColor = MaterialTheme.colorScheme.primary,
-                                    onLinkClick = onOpenLink
+                                    onLinkClick = onOpenLink,
+                                    codeFontFamily = LocalCobaltTypography.current.codeFontFamily
                                 ),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp,
-                                    lineHeight = 17.sp
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -1491,7 +1472,6 @@ private fun DockItemDetailBody(
                                 text = genreMeta,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             )
@@ -1503,12 +1483,11 @@ private fun DockItemDetailBody(
                                 text = parseMarkdown(
                                     text = item.content.trim(),
                                     primaryColor = MaterialTheme.colorScheme.primary,
-                                    onLinkClick = onOpenLink
+                                    onLinkClick = onOpenLink,
+                                    codeFontFamily = LocalCobaltTypography.current.codeFontFamily
                                 ),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 12.sp,
-                                    lineHeight = 17.sp
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -1517,8 +1496,12 @@ private fun DockItemDetailBody(
                     SavedItemType.TEXT, SavedItemType.CODE -> {
                         if (item.type == SavedItemType.CODE) {
                             SelectionContainer {
-                                Text(notePreview, style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                                Text(
+                                    notePreview,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = LocalCobaltTypography.current.codeFontFamily
+                                    )
+                                )
                             }
                         } else {
                             com.example.ui.components.MarkdownText(
@@ -1727,10 +1710,8 @@ private fun MediaHubSubpageContent(
                     if (query.isEmpty()) {
                         Text(
                             text = stringResource(R.string.side_dock_content_search_movies_tv_shows_anime),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                fontSize = 12.5.sp,
-                                lineHeight = 16.sp
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1740,13 +1721,11 @@ private fun MediaHubSubpageContent(
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = TextStyle(
-                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            lineHeight = 16.sp
+                            fontWeight = FontWeight.Medium
                         ),
                         singleLine = true,
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -1806,8 +1785,7 @@ private fun MediaHubSubpageContent(
                 Text(
                     text = stringResource(R.string.side_dock_content_type_a_title_to_search),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        fontSize = 11.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                     )
                 )
             }
@@ -1821,8 +1799,7 @@ private fun MediaHubSubpageContent(
                 Text(
                     text = stringResource(R.string.side_dock_content_no_results_found),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        fontSize = 11.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                     )
                 )
             }
@@ -1899,7 +1876,6 @@ private fun MediaHubSubpageContent(
                                     text = meta,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 )
@@ -1907,8 +1883,7 @@ private fun MediaHubSubpageContent(
                                     text = item.title,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
+                                        fontWeight = FontWeight.SemiBold
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1933,15 +1908,15 @@ private fun MediaHubSubpageContent(
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isSaved) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary
+                                    containerColor = if (isSaved) SuccessGreen else MaterialTheme.colorScheme.primary,
+                                    contentColor = if (isSaved) Color.White else MaterialTheme.colorScheme.onPrimary
                                 ),
                                 modifier = Modifier.height(28.dp)
                             ) {
                                 Text(
                                     text = if (isSaved) "✓" else "Save",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
+                                        fontWeight = FontWeight.Bold
                                     )
                                 )
                             }

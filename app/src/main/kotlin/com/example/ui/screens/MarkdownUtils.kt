@@ -34,14 +34,17 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import com.example.ui.theme.InlineCodeTint
 import com.example.ui.theme.LinkBlue
 
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 fun parseMarkdown(
     text: String,
     primaryColor: Color = LinkBlue,
-    onLinkClick: ((String) -> Unit)? = null
+    onLinkClick: ((String) -> Unit)? = null,
+    codeFontFamily: FontFamily = FontFamily.Monospace
 ): AnnotatedString {
     return buildAnnotatedString {
         val lines = text.split("\n")
@@ -49,17 +52,17 @@ fun parseMarkdown(
             val trimmed = line.trimStart()
             when {
                 trimmed.startsWith("# ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 1.20.em)) {
                         append(line.replaceFirst("# ", ""))
                     }
                 }
                 trimmed.startsWith("## ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 1.10.em)) {
                         append(line.replaceFirst("## ", ""))
                     }
                 }
                 trimmed.startsWith("### ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 1.03.em)) {
                         append(line.replaceFirst("### ", ""))
                     }
                 }
@@ -76,7 +79,7 @@ fun parseMarkdown(
                         } else if (match.groups[2] != null) {
                             withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(match.groups[2]!!.value) }
                         } else if (match.groups[3] != null) {
-                            withStyle(SpanStyle(background = Color.LightGray.copy(alpha = 0.3f), fontFamily = FontFamily.Monospace)) { 
+                            withStyle(SpanStyle(background = InlineCodeTint, fontFamily = codeFontFamily)) { 
                                 append(match.groups[3]!!.value) 
                             }
                         } else if (match.groups[4] != null && match.groups[5] != null) {

@@ -190,7 +190,7 @@ private fun buildRichText(raw: String, onLinkClick: ((String) -> Unit)? = null):
                 val inner = inlineCodeRegex.find(token)?.groupValues?.get(1) ?: token.substring(1, token.length - 1)
                 builder.withStyle(
                     SpanStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 ) {

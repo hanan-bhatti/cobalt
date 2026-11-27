@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import com.example.ui.theme.toThemeColor
 import androidx.compose.foundation.shape.CircleShape
 import android.content.Context
 import androidx.compose.animation.animateContentSize
@@ -119,7 +120,7 @@ fun SupportScreen(
                             )
                             Text(
                                 text = stringResource(R.string.support_screen_knowledge_base_faq),
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 letterSpacing = 1.sp
@@ -178,13 +179,14 @@ private fun ExpressiveHelpCenterContent(
         map
     }
 
-    val categories = remember {
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val categories = remember(isDark) {
         listOf(
-            FaqCategory("getting_started", "Getting Started", R.drawable.ic_custom_star, Color(0xFF6366F1)),
-            FaqCategory("ai_ocr", "AI & Vision OCR", R.drawable.ic_custom_ocr, Color(0xFF8B5CF6)),
-            FaqCategory("sync", "Privacy & Storage", R.drawable.ic_custom_privacy, Color(0xFF0EA5E9)),
-            FaqCategory("voice", "Voice & Audio", R.drawable.ic_custom_voice, Color(0xFFEC4899)),
-            FaqCategory("widgets", "Widgets & Interface", R.drawable.ic_custom_tools, Color(0xFF10B981))
+            FaqCategory("getting_started", "Getting Started", R.drawable.ic_custom_star, com.example.ui.theme.CategoryCode.toThemeColor(isDark)),
+            FaqCategory("ai_ocr", "AI & Vision OCR", R.drawable.ic_custom_ocr, com.example.ui.theme.CategoryMedia.toThemeColor(isDark)),
+            FaqCategory("sync", "Privacy & Storage", R.drawable.ic_custom_privacy, com.example.ui.theme.CategoryLink.toThemeColor(isDark)),
+            FaqCategory("voice", "Voice & Audio", R.drawable.ic_custom_voice, com.example.ui.theme.CategoryAudio.toThemeColor(isDark)),
+            FaqCategory("widgets", "Widgets & Interface", R.drawable.ic_custom_tools, com.example.ui.theme.CategoryImage.toThemeColor(isDark))
         )
     }
 
@@ -326,7 +328,7 @@ private fun ExpressiveHelpCenterContent(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text(stringResource(R.string.support_screen_search_help_articles_faqs), fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                            placeholder = { Text(stringResource(R.string.support_screen_search_help_articles_faqs), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_custom_search),
@@ -550,7 +552,7 @@ private fun ExpressiveHelpCenterContent(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(stringResource(R.string.support_screen_copy), fontSize = 11.sp)
+                                Text(stringResource(R.string.support_screen_copy), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -599,7 +601,7 @@ private fun ExpressiveHelpCenterContent(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.support_screen_report_bug), fontSize = 12.sp)
+                            Text(stringResource(R.string.support_screen_report_bug), style = MaterialTheme.typography.labelMedium)
                         }
 
                         Button(
@@ -614,7 +616,7 @@ private fun ExpressiveHelpCenterContent(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.support_screen_feature_request), fontSize = 12.sp)
+                            Text(stringResource(R.string.support_screen_feature_request), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

@@ -217,6 +217,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by viewModel.settingsRepository.themeMode.collectAsState()
             val dynamicColorEnabled by viewModel.settingsRepository.dynamicColor.collectAsState()
+            val colorTheme by viewModel.settingsRepository.colorTheme.collectAsState()
+            val dynamicColorVariant by viewModel.settingsRepository.dynamicColorVariant.collectAsState()
             val typographyPrefs by viewModel.typographyPrefs.collectAsState()
             val isDarkTheme = when (themeMode) {
                 "Dark" -> true
@@ -234,6 +236,8 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme(
                 darkTheme = isDarkTheme,
                 dynamicColor = dynamicColorEnabled,
+                colorTheme = colorTheme,
+                dynamicColorVariant = dynamicColorVariant,
                 typographyPrefs = typographyPrefs
             ) {
                 val context = androidx.compose.ui.platform.LocalContext.current
@@ -920,6 +924,59 @@ class MainActivity : ComponentActivity() {
                             )
                         ) {
                             CaptureScreen(viewModel = viewModel)
+                        }
+
+                        val pendingExistingDraft by viewModel.pendingExistingDraft.collectAsState()
+                        pendingExistingDraft?.let { pending ->
+                            com.example.ui.components.ExpressiveAlertDialog(
+                                onDismissRequest = { viewModel.dismissExistingDraftPrompt() },
+                                title = androidx.compose.ui.res.stringResource(R.string.capture_screen_unsaved_edit_title),
+                                icon = androidx.compose.ui.res.painterResource(id = R.drawable.ic_custom_history),
+                                text = {
+                                    androidx.compose.foundation.layout.Column(
+                                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (pending.canRestore) {
+                                            androidx.compose.material3.Text(
+                                                text = androidx.compose.ui.res.stringResource(R.string.capture_screen_unsaved_edit_message),
+                                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            androidx.compose.material3.Text(
+                                                text = androidx.compose.ui.res.stringResource(R.string.capture_screen_unsaved_edit_warning),
+                                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                                color = androidx.compose.material3.MaterialTheme.colorScheme.error
+                                            )
+                                        } else {
+                                            androidx.compose.material3.Text(
+                                                text = androidx.compose.ui.res.stringResource(
+                                                    pending.errorMessageRes ?: R.string.capture_screen_unsaved_edit_corrupt
+                                                ),
+                                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                },
+                                confirmButtonText = if (pending.canRestore) {
+                                    androidx.compose.ui.res.stringResource(R.string.capture_screen_restore_draft)
+                                } else {
+                                    androidx.compose.ui.res.stringResource(R.string.capture_screen_use_saved)
+                                },
+                                onConfirm = {
+                                    if (pending.canRestore) viewModel.confirmRestoreExistingDraft()
+                                    else viewModel.confirmDiscardExistingDraftAndOpenSaved()
+                                },
+                                dismissButtonText = if (pending.canRestore) {
+                                    androidx.compose.ui.res.stringResource(R.string.capture_screen_use_saved)
+                                } else {
+                                    androidx.compose.ui.res.stringResource(R.string.common_cancel)
+                                },
+                                onDismiss = {
+                                    if (pending.canRestore) viewModel.confirmDiscardExistingDraftAndOpenSaved()
+                                    else viewModel.dismissExistingDraftPrompt()
+                                }
+                            )
                         }
 
                         // Floating CustomBottomBar Overlay

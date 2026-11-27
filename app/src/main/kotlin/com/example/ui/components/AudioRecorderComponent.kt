@@ -365,10 +365,9 @@ fun AudioRecorderComponent(
                 }
                 Text(
                     text = if (isRecording) timeStr else "00:00",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily,
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -195,4 +195,53 @@
     <string name="storage_hold_clear">Hold to clear (5 s)</string>
     <string name="storage_hold_clear_description">Hold for five seconds to clear history and cache</string>
     <string name="hold_confirmation_progress">Keep holding · %1$d s</string>
+    <string name="storage_large_items">Large items</string>
+    <string name="storage_review_largest_items">Review largest files &amp; notes</string>
+    <string name="storage_library_history">Items &amp; history</string>
+    <string name="storage_large_filter_all">All</string>
+    <string name="storage_large_filter_media">Media</string>
+    <string name="storage_large_filter_notes">Notes</string>
+    <string name="storage_large_summary_title">Space used by items</string>
+    <plurals name="storage_large_items_count">
+        <item quantity="one">%1$d item · Sorted largest first</item>
+        <item quantity="other">%1$d items · Sorted largest first</item>
+    </plurals>
+    <string name="storage_large_empty_title">Nothing taking space</string>
+    <string name="storage_large_empty_hint">Saved media, notes, and links appear here sorted largest first.</string>
+    <string name="storage_large_type_and_size">%1$s · %2$s</string>
+    <string name="storage_clean_old_versions">Clean old versions</string>
+    <string name="storage_history_empty_summary">No earlier versions</string>
+    <plurals name="storage_history_notes_summary">
+        <item quantity="one">%1$d note with history</item>
+        <item quantity="other">%1$d notes with history</item>
+    </plurals>
+    <plurals name="storage_history_version_count">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
+    <string name="storage_history_version_meta">%1$s · %2$s</string>
+    <string name="storage_maintenance_ready_summary">%1$s safe to free now</string>
+    <string name="storage_maintenance_clean_summary">Cache and database look tidy</string>
+    <string name="storage_cleanup_short_summary">Removes preview cache and all earlier note versions</string>
+    <string name="storage_large_undo_restored">Item restored</string>
+    <string name="storage_unattached_clean_action">Clean all unattached</string>
+    <string name="storage_unattached_clean_action_sub">Remove unused copies and media (%1$s)</string>
+    <string name="storage_unattached_all_clear_title">Nothing to clean</string>
+    <string name="storage_unattached_all_clear_sub">Files outside saved items appear here</string>
+    <string name="storage_unattached_empty_title">No unattached files</string>
+    <string name="storage_unattached_empty_hint">Files left outside saved notes and media show up here.</string>
+    <plurals name="storage_unattached_count_summary">
+        <item quantity="one">%1$d unattached file</item>
+        <item quantity="other">%1$d unattached files</item>
+    </plurals>
+    <string name="storage_unattached_sheet_title">Clean unattached files?</string>
+    <string name="storage_unattached_sheet_description">Free up to %1$s on this device.</string>
+    <string name="storage_unattached_sheet_notes_item">Unlinked markdown copies</string>
+    <string name="storage_unattached_sheet_media_item">Unused retained media</string>
+    <plurals name="storage_unattached_sheet_item_count">
+        <item quantity="one">%1$d file · Cannot be undone</item>
+        <item quantity="other">%1$d files · Cannot be undone</item>
+    </plurals>
+    <string name="storage_unattached_hold_clear">Hold to delete (5 s)</string>
+    <string name="storage_unattached_hold_clear_description">Hold for five seconds to delete unattached files</string>
 </resources>

@@ -86,7 +86,7 @@ fun RichTextEditor(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -97,7 +97,7 @@ fun RichTextEditor(
                 Row(
                     modifier = Modifier
                         .background(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             shape = RoundedCornerShape(12.dp)
                         )
                         .padding(3.dp),
@@ -129,7 +129,7 @@ fun RichTextEditor(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.rich_text_editor_edit),
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = editTextColor
                         )
@@ -155,7 +155,7 @@ fun RichTextEditor(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.rich_text_editor_preview),
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = previewTextColor
                         )
@@ -274,7 +274,7 @@ fun MarkdownAccessoryToolbar(
             Surface(
                 onClick = onTogglePreview,
                 shape = RoundedCornerShape(10.dp),
-                color = if (isPreviewMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                color = if (isPreviewMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 modifier = Modifier
                     .height(34.dp)
@@ -288,7 +288,7 @@ fun MarkdownAccessoryToolbar(
                 ) {
                     Text(
                         text = if (isPreviewMode) stringResource(R.string.editor_toggle_edit) else stringResource(R.string.editor_toggle_preview),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (isPreviewMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
                     )
@@ -321,7 +321,7 @@ fun MarkdownAccessoryToolbar(
                         }
                     },
                     shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier
                         .size(34.dp)
                         .bounceClick()
@@ -341,7 +341,7 @@ fun MarkdownAccessoryToolbar(
                         } else {
                             Text(
                                 text = action.label,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (action.isBoldLabel) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 fontStyle = if (action.isItalicLabel) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
                                 color = MaterialTheme.colorScheme.onSurface

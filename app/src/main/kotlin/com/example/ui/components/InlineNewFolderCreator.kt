@@ -41,7 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -84,8 +86,9 @@ fun InlineNewFolderCreator(
     var selectedIconName by remember { mutableStateOf(folderPresetIcons.first()) }
     var isIconDropdownOpen by remember { mutableStateOf(false) }
 
+    val maxFolderChars = 50
     val trimmed = folderName.trim()
-    val isOverLimit = folderName.length > 50
+    val isOverLimit = folderName.length > maxFolderChars
     val isDuplicate = remember(trimmed, existingFolders) {
         trimmed.isNotBlank() && existingFolders.any { it.trim().equals(trimmed, ignoreCase = true) }
     }
@@ -105,158 +108,156 @@ fun InlineNewFolderCreator(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
-            // Text Input Box with Integrated Leading Icon Picker (Translucent matching card blur)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                    .border(
-                        if (hasError) 1.5.dp else 1.dp,
-                        if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        RoundedCornerShape(16.dp)
-                    )
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.weight(1f)) {
+                // Text Input Box with Integrated Leading Icon Picker (Translucent matching card blur)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(
+                            if (hasError) 1.5.dp else 1.dp,
+                            if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            RoundedCornerShape(16.dp)
+                        )
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    // Leading Icon with Popover Trigger
-                    Box {
-                        Surface(
-                            onClick = { isIconDropdownOpen = !isIconDropdownOpen },
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                            modifier = Modifier
-                                .size(32.dp)
-                                .bounceClick()
-                                .testTag("folder_icon_picker_trigger")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                FolderIcon(
-                                    iconName = selectedIconName,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        // Icon Selector Dropdown: 1 single column showing exactly 3 scrollable rows with translucent background
-                        DropdownMenu(
-                            expanded = isIconDropdownOpen,
-                            onDismissRequest = { isIconDropdownOpen = false },
-                            shape = RoundedCornerShape(16.dp),
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            ),
-                            shadowElevation = 8.dp,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .padding(4.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.inline_new_folder_creator_icon),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold,
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Leading Icon with Popover Trigger
+                        Box {
+                            Surface(
+                                onClick = { isIconDropdownOpen = !isIconDropdownOpen },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                                 modifier = Modifier
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    .align(Alignment.CenterHorizontally)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            
-                            // 1 column with exactly 3 visible rows (~136dp height), scrollable
-                            Column(
-                                modifier = Modifier
-                                    .width(54.dp)
-                                    .height(136.dp)
-                                    .verticalScroll(rememberScrollState()),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    .size(32.dp)
+                                    .bounceClick()
+                                    .testTag("folder_icon_picker_trigger")
                             ) {
-                                folderPresetIcons.forEach { iconName ->
-                                    val isSelected = iconName == selectedIconName
-                                    Surface(
-                                        onClick = {
-                                            selectedIconName = iconName
-                                            isIconDropdownOpen = false
-                                        },
-                                        shape = CircleShape,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer 
-                                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .bounceClick()
-                                            .testTag("folder_icon_option_$iconName")
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            FolderIcon(
-                                                iconName = iconName,
-                                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                Box(contentAlignment = Alignment.Center) {
+                                    FolderIcon(
+                                        iconName = selectedIconName,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            // Icon Selector Dropdown: 1 single column showing exactly 3 scrollable rows with translucent background
+                            DropdownMenu(
+                                expanded = isIconDropdownOpen,
+                                onDismissRequest = { isIconDropdownOpen = false },
+                                shape = RoundedCornerShape(16.dp),
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                ),
+                                shadowElevation = 8.dp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .padding(4.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.inline_new_folder_creator_icon),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        .align(Alignment.CenterHorizontally)
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                
+                                // 1 column with exactly 3 visible rows (~136dp height), scrollable
+                                Column(
+                                    modifier = Modifier
+                                        .width(54.dp)
+                                        .height(136.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    folderPresetIcons.forEach { iconName ->
+                                        val isSelected = iconName == selectedIconName
+                                        Surface(
+                                            onClick = {
+                                                selectedIconName = iconName
+                                                isIconDropdownOpen = false
+                                            },
+                                            shape = CircleShape,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer 
+                                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .bounceClick()
+                                                .testTag("folder_icon_option_$iconName")
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                FolderIcon(
+                                                    iconName = iconName,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                    // Clean Text Field
-                    BasicTextField(
-                        value = folderName,
-                        onValueChange = { folderName = it },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 14.sp,
-                            textDirection = TextDirection.Content
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { submitFolder() }),
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(focus)
-                            .onFocusChanged { focused = it.isFocused }
-                            .testTag("inline_folder_name_input"),
-                        decorationBox = { innerTextField ->
-                            if (folderName.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.inline_new_folder_creator_folder_name),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-                                    )
-                                )
-                            }
-                            innerTextField()
+                        // Clean Text Field
+                        CompositionLocalProvider(LocalLayoutDirection provides resolveInputLayoutDirection(folderName)) {
+                            BasicTextField(
+                                value = folderName,
+                                onValueChange = { incoming ->
+                                    folderName = clampWithCharLimit(folderName, incoming, maxFolderChars)
+                                },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textDirection = TextDirection.Content
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { submitFolder() }),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 4.dp)
+                                    .focusRequester(focus)
+                                    .onFocusChanged { focused = it.isFocused }
+                                    .testTag("inline_folder_name_input"),
+                                decorationBox = { innerTextField ->
+                                    if (folderName.isEmpty()) {
+                                        Text(
+                                            text = stringResource(R.string.inline_new_folder_creator_folder_name),
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                            )
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            )
                         }
-                    )
-
-                    if (folderName.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.folder_name_character_count, folderName.length, 50),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.Normal
-                            ),
-                            color = if (isOverLimit) MaterialTheme.colorScheme.error 
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
                     }
                 }
+
+                CharacterLimitSubscript(
+                    text = folderName,
+                    maxLength = maxFolderChars,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
 
             // Connected Button Group (M3 Expressive) matching reference prompt: 3dp gap, inner corners 6dp, outer pill

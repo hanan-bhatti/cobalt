@@ -160,27 +160,52 @@ data class CobaltTypography(
     val letterSpacingSp: Float
 ) {
     /**
-     * Converts to Material 3 Typography when "Apply to app UI" is enabled.
+     * Converts to Material 3 Typography when "Apply to app UI" is enabled, scaling size,
+     * weight, line height, and letter spacing proportionally across every UI text role.
      */
     fun toMaterialTypography(base: Typography): Typography {
         if (!prefs.useCustomFont || !prefs.applyToAppUi) return base
         val family = textFontFamily
+        val sizeScale = (prefs.fontSize / 16f).coerceIn(0.80f, 1.35f)
+        val lineScale = (lineHeightMultiplier / 1.5f).coerceIn(0.85f, 1.30f)
+        val weightDelta = prefs.fontWeight - 400
+
+        fun TextStyle.scaled(applyLineFactor: Boolean = false, applyUserTracking: Boolean = true): TextStyle {
+            val baseWeight = (fontWeight ?: FontWeight.Normal).weight
+            val adjustedWeight = FontWeight((baseWeight + weightDelta).coerceIn(300, 800))
+            val scaledSize = (fontSize.value * sizeScale).sp
+            val effectiveLineFactor = if (applyLineFactor) lineScale else 1f
+            val scaledLine = (lineHeight.value * sizeScale * effectiveLineFactor).sp
+            val adjustedTracking = if (applyUserTracking && letterSpacingSp != 0f) {
+                (letterSpacing.value + letterSpacingSp * 0.45f).sp
+            } else {
+                letterSpacing
+            }
+            return copy(
+                fontFamily = family,
+                fontWeight = adjustedWeight,
+                fontSize = scaledSize,
+                lineHeight = scaledLine,
+                letterSpacing = adjustedTracking
+            )
+        }
+
         return Typography(
-            displayLarge = base.displayLarge.copy(fontFamily = family),
-            displayMedium = base.displayMedium.copy(fontFamily = family),
-            displaySmall = base.displaySmall.copy(fontFamily = family),
-            headlineLarge = base.headlineLarge.copy(fontFamily = family),
-            headlineMedium = base.headlineMedium.copy(fontFamily = family),
-            headlineSmall = base.headlineSmall.copy(fontFamily = family),
-            titleLarge = base.titleLarge.copy(fontFamily = family),
-            titleMedium = base.titleMedium.copy(fontFamily = family),
-            titleSmall = base.titleSmall.copy(fontFamily = family),
-            bodyLarge = base.bodyLarge.copy(fontFamily = family),
-            bodyMedium = base.bodyMedium.copy(fontFamily = family),
-            bodySmall = base.bodySmall.copy(fontFamily = family),
-            labelLarge = base.labelLarge.copy(fontFamily = family),
-            labelMedium = base.labelMedium.copy(fontFamily = family),
-            labelSmall = base.labelSmall.copy(fontFamily = family)
+            displayLarge = base.displayLarge.scaled(),
+            displayMedium = base.displayMedium.scaled(),
+            displaySmall = base.displaySmall.scaled(),
+            headlineLarge = base.headlineLarge.scaled(),
+            headlineMedium = base.headlineMedium.scaled(),
+            headlineSmall = base.headlineSmall.scaled(),
+            titleLarge = base.titleLarge.scaled(),
+            titleMedium = base.titleMedium.scaled(),
+            titleSmall = base.titleSmall.scaled(),
+            bodyLarge = base.bodyLarge.scaled(applyLineFactor = true),
+            bodyMedium = base.bodyMedium.scaled(applyLineFactor = true),
+            bodySmall = base.bodySmall.scaled(applyLineFactor = true),
+            labelLarge = base.labelLarge.scaled(applyUserTracking = false),
+            labelMedium = base.labelMedium.scaled(applyUserTracking = false),
+            labelSmall = base.labelSmall.scaled(applyUserTracking = false)
         )
     }
 

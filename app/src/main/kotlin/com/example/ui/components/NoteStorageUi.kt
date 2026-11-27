@@ -27,10 +27,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.ui.Alignment
 import androidx.core.view.WindowCompat
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.flow.collect
@@ -48,10 +44,22 @@ fun NoteStorageTheme(content: @Composable () -> Unit) {
     val prefs = remember(context) { context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE) }
     var mode by remember(prefs) { mutableStateOf(prefs.getString("theme_mode", "Light")) }
     var dynamic by remember(prefs) { mutableStateOf(prefs.getBoolean("dynamic_color", true)) }
+    var colorTheme by remember(prefs) { mutableStateOf(com.example.data.repository.SettingsRepository.readColorTheme(prefs)) }
+    var dynamicVariant by remember(prefs) { mutableStateOf(com.example.data.repository.SettingsRepository.readDynamicColorVariant(prefs)) }
+    var typography by remember(prefs) { mutableStateOf(com.example.data.repository.SettingsRepository.readTypography(prefs)) }
     DisposableEffect(prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
             if (key == "theme_mode") mode = changed.getString("theme_mode", "Light")
             if (key == "dynamic_color") dynamic = changed.getBoolean("dynamic_color", true)
+            if (key == com.example.data.repository.SettingsRepository.KEY_COLOR_THEME) {
+                colorTheme = com.example.data.repository.SettingsRepository.readColorTheme(changed)
+            }
+            if (key == com.example.data.repository.SettingsRepository.KEY_DYNAMIC_COLOR_VARIANT) {
+                dynamicVariant = com.example.data.repository.SettingsRepository.readDynamicColorVariant(changed)
+            }
+            if (key != null && key.startsWith("pref_")) {
+                typography = com.example.data.repository.SettingsRepository.readTypography(changed)
+            }
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -66,7 +74,13 @@ fun NoteStorageTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    MyApplicationTheme(darkTheme = dark, dynamicColor = dynamic) {
+    MyApplicationTheme(
+        darkTheme = dark,
+        dynamicColor = dynamic,
+        colorTheme = colorTheme,
+        dynamicColorVariant = dynamicVariant,
+        typographyPrefs = typography,
+    ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
     }
 }
@@ -81,58 +95,24 @@ fun NoteSettingsPage(
     modifier: Modifier = Modifier,
     itemSpacing: Dp = 24.dp,
     listState: LazyListState = rememberLazyListState(),
-    onRefresh: (() -> Unit)? = null,
-    isRefreshing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
     val bar = rememberCollapsibleTopBarState(listState, maxHeight = 160.dp)
     val height = with(LocalDensity.current) { bar.heightPx.toDp() }
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).nestedScroll(bar.nestedScrollConnection)) {
-        if (onRefresh != null) {
-            val pullState = rememberPullToRefreshState()
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                state = pullState,
-                modifier = Modifier.fillMaxSize(),
-                indicator = {
-                    PullToRefreshDefaults.LoadingIndicator(
-                        state = pullState,
-                        isRefreshing = isRefreshing,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = height + 4.dp)
-                    )
-                }
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = height + 12.dp,
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(itemSpacing),
-                    content = content
-                )
-            }
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = height + 12.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(itemSpacing),
-                content = content
-            )
-        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = height + 12.dp,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(itemSpacing),
+            content = content
+        )
         CollapsibleCommonTopBar(title, bar.collapseFraction, height, onBack, subtitle = subtitle, actions = actions)
     }
 }

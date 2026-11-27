@@ -157,13 +157,22 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
         setContent {
             val themeMode by viewModel.settingsRepository.themeMode.collectAsState()
             val dynamicColorEnabled by viewModel.settingsRepository.dynamicColor.collectAsState()
+            val colorTheme by viewModel.settingsRepository.colorTheme.collectAsState()
+            val dynamicColorVariant by viewModel.settingsRepository.dynamicColorVariant.collectAsState()
+            val typographyPrefs by viewModel.settingsRepository.typographyPrefs.collectAsState()
             val isDarkTheme = when (themeMode) {
                 "Dark" -> true
                 "Light" -> false
                 else -> isSystemInDarkTheme()
             }
 
-            MyApplicationTheme(darkTheme = isDarkTheme, dynamicColor = dynamicColorEnabled) {
+            MyApplicationTheme(
+                darkTheme = isDarkTheme,
+                dynamicColor = dynamicColorEnabled,
+                colorTheme = colorTheme,
+                dynamicColorVariant = dynamicColorVariant,
+                typographyPrefs = typographyPrefs
+            ) {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val customTabsUriHandler = androidx.compose.runtime.remember(context, isDarkTheme) {
                     object : androidx.compose.ui.platform.UriHandler {
@@ -254,8 +263,12 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
 
         val activeItem by viewModel.activeCaptureItem.collectAsState()
         val isOcrLoading by viewModel.isOcrLoading.collectAsState()
+        val isSaving by viewModel.isSaving.collectAsState()
         val extractedLinks by viewModel.extractedLinksToReview.collectAsState()
         val ocrError by viewModel.ocrError.collectAsState()
+        var isSavingLinks by remember { mutableStateOf(false) }
+
+        androidx.activity.compose.BackHandler(enabled = isSaving || isSavingLinks) {}
 
         val coroutineScope = rememberCoroutineScope()
         val context = LocalContext.current
@@ -329,7 +342,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                             )
                             .clickable {
                                 viewModel.clearOcrError()
-                                viewModel.cancelCapture()
+                                viewModel.cancelCapture(preserveDraft = false)
                                 finish()
                             }
                     ) {
@@ -352,7 +365,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                             blurOpacity = blurOpacity,
                             onCancel = {
                                 viewModel.clearOcrError()
-                                viewModel.cancelCapture()
+                                viewModel.cancelCapture(preserveDraft = false)
                                 finish()
                             },
                             modifier = Modifier.align(Alignment.Center)
@@ -442,7 +455,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                     IconButton(
                                         onClick = {
                                             viewModel.clearOcrError()
-                                            viewModel.cancelCapture()
+                                            viewModel.cancelCapture(preserveDraft = false)
                                             finish()
                                         },
                                         modifier = Modifier.size(28.dp)
@@ -463,8 +476,6 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                         Text(
                                             text = cleanErrorMessage,
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                fontSize = 12.5.sp,
-                                                lineHeight = 17.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 textAlign = TextAlign.Center
                                             ),
@@ -478,7 +489,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                             OutlinedButton(
                                                 onClick = {
                                                     viewModel.clearOcrError()
-                                                    viewModel.cancelCapture()
+                                                    viewModel.cancelCapture(preserveDraft = false)
                                                     finish()
                                                 },
                                                 shape = RoundedCornerShape(16.dp),
@@ -492,7 +503,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                     if (capturedBitmap != null) {
                                                         viewModel.startFloatingOcrCapture(capturedBitmap!!)
                                                     } else {
-                                                        viewModel.cancelCapture()
+                                                        viewModel.cancelCapture(preserveDraft = false)
                                                         finish()
                                                     }
                                                 },
@@ -511,7 +522,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(50))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(50))
                                             .padding(4.dp),
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
@@ -582,7 +593,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                     },
                                                     shape = RoundedCornerShape(16.dp),
                                                     color = if (reviewItem.isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
-                                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                                            else MaterialTheme.colorScheme.surfaceContainerHigh,
                                                     border = BorderStroke(
                                                         1.dp,
                                                         if (reviewItem.isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
@@ -692,8 +703,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                             singleLine = true,
                                                             textStyle = MaterialTheme.typography.bodySmall.copy(
                                                                 color = MaterialTheme.colorScheme.primary,
-                                                                fontFamily = FontFamily.Monospace,
-                                                                fontSize = 12.sp
+                                                                fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily
                                                             ),
                                                             modifier = Modifier
                                                                 .fillMaxWidth()
@@ -801,9 +811,8 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                     },
                                                     minLines = 4,
                                                     maxLines = 8,
-                                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                        textDirection = TextDirection.Content,
-                                                        lineHeight = 22.sp
+                                                    textStyle = com.example.ui.theme.LocalCobaltTypography.current.body.copy(
+                                                        textDirection = TextDirection.Content
                                                     ),
                                                     shape = RoundedCornerShape(16.dp),
                                                     modifier = Modifier.fillMaxWidth()
@@ -849,8 +858,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
                                                     text = stringResource(R.string.ocr_capture_activity_new_folder),
-                                                    style = MaterialTheme.typography.bodySmall.copy(
-                                                        fontSize = 12.sp,
+                                                    style = MaterialTheme.typography.labelMedium.copy(
                                                         fontWeight = FontWeight.Bold
                                                     ),
                                                     color = MaterialTheme.colorScheme.primary,
@@ -902,7 +910,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                                     color = if (isFolderSelected) {
                                                         resolvedColor.copy(alpha = 0.16f)
                                                     } else {
-                                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                                        MaterialTheme.colorScheme.surfaceContainerHigh
                                                     },
                                                     border = BorderStroke(
                                                         width = if (isFolderSelected) 1.5.dp else 1.dp,
@@ -960,11 +968,18 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                         val selectedCount = extractedLinks.count { it.isSelected && it.url.isNotBlank() }
                                         Button(
                                             onClick = {
-                                                viewModel.confirmAndSaveExtractedLinks(selectedFolders.toList())
-                                                Toast.makeText(context.applicationContext, com.example.R.string.toast_ocr_capture_activity_saved_selected_links_to_cobalt, Toast.LENGTH_SHORT).show()
-                                                finish()
+                                                if (!isSavingLinks) {
+                                                    isSavingLinks = true
+                                                    viewModel.confirmAndSaveExtractedLinks(selectedFolders.toList()) { savedCount ->
+                                                        isSavingLinks = false
+                                                        if (savedCount > 0) {
+                                                            Toast.makeText(context.applicationContext, com.example.R.string.toast_ocr_capture_activity_saved_selected_links_to_cobalt, Toast.LENGTH_SHORT).show()
+                                                            finish()
+                                                        }
+                                                    }
+                                                }
                                             },
-                                            enabled = selectedCount > 0,
+                                            enabled = selectedCount > 0 && !isSavingLinks,
                                             shape = RoundedCornerShape(20.dp),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -976,26 +991,21 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = if (selectedCount > 0) pluralStringResource(R.plurals.ocr_capture_save_links, selectedCount, selectedCount) else stringResource(R.string.ocr_capture_no_links_selected),
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold
                                             )
                                         }
                                     } else {
                                         Button(
                                             onClick = {
-                                                viewModel.updateActiveCaptureItem { item ->
-                                                    item.copy(
-                                                        title = noteTitle.ifBlank { "Extracted Note" },
-                                                        content = item.extractedText ?: "",
-                                                        extractedText = null,
-                                                        type = SavedItemType.TEXT,
-                                                        folders = selectedFolders.toList()
-                                                    )
+                                                if (!isSaving) {
+                                                    viewModel.saveOcrNote(noteTitle, selectedFolders.toList()) {
+                                                        Toast.makeText(context.applicationContext, com.example.R.string.toast_ocr_capture_activity_saved_formatted_note_to_cobalt, Toast.LENGTH_SHORT).show()
+                                                        finish()
+                                                    }
                                                 }
-                                                viewModel.saveActiveItem()
-                                                Toast.makeText(context.applicationContext, com.example.R.string.toast_ocr_capture_activity_saved_formatted_note_to_cobalt, Toast.LENGTH_SHORT).show()
-                                                finish()
                                             },
+                                            enabled = !isSaving,
                                             shape = RoundedCornerShape(20.dp),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -1007,8 +1017,8 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = stringResource(R.string.ocr_capture_activity_save_formatted_note_to_cobalt),
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold
                                             )
                                         }
                                     }
@@ -1112,8 +1122,7 @@ private fun OcrProgressOverlay(
                 text = stringResource(R.string.ocr_capture_activity_reading_selection),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 17.sp,
+                style = MaterialTheme.typography.titleLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             )
@@ -1131,8 +1140,6 @@ private fun OcrProgressOverlay(
                     text = msg,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     modifier = Modifier

@@ -146,7 +146,7 @@ internal fun HomeSkeleton(isListView: Boolean, recentExpanded: Boolean, useBlur:
             Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.appearance_preview_cobalt), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.SansSerif, color = MaterialTheme.colorScheme.onBackground)
+                        Text(stringResource(R.string.appearance_preview_cobalt), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
                         SkeletonLine(Modifier.width(42.dp).padding(top = 6.dp), height = 8.dp, color = MaterialTheme.colorScheme.primary)
                     }
                     SkeletonLine(Modifier.width(100.dp), height = 7.dp, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f))
@@ -159,7 +159,7 @@ internal fun HomeSkeleton(isListView: Boolean, recentExpanded: Boolean, useBlur:
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(painterResource(R.drawable.ic_custom_search), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
@@ -207,7 +207,7 @@ internal fun HomeSkeleton(isListView: Boolean, recentExpanded: Boolean, useBlur:
 private fun ArchiveListSkeleton(index: Int) {
     val accent = MaterialTheme.colorScheme.primary
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f), shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -231,7 +231,7 @@ private fun ArchiveListSkeleton(index: Int) {
 private fun ArchiveGridSkeleton(index: Int) {
     val accent = MaterialTheme.colorScheme.primary
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)), modifier = Modifier.padding(4.dp)
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -257,9 +257,9 @@ private fun ArchiveGridSkeleton(index: Int) {
 @Composable
 private fun HomeNavigationSkeleton(hazeState: HazeState, useBlur: Boolean, blurRadius: Int, blurOpacity: Float, modifier: Modifier) {
     val glass = if (useBlur) Modifier.hazeEffect(state = hazeState, style = HazeStyle(
-        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-        tint = HazeTint(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = blurOpacity)), blurRadius = blurRadius.dp, noiseFactor = 0.02f
-    )) else Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)), blurRadius = blurRadius.dp, noiseFactor = 0.02f
+    )) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clip(RoundedCornerShape(32.dp)).then(glass).padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

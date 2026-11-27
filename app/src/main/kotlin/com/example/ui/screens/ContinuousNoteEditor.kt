@@ -33,14 +33,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
 import com.example.notes.ContinuousNoteDocument
-import com.example.notes.LegacyNoteRecovery
 import com.example.notes.NoteBodyMetadata
-import com.example.notes.NoteExport
 import com.example.notes.NoteTextNavigator
-import com.example.notes.PrivateMarkdownStore
-import com.example.notes.RecoveryNote
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import com.example.ui.components.ExpressiveAlertDialog
 import com.example.ui.components.LocalCobaltSelectionController
 import com.example.ui.components.useCobaltSelectionMenu
 import com.example.ui.components.ContinuousMarkdownView
@@ -74,8 +69,6 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
     val selectionController = LocalCobaltSelectionController.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val recovery = remember(context) { LegacyNoteRecovery(context) }
-    var plain by remember(state.id) { mutableStateOf(false) }
     val document = state.document
     var native by remember(state.id) { mutableStateOf<ContinuousMarkdownView?>(null) }
     var diskNative by remember(state.id) { mutableStateOf<DiskMarkdownView?>(null) }
@@ -89,45 +82,12 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
     val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
     val editorHazeState = remember { HazeState() }
-    var exportingId by remember(state.id) { mutableStateOf<String?>(null) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
-        val item = activeItem
-        val ref = state.generation
-        val requested = exportingId
-        exportingId = null
-        if (uri != null && item != null && ref != null && item.id == state.id && item.id == requested) {
-            // Retain the COW snapshot before the editor can close while IO is dispatched.
-            val disk = state.document?.disk
-            val exportSnapshot = try { if (disk == null) state.document?.snapshot() else null }
-            catch (_: OutOfMemoryError) { message = context.getString(R.string.note_editor_export_memory); null }
-            catch (_: Exception) { message = context.getString(R.string.note_editor_export_editor_changed); null }
-            val requiresSnapshot = state.document != null && disk == null
-            if (!requiresSnapshot || exportSnapshot != null) {
-                val exportJob = scope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            val cancellation = kotlin.coroutines.coroutineContext
-                            context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
-                                if (disk != null) {
-                                    disk.openRecoveryUtf8().use { input -> NoteExport.writeDraft(item, input, output) { cancellation.ensureActive() } }
-                                } else if (exportSnapshot != null) {
-                                    ContinuousNoteDocument.stream(exportSnapshot).use { input ->
-                                        NoteExport.writeDraft(item, input, output) { cancellation.ensureActive() }
-                                    }
-                                } else NoteExport.write(item.copy(contentHash = ref.hash, byteLength = ref.bytes,
-                                    bodyLocation = "FILE", content = "", bodyLoaded = false),
-                                    PrivateMarkdownStore(context), output) { cancellation.ensureActive() }
-                            } ?: error("Destination unavailable")
-                        }
-                        message = context.getString(R.string.storage_unattached_markdown_exported)
-                    } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                    catch (_: Exception) { message = context.getString(R.string.note_editor_export_incomplete) }
-                }
-                exportJob.invokeOnCompletion { exportSnapshot?.release() }
-            }
-        } else if (uri != null) message = context.getString(R.string.note_editor_export_note_changed)
+
+    LaunchedEffect(message) {
+        val msg = message ?: return@LaunchedEffect
+        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+        message = null
     }
-    fun beginExport(name: String) { exportingId = state.id; export.launch(name) }
 
     LaunchedEffect(state.id, state.generation?.hash, state.busy) {
         if (state.document == null && !state.busy && state.error == null) viewModel.enableContinuousEditor()
@@ -143,13 +103,6 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
     Box(modifier = modifier.testTag("capture_continuous_editor")) {
         Column(modifier = Modifier.fillMaxSize()) {
             header()
-            state.error?.let {
-                Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall)
-                if (document != null) TextButton(onClick = {
-                    beginExport("${activeItem?.title.orEmpty().take(80).ifBlank { "Note" }}-unsaved.md")
-                }) { Text(stringResource(R.string.continuous_note_editor_export_unsaved_edits)) }
-            }
-            message?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             pasteProgress?.let { progress ->
                 Row(Modifier.fillMaxWidth()) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).padding(top = 14.dp))
@@ -163,21 +116,8 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     .padding(bottom = bodyBottomPadding)
                     .hazeSource(state = editorHazeState)
             ) {
-                val body = state.generation
-                if (document == null && plain && body != null) {
-                    NoteBodyPlainText(recovery, RecoveryNote(state.id!!, activeItem?.title.orEmpty(), body.bytes), Modifier.fillMaxSize(),
-                        body = NoteBodyMetadata(state.id!!, "FILE", body.hash, body.bytes, body.preview, 1, 0))
-                } else if (document == null) {
+                if (document == null) {
                     if (state.error == null) NoteBodySkeleton()
-                    else if (state.generation != null && !state.busy) {
-                        Column {
-                            Row {
-                                TextButton(onClick = { plain = true }) { Text(stringResource(R.string.continuous_note_editor_read_plain_text)) }
-                                TextButton(onClick = { beginExport("${activeItem?.title.orEmpty().take(80).ifBlank { "Note" }}.md") }) { Text(stringResource(R.string.continuous_note_editor_export)) }
-                            }
-                            TextButton(onClick = viewModel::enableContinuousEditor) { Text(stringResource(R.string.continuous_note_editor_retry_editing)) }
-                        }
-                    } else Text(stringResource(R.string.continuous_note_editor_the_saved_note_is_retained_reopen_it_or_use_note_recove), style = MaterialTheme.typography.bodyMedium)
                 } else if (preview && previewReady && state.generation != null) {
                     val ref = state.generation!!
                     LazyMarkdownNote(state.id!!, ref.hash, ref.bytes, 0, Modifier.fillMaxSize(),
@@ -276,6 +216,24 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                 }
             )
         }
+    }
+    state.error?.let { errorMessage ->
+        val canRetry = document == null && state.generation != null && !state.busy
+        ExpressiveAlertDialog(
+            onDismissRequest = { if (!canRetry) viewModel.clearFileEditorError() else viewModel.cancelCapture(preserveDraft = true) },
+            title = stringResource(R.string.continuous_note_editor_error_title),
+            text = {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+            },
+            confirmButtonText = if (canRetry) stringResource(R.string.continuous_note_editor_retry_editing) else stringResource(R.string.continuous_note_editor_ok),
+            onConfirm = { if (canRetry) viewModel.enableContinuousEditor() else viewModel.clearFileEditorError() },
+            dismissButtonText = if (canRetry) stringResource(R.string.common_cancel) else null,
+            onDismiss = if (canRetry) { { viewModel.cancelCapture(preserveDraft = true) } } else null
+        )
     }
     if (tool == "outline" && document != null) {
         val headings by produceState<List<NoteTextNavigator.Heading>?>(null, document, document.revision) {
@@ -412,7 +370,7 @@ internal fun EditorFloatingSearchReplaceBar(
                     if (query.isEmpty()) {
                         Text(
                             text = stringResource(R.string.continuous_note_editor_find_in_note),
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -433,9 +391,8 @@ internal fun EditorFloatingSearchReplaceBar(
                             .focusRequester(focusRequester)
                             .testTag("editor_find_input"),
                         singleLine = true,
-                        textStyle = TextStyle(
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -531,7 +488,7 @@ internal fun EditorFloatingSearchReplaceBar(
                             if (replacement.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.continuous_note_editor_replace_with),
-                                    fontSize = 14.sp,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -552,9 +509,8 @@ internal fun EditorFloatingSearchReplaceBar(
                                     .focusRequester(replaceFocusRequester)
                                     .testTag("editor_replace_input"),
                                 singleLine = true,
-                                textStyle = TextStyle(
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
@@ -577,7 +533,7 @@ internal fun EditorFloatingSearchReplaceBar(
                             ) {
                                 Text(
                                     text = stringResource(R.string.continuous_note_editor_replace),
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                                 )
@@ -600,7 +556,7 @@ internal fun EditorFloatingSearchReplaceBar(
                             ) {
                                 Text(
                                     text = stringResource(R.string.continuous_note_editor_all),
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (query.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                                 )
@@ -613,9 +569,8 @@ internal fun EditorFloatingSearchReplaceBar(
             validation?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 11.sp
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }

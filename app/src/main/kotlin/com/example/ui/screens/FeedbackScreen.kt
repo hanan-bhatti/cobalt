@@ -170,7 +170,7 @@ fun FeedbackScreen(
                             )
                             Text(
                                 text = stringResource(R.string.feedback_screen_community_bug_reporting),
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 letterSpacing = 1.sp
@@ -251,7 +251,6 @@ fun FeedbackScreen(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = textColor,
                                 maxLines = 1,
-                                fontSize = 13.sp,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
@@ -454,7 +453,7 @@ private fun ExpressiveBugReportContent(
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_custom_plus), contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.feedback_screen_add_step), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.feedback_screen_add_step), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -488,7 +487,7 @@ private fun ExpressiveBugReportContent(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "${index + 1}",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
@@ -497,7 +496,7 @@ private fun ExpressiveBugReportContent(
                     OutlinedTextField(
                         value = stepText,
                         onValueChange = { stepsToReproduce[index] = it },
-                        placeholder = { Text(stringResource(com.example.R.string.feedback_step_hint, index + 1), fontSize = 13.sp) },
+                        placeholder = { Text(stringResource(com.example.R.string.feedback_step_hint, index + 1), style = MaterialTheme.typography.bodySmall) },
                         singleLine = true,
                         maxLines = 1,
                         textStyle = MaterialTheme.typography.bodyMedium,
@@ -1083,7 +1082,7 @@ private fun ExpressiveFeatureRequestContent(
                         val chipColor = when (priority) {
                             "Critical" -> MaterialTheme.colorScheme.error
                             "Important" -> MaterialTheme.colorScheme.primary
-                            else -> Color(0xFF10B981)
+                            else -> com.example.ui.theme.SuccessGreen
                         }
 
                         FilterChip(
@@ -1096,7 +1095,7 @@ private fun ExpressiveFeatureRequestContent(
                                         "Important" -> R.string.feedback_ui_priority_important
                                         else -> R.string.feedback_ui_priority_optional
                                     }),
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
@@ -1105,7 +1104,7 @@ private fun ExpressiveFeatureRequestContent(
                             shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = chipColor,
-                                selectedLabelColor = Color.White
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             modifier = Modifier.weight(1f)
                         )

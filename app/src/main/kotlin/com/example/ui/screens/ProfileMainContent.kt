@@ -144,7 +144,7 @@ fun ProfileMainContent(
                 title = {
                     Text(
                         text = stringResource(R.string.settings_title),
-                        fontSize = 24.sp,
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -424,7 +424,7 @@ fun ArchiveStatRow(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = label,
-            fontSize = 13.5.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
@@ -432,7 +432,7 @@ fun ArchiveStatRow(
         )
         Text(
             text = "$count",
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1

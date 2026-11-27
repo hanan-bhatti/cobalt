@@ -82,6 +82,8 @@ fun ImageShareBottomSheet(
         context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
             .getBoolean("dynamic_color", true)
     }
+    val colorTheme = com.example.ui.theme.LocalColorTheme.current
+    val dynamicColorVariant = com.example.ui.theme.LocalDynamicColorVariant.current
     val typographyPrefs = LocalCobaltTypography.current.prefs
 
     var currentTagline by remember { mutableStateOf(CobaltTaglines.getRandom()) }
@@ -169,6 +171,8 @@ fun ImageShareBottomSheet(
                             MyApplicationTheme(
                                 darkTheme = isPreviewDark,
                                 dynamicColor = userDynamicColor,
+                                colorTheme = colorTheme,
+                                dynamicColorVariant = dynamicColorVariant,
                                 typographyPrefs = typographyPrefs
                             ) {
                                 ImageShareCard(
@@ -474,14 +478,14 @@ private fun ShareActionRowItem(
         ) {
             Text(
                 text = title,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor.copy(alpha = alpha)
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f * alpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

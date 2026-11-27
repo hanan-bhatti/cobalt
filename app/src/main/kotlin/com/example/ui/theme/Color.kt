@@ -77,6 +77,7 @@
  val StreamingBbc = Color(0xFFFF005A)
  val StreamingHidive = Color(0xFF00A0EA)
  val StarGold = Color(0xFFFFB300)
+ val FolioGold = Color(0xFFF3D986)
 
  // Code highlighting colors
  val CodeKeywordDark = Color(0xFFF07178)
@@ -97,8 +98,33 @@
  val SuccessLightGreen = Color(0xFFE8F5E9)
  val SuccessDarkGreen = Color(0xFF1B5E20)
  val SuccessBorderGreen = Color(0xFF2E7D32)
+ val SuccessContainerDark = Color(0xFF133320)
+ val OnSuccessContainerDark = Color(0xFFA5D6A7)
+ val WarningContainerLight = Color(0xFFFEF3C7)
+ val OnWarningContainerLight = Color(0xFF92400E)
+ val WarningContainerDark = Color(0xFF3A280A)
+ val OnWarningContainerDark = Color(0xFFFFCC80)
  val LinkBlue = Color(0xFF2563EB)
-val LinkPurple = LinkBlue
+ val LinkPurple = LinkBlue
+ val InlineCodeTint = Color(0x28808080)
+
+ // Surface container tones
+ val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
+ val SurfaceContainerLowLight = Color(0xFFFAF5F0)
+ val SurfaceContainerLight = Color(0xFFF5EFE9)
+ val SurfaceContainerHighLight = Color(0xFFECE4DC)
+ val SurfaceContainerHighestLight = Color(0xFFE4DAD0)
+
+ val SurfaceContainerLowestDark = Color(0xFF120C09)
+ val SurfaceContainerLowDark = Color(0xFF1E1612)
+ val SurfaceContainerDark = Color(0xFF241C18)
+ val SurfaceContainerHighDark = Color(0xFF2E2420)
+ val SurfaceContainerHighestDark = Color(0xFF382D28)
+
+ // Overlay pills over photos/media (high contrast in both Light & Dark modes)
+ val MediaPillOverlayBg = Color(0xB8141210)
+ val MediaPillOverlayFg = Color(0xFFFAF8F5)
+ val MediaPillOverlayBorder = Color(0x38FFFFFF)
 
  // Default theme color for unset folders
  val DefaultFolderColor = Color(0xFF6750A4)
@@ -148,6 +174,54 @@ val LinkPurple = LinkBlue
  val OnSurfaceVariantDark = Color(0xFFD7C2B9)
  val OutlineDark = Color(0xFFA08D84)
  val OutlineVariantDark = OnSurfaceDark.copy(alpha = 0.2f)
+
+ // Stone Graphite & Cobalt — Light theme colors
+ val StonePrimaryLight = Color(0xFF2253D4)
+ val StoneOnPrimaryLight = Color(0xFFFFFFFF)
+ val StonePrimaryContainerLight = Color(0xFFDBE4FF)
+ val StoneOnPrimaryContainerLight = Color(0xFF0F2D7A)
+ val StoneSecondaryLight = Color(0xFF4E5866)
+ val StoneOnSecondaryLight = Color(0xFFFFFFFF)
+ val StoneSecondaryContainerLight = Color(0xFFE2E6EC)
+ val StoneOnSecondaryContainerLight = Color(0xFF1E242E)
+ val StoneTertiaryLight = Color(0xFF2F7482)
+ val StoneOnTertiaryLight = Color(0xFFFFFFFF)
+ val StoneTertiaryContainerLight = Color(0xFFD4ECEE)
+ val StoneOnTertiaryContainerLight = Color(0xFF123940)
+ val StoneBackgroundLight = Color(0xFFF5F6F8)
+ val StoneOnBackgroundLight = Color(0xFF16191E)
+ val StoneOnSurfaceVariantLight = Color(0xFF49505C)
+ val StoneSurfaceContainerLowestLight = Color(0xFFFFFFFF)
+ val StoneSurfaceContainerLowLight = Color(0xFFEFF1F4)
+ val StoneSurfaceContainerLight = Color(0xFFE8EBEE)
+ val StoneSurfaceContainerHighLight = Color(0xFFE0E4E9)
+ val StoneSurfaceContainerHighestLight = Color(0xFFD7DCE3)
+ val StoneOutlineLight = Color(0xFF6B7280)
+ val StoneOutlineVariantLight = StoneOnBackgroundLight.copy(alpha = 0.16f)
+
+ // Stone Graphite & Cobalt — Dark theme colors
+ val StonePrimaryDark = Color(0xFF8EB0FF)
+ val StoneOnPrimaryDark = Color(0xFF082468)
+ val StonePrimaryContainerDark = Color(0xFF1C3D8F)
+ val StoneOnPrimaryContainerDark = Color(0xFFDCE6FF)
+ val StoneSecondaryDark = Color(0xFFB4BCC8)
+ val StoneOnSecondaryDark = Color(0xFF232A34)
+ val StoneSecondaryContainerDark = Color(0xFF2D343F)
+ val StoneOnSecondaryContainerDark = Color(0xFFDDE2EA)
+ val StoneTertiaryDark = Color(0xFF89C9D4)
+ val StoneOnTertiaryDark = Color(0xFF10343B)
+ val StoneTertiaryContainerDark = Color(0xFF1E4B54)
+ val StoneOnTertiaryContainerDark = Color(0xFFC9EFF5)
+ val StoneBackgroundDark = Color(0xFF111317)
+ val StoneOnBackgroundDark = Color(0xFFE6E9EF)
+ val StoneOnSurfaceVariantDark = Color(0xFFA7B0BE)
+ val StoneSurfaceContainerLowestDark = Color(0xFF0C0E11)
+ val StoneSurfaceContainerLowDark = Color(0xFF171A20)
+ val StoneSurfaceContainerDark = Color(0xFF1D2128)
+ val StoneSurfaceContainerHighDark = Color(0xFF252A33)
+ val StoneSurfaceContainerHighestDark = Color(0xFF2E343F)
+ val StoneOutlineDark = Color(0xFF8A93A2)
+ val StoneOutlineVariantDark = StoneOnBackgroundDark.copy(alpha = 0.18f)
 
  fun Color.toThemeColor(isDark: Boolean): Color {
      if (!isDark) return this

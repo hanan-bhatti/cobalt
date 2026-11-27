@@ -186,8 +186,8 @@ fun CollapsibleCommonTopBar(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = (26.sp * titleScale),
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontSize = MaterialTheme.typography.displayMedium.fontSize * titleScale,
                             fontWeight = FontWeight.Bold
                         ),
                         color = MaterialTheme.colorScheme.onSurface,

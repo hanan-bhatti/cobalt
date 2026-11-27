@@ -33,9 +33,17 @@ class ScreeningConfigurationActivity : ComponentActivity() {
         setContent {
             val mode by viewModel.settingsRepository.themeMode.collectAsState()
             val dynamic by viewModel.settingsRepository.dynamicColor.collectAsState()
+            val colorTheme by viewModel.settingsRepository.colorTheme.collectAsState()
+            val dynamicVariant by viewModel.settingsRepository.dynamicColorVariant.collectAsState()
             val typography by viewModel.settingsRepository.typographyPrefs.collectAsState()
             val dark = when (mode) { "Dark" -> true; "Light" -> false; else -> isSystemInDarkTheme() }
-            MyApplicationTheme(darkTheme = dark, dynamicColor = dynamic, typographyPrefs = typography) {
+            MyApplicationTheme(
+                darkTheme = dark,
+                dynamicColor = dynamic,
+                colorTheme = colorTheme,
+                dynamicColorVariant = dynamicVariant,
+                typographyPrefs = typography,
+            ) {
                 if (paused) AlertDialog(onDismissRequest = { finish() }, title = { Text(stringResource(R.string.screening_configuration_activity_open_cobalt_first)) },
                     text = { Text(stringResource(R.string.screening_configuration_activity_finish_note_recovery_or_migration_in_cobalt_before_sett)) },
                     confirmButton = { TextButton(onClick = { finish() }) { Text(stringResource(R.string.common_close)) } })

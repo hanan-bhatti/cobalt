@@ -86,7 +86,7 @@ fun ExpressiveCrashReportDialog(
                     )
                     Text(
                         text = stringResource(R.string.expressive_crash_report_dialog_help_us_fix_this_bug),
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.error,
                         letterSpacing = 1.sp
@@ -122,10 +122,8 @@ fun ExpressiveCrashReportDialog(
                     ) {
                         Text(
                             text = crashReportText,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp,
-                                lineHeight = 14.sp
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -157,7 +155,7 @@ fun ExpressiveCrashReportDialog(
                 ) {
                     Icon(painter = painterResource(R.drawable.ic_custom_copy), contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.expressive_crash_report_dialog_copy), fontSize = 12.sp)
+                    Text(stringResource(R.string.expressive_crash_report_dialog_copy), style = MaterialTheme.typography.labelMedium)
                 }
 
                 TextButton(

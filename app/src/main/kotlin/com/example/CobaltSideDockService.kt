@@ -50,8 +50,11 @@ import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -180,10 +183,11 @@ class CobaltSideDockService : Service() {
         if (key in listOf(
                 "edge_panel_height", "edge_panel_thickness", "edge_panel_opacity",
                 "edge_panel_side", "edge_panel_y_percent", "floating_ocr_enabled",
-                "dynamic_color", "theme_mode", "edge_panel_anim_preset",
+                "dynamic_color", "theme_mode", "color_theme", "dynamic_color_variant",
+                "edge_panel_anim_preset",
                 "edge_panel_anim_stiffness", "edge_panel_anim_damping",
                 "force_disable_blur", "blur_radius", "blur_opacity"
-            )
+            ) || (key?.startsWith("pref_typography_") == true)
         ) {
             refreshThemeAndColors()
         }
@@ -453,24 +457,42 @@ class CobaltSideDockService : Service() {
         updateSystemGestureExclusions()
     }
 
-    private fun getHandleColor(): Int {
+    private fun getHandleColors(): Pair<Int, Int> {
         val useDynamic = prefs.getBoolean("dynamic_color", true)
         val dark = isDarkTheme()
-        return if (useDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                val scheme = if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-                scheme.primary.toArgb()
-            } catch (_: Throwable) {
-                if (dark) PrimaryDark.toArgb() else Primary.toArgb()
-            }
-        } else {
-            if (dark) PrimaryDark.toArgb() else Primary.toArgb()
+        val colorTheme = com.example.data.repository.SettingsRepository.readColorTheme(prefs)
+        val dynamicVariant = com.example.data.repository.SettingsRepository.readDynamicColorVariant(prefs)
+        val fallbackPrimary = if (dark) PrimaryDark.toArgb() else Primary.toArgb()
+        val fallbackSurface = if (dark) 0xFF382D28.toInt() else 0xFFE4DAD0.toInt()
+        val (rawPrimary, surfaceElevated) = try {
+            val scheme = com.example.ui.theme.resolveAppColorScheme(
+                context = this,
+                darkTheme = dark,
+                dynamicColor = useDynamic,
+                colorTheme = colorTheme,
+                dynamicColorVariant = dynamicVariant,
+            )
+            scheme.primary.toArgb() to scheme.surfaceContainerHighest.toArgb()
+        } catch (_: Throwable) {
+            fallbackPrimary to fallbackSurface
         }
+        // Soften extreme monochrome white/black primary so the pill never vanishes into pure dark/light wallpapers
+        val lum = ColorUtils.calculateLuminance(rawPrimary)
+        val fill = if (lum > 0.88 || lum < 0.08) {
+            ColorUtils.blendARGB(rawPrimary, surfaceElevated, 0.22f)
+        } else {
+            rawPrimary
+        }
+        val strokeLum = ColorUtils.calculateLuminance(fill)
+        val stroke = ColorUtils.setAlphaComponent(if (strokeLum > 0.45) Color.BLACK else Color.WHITE, 96)
+        return fill to stroke
     }
 
     private fun createHandleDrawable(side: String): GradientDrawable {
+        val (fillColor, strokeColor) = getHandleColors()
         return GradientDrawable().apply {
-            setColor(getHandleColor())
+            setColor(fillColor)
+            setStroke(dpToPx(1), strokeColor)
             val radiusPx = dpToPx(8).toFloat()
             cornerRadii = if (side == "Right") {
                 floatArrayOf(radiusPx, radiusPx, 0f, 0f, 0f, 0f, radiusPx, radiusPx)
@@ -615,6 +637,9 @@ class CobaltSideDockService : Service() {
                 key(themeRevision.intValue) {
                     val isDark = isDarkTheme()
                     val useDynamic = prefs.getBoolean("dynamic_color", true)
+                    val colorTheme by settingsRepo.colorTheme.collectAsState()
+                    val dynamicColorVariant by settingsRepo.dynamicColorVariant.collectAsState()
+                    val typographyPrefs by settingsRepo.typographyPrefs.collectAsState()
                     val customTabsUriHandler = androidx.compose.runtime.remember(this@CobaltSideDockService, isDark) {
                         object : androidx.compose.ui.platform.UriHandler {
                             override fun openUri(uri: String) {
@@ -633,7 +658,10 @@ class CobaltSideDockService : Service() {
                     ) {
                         MyApplicationTheme(
                             darkTheme = isDark,
-                            dynamicColor = useDynamic
+                            dynamicColor = useDynamic,
+                            colorTheme = colorTheme,
+                            dynamicColorVariant = dynamicColorVariant,
+                            typographyPrefs = typographyPrefs
                         ) {
                             SideDockContent(
                                 side = getEdgePanelSide(),

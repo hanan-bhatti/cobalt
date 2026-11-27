@@ -60,25 +60,49 @@ enum class AppVersionTag(
 
     @Composable
     fun containerColor(): Color {
-        return when (this) {
-            ALPHA -> Color(0xFFFCE4EC)
-            BETA -> Color(0xFFFFF3E0)
-            NIGHTLY -> Color(0xFFEDE7F6)
-            RC -> Color(0xFFE0F7FA)
-            STABLE -> Color(0xFFE8F5E9)
-            DEV -> Color(0xFFFFF8E1)
+        val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+        return if (isDark) {
+            when (this) {
+                ALPHA -> Color(0xFF421226)
+                BETA -> Color(0xFF3E2209)
+                NIGHTLY -> Color(0xFF281B45)
+                RC -> Color(0xFF0E3338)
+                STABLE -> Color(0xFF12361A)
+                DEV -> Color(0xFF3B2D0C)
+            }
+        } else {
+            when (this) {
+                ALPHA -> Color(0xFFFCE4EC)
+                BETA -> Color(0xFFFFF3E0)
+                NIGHTLY -> Color(0xFFEDE7F6)
+                RC -> Color(0xFFE0F7FA)
+                STABLE -> Color(0xFFE8F5E9)
+                DEV -> Color(0xFFFFF8E1)
+            }
         }
     }
 
     @Composable
     fun contentColor(): Color {
-        return when (this) {
-            ALPHA -> Color(0xFFC2185B)
-            BETA -> Color(0xFFE65100)
-            NIGHTLY -> Color(0xFF512DA8)
-            RC -> Color(0xFF00796B)
-            STABLE -> Color(0xFF2E7D32)
-            DEV -> Color(0xFFF57F17)
+        val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+        return if (isDark) {
+            when (this) {
+                ALPHA -> Color(0xFFF48FB1)
+                BETA -> Color(0xFFFFB74D)
+                NIGHTLY -> Color(0xFFB39DDB)
+                RC -> Color(0xFF80DEEA)
+                STABLE -> Color(0xFF81C784)
+                DEV -> Color(0xFFFFD54F)
+            }
+        } else {
+            when (this) {
+                ALPHA -> Color(0xFFC2185B)
+                BETA -> Color(0xFFE65100)
+                NIGHTLY -> Color(0xFF512DA8)
+                RC -> Color(0xFF00796B)
+                STABLE -> Color(0xFF2E7D32)
+                DEV -> Color(0xFFF57F17)
+            }
         }
     }
 }

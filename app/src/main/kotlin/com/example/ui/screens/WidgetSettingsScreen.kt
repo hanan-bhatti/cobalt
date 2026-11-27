@@ -249,7 +249,7 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                         if (folder?.colorHex.isNullOrBlank()) {
                             ExpressiveSettingsSelectorItem(stringResource(R.string.folio_color), linkedMapOf("default" to stringResource(R.string.folio_gold)).apply { putAll(folderPresetColors.toMap()) }, config.colorHex ?: "default",
                                 { change(config.copy(colorHex = it.takeUnless { key -> key == "default" })) }, description = stringResource(R.string.folio_color_help), shape = connectedPillShape(1, 3),
-                                optionColor = { key -> parseHexColor(key.takeUnless { it == "default" }, Color(0xFFF3D986), FolioRenderer.isDark(context)) })
+                                optionColor = { key -> parseHexColor(key.takeUnless { it == "default" }, com.example.ui.theme.FolioGold, FolioRenderer.isDark(context)) })
                         } else Surface(shape = connectedPillShape(1, 3), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(24.dp).background(parseHexColor(folder.colorHex, isDark = FolioRenderer.isDark(context)), CircleShape))

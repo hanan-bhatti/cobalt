@@ -26,17 +26,19 @@ import kotlinx.coroutines.*
 fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val recovery = remember(context) { CaptureDraftRecovery(context) }
+    val storageManager = remember(context) { com.example.notes.NoteStorageManager(context) }
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<CaptureDraftRecovery.Entry>>(emptyList()) }
-    var storage by remember { mutableStateOf<com.example.notes.NoteStorageManager.Report?>(null) }
-    var busy by remember { mutableStateOf(true) }
+    var storage by remember { mutableStateOf(storageManager.overview.value) }
+    var busy by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var exportId by rememberSaveable { mutableStateOf<String?>(null) }
     var exportTitle by rememberSaveable { mutableStateOf("") }
     var exportBytes by rememberSaveable { mutableLongStateOf(0) }
     var exportRecord by rememberSaveable { mutableStateOf("") }
     var exportToken by rememberSaveable { mutableStateOf<String?>(null) }
-    suspend fun refresh() { entries = recovery.list(); storage = com.example.notes.NoteStorageManager(context).scan() }
+    suspend fun refresh() { entries = recovery.list(); storage = storageManager.scan() }
     fun perform(action: suspend () -> String) {
         if (busy) return
         busy = true
@@ -59,30 +61,24 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
         try { refresh() }
         catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { message = context.getString(com.example.R.string.draft_recovery_load_failed) }
-        finally { busy = false }
+        finally { loaded = true }
     }
     NoteSettingsPage(
         title = stringResource(com.example.R.string.storage_draft_recovery),
         subtitle = stringResource(com.example.R.string.draft_recovery_subtitle),
         onBack = onBack,
-        itemSpacing = 2.dp,
-        onRefresh = { perform { refresh(); context.getString(com.example.R.string.draft_recovery_refreshed) } },
-        isRefreshing = busy
+        itemSpacing = 2.dp
     ) {
-        storage?.let { report -> item {
+        item {
             StorageActionCard(
                 stringResource(com.example.R.string.draft_recovery_autosaved),
-                formatNoteSize(context, report.recovery),
+                formatNoteSize(context, storage?.recovery ?: 0L),
                 stringResource(com.example.R.string.draft_recovery_help)
             )
-        } }
+        }
         item { SettingsGroupLabel(stringResource(com.example.R.string.draft_recovery_available), Modifier.padding(top = 22.dp)) }
         message?.let { text -> item { StorageMessage(text) } }
-        if (entries.isEmpty() && busy) {
-            items(2) { index ->
-                SkeletonStorageRow(shape = connectedPillShape(index, 2), hasBadge = true, badgeWidth = 44.dp)
-            }
-        } else if (!busy && entries.isEmpty()) {
+        if (loaded && entries.isEmpty()) {
             item { StorageActionCard(stringResource(com.example.R.string.draft_recovery_empty), stringResource(com.example.R.string.draft_recovery_zero), stringResource(com.example.R.string.draft_recovery_empty_help)) }
         }
         itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->

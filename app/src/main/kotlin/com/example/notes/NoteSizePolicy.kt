@@ -51,6 +51,14 @@ object NoteSizePolicy {
         return byteLength <= maxOf(IMPORT_MAX_BYTES, storedByteLength)
     }
 
+    /** Dynamic cap (up to 512 MB) for new-capture media drafts, keeping at least 256 MB free. */
+    fun maxMediaDraftBytes(context: android.content.Context): Long {
+        val reserveBytes = 256L * 1024L * 1024L
+        val hardCapBytes = 512L * 1024L * 1024L
+        val headroom = (context.filesDir.usableSpace - reserveBytes).coerceAtLeast(0L)
+        return (headroom / 10L).coerceAtMost(hardCapBytes)
+    }
+
     /** Every note, including an empty or one-line note, uses a Markdown file. */
     fun location(byteLength: Long): Location {
         require(byteLength >= 0)

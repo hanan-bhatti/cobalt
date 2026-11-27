@@ -495,18 +495,16 @@ fun VideoPlayer(
                     ) {
                         Text(
                             text = formatTimeMs(activePosition),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily),
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            fontSize = 11.sp
+                            color = Color.White
                         )
 
                         Text(
                             text = formatTimeMs(durationMs),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily),
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.75f),
-                            fontSize = 11.sp
+                            color = Color.White.copy(alpha = 0.75f)
                         )
                     }
                 }

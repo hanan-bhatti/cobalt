@@ -129,15 +129,16 @@ fun NoteActionsBottomSheet(
             ) {
                 Text(
                     text = stringResource(R.string.note_actions_bottom_sheet_note_actions),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    ),
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = item.displayTitle(context),
-                    fontSize = 19.sp,
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -256,7 +257,7 @@ fun NoteActionsBottomSheet(
                     subtitle = if (trashEnabled) {
                         stringResource(R.string.trash_retention, com.example.notes.TrashPolicy.RETENTION_DAYS)
                     } else {
-                        stringResource(R.string.note_action_delete_undo, com.example.notes.TrashPolicy.UNDO_GRACE_MS / 1000)
+                        stringResource(R.string.note_action_delete_undo, com.example.notes.TrashPolicy.UNDO_TOAST_MS / 1000)
                     },
                     iconTint = MaterialTheme.colorScheme.error,
                     iconBgColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
@@ -330,13 +331,13 @@ fun NoteOutlineBottomSheet(
                     Column {
                         Text(
                             text = stringResource(R.string.note_actions_bottom_sheet_note_outline),
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (outline.size >= NoteTextNavigator.MAX_HEADINGS) "${NoteTextNavigator.MAX_HEADINGS}+ headings found" else "${outline.size} headings found",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -367,13 +368,13 @@ fun NoteOutlineBottomSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.note_actions_bottom_sheet_no_headings_found),
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.note_actions_bottom_sheet_add_markdown_headings_like_heading_or_subheading_to_see),
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
@@ -414,7 +415,7 @@ fun NoteOutlineBottomSheet(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.note_action_heading_level, heading.level),
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -422,7 +423,7 @@ fun NoteOutlineBottomSheet(
                                 }
                                 Text(
                                     text = heading.title,
-                                    fontSize = if (heading.level == 1) 15.sp else 14.sp,
+                                    style = if (heading.level == 1) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
                                     fontWeight = if (heading.level <= 2) FontWeight.SemiBold else FontWeight.Normal,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -593,7 +594,7 @@ fun NoteFloatingSearchBar(
                 if (query.isEmpty()) {
                     Text(
                         text = stringResource(R.string.note_actions_bottom_sheet_find_in_note),
-                        fontSize = 15.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
                 }
@@ -608,9 +609,8 @@ fun NoteFloatingSearchBar(
                         .fillMaxWidth()
                         .focusRequester(focusRequester),
                     singleLine = true,
-                    textStyle = TextStyle(
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -636,7 +636,7 @@ fun NoteFloatingSearchBar(
             } else if (statusText != null) {
                 Text(
                     text = statusText,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (matches.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
@@ -763,14 +763,14 @@ private fun NoteActionRowItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor.copy(alpha = titleColor.alpha * alpha)
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f * alpha)
                 )
             }

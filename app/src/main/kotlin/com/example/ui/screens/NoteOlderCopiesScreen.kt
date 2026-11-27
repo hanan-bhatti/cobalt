@@ -30,7 +30,8 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
     val manager = remember { NoteStorageManager(context) }
     val scope = rememberCoroutineScope()
     var copies by remember { mutableStateOf<List<NoteStorageManager.OlderCopy>>(emptyList()) }
-    var busy by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var restoring by remember { mutableStateOf<NoteStorageManager.OlderCopy?>(null) }
     var exporting by remember { mutableStateOf<NoteStorageManager.OlderCopy?>(null) }
@@ -50,31 +51,17 @@ fun NoteOlderCopiesScreen(onBack: () -> Unit) {
         try { copies = manager.olderCopies() }
         catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { message = context.getString(com.example.R.string.storage_versions_load_failed) }
-        finally { busy = false }
+        finally { loaded = true }
     }
     NoteSettingsPage(
         title = stringResource(com.example.R.string.storage_saved_versions),
         subtitle = stringResource(com.example.R.string.storage_restore_or_export_an_earlier_version),
         onBack = onBack,
-        itemSpacing = 2.dp,
-        onRefresh = {
-            scope.launch {
-                busy = true
-                try { copies = manager.olderCopies() }
-                catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { message = context.getString(com.example.R.string.storage_versions_refresh_failed) }
-                finally { busy = false }
-            }
-        },
-        isRefreshing = busy
+        itemSpacing = 2.dp
     ) {
-        item { SettingsGroupLabel(stringResource(com.example.R.string.storage_saved_versions)) }
+        item { SettingsGroupLabel(stringResource(R.string.storage_saved_versions)) }
         message?.let { text -> item { Text(text, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) } }
-        if (copies.isEmpty() && busy) {
-            items(3) {
-                SkeletonStorageRow(shape = RoundedCornerShape(16.dp), hasBadge = true, badgeWidth = 52.dp)
-            }
-        } else if (copies.isEmpty() && !busy) {
+        if (loaded && copies.isEmpty()) {
             item { Text(stringResource(R.string.note_older_copies_screen_no_older_copies_available), Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         itemsIndexed(copies, key = { _, copy -> copy.note.id + copy.hash }) { index, copy ->

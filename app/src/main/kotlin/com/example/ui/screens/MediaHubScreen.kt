@@ -180,7 +180,7 @@ fun MediaHubScreen(
             selectedGenre != "All Genres" ||
             selectedSort != "Default"
 
-    val fabColor = MaterialTheme.colorScheme.surfaceVariant
+    val fabColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
     val fabModifier = if (useBlur) {
         Modifier
@@ -209,7 +209,7 @@ fun MediaHubScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.media_hub_screen_media_hub),
-                        fontSize = 24.sp,
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -576,7 +576,7 @@ fun MediaItemCard(
                             text = stringResource(R.string.media_rating_star, item.rating),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFFFB300),
+                            color = com.example.ui.theme.StarGold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

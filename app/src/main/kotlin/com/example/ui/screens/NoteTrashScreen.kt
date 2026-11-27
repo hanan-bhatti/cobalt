@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -8,6 +9,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -15,10 +19,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.local.TrashItem
+import com.example.data.model.SavedItemType
 import com.example.notes.*
 import com.example.ui.components.*
+import com.example.ui.theme.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
 
@@ -34,37 +41,67 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
     var turnOff by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<TrashItem?>(null) }
     var emptying by remember { mutableStateOf<Map<String, Long>?>(null) }
+    val showFeedback = LocalStorageFeedback.current
+
+    LaunchedEffect(notice) {
+        val message = notice ?: return@LaunchedEffect
+        showFeedback.showMessage(message)
+        notice = null
+    }
+
     fun perform(action: suspend () -> String) {
         if (busy) return
         busy = true
         scope.launch {
-            try { notice = action(); enabled = withContext(Dispatchers.IO) { manager.enabled() }; sizes = manager.ownedSizes() }
-            catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { notice = context.getString(R.string.trash_action_failed) }
-            finally { busy = false }
+            try {
+                notice = action()
+                enabled = withContext(Dispatchers.IO) { manager.enabled() }
+                sizes = manager.ownedSizes()
+                NoteStorageOverview.requestRefresh(context)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                notice = context.getString(R.string.trash_action_failed)
+            } finally {
+                busy = false
+            }
         }
     }
+
     LaunchedEffect(manager) {
         enabled = withContext(Dispatchers.IO) { manager.enabled() }
         try {
             manager.expire()
-        } catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { notice = context.getString(R.string.trash_expire_failed) }
-        try { manager.observe().collect { list -> sizes = manager.ownedSizes(); rows = list } }
-        catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { notice = context.getString(R.string.trash_load_failed) }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            notice = context.getString(R.string.trash_expire_failed)
+        }
+        try {
+            manager.observe().collect { list ->
+                sizes = manager.ownedSizes()
+                rows = list
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            notice = context.getString(R.string.trash_load_failed)
+        }
     }
+
     val hasUndoWindow = rows.orEmpty().any { it.undoOnly && !it.purgeStarted }
     val clock by produceState(System.currentTimeMillis(), hasUndoWindow) {
-        while (isActive) { value = System.currentTimeMillis(); delay(if (hasUndoWindow) 1000 else 60_000) }
+        while (isActive) {
+            value = System.currentTimeMillis()
+            delay(if (hasUndoWindow) 1000 else 60_000)
+        }
     }
+
     NoteSettingsPage(
         title = stringResource(R.string.trash_title),
         subtitle = if (enabled) stringResource(R.string.trash_retention, TrashPolicy.RETENTION_DAYS) else stringResource(R.string.trash_off),
         onBack = onBack,
-        itemSpacing = 2.dp,
-        onRefresh = { perform { manager.expire(); context.getString(R.string.trash_updated) } },
-        isRefreshing = busy,
+        itemSpacing = 10.dp,
         actions = {
             if (!rows.isNullOrEmpty()) {
                 TextButton(
@@ -77,27 +114,38 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
         }
     ) {
         item {
-            SettingsGroupLabel(stringResource(R.string.trash_settings))
             ExpressiveSettingsSwitchItem(
-                title = stringResource(R.string.trash_use), compact = true,
+                title = stringResource(R.string.trash_use),
                 checked = enabled,
                 enabled = !busy && rows != null,
                 subtitle = if (enabled) stringResource(R.string.trash_on_hint, TrashPolicy.RETENTION_DAYS)
-                    else stringResource(R.string.trash_off_hint),
-                onCheckedChange = { value -> if (!value) turnOff = true else perform { manager.setEnabled(true); context.getString(R.string.trash_enabled) } }
+                else stringResource(R.string.trash_off_hint),
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_delete),
+                        contentDescription = null,
+                        tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                shape = RoundedCornerShape(24.dp),
+                onCheckedChange = { value ->
+                    if (!value) turnOff = true
+                    else perform { manager.setEnabled(true); context.getString(R.string.trash_enabled) }
+                }
             )
         }
-        notice?.let { text -> item { StorageMessage(text) } }
-        item { SettingsGroupLabel(stringResource(R.string.trash_items), Modifier.padding(top = 22.dp)) }
-        if (rows == null && busy) {
-            items(3) { index ->
-                SkeletonStorageRow(shape = connectedPillShape(index, 3), hasBadge = true, badgeWidth = 48.dp)
+
+        if (rows?.isEmpty() == true) {
+            item {
+                TrashMascotEmptyState(
+                    trashEnabled = enabled,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
             }
-        } else if (rows?.isEmpty() == true) {
-            item { StorageActionCard(stringResource(R.string.trash_is_empty), stringResource(R.string.trash_zero_items), stringResource(R.string.trash_empty_hint)) }
         }
-        itemsIndexed(rows.orEmpty(), key = { _, item -> item.id }) { index, item ->
-            var menu by remember(item.id) { mutableStateOf(false) }
+
+        itemsIndexed(rows.orEmpty(), key = { _, item -> item.id }) { _, item ->
             val time = clock
             val days = TrashPolicy.daysRemaining(time, item.expiresAt)
             val status = when {
@@ -105,87 +153,211 @@ fun NoteTrashScreen(manager: TrashManager, onBack: () -> Unit) {
                 days == 0 -> stringResource(R.string.trash_expired)
                 else -> pluralStringResource(R.plurals.trash_days_remaining, days, days)
             }
-            Surface(
-                shape = connectedPillShape(index, rows.orEmpty().size),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
-                        enabled = !busy,
-                        onClick = { menu = true },
-                        onLongClick = { menu = true }
-                    )
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_delete),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+            val canRestore = !item.purgeStarted && (!item.undoOnly || time < item.expiresAt)
+            TrashPreviewCard(
+                item = item,
+                sizeLabel = formatNoteSize(context, sizes[item.id] ?: item.byteLength),
+                statusLabel = status,
+                isExpiring = item.purgeStarted || item.undoOnly || days == 0,
+                canRestore = canRestore,
+                busy = busy,
+                onRestore = { perform { manager.restore(item.id); context.getString(R.string.trash_restored) } },
+                onDeleteForever = { removing = item }
+            )
+        }
+    }
 
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            item.title.ifBlank { stringResource(R.string.title_untitled_item) },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            stringResource(R.string.trash_size_and_status, formatNoteSize(context, sizes[item.id] ?: item.byteLength), status),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (turnOff) ExpressiveAlertDialog(
+        onDismissRequest = { turnOff = false },
+        title = stringResource(R.string.trash_turn_off_title),
+        text = { Text(stringResource(R.string.trash_turn_off_body, TrashPolicy.UNDO_TOAST_MS / 1000)) },
+        confirmButtonText = stringResource(R.string.trash_turn_off),
+        onConfirm = { turnOff = false; perform { manager.setEnabled(false); context.getString(R.string.trash_disabled) } },
+        dismissButtonText = stringResource(R.string.common_cancel),
+        onDismiss = { turnOff = false }
+    )
+    removing?.let { item ->
+        ExpressiveAlertDialog(
+            onDismissRequest = { removing = null },
+            title = stringResource(R.string.trash_delete_title),
+            text = { Text(stringResource(R.string.trash_delete_body)) },
+            confirmButtonText = stringResource(R.string.trash_delete),
+            isDestructive = true,
+            onConfirm = { removing = null; perform { manager.deleteForever(item.id, item.deletedAt); context.getString(R.string.trash_deleted) } },
+            dismissButtonText = stringResource(R.string.common_cancel),
+            onDismiss = { removing = null }
+        )
+    }
+    emptying?.let { reviewed ->
+        ExpressiveAlertDialog(
+            onDismissRequest = { emptying = null },
+            title = stringResource(R.string.trash_empty_title),
+            text = { Text(pluralStringResource(R.plurals.trash_empty_body, reviewed.size, reviewed.size)) },
+            confirmButtonText = stringResource(R.string.trash_empty),
+            isDestructive = true,
+            onConfirm = {
+                emptying = null
+                perform {
+                    val count = manager.empty(reviewed)
+                    context.resources.getQuantityString(R.plurals.trash_deleted_count, count, count)
+                }
+            },
+            dismissButtonText = stringResource(R.string.common_cancel),
+            onDismiss = { emptying = null }
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TrashPreviewCard(
+    item: TrashItem,
+    sizeLabel: String,
+    statusLabel: String,
+    isExpiring: Boolean,
+    canRestore: Boolean,
+    busy: Boolean,
+    onRestore: () -> Unit,
+    onDeleteForever: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    var menu by remember(item.id) { mutableStateOf(false) }
+    val itemType = remember(item.type) {
+        SavedItemType.entries.firstOrNull { it.name.equals(item.type, ignoreCase = true) } ?: SavedItemType.TEXT
+    }
+    val (iconRes, accentColor) = remember(itemType) { trashCategoryMeta(itemType) }
+    val thumbModel = remember(item.id, itemType, item.thumbnailPath, item.contentPath) {
+        when (itemType) {
+            SavedItemType.IMAGE -> item.thumbnailPath?.takeIf { it.isNotBlank() } ?: item.contentPath.takeIf { it.isNotBlank() }
+            SavedItemType.VIDEO -> item.thumbnailPath?.takeIf { it.isNotBlank() && it != item.contentPath }
+            SavedItemType.MEDIA -> item.thumbnailPath?.takeIf { it.isNotBlank() }
+            else -> null
+        }
+    }
+    val snippet = remember(item.preview, itemType) {
+        if (itemType in setOf(SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.MEDIA)) ""
+        else item.preview.lineSequence().map { it.trim() }.firstOrNull { it.isNotBlank() }.orEmpty()
+    }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .combinedClickable(
+                enabled = !busy,
+                onClick = { menu = true },
+                onLongClick = { menu = true }
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (thumbModel != null) {
+                AsyncImage(
+                    model = thumbModel,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = accentColor.copy(alpha = 0.14f),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                    Box {
-                        IconButton(onClick = { menu = true }, enabled = !busy) {
-                            Icon(
-                                painterResource(R.drawable.ic_custom_more_vert),
-                                contentDescription = stringResource(R.string.trash_actions),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = item.title.ifBlank { stringResource(R.string.title_untitled_item) },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface
+                )
+                if (snippet.isNotBlank()) {
+                    Text(
+                        text = snippet,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.trash_size_and_status, sizeLabel, statusLabel),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isExpiring) colors.error else colors.onSurfaceVariant.copy(alpha = 0.85f)
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canRestore) {
+                    IconButton(onClick = onRestore, enabled = !busy) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_undo),
+                            contentDescription = stringResource(R.string.trash_restore),
+                            tint = colors.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Box {
+                    IconButton(onClick = { menu = true }, enabled = !busy) {
+                        Icon(
+                            painterResource(R.drawable.ic_custom_more_vert),
+                            contentDescription = stringResource(R.string.trash_actions),
+                            tint = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    NoteContextMenu(menu, { menu = false }) {
+                        if (canRestore) {
+                            NoteContextAction(stringResource(R.string.trash_restore), R.drawable.ic_custom_undo) {
+                                menu = false
+                                onRestore()
+                            }
                         }
-                        NoteContextMenu(menu, { menu = false }) {
-                            if (!item.purgeStarted && (!item.undoOnly || time < item.expiresAt)) {
-                                NoteContextAction(stringResource(R.string.trash_restore), R.drawable.ic_custom_undo) {
-                                    menu = false; perform { manager.restore(item.id); context.getString(R.string.trash_restored) }
-                                }
-                            }
-                            NoteContextAction(stringResource(R.string.trash_delete), R.drawable.ic_custom_delete, destructive = true) {
-                                menu = false; removing = item
-                            }
+                        NoteContextAction(stringResource(R.string.trash_delete), R.drawable.ic_custom_delete, destructive = true) {
+                            menu = false
+                            onDeleteForever()
                         }
                     }
                 }
             }
         }
-        item {
-            StorageMessage(stringResource(R.string.trash_space_hint))
-        }
     }
-    if (turnOff) ExpressiveAlertDialog(onDismissRequest = { turnOff = false }, title = stringResource(R.string.trash_turn_off_title),
-        text = { Text(stringResource(R.string.trash_turn_off_body, TrashPolicy.UNDO_GRACE_MS / 1000)) },
-        confirmButtonText = stringResource(R.string.trash_turn_off), onConfirm = { turnOff = false; perform { manager.setEnabled(false); context.getString(R.string.trash_disabled) } },
-        dismissButtonText = stringResource(R.string.common_cancel), onDismiss = { turnOff = false })
-    removing?.let { item -> ExpressiveAlertDialog(onDismissRequest = { removing = null }, title = stringResource(R.string.trash_delete_title),
-        text = { Text(stringResource(R.string.trash_delete_body)) },
-        confirmButtonText = stringResource(R.string.trash_delete), onConfirm = { removing = null; perform { manager.deleteForever(item.id, item.deletedAt); context.getString(R.string.trash_deleted) } },
-        dismissButtonText = stringResource(R.string.common_cancel), onDismiss = { removing = null }) }
-    emptying?.let { reviewed -> ExpressiveAlertDialog(onDismissRequest = { emptying = null }, title = stringResource(R.string.trash_empty_title),
-        text = { Text(pluralStringResource(R.plurals.trash_empty_body, reviewed.size, reviewed.size)) },
-        confirmButtonText = stringResource(R.string.trash_empty), onConfirm = { emptying = null; perform { val count = manager.empty(reviewed); context.resources.getQuantityString(R.plurals.trash_deleted_count, count, count) } },
-        dismissButtonText = stringResource(R.string.common_cancel), onDismiss = { emptying = null }) }
+}
+
+private fun trashCategoryMeta(type: SavedItemType): Pair<Int, Color> = when (type) {
+    SavedItemType.LINK -> R.drawable.ic_custom_link to CategoryLink
+    SavedItemType.IMAGE -> R.drawable.ic_custom_image to CategoryImage
+    SavedItemType.VIDEO -> R.drawable.ic_custom_video to CategoryVideo
+    SavedItemType.CODE -> R.drawable.ic_custom_code to CategoryCode
+    SavedItemType.TEXT -> R.drawable.ic_custom_text to CategoryText
+    SavedItemType.AUDIO -> R.drawable.ic_custom_voice to CategoryAudio
+    SavedItemType.MEDIA -> R.drawable.ic_custom_movie to CategoryMedia
 }

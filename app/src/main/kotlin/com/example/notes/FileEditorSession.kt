@@ -31,6 +31,16 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
     private val checkpointMutex = Mutex()
     private var editWriter: ContinuousEditWriter? = null
 
+    fun clearError() {
+        mutable.value = mutable.value.copy(error = null)
+    }
+
+    fun hasFailedClosing(id: String): Boolean = failedClosings.containsKey(id)
+
+    fun clearFailedClosing(id: String) {
+        failedClosings.remove(id)
+    }
+
     private suspend fun attachJournal(owner: State): State {
         val document = owner.document ?: return owner
         val id = owner.id ?: error("Missing note identity")
@@ -541,6 +551,50 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             else {
                 current.document?.freeze(true)
                 failedClosings[current.id!!] = current
+            }
+        }
+        mutable.value = State()
+    }
+
+    /** Discard an explicitly cancelled editor session without touching any saved note body. */
+    fun discard() {
+        operation?.cancel()
+        val current = mutable.value
+        current.document?.pendingEdit?.cancel()
+        journal?.cancel()
+        failedPaste = null
+        val id = current.id
+        if (id != null) failedClosings.remove(id)
+        if (id != null) closing = scope.launch {
+            runCatching { operation?.join(); journal?.join(); current.document?.pendingEdit?.join() }
+            withContext(NonCancellable + Dispatchers.IO) {
+                checkpointMutex.withLock {
+                    editWriter?.close(); editWriter = null
+                    current.document?.let { doc -> doc.onEdit = null; doc.awaitRecovery = null }
+                    val existing = synchronized(prefs) {
+                        val raw = prefs.getString(id, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+                        prefs.edit().remove(id).commit()
+                        raw
+                    }
+                    val diskToken = current.diskToken ?: current.document?.diskToken
+                        ?: existing?.optString("diskToken")?.takeUnless { it.isBlank() || it == "null" }
+                    val editToken = current.editToken
+                        ?: existing?.optString("editToken")?.takeUnless { it.isBlank() || it == "null" }
+                    val ref = current.generation ?: existing?.let {
+                        runCatching { NoteBodyRef(it.getString("hash"), it.getLong("bytes"), it.optString("preview")) }.getOrNull()
+                    }
+                    current.document?.disk?.let { disk ->
+                        if (diskToken != null) disk.retireAfterClose { store.retireLiveEditor(id, diskToken) }
+                    } ?: run {
+                        if (diskToken != null) runCatching { store.retireLiveEditor(id, diskToken) }
+                    }
+                    if (editToken != null && ref != null) runCatching { store.retireEditJournal(id, editToken, ref) }
+                    if (current.originalHash == null) {
+                        runCatching { store.deleteAll(id) }
+                        runCatching { store.deleteAll("capture-window:$id") }
+                    }
+                }
+                current.document?.closeSession()
             }
         }
         mutable.value = State()

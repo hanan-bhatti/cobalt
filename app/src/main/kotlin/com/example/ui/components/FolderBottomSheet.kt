@@ -24,8 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -179,17 +182,18 @@ fun FolderBottomSheet(
                                 }
                             }
 
-                            // Simple Input Field with 50-char limit & counter
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            // Simple Input Field with 50-char hard stop & language-aware subscript counter
+                            val maxFolderChars = 50
+                            CompositionLocalProvider(LocalLayoutDirection provides resolveInputLayoutDirection(folderNameInput)) {
                                 BasicTextField(
                                     value = folderNameInput,
-                                    onValueChange = { folderNameInput = it },
+                                    onValueChange = { incoming ->
+                                        folderNameInput = clampWithCharLimit(folderNameInput, incoming, maxFolderChars)
+                                    },
                                     textStyle = MaterialTheme.typography.headlineMedium.copy(
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        textDirection = TextDirection.Content
                                     ),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -216,22 +220,9 @@ fun FolderBottomSheet(
                                         innerTextField()
                                     },
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .fillMaxWidth()
                                         .focusRequester(titleFocusRequester)
                                 )
-
-                                if (folderNameInput.isNotEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.folder_name_character_count, folderNameInput.length, 50),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.Normal
-                                        ),
-                                        color = if (isOverLimit) MaterialTheme.colorScheme.error 
-                                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                        modifier = Modifier.padding(start = 8.dp)
-                                    )
-                                }
                             }
 
                             Spacer(modifier = Modifier.height(4.dp))
@@ -239,6 +230,11 @@ fun FolderBottomSheet(
                                 thickness = if (hasFolderError) 1.5.dp else 0.75.dp,
                                 color = if (hasFolderError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
                                 modifier = Modifier.fillMaxWidth()
+                            )
+
+                            CharacterLimitSubscript(
+                                text = folderNameInput,
+                                maxLength = maxFolderChars
                             )
 
                             // Inline duplicate / over limit notice
@@ -336,7 +332,7 @@ fun FolderBottomSheet(
                                     val isSelected = iconName == selectedIconName
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                         modifier = Modifier
                                             .size(44.dp)
                                             .clickable { selectedIconName = iconName }

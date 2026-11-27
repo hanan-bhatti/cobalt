@@ -108,5 +108,12 @@ class QuickNoteDraftStore(context: Context, private val persistenceFactory: (Con
         }
     }
 
+    suspend fun discard() = withContext(Dispatchers.IO) {
+        NoteWriteLock.mutex.withLock {
+            check(prefs.edit().clear().commit()) { "Could not discard the quick note draft" }
+            runCatching { store.deleteAll(DRAFT_ID) }
+        }
+    }
+
     companion object { private const val DRAFT_ID = "quick-note-draft" }
 }

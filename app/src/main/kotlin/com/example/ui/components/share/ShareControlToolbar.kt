@@ -108,7 +108,7 @@ fun <T> ShareControlToolbar(
                         )
                         Text(
                             text = styleLabel(style),
-                            fontSize = 12.5.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -131,7 +131,7 @@ fun <T> ShareControlToolbar(
                     topEnd = 6.dp,
                     bottomEnd = 6.dp
                 ),
-                color = if (showAttribution) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface,
+                color = if (showAttribution) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
                     1.dp,
                     if (showAttribution) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
@@ -146,9 +146,9 @@ fun <T> ShareControlToolbar(
                 ) {
                     Text(
                         text = if (showAttribution) stringResource(R.string.share_control_tagline) else stringResource(R.string.share_control_tagline_off),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
-                        color = if (showAttribution) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (showAttribution) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -196,7 +196,7 @@ fun <T> ShareControlToolbar(
             ) {
                 Text(
                     text = if (isDark) stringResource(R.string.share_control_dark) else stringResource(R.string.share_control_light),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )

@@ -27,6 +27,7 @@ class NoteStorageManager(context: Context,
         val images: Long = 0, val video: Long = 0, val audio: Long = 0, val otherMedia: Long = 0,
         val liveEditBuffers: Long = 0) {
         val total: Long get() = current + older + recovery + database + cache + media + trash + unattached + other
+        val reclaimable: Long get() = clearableCache + removable + freeDatabase
         val stagedRecovery: Long get() = (recovery - liveEditBuffers).coerceAtLeast(0)
         val protectedCache: Long get() = (cache - clearableCache).coerceAtLeast(0)
     }

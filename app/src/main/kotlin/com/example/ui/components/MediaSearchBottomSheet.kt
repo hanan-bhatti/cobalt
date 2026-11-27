@@ -302,7 +302,7 @@ fun MediaSearchResultCard(
                                 text = stringResource(R.string.media_rating_search_star, item.rating),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFFB300)
+                                color = com.example.ui.theme.StarGold
                             )
                         }
                     }
@@ -434,12 +434,12 @@ fun MediaSearchResultCard(
                         items(item.genres) { genre ->
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                             ) {
                                 Text(
                                     text = genre,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )

@@ -15,14 +15,23 @@ internal object NoteStorageOverview {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val values = ConcurrentHashMap<String, MutableStateFlow<NoteStorageManager.Report?>>()
     private val warmJobs = ConcurrentHashMap<String, Job>()
-    private fun value(context: Context) = values.getOrPut(context.applicationInfo.dataDir) { MutableStateFlow(null) }
+    private val refreshJobs = ConcurrentHashMap<String, Job>()
+
+    private fun readCached(context: Context): NoteStorageManager.Report? = runCatching {
+        val prefs = context.getSharedPreferences("note_storage_management", Context.MODE_PRIVATE)
+        decode(prefs.getString("overview_v1", null))
+    }.getOrNull()
+
+    private fun value(context: Context) = values.getOrPut(context.applicationInfo.dataDir) {
+        MutableStateFlow(readCached(context))
+    }
+
     fun state(context: Context): StateFlow<NoteStorageManager.Report?> = value(context).asStateFlow()
 
     suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         val state = value(context)
         if (state.value == null) {
-            val prefs = context.getSharedPreferences("note_storage_management", Context.MODE_PRIVATE)
-            val cached = runCatching { decode(prefs.getString("overview_v1", null)) }.getOrNull()
+            val cached = readCached(context)
             state.update { it ?: cached }
         }
     }
@@ -40,9 +49,20 @@ internal object NoteStorageOverview {
             scope.launch {
                 load(app)
                 noteDatabaseReadiness(app).first { it }
-                delay(2_000) // Give startup and the first library read priority.
                 runCatching { NoteStorageManager(app).scan() }
             }
+        }
+    }
+
+    /** Quietly debounces a background storage scan after mutations without blocking the UI. */
+    fun requestRefresh(context: Context) {
+        val app = context.applicationContext
+        val key = app.applicationInfo.dataDir
+        refreshJobs.remove(key)?.cancel()
+        refreshJobs[key] = scope.launch {
+            delay(350)
+            noteDatabaseReadiness(app).first { it }
+            runCatching { NoteStorageManager(app).scan() }
         }
     }
 

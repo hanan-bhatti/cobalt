@@ -29,6 +29,14 @@
     <string name="clear_disposable_storage_bottom_sheet_saved_undo_redo_history_will_reset_removed_versions_can">Saved Undo / Redo history will reset. Removed versions cannot be restored.</string>
     <string name="clear_disposable_storage_bottom_sheet_current_notes_saved_media_folders_settings_unsaved_draf">Current notes, saved media, folders, settings, unsaved drafts, active edits and recovery files.</string>
     <string name="clear_disposable_storage_bottom_sheet_hold_for_five_seconds_to_clear_release_early_to_cancel">Hold for five seconds to clear. Release early to cancel.</string>
+    <string name="clear_disposable_cache_item">Preview and export cache</string>
+    <string name="clear_disposable_history_item">All earlier note versions</string>
+    <string name="clear_disposable_history_item_sub">Cannot be undone</string>
+    <string name="clear_disposable_undo_item">In-note Undo and Redo history</string>
+    <string name="clear_disposable_undo_item_sub">Resets edit history</string>
+    <string name="clear_disposable_kept_notes">Notes, media and folders</string>
+    <string name="clear_disposable_kept_trash">Trash items and settings</string>
+    <string name="clear_disposable_kept_drafts">Unsaved drafts</string>
 
     <!-- CobaltSelectionMenus -->
     <string name="cobalt_selection_menus_insert_table">Insert table</string>

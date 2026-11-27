@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -192,8 +193,8 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             Modifier
                 .clip(CircleShape)
                 .hazeEffect(state = hazeState, style = HazeStyle(
-                    backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                    tint = HazeTint(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = blurOpacity)),
+                    backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
                     blurRadius = blurRadius.dp,
                     noiseFactor = 0.02f
                 ))
@@ -215,8 +216,8 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                 isExpanded = isFabExpanded,
                 onToggleExpand = { isFabExpanded = it },
                 fabBaseModifier = baseFabModifier,
-                fabContainerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-                fabContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                fabContainerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                fabContentColor = MaterialTheme.colorScheme.onSurface,
                 mainIconResId = R.drawable.ic_custom_plus
             )
         }
@@ -239,6 +240,10 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         isVisible = showQuickNoteOverlay,
         onDismiss = {
             showQuickNoteOverlay = false
+        },
+        onCancel = {
+            showQuickNoteOverlay = false
+            viewModel.discardQuickDraft()
         },
         captureTitle = captureTitle,
         onTitleChange = {
@@ -578,8 +583,8 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                         .size(56.dp)
                         .clip(CircleShape)
                         .hazeEffect(state = hazeState, style = HazeStyle(
-                            backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                            tint = HazeTint(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = blurOpacity)),
+                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
                             blurRadius = blurRadius.dp,
                             noiseFactor = 0.02f
                         ))
@@ -601,8 +606,8 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                         focusedElevation = 0.dp,
                         hoveredElevation = 0.dp
                     ),
-                    containerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    containerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier = fabModifier
                         .bounceClick(fabInteractionSource)
                         .clip(CircleShape)
@@ -635,6 +640,10 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         isVisible = showQuickNoteOverlay,
         onDismiss = {
             showQuickNoteOverlay = false
+        },
+        onCancel = {
+            showQuickNoteOverlay = false
+            viewModel.discardQuickDraft()
         },
         captureTitle = captureTitle,
         onTitleChange = {
@@ -685,7 +694,8 @@ fun QuickNoteBottomSheet(
     hasPendingDraft: Boolean = false,
     onRetryDraft: () -> Unit = {},
     onRestoreDraft: () -> Unit = {},
-    onContinueInEditor: (() -> Unit)? = null
+    onContinueInEditor: (() -> Unit)? = null,
+    onCancel: () -> Unit = onDismiss
 ) {
     val focusManager = LocalFocusManager.current
     val titleFocusRequester = remember { FocusRequester() }
@@ -790,14 +800,14 @@ fun QuickNoteBottomSheet(
                             ) {
                                 TextButton(
                                     onClick = {
-                                        onDismiss()
+                                        onCancel()
                                         focusManager.clearFocus()
                                     }
                                 ) {
                                     Text(
                                         stringResource(R.string.common_cancel),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 14.sp
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
 
@@ -829,7 +839,11 @@ fun QuickNoteBottomSheet(
                                             color = MaterialTheme.colorScheme.onPrimary
                                         )
                                     } else {
-                                        Text(stringResource(R.string.global_expanding_fab_save), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            stringResource(R.string.global_expanding_fab_save),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 }
                             }
@@ -848,40 +862,45 @@ fun QuickNoteBottomSheet(
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = 20.dp, vertical = 12.dp)
                             ) {
-                                // 1. Clean Title Input (Borderless)
-                                BasicTextField(
-                                    value = captureTitle,
-                                    onValueChange = onTitleChange,
-                                    enabled = !isSaving,
-                                    singleLine = true,
-                                    textStyle = MaterialTheme.typography.headlineSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                    keyboardActions = KeyboardActions(
-                                        onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                                    ),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                    decorationBox = { innerTextField ->
-                                        if (captureTitle.isEmpty()) {
-                                            Text(
-                                                text = stringResource(R.string.global_expanding_fab_title),
-                                                style = MaterialTheme.typography.headlineSmall.copy(
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                                    fontSize = 20.sp,
-                                                    fontWeight = FontWeight.Bold
+                                // 1. Clean Title Input (Borderless, 200-char limit)
+                                val maxTitleChars = 200
+                                CompositionLocalProvider(LocalLayoutDirection provides resolveInputLayoutDirection(captureTitle)) {
+                                    BasicTextField(
+                                        value = captureTitle,
+                                        onValueChange = { incoming ->
+                                            val clamped = clampWithCharLimit(captureTitle, incoming, maxTitleChars)
+                                            if (clamped != captureTitle) onTitleChange(clamped)
+                                        },
+                                        enabled = !isSaving,
+                                        singleLine = true,
+                                        textStyle = MaterialTheme.typography.headlineMedium.copy(
+                                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                        keyboardActions = KeyboardActions(
+                                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                                        ),
+                                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                        decorationBox = { innerTextField ->
+                                            if (captureTitle.isEmpty()) {
+                                                Text(
+                                                    text = stringResource(R.string.global_expanding_fab_title),
+                                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                                        fontWeight = FontWeight.Bold
+                                                    )
                                                 )
-                                            )
-                                        }
-                                        innerTextField()
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(titleFocusRequester)
-                                        .testTag("quick_note_title")
-                                )
+                                            }
+                                            innerTextField()
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .focusRequester(titleFocusRequester)
+                                            .testTag("quick_note_title")
+                                    )
+                                }
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -892,7 +911,12 @@ fun QuickNoteBottomSheet(
                                     modifier = Modifier.fillMaxWidth()
                                 )
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                                CharacterLimitSubscript(
+                                    text = captureTitle,
+                                    maxLength = maxTitleChars
+                                )
+
+                                Spacer(modifier = Modifier.height(6.dp))
 
                                 // 3. Body Input (Borderless or Markdown Preview)
                                 draftError?.let {
@@ -906,6 +930,7 @@ fun QuickNoteBottomSheet(
                                         Text(if (locallyEdited) stringResource(R.string.fab_copy_continue_editing) else stringResource(R.string.fab_copy_resume))
                                     }
                                 } else if (!isPreviewMode) {
+                                    val fabBodyStyle = com.example.ui.theme.LocalCobaltTypography.current.body
                                     CobaltSelectionFormattingScope(contentValue, { updated ->
                                         if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
                                         submitContent(updated.text)
@@ -918,10 +943,9 @@ fun QuickNoteBottomSheet(
                                             if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
                                             submitContent(updated.text)
                                         },
-                                        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontSize = 15.sp,
-                                            lineHeight = 22.sp
+                                        textStyle = fabBodyStyle.copy(
+                                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         ),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -930,10 +954,8 @@ fun QuickNoteBottomSheet(
                                             if (contentValue.text.isEmpty()) {
                                                 Text(
                                                     text = stringResource(R.string.global_expanding_fab_start_typing_thoughts_in_markdown),
-                                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                                        fontSize = 15.sp,
-                                                        lineHeight = 22.sp
+                                                    style = fabBodyStyle.copy(
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                                                     )
                                                 )
                                             }

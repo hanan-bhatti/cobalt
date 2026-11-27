@@ -423,8 +423,10 @@ class CobaltRepository(
         }
 
         val primaryPath = if (item.type == SavedItemType.AUDIO) item.thumbnailPath else item.content
-        if (!primaryPath.isNullOrBlank() && primaryPath.startsWith("/") &&
-            (primaryPath.startsWith(context.cacheDir.absolutePath) || primaryPath.contains("/cache/"))) {
+        val draftDirPrefix = File(context.filesDir, "capture_drafts").absolutePath
+        fun isTemporaryPath(path: String) = path.startsWith(context.cacheDir.absolutePath) ||
+            path.contains("/cache/") || path.startsWith(draftDirPrefix)
+        if (!primaryPath.isNullOrBlank() && primaryPath.startsWith("/") && isTemporaryPath(primaryPath)) {
             val sourceFile = File(primaryPath)
             if (sourceFile.exists() && sourceFile.length() > 0) {
                 val permFile = File(destDir, "${item.id}-${java.util.UUID.randomUUID()}.$ext")
@@ -462,10 +464,10 @@ class CobaltRepository(
             }
         }
 
-        // Also persist thumbnail if it's in cacheDir
+        // Also persist thumbnail if it's in cacheDir or capture_drafts
         val thumbPath = updated.thumbnailPath
         if (!thumbPath.isNullOrBlank() && thumbPath.startsWith("/") &&
-            (thumbPath.startsWith(context.cacheDir.absolutePath) || thumbPath.contains("/cache/")) &&
+            isTemporaryPath(thumbPath) &&
             thumbPath != updated.content) {
             val sourceThumb = File(thumbPath)
             if (sourceThumb.exists() && sourceThumb.length() > 0) {

@@ -651,13 +651,14 @@ private fun MarkdownTable(
                             Color.Transparent
                         }
 
+                        val outlineLineColor = MaterialTheme.colorScheme.outlineVariant
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(rowBg)
                                 .drawBehind {
                                     drawLine(
-                                        color = Color.Gray.copy(alpha = 0.2f),
+                                        color = outlineLineColor,
                                         start = Offset(0f, size.height),
                                         end = Offset(size.width, size.height),
                                         strokeWidth = 0.5.dp.toPx()
@@ -676,7 +677,7 @@ private fun MarkdownTable(
                                         .drawBehind {
                                             if (!isLastCol) {
                                                 drawLine(
-                                                    color = Color.Gray.copy(alpha = 0.15f),
+                                                    color = outlineLineColor,
                                                     start = Offset(size.width, 0f),
                                                     end = Offset(size.width, size.height),
                                                     strokeWidth = 0.5.dp.toPx()
@@ -708,11 +709,10 @@ private fun MarkdownTable(
                                                 TableCell.Alignment.RIGHT -> TextAlign.Right
                                                 else -> TextAlign.Start
                                             },
+                                            style = if (isHeader) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
                                             color = if (isHeader) MaterialTheme.colorScheme.onSurface else color,
-                                            fontSize = if (isHeader) 13.5.sp else 13.sp,
                                             fontWeight = if (isHeader) FontWeight.Bold else FontWeight.Normal,
-                                            fontFamily = typo.textFontFamily,
-                                            lineHeight = 18.sp
+                                            fontFamily = typo.textFontFamily
                                         )
                                     }
                                 }

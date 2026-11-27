@@ -263,9 +263,7 @@ fun DetailScreen(
                             text = displayTitle,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 22.sp,
-                                lineHeight = 28.sp,
+                            style = MaterialTheme.typography.headlineLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 textDirection = androidx.compose.ui.text.style.TextDirection.Content
                             ),
@@ -280,7 +278,7 @@ fun DetailScreen(
                     ) {
                         Text(
                             text = formattedDate,
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -305,7 +303,7 @@ fun DetailScreen(
                             )
                             Text(
                                 text = stringResource(item.type.labelResource),
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -373,7 +371,7 @@ fun DetailScreen(
                                         )
                                         Text(
                                             text = folder,
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
                                             color = resolvedColor,
                                             maxLines = 1
@@ -703,8 +701,7 @@ fun DetailScreen(
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.5.sp
+                                fontWeight = FontWeight.Medium
                             ),
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
@@ -735,7 +732,7 @@ fun DetailScreen(
                                 Icon(
                                     painter = painterResource(id = if (isLinkCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_copy),
                                     contentDescription = stringResource(R.string.detail_screen_a11y_copy),
-                                    tint = if (isLinkCopied) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary,
+                                    tint = if (isLinkCopied) com.example.ui.theme.SuccessGreen else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -815,9 +812,10 @@ fun DetailScreen(
                                         stringResource(R.string.detail_description)
                                     else -> stringResource(R.string.detail_content)
                                 },
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                ),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -847,7 +845,7 @@ fun DetailScreen(
                                 )
                                 Text(
                                     text = stringResource(if (isDescCopied) R.string.survey_ui_copied else R.string.detail_screen_a11y_copy),
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -871,7 +869,7 @@ fun DetailScreen(
             if (item.type == SavedItemType.CODE && item.content.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -886,9 +884,10 @@ fun DetailScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.detail_screen_code_snippet),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             DisableSelection {
@@ -917,7 +916,7 @@ fun DetailScreen(
                         Text(
                             text = codeText,
                             modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            style = com.example.ui.theme.LocalCobaltTypography.current.codeBlock,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

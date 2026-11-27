@@ -52,17 +52,18 @@ fun AppFeedbackBanner(
         modifier = modifier
     ) {
         if (feedbackMessage != null) {
+            val isDark = com.example.ui.theme.LocalIsDarkTheme.current
             val containerColor = when (feedbackMessage.severity) {
                 FeedbackSeverity.SUCCESS -> MaterialTheme.colorScheme.primaryContainer
                 FeedbackSeverity.INFO -> MaterialTheme.colorScheme.secondaryContainer
-                FeedbackSeverity.WARNING -> Color(0xFFFEF3C7) // Amber light tint
+                FeedbackSeverity.WARNING -> if (isDark) com.example.ui.theme.WarningContainerDark else com.example.ui.theme.WarningContainerLight
                 FeedbackSeverity.ERROR -> MaterialTheme.colorScheme.errorContainer
             }
 
             val contentColor = when (feedbackMessage.severity) {
                 FeedbackSeverity.SUCCESS -> MaterialTheme.colorScheme.onPrimaryContainer
                 FeedbackSeverity.INFO -> MaterialTheme.colorScheme.onSecondaryContainer
-                FeedbackSeverity.WARNING -> Color(0xFF92400E) // Amber dark text
+                FeedbackSeverity.WARNING -> if (isDark) com.example.ui.theme.OnWarningContainerDark else com.example.ui.theme.OnWarningContainerLight
                 FeedbackSeverity.ERROR -> MaterialTheme.colorScheme.onErrorContainer
             }
 
@@ -115,8 +116,7 @@ fun AppFeedbackBanner(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = feedbackMessage.message,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.Medium
                         ),
                         modifier = Modifier.weight(1f)
@@ -132,9 +132,9 @@ fun AppFeedbackBanner(
                         ) {
                             Text(
                                 text = feedbackMessage.actionLabel,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = contentColor,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
