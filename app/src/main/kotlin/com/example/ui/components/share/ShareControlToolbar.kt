@@ -145,7 +145,7 @@ fun <T> ShareControlToolbar(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (showAttribution) "Tagline" else "Tagline: Off",
+                        text = if (showAttribution) stringResource(R.string.share_control_tagline) else stringResource(R.string.share_control_tagline_off),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = if (showAttribution) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -195,7 +195,7 @@ fun <T> ShareControlToolbar(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
-                    text = if (isDark) "Dark" else "Light",
+                    text = if (isDark) stringResource(R.string.share_control_dark) else stringResource(R.string.share_control_light),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
