@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Historical preference keys. Keep these exact even when editing FAQ copy. -->
+    <string name="support_faq_capture_legacy_question" translatable="false">How do I capture content into Cobalt?</string>
+    <string name="support_faq_organize_legacy_question" translatable="false">How does Cobalt organize my items?</string>
+    <string name="support_faq_side_dock_legacy_question" translatable="false">What is the Floating Side Dock?</string>
+    <string name="support_faq_vision_ocr_legacy_question" translatable="false">How does Gemini AI Vision OCR work?</string>
+    <string name="support_faq_gemini_settings_legacy_question" translatable="false">How do I configure my Gemini API Key and models?</string>
+    <string name="support_faq_media_search_legacy_question" translatable="false">How does Media Hub search work?</string>
+    <string name="support_faq_local_data_legacy_question" translatable="false">Is my data stored locally or on a remote server?</string>
+    <string name="support_faq_offline_legacy_question" translatable="false">Can I use Cobalt completely offline without an API key?</string>
+    <string name="support_faq_voice_transcription_legacy_question" translatable="false">How do voice recordings and audio transcription work?</string>
+    <string name="support_faq_audio_controls_legacy_question" translatable="false">What audio player controls are available?</string>
+    <string name="support_faq_widgets_legacy_question" translatable="false">How do I add home screen widgets?</string>
+    <string name="support_faq_customize_legacy_question" translatable="false">Can I customize animations, haptic feedback, and themes?</string>
+</resources>

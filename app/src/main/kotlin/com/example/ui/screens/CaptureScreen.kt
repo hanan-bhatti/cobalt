@@ -246,8 +246,8 @@ fun MarkdownAccessoryToolbar(
         ) {
             if (onNativeCommand != null) {
                 listOf(
-                    Triple("undo", R.drawable.ic_custom_undo, "Undo"),
-                    Triple("redo", R.drawable.ic_custom_redo, "Redo")
+                    Triple("undo", R.drawable.ic_custom_undo, androidx.compose.ui.res.stringResource(com.example.R.string.editor_action_undo)),
+                    Triple("redo", R.drawable.ic_custom_redo, androidx.compose.ui.res.stringResource(com.example.R.string.editor_action_redo))
                 ).forEach { (command, icon, description) ->
                     Surface(
                         onClick = { onNativeCommand(command) },
@@ -279,8 +279,8 @@ fun MarkdownAccessoryToolbar(
                 )
 
                 listOf(
-                    Triple("find", R.drawable.ic_custom_search, "Find in note"),
-                    Triple("outline", R.drawable.ic_custom_outline, "Outline")
+                    Triple("find", R.drawable.ic_custom_search, androidx.compose.ui.res.stringResource(com.example.R.string.unified_note_body_a11y_find_in_note)),
+                    Triple("outline", R.drawable.ic_custom_outline, androidx.compose.ui.res.stringResource(com.example.R.string.note_actions_bottom_sheet_note_outline))
                 ).forEach { (command, icon, description) ->
                     Surface(
                         onClick = { onNativeCommand(command) },
@@ -1583,7 +1583,7 @@ fun LinkCapturePage(
                 bottom = effectiveFooterPadding + 20.dp
             )
         ) {
-            val pasteDomain = clipboardDomain.ifBlank { "Paste" }
+            val pasteDomain = clipboardDomain.ifBlank { androidx.compose.ui.res.stringResource(com.example.R.string.editor_action_paste) }
             CapturePasteButton(
                 accentColor = pageCategoryColor,
                 label = pasteDomain,
@@ -2935,10 +2935,10 @@ fun CaptureScreen(
                     )
                     Text(
                         text = when (pageType) {
-                            SavedItemType.LINK -> "URL / Link"
-                            SavedItemType.CODE -> "Code Snippet Source"
-                            SavedItemType.AUDIO -> "Voice Memo"
-                            else -> "Note Content"
+                            SavedItemType.LINK -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_link)
+                            SavedItemType.CODE -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_code)
+                            SavedItemType.AUDIO -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_audio)
+                            else -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_note)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -3066,7 +3066,7 @@ fun CaptureScreen(
                             Text(
                                 when (pageType) {
                                     SavedItemType.LINK -> "https://example.com/shared-resource"
-                                    SavedItemType.CODE -> "Write or paste source code..."
+                                    SavedItemType.CODE -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_code_placeholder)
                                     else -> ""
                                 }
                             )

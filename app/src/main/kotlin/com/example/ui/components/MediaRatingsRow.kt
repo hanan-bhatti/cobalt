@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,7 @@ import com.example.data.model.TvShowProgress
 import java.util.Locale
 
 internal data class ExternalRatingBadge(
-    val source: String,
+    @param:StringRes val sourceRes: Int,
     val score: String,
     @param:DrawableRes val logo: Int,
     val wide: Boolean = false
@@ -41,13 +42,13 @@ internal fun externalRatingBadges(progress: TvShowProgress?): List<ExternalRatin
     }
     return buildList {
         score(progress.imdbRating, 10.0, false)?.let {
-            add(ExternalRatingBadge("IMDb", it, R.drawable.ic_rating_imdb, wide = true))
+            add(ExternalRatingBadge(R.string.rating_source_imdb, it, R.drawable.ic_rating_imdb, wide = true))
         }
         score(progress.rottenTomatoesScore, 100.0, true)?.let {
-            add(ExternalRatingBadge("Rotten Tomatoes critics", it, R.drawable.ic_rating_rotten_tomatoes))
+            add(ExternalRatingBadge(R.string.rating_source_rotten_tomatoes, it, R.drawable.ic_rating_rotten_tomatoes))
         }
         score(progress.popcornScore, 100.0, true)?.let {
-            add(ExternalRatingBadge("Popcornmeter audience", it, R.drawable.ic_rating_popcornmeter))
+            add(ExternalRatingBadge(R.string.rating_source_popcornmeter, it, R.drawable.ic_rating_popcornmeter))
         }
     }
 }
@@ -59,7 +60,7 @@ internal fun MediaRatingsRow(progress: TvShowProgress?, modifier: Modifier = Mod
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         badges.forEach { badge ->
-            val badgeDescription = stringResource(com.example.R.string.a11y_rating_badge, badge.source, badge.score)
+            val badgeDescription = stringResource(com.example.R.string.a11y_rating_badge, stringResource(badge.sourceRes), badge.score)
             Row(Modifier
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
                 .semantics(mergeDescendants = true) { contentDescription = badgeDescription }

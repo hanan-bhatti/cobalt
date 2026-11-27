@@ -26,7 +26,7 @@ class MediaRatingsRowTest {
     @Test fun cachedScoresKeepTheirOwnSourceAndScale() {
         val badges = externalRatingBadges(TvShowProgress(imdbRating = "8.6",
             rottenTomatoesScore = " 93% ", popcornScore = "0"))
-        assertEquals(listOf("IMDb", "Rotten Tomatoes critics", "Popcornmeter audience"), badges.map { it.source })
+        assertEquals(listOf(R.string.rating_source_imdb, R.string.rating_source_rotten_tomatoes, R.string.rating_source_popcornmeter), badges.map { it.sourceRes })
         assertEquals(listOf("8.6/10", "93%", "0%"), badges.map { it.score })
     }
 

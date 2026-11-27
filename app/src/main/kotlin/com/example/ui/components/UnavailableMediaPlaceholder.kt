@@ -53,8 +53,8 @@ fun UnavailableMediaPlaceholder(
         val maxLines = if (isUltraCompact) 1 else if (isCompact) 2 else 3
 
         val textToDisplay = when {
-            isCompact -> compactMessage ?: "Media unavailable"
-            else -> message ?: "Media is unavailable at its saved location."
+            isCompact -> compactMessage ?: androidx.compose.ui.res.stringResource(com.example.R.string.media_unavailable_compact)
+            else -> message ?: androidx.compose.ui.res.stringResource(com.example.R.string.media_unavailable_saved_location)
         }
 
         Column(

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ocr_loading_messages">
+        <item>Squinting at these pixels like a grandparent without reading glasses...</item>
+        <item>Hold on, negotiating with your screen resolution in good faith.</item>
+        <item>Brewing a quick espresso for the character recognizer...</item>
+        <item>Pretending to read fast so the processor doesn\'t judge me.</item>
+        <item>Consulting the ancient scrolls of digital typography...</item>
+        <item>Hold tight, trying to figure out if that was an \'l\', an \'I\', or a \'1\'.</item>
+        <item>Staring very intently at this rectangle. It looks exceptionally profound.</item>
+        <item>Politely dusting off the syllables and putting them in alphabetical order.</item>
+        <item>Reading through this with dramatic theatrical flair in my head.</item>
+        <item>Please hold. Even silicon chips need a second to digest this masterpiece.</item>
+        <item>Carefully inspecting every single pixel with white-glove service.</item>
+        <item>Running on pure electricity, curiosity, and mild optimism.</item>
+        <item>Deciphering fonts that probably didn\'t need to be this cursive.</item>
+        <item>Doing mental gymnastics to parse this layout without spilling tea.</item>
+        <item>Reading through this like an urgent email sent on Friday at 4:59 PM.</item>
+        <item>Checking the fine print so you don\'t have to strain your eyes.</item>
+        <item>Translating digital hieroglyphics into actual human words...</item>
+        <item>Taking our sweet time to make sure we don\'t misread anything important.</item>
+        <item>Almost there! Good things come to those who don\'t tap repeatedly.</item>
+        <item>Parsing pixels diligently... definitely not looking at memes.</item>
+        <item>Giving your text the undivided attention it genuinely deserves.</item>
+        <item>Counting pixels one by one... just kidding, but it is very thorough.</item>
+        <item>Hold on, the letters are taking their designated seats in the theater.</item>
+        <item>Making sure we didn\'t mistake a tiny screen smudge for punctuation.</item>
+        <item>Contemplating the deeper philosophical meaning of this screenshot...</item>
+        <item>Teaching the text engine how to politely read between the lines...</item>
+        <item>Patience is a virtue, and right now you\'re being remarkably virtuous.</item>
+        <item>Polishing the final sentences so they look their absolute best for you.</item>
+        <item>Working diligently while looking very busy and important.</item>
+        <item>Untangling a few stubborn words that refused to stand in line.</item>
+    </string-array>
+</resources>

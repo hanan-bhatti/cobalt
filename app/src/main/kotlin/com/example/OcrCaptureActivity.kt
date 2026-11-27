@@ -18,6 +18,7 @@
 
 package com.example
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.ui.screens.getFolderIconRes
@@ -70,7 +71,6 @@ import com.example.ui.screens.ImageMarkingCanvas
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.util.GoogleApiErrorMapper
-import com.example.util.OcrLoadingMessages
 import com.example.utils.DevicePerformance
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -1043,12 +1043,13 @@ private fun OcrProgressOverlay(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var currentMessage by remember { mutableStateOf(OcrLoadingMessages.getRandomMessage()) }
+    val messages = stringArrayResource(R.array.ocr_loading_messages).toList().distinct()
+    var currentMessage by remember(messages) { mutableStateOf(messages.random()) }
 
-    LaunchedEffect(Unit) {
-        while (isActive) {
-            delay(8000L) // Rotates every 8 seconds (in the 7-10s window)
-            currentMessage = OcrLoadingMessages.getRandomMessage(exclude = currentMessage)
+    LaunchedEffect(messages) {
+        while (isActive && messages.size > 1) {
+            delay(8_000L)
+            currentMessage = messages.filterNot { it == currentMessage }.random()
         }
     }
 

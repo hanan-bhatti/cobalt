@@ -66,18 +66,19 @@ import com.example.ui.components.AppVersionBadge
 import com.example.ui.components.bounceClick
 import com.example.util.AppVersionManager
 
-data class FaqCategory(
+private data class FaqCategory(
     val id: String,
     val name: String,
     @param:DrawableRes val iconRes: Int,
     val accentColor: Color
 )
 
-data class ExpressiveFaqItem(
+private data class ExpressiveFaqItem(
+    val id: String,
     val categoryId: String,
     val question: String,
     val answer: String,
-    val tags: List<String> = emptyList()
+    @param:androidx.annotation.StringRes val legacyQuestionRes: Int
 )
 
 /**
@@ -163,99 +164,118 @@ private fun ExpressiveHelpCenterContent(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-    val expandedItems = remember { mutableStateMapOf<Int, Boolean>() }
+    val expandedItems = remember { mutableStateMapOf<String, Boolean>() }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("cobalt_prefs", Context.MODE_PRIVATE) }
 
-    val helpfulFeedback = remember {
-        val map = mutableStateMapOf<String, Boolean>()
-        // Load initial state
-        prefs.all.forEach { (key, value) ->
-            if (key.startsWith("faq_")) {
-                val questionKey = key.removePrefix("faq_")
-                map[questionKey] = value as Boolean
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val categories = listOf(
+        FaqCategory("getting_started", stringResource(R.string.support_topic_getting_started), R.drawable.ic_custom_star, com.example.ui.theme.CategoryCode.toThemeColor(isDark)),
+        FaqCategory("ai_ocr", stringResource(R.string.support_topic_ai_ocr), R.drawable.ic_custom_ocr, com.example.ui.theme.CategoryMedia.toThemeColor(isDark)),
+        FaqCategory("sync", stringResource(R.string.support_topic_sync), R.drawable.ic_custom_privacy, com.example.ui.theme.CategoryLink.toThemeColor(isDark)),
+        FaqCategory("voice", stringResource(R.string.support_topic_voice), R.drawable.ic_custom_voice, com.example.ui.theme.CategoryAudio.toThemeColor(isDark)),
+        FaqCategory("widgets", stringResource(R.string.support_topic_widgets), R.drawable.ic_custom_tools, com.example.ui.theme.CategoryImage.toThemeColor(isDark))
+    )
+
+    val faqList = listOf(
+        ExpressiveFaqItem(
+            "capture",
+            "getting_started",
+            stringResource(R.string.support_faq_capture_question),
+            stringResource(R.string.support_faq_capture_answer),
+            R.string.support_faq_capture_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "organize",
+            "getting_started",
+            stringResource(R.string.support_faq_organize_question),
+            stringResource(R.string.support_faq_organize_answer),
+            R.string.support_faq_organize_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "side_dock",
+            "getting_started",
+            stringResource(R.string.support_faq_side_dock_question),
+            stringResource(R.string.support_faq_side_dock_answer),
+            R.string.support_faq_side_dock_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "vision_ocr",
+            "ai_ocr",
+            stringResource(R.string.support_faq_vision_ocr_question),
+            stringResource(R.string.support_faq_vision_ocr_answer),
+            R.string.support_faq_vision_ocr_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "gemini_settings",
+            "ai_ocr",
+            stringResource(R.string.support_faq_gemini_settings_question),
+            stringResource(R.string.support_faq_gemini_settings_answer),
+            R.string.support_faq_gemini_settings_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "media_search",
+            "ai_ocr",
+            stringResource(R.string.support_faq_media_search_question),
+            stringResource(R.string.support_faq_media_search_answer),
+            R.string.support_faq_media_search_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "local_data",
+            "sync",
+            stringResource(R.string.support_faq_local_data_question),
+            stringResource(R.string.support_faq_local_data_answer),
+            R.string.support_faq_local_data_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "offline",
+            "sync",
+            stringResource(R.string.support_faq_offline_question),
+            stringResource(R.string.support_faq_offline_answer),
+            R.string.support_faq_offline_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "voice_transcription",
+            "voice",
+            stringResource(R.string.support_faq_voice_transcription_question),
+            stringResource(R.string.support_faq_voice_transcription_answer),
+            R.string.support_faq_voice_transcription_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "audio_controls",
+            "voice",
+            stringResource(R.string.support_faq_audio_controls_question),
+            stringResource(R.string.support_faq_audio_controls_answer),
+            R.string.support_faq_audio_controls_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "widgets",
+            "widgets",
+            stringResource(R.string.support_faq_widgets_question),
+            stringResource(R.string.support_faq_widgets_answer),
+            R.string.support_faq_widgets_legacy_question
+        ),
+        ExpressiveFaqItem(
+            "customize",
+            "widgets",
+            stringResource(R.string.support_faq_customize_question),
+            stringResource(R.string.support_faq_customize_answer),
+            R.string.support_faq_customize_legacy_question
+        )
+    )
+
+    val helpfulFeedback = remember(prefs) {
+        val votes = prefs.all
+        mutableStateMapOf<String, Boolean>().apply {
+            faqList.forEach { item ->
+                val vote = (votes["faq_vote_${item.id}"] as? Boolean)
+                    ?: (votes["faq_${context.getString(item.legacyQuestionRes)}"] as? Boolean)
+                if (vote != null) put(item.id, vote)
             }
         }
-        map
     }
 
-    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
-    val categories = remember(isDark) {
-        listOf(
-            FaqCategory("getting_started", "Getting Started", R.drawable.ic_custom_star, com.example.ui.theme.CategoryCode.toThemeColor(isDark)),
-            FaqCategory("ai_ocr", "AI & Vision OCR", R.drawable.ic_custom_ocr, com.example.ui.theme.CategoryMedia.toThemeColor(isDark)),
-            FaqCategory("sync", "Privacy & Storage", R.drawable.ic_custom_privacy, com.example.ui.theme.CategoryLink.toThemeColor(isDark)),
-            FaqCategory("voice", "Voice & Audio", R.drawable.ic_custom_voice, com.example.ui.theme.CategoryAudio.toThemeColor(isDark)),
-            FaqCategory("widgets", "Widgets & Interface", R.drawable.ic_custom_tools, com.example.ui.theme.CategoryImage.toThemeColor(isDark))
-        )
-    }
-
-    val faqList = remember {
-        listOf(
-            ExpressiveFaqItem(
-                "getting_started",
-                "How do I capture content into Cobalt?",
-                "You can save items in three ways: tap the floating action button (+), share text, links, or images from any app directly via the Android system Share sheet, or swipe inward on the screen edge to open the Cobalt Side Dock."
-            ),
-            ExpressiveFaqItem(
-                "getting_started",
-                "How does Cobalt organize my items?",
-                "Items are automatically categorized into Notes, Links, Images, Videos, Audio, Code, and Media. You can also create custom color-coded Folders, assign items across multiple folders, and pin favorite folders to the top of your Folders tab."
-            ),
-            ExpressiveFaqItem(
-                "getting_started",
-                "What is the Floating Side Dock?",
-                "The Side Dock is a screen-edge handle that stays accessible over any app. Swiping it open allows you to quickly jot notes, inspect recent items, launch screen OCR, or bookmark links without leaving your current application."
-            ),
-            ExpressiveFaqItem(
-                "ai_ocr",
-                "How does Gemini AI Vision OCR work?",
-                "When you select a region using the OCR tool, the cropped visual is sent to the Google Gemini API to extract text, Markdown structure, and hyperlinks. This requires an active internet connection and a free API key from Google AI Studio."
-            ),
-            ExpressiveFaqItem(
-                "ai_ocr",
-                "How do I configure my Gemini API Key and models?",
-                "Open Settings -> Intelligence & Gemini AI, and paste your API key from Google AI Studio (aistudio.google.com). You can independently choose your preferred model for Vision OCR and Voice Memo transcription (such as Gemini 2.5 Flash, 2.0 Flash, or 1.5 Flash), or define a custom OCR system prompt."
-            ),
-            ExpressiveFaqItem(
-                "ai_ocr",
-                "How does Media Hub search work?",
-                "The Media tab searches TMDb and the Jikan Anime API to automatically populate posters, ratings, release dates, streaming providers, and overviews. You can use Cobalt's built-in search or enter a personal TMDb API key in Settings -> Media API Keys."
-            ),
-            ExpressiveFaqItem(
-                "sync",
-                "Is my data stored locally or on a remote server?",
-                "Cobalt is offline-first. All your notes, folders, and extracted content are stored locally in an SQLite Room database on your device. Cobalt collects zero telemetry or analytics. Optional user-configured integrations are documented in NETWORK.md."
-            ),
-            ExpressiveFaqItem(
-                "sync",
-                "Can I use Cobalt completely offline without an API key?",
-                "Yes! You can create rich text notes, bookmark URLs, organize custom folders, attach images/videos, and listen to voice recordings entirely offline without any external accounts or API keys."
-            ),
-            ExpressiveFaqItem(
-                "voice",
-                "How do voice recordings and audio transcription work?",
-                "You can record voice memos using the microphone action in the capture menu. Audio files are saved locally on your device. When a Gemini API key is configured, Cobalt can transcribe your speech into structured Markdown notes."
-            ),
-            ExpressiveFaqItem(
-                "voice",
-                "What audio player controls are available?",
-                "The built-in media player supports playback, pausing, scrubbing through recordings, and one-tap sharing or copying of transcribed notes."
-            ),
-            ExpressiveFaqItem(
-                "widgets",
-                "How do I add home screen widgets?",
-                "Long-press on your Android home screen, select Widgets, find Cobalt, and place either the Quick Capture widget (for instant 1-tap note entry) or the Recent Items widget."
-            ),
-            ExpressiveFaqItem(
-                "widgets",
-                "Can I customize animations, haptic feedback, and themes?",
-                "Yes! In Settings, you can choose System Default, Light, Dark, or dynamic Material You themes. You can also tune high-precision haptic feedback, or customize Side Dock spring physics (stiffness and damping) with a live Canvas preview."
-            )
-        )
-    }
-
-    val filteredFaqs = remember(searchQuery, selectedCategoryId) {
+    val filteredFaqs = remember(searchQuery, selectedCategoryId, faqList) {
         faqList.filter { item ->
             val matchesCategory = selectedCategoryId == null || item.categoryId == selectedCategoryId
             val matchesSearch = searchQuery.isBlank() ||
@@ -423,9 +443,9 @@ private fun ExpressiveHelpCenterContent(
         }
 
         // FAQ Items List
-        items(filteredFaqs.size) { index ->
+        items(filteredFaqs.size, key = { filteredFaqs[it].id }) { index ->
             val item = filteredFaqs[index]
-            val isExpanded = expandedItems[index] == true
+            val isExpanded = expandedItems[item.id] == true
             val category = categories.find { it.id == item.categoryId } ?: categories.first()
 
             Card(
@@ -438,7 +458,7 @@ private fun ExpressiveHelpCenterContent(
                     .fillMaxWidth()
                     .bounceClick()
                     .animateContentSize()
-                    .clickable { expandedItems[index] = !isExpanded }
+                    .clickable { expandedItems[item.id] = !isExpanded }
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -507,8 +527,8 @@ private fun ExpressiveHelpCenterContent(
                                 Text(stringResource(R.string.support_screen_was_this_helpful), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                 IconButton(
                                     onClick = {
-                                        helpfulFeedback[item.question] = true
-                                        prefs.edit().putBoolean("faq_${item.question}", true).apply()
+                                        helpfulFeedback[item.id] = true
+                                        prefs.edit().putBoolean("faq_vote_${item.id}", true).apply()
                                         com.example.util.HapticManager.performClick(context)
                                     },
                                     modifier = Modifier.size(28.dp)
@@ -516,14 +536,14 @@ private fun ExpressiveHelpCenterContent(
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_helpful),
                                         contentDescription = stringResource(R.string.support_screen_a11y_helpful),
-                                        tint = if (helpfulFeedback[item.question] == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                        tint = if (helpfulFeedback[item.id] == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 IconButton(
                                     onClick = {
-                                        helpfulFeedback[item.question] = false
-                                        prefs.edit().putBoolean("faq_${item.question}", false).apply()
+                                        helpfulFeedback[item.id] = false
+                                        prefs.edit().putBoolean("faq_vote_${item.id}", false).apply()
                                         com.example.util.HapticManager.performClick(context)
                                     },
                                     modifier = Modifier.size(28.dp)
@@ -531,7 +551,7 @@ private fun ExpressiveHelpCenterContent(
                                     Icon(
                                         painter = painterResource(R.drawable.ic_custom_unhelpful),
                                         contentDescription = stringResource(R.string.support_screen_a11y_not_helpful),
-                                        tint = if (helpfulFeedback[item.question] == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                                        tint = if (helpfulFeedback[item.id] == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
