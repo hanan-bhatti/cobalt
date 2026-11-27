@@ -224,4 +224,37 @@
         <item quantity="one">%1$d match replaced</item>
         <item quantity="other">%1$d matches replaced</item>
     </plurals>
+    <string name="media_search_offline">Offline mode • Searching cached &amp; anime items</string>
+    <string name="media_search_retry">Retry</string>
+    <string name="capture_shared_document_large">This document is larger than 55 MB. Use Import document to split it into smaller notes. Your source file is unchanged.</string>
+    <string name="capture_shared_document_unreadable">This document could not be prepared. Check that it is a readable text file. Nothing was saved.</string>
+    <string name="capture_shared_content_unavailable">This shared content could not be prepared. Nothing was saved. Try sharing it again.</string>
+    <string name="capture_title_floating_ocr">Floating OCR Capture</string>
+    <string name="capture_recording_too_short">Recording was too short or empty. Please record for at least 1-2 seconds.</string>
+    <string name="capture_ai_api_key_required">Save an API key for the selected provider in AI models first.</string>
+    <string name="capture_transcription_failed">Failed to transcribe audio.</string>
+    <string name="capture_title_formatted_voice">Formatted Voice Memo</string>
+    <string name="capture_format_speech_failed">Failed to format speech.</string>
+    <string name="capture_image_open_failed">Could not open this image. Try another image.</string>
+    <string name="capture_image_extract_failed">Could not extract text. Try again.</string>
+    <string name="capture_metadata_unavailable">No metadata details could be parsed from this page.</string>
+    <string name="capture_imported_note_title">Imported note</string>
+    <string name="capture_imported_note_part">%1$s (part %2$d)</string>
+    <string name="capture_quick_draft_unavailable">Draft unavailable. Original reference retained. Retry loading.</string>
+    <string name="capture_draft_title_limit">Title limited to 2,048 characters. Paste longer text in the body.</string>
+    <string name="capture_draft_title_failed">Could not store the draft title. Retry saving before closing.</string>
+    <string name="capture_draft_write_failed">Draft could not be stored. Retry before closing. New notes are limited to 55 MB; split larger pastes.</string>
+    <string name="capture_draft_save_failed">Could not save. Your draft is retained; retry.</string>
+    <string name="capture_note_paste_limit">Note exceeds 55 MB. Split the paste or import smaller Markdown files.</string>
+    <string name="capture_title_extracted_note">Extracted Note</string>
+    <string name="share_text_title">Title: %1$s</string>
+    <string name="share_text_content">Content: %1$s</string>
+    <string name="share_text_audio_link">Audio Link: %1$s</string>
+    <string name="share_text_extracted">Extracted Text: %1$s</string>
+    <string name="share_text_image_media">Image media</string>
+    <string name="share_text_video_media">Video media</string>
+    <string name="share_text_audio_memo">Audio memo</string>
+    <string name="capture_processing_failed">Could not finish processing. Try again.</string>
+    <string name="capture_metadata_failed">Could not extract details. Check your connection and the link.</string>
+    <string name="share_text_type">Type: %1$s</string>
 </resources>

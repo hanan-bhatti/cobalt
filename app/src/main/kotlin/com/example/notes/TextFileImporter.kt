@@ -21,7 +21,7 @@ class TextFileImporter(private val context: Context) {
         check(TextFiles.accepts(name, context.contentResolver.getType(uri))) { "Only text documents are supported" }
         context.contentResolver.openInputStream(uri)?.use { source ->
             TextFiles.openUtf8(source).use { text ->
-                val prepared = NoteImport.prepare(text, TextFiles.title(name ?: "Imported note"))
+                val prepared = NoteImport.prepare(text, TextFiles.title(name ?: context.getString(com.example.R.string.capture_imported_note_title)))
                 prepared.body.use { consume(prepared) }
             }
         } ?: throw IOException("Document is unavailable; original retained")

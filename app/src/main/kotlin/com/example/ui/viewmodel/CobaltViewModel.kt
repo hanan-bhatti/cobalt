@@ -18,6 +18,8 @@
 
 package com.example.ui.viewmodel
 
+import com.example.ui.labelResource
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -518,13 +520,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             _isSearchingMedia.value = true
             try {
                 if (!isNetworkAvailable()) {
-                    postFeedback("Offline mode • Searching cached & anime items", com.example.util.FeedbackSeverity.WARNING)
+                    postFeedback(context.getString(com.example.R.string.media_search_offline), com.example.util.FeedbackSeverity.WARNING)
                 }
 
                 val results = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
                     repository.searchMedia(query.trim()) { message ->
                         if (generation == mediaSearchGeneration) postFeedback(message, com.example.util.FeedbackSeverity.WARNING,
-                            actionLabel = "Retry", onAction = { searchMedia(query) })
+                            actionLabel = context.getString(com.example.R.string.media_search_retry), onAction = { searchMedia(query) })
                     }
                 }
 
@@ -535,7 +537,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     postFeedback(
                         message = context.getString(com.example.R.string.media_search_timeout),
                         severity = com.example.util.FeedbackSeverity.ERROR,
-                        actionLabel = "Retry",
+                        actionLabel = context.getString(com.example.R.string.media_search_retry),
                         onAction = { searchMedia(query) }
                     )
                 }
@@ -546,7 +548,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 postFeedback(
                     message = context.getString(com.example.R.string.media_search_failed),
                     severity = com.example.util.FeedbackSeverity.ERROR,
-                    actionLabel = "Retry",
+                    actionLabel = context.getString(com.example.R.string.media_search_retry),
                     onAction = { searchMedia(query) }
                 )
             } finally {
@@ -972,8 +974,8 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
                 _sharedCaptureState.value = SharedCaptureState(error = if (error is com.example.notes.NoteSizeExceededException)
-                    "This document is larger than 55 MB. Use Import document to split it into smaller notes. Your source file is unchanged."
-                    else "This document could not be prepared. Check that it is a readable text file. Nothing was saved.")
+                    context.getString(com.example.R.string.capture_shared_document_large)
+                    else context.getString(com.example.R.string.capture_shared_document_unreadable))
             }
         }
     }
@@ -1017,7 +1019,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 _sharedCaptureState.value = SharedCaptureState()
                 if (item.type == SavedItemType.LINK) fetchLinkPreviewForActiveItem(item.content)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { _sharedCaptureState.value = SharedCaptureState(error = "This shared content could not be prepared. Nothing was saved. Try sharing it again.") }
+            catch (_: Exception) { _sharedCaptureState.value = SharedCaptureState(error = context.getString(com.example.R.string.capture_shared_content_unavailable)) }
         }
     }
 
@@ -1078,7 +1080,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         _capturedBitmap.value = bitmap
         val initial = SavedItem(
             type = SavedItemType.IMAGE,
-            title = "Floating OCR Capture",
+            title = context.getString(com.example.R.string.capture_title_floating_ocr),
             content = "",
             thumbnailPath = ""
         )
@@ -1115,7 +1117,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 if (!file.exists() || file.length() < 1024) {
                     Log.w("CobaltVM", "transcribeAudioMemo: File too small or missing (${file.length()} bytes)")
-                    _ocrError.value = "Recording was too short or empty. Please record for at least 1-2 seconds."
+                    _ocrError.value = context.getString(com.example.R.string.capture_recording_too_short)
                     _isOcrLoading.value = false
                     return@launch
                 }
@@ -1149,7 +1151,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 val apiKey = resolveValidApiKeyOrNull(audio = true)
                 if (apiKey == null) {
                     Log.w("CobaltVM", "No provider API key configured for audio transcription.")
-                    _ocrError.value = "Save an API key for the selected provider in AI models first."
+                    _ocrError.value = context.getString(com.example.R.string.capture_ai_api_key_required)
                     _isOcrLoading.value = false
                     return@launch
                 }
@@ -1184,12 +1186,12 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     Log.d("CobaltVM", "Audio transcription successful: title=${_activeCaptureItem.value?.title}")
                 } else {
                     Log.w("CobaltVM", "Audio transcription returned error/no-speech: $result")
-                    _ocrError.value = result ?: "Failed to transcribe audio."
+                    _ocrError.value = result ?: context.getString(com.example.R.string.capture_transcription_failed)
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
             } catch (e: Exception) {
                 Log.e("CobaltVM", "Audio transcription failed")
-                _ocrError.value = e.localizedMessage ?: "Unknown error"
+                _ocrError.value = (e as? com.example.data.remote.ai.AiFailure)?.message ?: context.getString(com.example.R.string.capture_processing_failed)
             } finally {
                 _isOcrLoading.value = false
             }
@@ -1205,7 +1207,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val apiKey = resolveValidApiKeyOrNull()
                 if (apiKey == null) {
-                    _ocrError.value = "Save an API key for the selected provider in AI models first."
+                    _ocrError.value = context.getString(com.example.R.string.capture_ai_api_key_required)
                     _isOcrLoading.value = false
                     return@launch
                 }
@@ -1220,14 +1222,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     val extractedTitle = extractTitleFromMarkdown(result)
                     _activeCaptureItem.value = _activeCaptureItem.value?.copy(
                         content = result,
-                        title = extractedTitle ?: _activeCaptureItem.value?.title ?: "Formatted Voice Memo"
+                        title = extractedTitle ?: _activeCaptureItem.value?.title ?: context.getString(com.example.R.string.capture_title_formatted_voice)
                     )
                     _activeCaptureItem.value?.let { captureDrafts[it.type] = it }
                 } else {
-                    _ocrError.value = result ?: "Failed to format speech."
+                    _ocrError.value = result ?: context.getString(com.example.R.string.capture_format_speech_failed)
                 }
             } catch (e: Exception) {
-                _ocrError.value = e.localizedMessage ?: "Unknown error"
+                _ocrError.value = (e as? com.example.data.remote.ai.AiFailure)?.message ?: context.getString(com.example.R.string.capture_processing_failed)
             } finally {
                 _isOcrLoading.value = false
             }
@@ -1284,14 +1286,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 val request = coil.request.ImageRequest.Builder(context).data(uri).allowHardware(false).build()
                 val result = loader.execute(request)
                 val bitmap = if (result is coil.request.SuccessResult) (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap else null
-                if (bitmap == null) throw com.example.data.remote.ai.AiFailure("Could not open this image. Try another image.")
+                if (bitmap == null) throw com.example.data.remote.ai.AiFailure(context.getString(com.example.R.string.capture_image_open_failed))
                 val raw = repository.extractTextFromRegion(bitmap, 0, 0, bitmap.width, bitmap.height,
                     apiKey = "", model = "", sensitivity = settingsRepository.ocrSensitivity.value)
                 if (raw != null) applyImageExtraction(item.id, item.title, raw, revision)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
             } catch (e: Exception) {
                 if (revision == imageRequestRevision && _activeCaptureItem.value?.id == item.id)
-                    _ocrError.value = e.message ?: "Could not extract text. Try again."
+                    _ocrError.value = e.message ?: context.getString(com.example.R.string.capture_image_extract_failed)
             } finally { if (revision == imageRequestRevision) _isOcrLoading.value = false }
         }
     }
@@ -1310,7 +1312,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
             } catch (e: Exception) {
                 if (revision == imageRequestRevision && _activeCaptureItem.value?.id == item.id)
-                    _ocrError.value = e.message ?: "Could not extract text. Try again."
+                    _ocrError.value = e.message ?: context.getString(com.example.R.string.capture_image_extract_failed)
             } finally { if (revision == imageRequestRevision) _isOcrLoading.value = false }
         }
     }
@@ -1409,14 +1411,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     )
 
                     if (metadata.title.isNullOrBlank() && metadata.description.isNullOrBlank() && metadata.imageUrl.isNullOrBlank()) {
-                        _metadataError.value = "No metadata details could be parsed from this page."
+                        _metadataError.value = context.getString(com.example.R.string.capture_metadata_unavailable)
                     }
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 throw cancel
             } catch (e: Exception) {
                 Log.w("CobaltVM", "Link preview unavailable")
-                _metadataError.value = "Extraction failed: ${e.localizedMessage ?: "Network error or invalid link"}"
+                _metadataError.value = context.getString(com.example.R.string.capture_metadata_failed)
             } finally {
                 if (fetchToken == metadataFetchToken) _isMetadataExtracting.value = false
             }
@@ -1875,7 +1877,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { raw ->
                         com.example.notes.TextFiles.openUtf8(raw).use { input ->
-                        val prepared = com.example.notes.NoteImport.prepare(input, "Imported note")
+                        val prepared = com.example.notes.NoteImport.prepare(input, context.getString(com.example.R.string.capture_imported_note_title))
                         prepared.body.use { body ->
                             val parts = com.example.notes.Utf8NoteParts(body)
                             val persistence = com.example.notes.NotePersistence(context)
@@ -1885,7 +1887,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                                 val index = partsSaved + 1
                                 val id = UUID.nameUUIDFromBytes("$session:$index".toByteArray(Charsets.UTF_8)).toString()
                                 val saved = part.use { source -> persistence.importMarkdown(prepared.note.copy(id = id,
-                                    title = "${prepared.note.title} (part $index)"), source) { bytes ->
+                                    title = context.getString(com.example.R.string.capture_imported_note_part, prepared.note.title, index)), source) { bytes ->
                                     _markdownImport.value = MarkdownImportState(running = true, bytes = bytesSaved + bytes, partsSaved = partsSaved)
                                 } }
                                 partsSaved++
@@ -1925,14 +1927,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 val loaded = withContext(Dispatchers.IO) { com.example.notes.QuickNoteDraftStore(context).load() }
                 _quickDraft.value = QuickDraftState(ready = true, text = loaded.text, snapshot = loaded.snapshot, title = loaded.title)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { _quickDraft.value = QuickDraftState(error = "Draft unavailable. Original reference retained. Retry loading.") }
+            catch (_: Exception) { _quickDraft.value = QuickDraftState(error = context.getString(com.example.R.string.capture_quick_draft_unavailable)) }
         }
     }
 
     fun updateQuickDraftTitle(title: String) {
         if (!_quickDraft.value.ready || _quickDraft.value.busy || quickDraftSaving) return
         if (title.length > 2048) {
-            _quickDraft.update { it.copy(error = "Title limited to 2,048 characters. Paste longer text in the body.") }
+            _quickDraft.update { it.copy(error = context.getString(com.example.R.string.capture_draft_title_limit)) }
             return
         }
         _quickDraft.update { it.copy(title = title, error = null) }
@@ -1944,7 +1946,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 withContext(Dispatchers.IO) { com.example.notes.QuickNoteDraftStore(context).writeTitle(title) }
             }
             catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { _quickDraft.update { it.copy(error = "Could not store the draft title. Retry saving before closing.") } }
+            catch (_: Exception) { _quickDraft.update { it.copy(error = context.getString(com.example.R.string.capture_draft_title_failed)) } }
         }
     }
 
@@ -1973,7 +1975,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (_: Exception) {
-                _quickDraft.update { it.copy(busy = false, error = "Draft could not be stored. Retry before closing. New notes are limited to 55 MB; split larger pastes.") }
+                _quickDraft.update { it.copy(busy = false, error = context.getString(com.example.R.string.capture_draft_write_failed)) }
             }
         }
     }
@@ -2022,7 +2024,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 showToast(context.getString(com.example.R.string.feedback_note_saved))
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (_: Exception) {
-                _quickDraft.update { it.copy(busy = false, error = "Could not save. Your draft is retained; retry.") }
+                _quickDraft.update { it.copy(busy = false, error = context.getString(com.example.R.string.capture_draft_save_failed)) }
             } finally { quickDraftSaving = false }
         }
     }
@@ -2069,7 +2071,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     com.example.notes.NoteTextReplacement(source.content, start, end, replacement) { cancellation.ensureActive() }
                 }
                 if (!com.example.notes.NoteSizePolicy.acceptsEdit(plan.byteLength, source.byteLength)) {
-                    throw java.io.IOException("Note exceeds 55 MB. Split the paste or import smaller Markdown files.")
+                    throw java.io.IOException(context.getString(com.example.R.string.capture_note_paste_limit))
                 }
                 if (com.example.notes.NotePersistence.isNote(source)) {
                     captureDraftWrites.awaitInFlight(id)
@@ -2223,7 +2225,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val noteItem = SavedItem(
                     id = current.id,
-                    title = title.ifBlank { "Extracted Note" },
+                    title = title.ifBlank { context.getString(com.example.R.string.capture_title_extracted_note) },
                     content = content,
                     type = SavedItemType.TEXT,
                     folders = folders,
@@ -2781,20 +2783,20 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
             val shareText = buildString {
-                appendLine("Title: ${item.displayTitle(context)}")
-                appendLine("Type: ${item.type.displayName}")
+                appendLine(context.getString(com.example.R.string.share_text_title, item.displayTitle(context)))
+                appendLine(context.getString(com.example.R.string.share_text_type, context.getString(item.type.labelResource)))
                 val contentText = when (item.type) {
-                    com.example.data.model.SavedItemType.IMAGE -> item.extractedText ?: "Image media"
-                    com.example.data.model.SavedItemType.VIDEO -> item.extractedText ?: "Video media"
-                    com.example.data.model.SavedItemType.AUDIO -> item.extractedText ?: "Audio memo"
+                    com.example.data.model.SavedItemType.IMAGE -> item.extractedText ?: context.getString(com.example.R.string.share_text_image_media)
+                    com.example.data.model.SavedItemType.VIDEO -> item.extractedText ?: context.getString(com.example.R.string.share_text_video_media)
+                    com.example.data.model.SavedItemType.AUDIO -> item.extractedText ?: context.getString(com.example.R.string.share_text_audio_memo)
                     else -> item.content
                 }
-                appendLine("Content: $contentText")
+                appendLine(context.getString(com.example.R.string.share_text_content, contentText))
                 if (item.type == com.example.data.model.SavedItemType.AUDIO && !item.thumbnailPath.isNullOrBlank() && (item.thumbnailPath.startsWith("http://") || item.thumbnailPath.startsWith("https://"))) {
-                    appendLine("Audio Link: ${item.thumbnailPath}")
+                    appendLine(context.getString(com.example.R.string.share_text_audio_link, item.thumbnailPath))
                 }
                 if (item.extractedText != null && (item.type == com.example.data.model.SavedItemType.TEXT || item.type == com.example.data.model.SavedItemType.LINK)) {
-                    appendLine("Extracted Text: ${item.extractedText}")
+                    appendLine(context.getString(com.example.R.string.share_text_extracted, item.extractedText))
                 }
             }
             putExtra(android.content.Intent.EXTRA_TEXT, shareText)
