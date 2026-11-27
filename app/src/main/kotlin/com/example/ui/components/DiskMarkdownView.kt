@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Context
+import com.example.R
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -252,7 +253,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         catch (_: Exception) {
             loadFailed = true
             isRestoringScroll = false
-            message("The editor could not load this position. Saved text and pending edits are retained.")
+            message(context.getString(R.string.editor_viewport_unavailable))
         }
         finally {
             loading = false
@@ -318,7 +319,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 } catch (cancel: CancellationException) { throw cancel }
                 catch (_: Exception) {
                     loadFailed = true
-                    message("The editor could not load this position. Saved text and pending edits are retained.")
+                    message(context.getString(R.string.editor_viewport_unavailable))
                     return false
                 }
                 finally { isRestoringScroll = false }
@@ -334,7 +335,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         val owner = document ?: return
         if (released || owner.frozen) return
         if (queuedActions >= 64) {
-            message("Editor actions are still finishing. Wait before trying again.")
+            message(context.getString(R.string.editor_actions_pending))
             return
         }
         // Join the preceding action instead of dropping clicks while it reloads the viewport.
@@ -351,7 +352,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 if (invalidateSyntax) listFences.invalidate(0)
                 block()
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { message("This action did not finish. Original text and recoverable edits are retained.") }
+            catch (_: Exception) { message(context.getString(R.string.editor_action_unchanged)) }
             finally {
                 queuedActions--
                 blocked = false; progress(null); freeze(owner.frozen)
@@ -414,22 +415,22 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
     override fun copyText(shouldCopyLine: Boolean) {
         val (from, until) = globalSelection()
         if (from == until) { super.copyText(shouldCopyLine); return }
-        if (until - from > DiskTextModel.MAX_VIEW_CHARACTERS) { message("This selection is too large for Android's clipboard. Export the note to keep all its text."); return }
+        if (until - from > DiskTextModel.MAX_VIEW_CHARACTERS) { message(context.getString(R.string.editor_disk_clipboard_selection_large)); return }
         action {
             val selected = session.execute { it.text(from, until - from) }
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cobalt", selected))
-            message("Copied")
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.app_name), selected))
+            message(context.getString(R.string.survey_ui_copied))
         }
     }
     override fun cutText() {
         val (from, until) = globalSelection()
         if (from == until) return
-        if (until - from > DiskTextModel.MAX_VIEW_CHARACTERS) { message("Export large selections before removing them."); return }
+        if (until - from > DiskTextModel.MAX_VIEW_CHARACTERS) { message(context.getString(R.string.editor_cut_selection_large)); return }
         action {
             val selected = session.execute { it.text(from, until - from) }
             (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                .setPrimaryClip(android.content.ClipData.newPlainText("Cobalt", selected))
+                .setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.app_name), selected))
             session.replace(from, until, java.io.StringReader("")); restoreModelSelection()
         }
     }
@@ -488,12 +489,12 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             val cancellation = currentCoroutineContext()
             if (all && replacement != null) {
                 val count = session.execute { it.replaceAll(query, replacement) { cancellation.ensureActive() } }
-                message("$count matches replaced")
+                message(context.resources.getQuantityString(R.plurals.editor_matches_replaced, count, count))
                 restoreModelSelection()
             } else {
                 val from = if (backwards) minOf(anchor, caret) else maxOf(anchor, caret)
                 val match = session.execute { it.find(query, from, backwards) { cancellation.ensureActive() } }
-                if (match == null) message("No matches")
+                if (match == null) message(context.getString(R.string.editor_search_no_matches))
                 else {
                     if (replacement != null) session.replace(match, match + query.length, java.io.StringReader(replacement))
                     else session.select(match, match + query.length)
@@ -516,7 +517,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                         edit.selectionOnly
                     }
                     restoreModelSelection(reload = !selectionOnly)
-                } catch (failure: IllegalArgumentException) { message(failure.message ?: "The table was not changed.") }
+                } catch (failure: IllegalArgumentException) { message(failure.message ?: context.getString(R.string.editor_table_unchanged)) }
             }
             return
         }

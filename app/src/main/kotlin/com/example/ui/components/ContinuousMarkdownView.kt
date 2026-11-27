@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Context
+import com.example.R
 import android.graphics.Typeface
 import android.view.KeyEvent
 import android.text.InputType
@@ -102,7 +103,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         doc.undoPressure = 0
                         if (!doc.undoTrimNotified) {
                             doc.undoTrimNotified = true
-                            message("Older undo steps were cleared to limit memory. Your note is unchanged.")
+                            message(context.getString(R.string.editor_undo_memory))
                         }
                     }
                 }
@@ -225,7 +226,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             else -> null
         }
         val known = document?.byteLength
-        if (known == null) { message("Updating note size. Try formatting again after the draft checkpoint."); return }
+        if (known == null) { message(context.getString(R.string.editor_format_size_pending)); return }
         // Formatting inserts only a few Markdown delimiters, without duplicating the selection.
         val overhead = if (pair != null) pair.first.length + pair.second.length +
             (if (from == until && type == FormatType.Link) 9 else 0) else when (type) {
@@ -236,7 +237,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             else -> 0
         }
         if (known + overhead > (document?.permittedBytes ?: NoteSizePolicy.IMPORT_MAX_BYTES)) {
-            message("Note is at its size limit. Remove some text before adding formatting."); return
+            message(context.getString(R.string.editor_format_size_limit)); return
         }
         text.beginBatchEdit()
         try {
@@ -286,19 +287,19 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                             { cancellation.ensureActive() })
                         val removed = NoteEditorWindows.utf8Bytes(NoteTextSlice(frozen, proposed.start, proposed.end))
                         val added = NoteEditorWindows.utf8Bytes(proposed.text)
-                        val known = requireNotNull(doc.byteLength) { "Updating note size. Try the table action again." }
-                        check(known - removed + added <= doc.permittedBytes) { "The table would exceed the note size limit." }
+                        val known = requireNotNull(doc.byteLength) { context.getString(R.string.editor_table_size_pending) }
+                        check(known - removed + added <= doc.permittedBytes) { context.getString(R.string.editor_table_size_limit) }
                         proposed
                     }
                 } finally { frozen.release() }
-                check(document === doc && doc.revision == revision && !doc.frozen) { "The note changed. Try the table action again." }
+                check(document === doc && doc.revision == revision && !doc.frozen) { context.getString(R.string.editor_table_changed) }
                 if (edit.selectionOnly) { select(edit.caret, edit.caret); return@launch }
                 beginStandaloneEdit()
                 try { text.replace(edit.start, edit.end, edit.text); select(edit.caret, edit.caret) }
                 finally { text.endBatchEdit() }
                 requestFocus()
             } catch (cancel: CancellationException) { throw cancel }
-            catch (failure: Exception) { message(failure.message ?: "The table was not changed.") }
+            catch (failure: Exception) { message(failure.message ?: context.getString(R.string.editor_table_unchanged)) }
             finally { if (document === doc) freeze(doc.frozen) }
         }
     }
@@ -354,7 +355,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         val selected = NoteEditorWindows.utf8Bytes(NoteTextSlice(frozen, left, right)) { cancellation.ensureActive() }
                         originalBytes = original
                         resultingBytes = original - selected + inserted
-                        check(resultingBytes!! <= doc.permittedBytes) { "Note exceeds 55 MB. Split the paste or import smaller files." }
+                        check(resultingBytes!! <= doc.permittedBytes) { context.getString(R.string.editor_paste_size_limit) }
                         val runtime = Runtime.getRuntime()
                         val modelBudget = ContinuousEditorCapacity.replacementBudget(
                             ContinuousEditorCapacity.estimate(original, frozen.lineCount.toLong()),
@@ -374,7 +375,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         }
                     } finally { frozen.release() }
                 }
-                check(doc.revision == version) { "The note changed. Retry the paste." }
+                check(doc.revision == version) { context.getString(R.string.editor_paste_changed) }
                 beginStandaloneEdit(); batch = true
                 if (right > left) { text.delete(left, right); modified = true }
                 var offset = 0
@@ -400,7 +401,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                 if (batch) { text.endBatchEdit(); batch = false }
                 if (modified) text.undo()
                 if (originalBytes != null) doc.byteLength = originalBytes
-                message(error.message ?: "Paste failed; original text retained.")
+                message(error.message ?: context.getString(R.string.editor_paste_unchanged))
             } finally {
                 if (batch) text.endBatchEdit()
                 setEditingAvailable(!doc.frozen)
@@ -422,12 +423,12 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             start -= cursor.leftColumn
             end = if (line + 1 < text.lineCount) text.getCharIndex(line + 1, 0) else text.length
         }
-        if (end - start > props.clipboardTextLengthLimit) { message("Selection is too large for the clipboard. Use Export to keep the complete note."); return }
+        if (end - start > props.clipboardTextLengthLimit) { message(context.getString(R.string.editor_clipboard_selection_large)); return }
         try {
             val selected = text.substring(start, end)
-            clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText("Cobalt", selected))
+            clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.app_name), selected))
         } catch (_: RuntimeException) {
-            message("Android could not copy this selection. No text was removed."); return
+            message(context.getString(R.string.editor_clipboard_copy_failed)); return
         }
         text.delete(start, end)
         select(start, start)
@@ -440,7 +441,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         highlightMatches(query)
         if (replacement != null && !isEditable) return
         if (replacement == query) {
-            if (all) message("No changes needed") else find(query, backwards)
+            if (all) message(context.getString(R.string.editor_replace_unchanged)) else find(query, backwards)
             return
         }
         finding?.cancel()
@@ -488,7 +489,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                             }
                             val delta = NoteEditorWindows.utf8Bytes(replacement) - NoteEditorWindows.utf8Bytes(query)
                             val proposedBytes = original + delta * positions.size
-                            check(proposedBytes <= doc.permittedBytes) { "Replacement exceeds 55 MB. Narrow the search or shorten the replacement." }
+                            check(proposedBytes <= doc.permittedBytes) { context.getString(R.string.editor_replace_size_limit) }
                             val runtime = Runtime.getRuntime()
                             val lines = frozen.lineCount.toLong() + positions.size *
                                 (ContinuousEditorCapacity.lineBreaks(replacement) - ContinuousEditorCapacity.lineBreaks(query))
@@ -500,8 +501,8 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         positions
                     } finally { frozen.release() }
                 }
-                if (doc.revision != version || isReleased) { message("The note changed. Run the search again."); return@launch }
-                if (matches.isEmpty()) { message("No matches"); return@launch }
+                if (doc.revision != version || isReleased) { message(context.getString(R.string.editor_search_changed)); return@launch }
+                if (matches.isEmpty()) { message(context.getString(R.string.editor_search_no_matches)); return@launch }
                 if (replacement == null) { select(matches.first(), matches.first() + query.length, false); return@launch }
                 if (doc.frozen || paste?.isActive == true) return@launch
                 setEditingAvailable(false)
@@ -517,7 +518,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                 }
                 text.endBatchEdit(); batch = false
                 select(matches.first(), matches.first() + replacement.length, false)
-                message(if (all) "${matches.size} matches replaced" else "Match replaced")
+                message(if (all) context.resources.getQuantityString(R.plurals.editor_matches_replaced, matches.size, matches.size) else context.getString(R.string.editor_replace_one))
             } catch (cancel: CancellationException) {
                 if (batch) { text.endBatchEdit(); batch = false }
                 if (modified) text.undo()
@@ -525,7 +526,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             } catch (error: Exception) {
                 if (batch) { text.endBatchEdit(); batch = false }
                 if (modified) text.undo()
-                message(error.message ?: "Search could not finish. The saved note is retained.")
+                message(error.message ?: context.getString(R.string.editor_search_unchanged))
             } finally {
                 if (batch) text.endBatchEdit()
                 if (applying) { setEditingAvailable(!doc.frozen); pasteProgress(null) }
@@ -568,11 +569,11 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         val removed = NoteEditorWindows.utf8Bytes(NoteTextSlice(text, cursor.left, cursor.right))
         val proposedBytes = bytes - removed + NoteEditorWindows.utf8Bytes(value)
         val accepted = proposedBytes <= doc.permittedBytes
-        if (!accepted) message("Note exceeds 55 MB. Remove some text or split the paste.")
+        if (!accepted) message(context.getString(R.string.editor_note_size_limit))
         val lines = text.lineCount.toLong() + ContinuousEditorCapacity.lineBreaks(value) -
             ContinuousEditorCapacity.lineBreaks(NoteTextSlice(text, cursor.left, cursor.right))
         if (ContinuousEditorCapacity.estimate(proposedBytes, lines.coerceAtLeast(1)) > ContinuousEditorCapacity.MAX_MODEL_BUDGET) {
-            message("This note reached the editor memory budget. Remove text or export it; the complete note is retained.")
+            message(context.getString(R.string.editor_memory_limit))
             return false
         }
         return accepted
@@ -599,17 +600,17 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         else com.example.notes.MarkdownListEditing.enter(line, position - lineStart, lineStart, fenced))
                         ?: com.example.notes.MarkdownListEditing.Edit(if (backspace) position - 1 else position, position,
                             if (backspace) "" else "\n", if (backspace) position - 1 else position + 1)
-                    val known = requireNotNull(doc.byteLength) { "Updating note size. Try Enter again." }
+                    val known = requireNotNull(doc.byteLength) { context.getString(R.string.editor_list_size_pending) }
                     val bytes = known - NoteEditorWindows.utf8Bytes(NoteTextSlice(frozen, proposed.start, proposed.end)) + NoteEditorWindows.utf8Bytes(proposed.text)
-                    check(bytes <= doc.permittedBytes) { "Note is at its size limit." }
+                    check(bytes <= doc.permittedBytes) { context.getString(R.string.editor_list_size_limit) }
                     proposed
                 } } finally { frozen.release() }
-                check(document === doc && doc.revision == version && !doc.frozen) { "The note changed. Try the edit again." }
+                check(document === doc && doc.revision == version && !doc.frozen) { context.getString(R.string.editor_list_changed) }
                 beginStandaloneEdit()
                 try { text.replace(edit.start, edit.end, edit.text); select(edit.caret, edit.caret) }
                 finally { text.endBatchEdit() }
             } catch (cancel: CancellationException) { throw cancel }
-            catch (failure: Exception) { message(failure.message ?: "The list was not changed.") }
+            catch (failure: Exception) { message(failure.message ?: context.getString(R.string.editor_list_unchanged)) }
             finally { if (document === doc) freeze(doc.frozen) }
         }
         return true
@@ -648,12 +649,12 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean {
                 composing = true
                 if (document?.frozen == true || document?.pendingEdit?.isActive == true) return false
-                if (text != null && text.length > 4096) { message("Composition is too large. Insert it using Paste instead."); return false }
+                if (text != null && text.length > 4096) { message(context.getString(R.string.editor_composition_large)); return false }
                 // Composition can replace an existing composing span. This conservative bound only
                 // refuses at the document ceiling; it never changes or truncates composing text.
                 val known = document?.byteLength
                 if (text != null && known != null && known + NoteEditorWindows.utf8Bytes(text) > document!!.permittedBytes) {
-                    message("Note is at its size limit. Remove some text before composing more."); return false
+                    message(context.getString(R.string.editor_composition_size_limit)); return false
                 }
                 return super.setComposingText(text, newCursorPosition)
             }
