@@ -190,7 +190,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     if (recovery != null) BackupSheet(stringResource(R.string.backup_sheet_keep_your_recovery_key), stringResource(R.string.backup_sheet_save_this_somewhere_you_can_reach_without_this_phone), service::dismissRecovery) {
         var ending by remember { mutableStateOf("") }
         SecureBackupContent()
-        SelectionContainer { Text(recovery!!, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyLarge) }
+        SelectionContainer { Text(recovery!!, fontFamily = com.example.ui.theme.LocalCobaltTypography.current.codeFontFamily, style = MaterialTheme.typography.bodyLarge) }
         BackupDescription(stringResource(R.string.backup_sheet_64_random_characters_this_full_key_opens_your_backup_if))
         OutlinedButton({ saveKey.launch("Cobalt-recovery-key.txt") }, Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.backup_settings_screen_save_recovery_key)) }
         if (localMessage.isNotBlank()) BackupDescription(localMessage)
@@ -334,7 +334,11 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                 BackupDescription(stringResource(R.string.backup_point_details, backupPointLabel(point), backupDate(point.created)))
                 if (point.kind == "snapshot") BackupToggle(stringResource(R.string.backup_control_include_recent_changes), stringResource(R.string.backup_control_review_newer_recovery_copies_from_this_phone), recent, !loading) { recent = it }
                 BackupDescription(stringResource(R.string.backup_sheet_files_are_checked_before_items_are_added_you_can_retry))
-                if (reviewed.issues.isNotEmpty()) BackupError("${number(reviewed.issues.map { it.itemId }.distinct().size)} items need attention in this copy. Available content can still be restored.")
+                if (reviewed.issues.isNotEmpty()) BackupError(pluralStringResource(
+                    R.plurals.backup_restore_attention_count,
+                    reviewed.issues.map { it.itemId }.distinct().size,
+                    number(reviewed.issues.map { it.itemId }.distinct().size)
+                ))
                 if (preview.warnings.isNotEmpty()) BackupMessage(preview.warnings.joinToString("\n"), BackupNotice.Warning)
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (reviewError.isNotBlank()) BackupError(reviewError)
@@ -1313,8 +1317,8 @@ private fun BackupToggleRow(
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val color = when (notice) {
         BackupNotice.Error -> MaterialTheme.colorScheme.error
-        BackupNotice.Warning -> if (dark) Color(0xFFFFCC80) else Color(0xFF8A4F00)
-        BackupNotice.Success -> if (dark) Color(0xFFA5D6A7) else Color(0xFF2E7D32)
+        BackupNotice.Warning -> if (dark) com.example.ui.theme.OnWarningContainerDark else com.example.ui.theme.OnWarningContainerLight
+        BackupNotice.Success -> if (dark) com.example.ui.theme.OnSuccessContainerDark else com.example.ui.theme.SuccessBorderGreen
         BackupNotice.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(text, style = MaterialTheme.typography.bodyMedium, color = color,

@@ -382,4 +382,8 @@ Keep this outside your backup folder and phone.
 
 %1$s
 "</string>
+    <plurals name="backup_restore_attention_count">
+        <item quantity="one">%1$s item needs attention. Available content can still be restored.</item>
+        <item quantity="other">%1$s items need attention. Available content can still be restored.</item>
+    </plurals>
 </resources>
