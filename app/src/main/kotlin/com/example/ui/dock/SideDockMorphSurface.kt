@@ -10,9 +10,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -38,9 +48,9 @@ internal fun SideDockMorphSurface(
     val blurSettings = LocalCobaltBlurSettings.current
     val resolvedTint = (if (useBlur) blurSettings.tintStrength else blurOpacity)
     val baseSurface = if (useBlur) {
-        val dockAlpha = ((0.58f + resolvedTint * 0.42f) * blurSettings.effectAlpha).coerceIn(0.50f, 0.96f)
+        val dockAlpha = ((0.28f + resolvedTint * 0.62f) * blurSettings.effectAlpha).coerceIn(0.24f, 0.90f)
         val tintedSurface = if (blurSettings.vibrancy > 0.01f) {
-            lerp(colors.surfaceContainerHigh, colors.surfaceContainerHighest, blurSettings.vibrancy * 0.4f)
+            lerp(colors.surfaceContainerHigh, colors.surfaceContainerHighest, blurSettings.vibrancy * 0.45f)
         } else {
             colors.surfaceContainerHigh
         }
@@ -62,6 +72,14 @@ internal fun SideDockMorphSurface(
         topEnd = morph.innerCornerDp.dp, bottomEnd = morph.innerCornerDp.dp,
         topStart = morph.outerCornerDp.dp, bottomStart = morph.outerCornerDp.dp
     )
+    val noiseAlpha = if (useBlur) (blurSettings.noiseFactor * 4.5f).coerceIn(0f, 0.65f) else 0f
+    val vibrancyGlow = if (useBlur) (blurSettings.vibrancy * 0.14f).coerceIn(0f, 0.16f) else 0f
+    val edgeFade = if (useBlur) blurSettings.edgeFade.coerceIn(0f, 0.75f) else 0f
+    val glassBorderColor = lerp(
+        colors.outlineVariant,
+        Color.White,
+        if (useBlur) (0.28f + blurSettings.vibrancy * 0.45f).coerceIn(0f, 0.8f) else 0f
+    ).copy(alpha = if (useBlur) 0.42f else 0.55f)
 
     Surface(
         modifier = modifier.width(card.widthDp.dp).height(card.heightDp.dp)
@@ -74,15 +92,79 @@ internal fun SideDockMorphSurface(
                 alpha = morph.containerAlpha
                 this.shape = shape
                 clip = true
-            }.then(interactionModifier),
+                if (edgeFade > 0.01f) {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+            }
+            .drawWithCache {
+                val glowBrush = if (vibrancyGlow > 0.005f) {
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = vibrancyGlow),
+                        0.45f to Color.Transparent,
+                        1f to colors.primary.copy(alpha = vibrancyGlow * 0.6f)
+                    )
+                } else null
+                val fadeBrush = if (edgeFade > 0.01f) {
+                    val edgeA = (1f - edgeFade * 0.85f).coerceIn(0.15f, 1f)
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = edgeA),
+                        0.12f to Color.Black,
+                        0.88f to Color.Black,
+                        1f to Color.Black.copy(alpha = edgeA)
+                    )
+                } else null
+                onDrawWithContent {
+                    drawContent()
+                    if (glowBrush != null) {
+                        drawRect(brush = glowBrush)
+                    }
+                    if (fadeBrush != null) {
+                        drawRect(brush = fadeBrush, blendMode = BlendMode.DstIn)
+                    }
+                }
+            }
+            .then(interactionModifier),
         shape = shape,
         color = lerp(handleColor, baseSurface, morph.surfaceFraction),
-        border = BorderStroke(0.5.dp, lerp(
-            Color.Transparent, colors.outlineVariant.copy(alpha = if (useBlur) 0.45f else 0.55f), morph.progressFraction
+        border = BorderStroke(if (useBlur) 0.75.dp else 0.5.dp, lerp(
+            Color.Transparent, glassBorderColor, morph.progressFraction
         )),
         tonalElevation = if (useBlur) 0.dp else 4.dp,
-        shadowElevation = ((if (useBlur) 12f else 6f) * morph.progressFraction).dp
+        shadowElevation = if (useBlur) 0.dp else (6f * morph.progressFraction).dp
     ) {
-        Box(Modifier.fillMaxSize(), content = content)
+        Box(Modifier.fillMaxSize()) {
+            content()
+            if (noiseAlpha > 0.01f) {
+                DockFrostNoiseOverlay(alpha = noiseAlpha)
+            }
+        }
     }
+}
+
+@Composable
+private fun DockFrostNoiseOverlay(alpha: Float) {
+    val noiseBrush = remember {
+        val size = 64
+        val pixels = IntArray(size * size)
+        var seed = 0x5A17C3
+        for (i in pixels.indices) {
+            seed = seed * 1664525 + 1013904223
+            val v = (seed ushr 24) and 0xFF
+            val shade = if (v and 1 == 0) 255 else 0
+            val a = ((v ushr 2) and 0x2F)
+            pixels[i] = (a shl 24) or (shade shl 16) or (shade shl 8) or shade
+        }
+        val bitmap = android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { this.alpha = alpha }
+            .drawWithCache {
+                onDrawBehind {
+                    drawRect(brush = noiseBrush)
+                }
+            }
+    )
 }

@@ -49,10 +49,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -125,6 +128,41 @@ private enum class DockInputMode {
     LINK
 }
 
+@Immutable
+private data class DockGlassColors(
+    val cardContainer: Color,
+    val inputContainer: Color,
+    val badgeContainer: Color,
+    val floatingPillContainer: Color,
+    val border: BorderStroke,
+    val badgeBorder: BorderStroke
+)
+
+@Composable
+private fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
+    val scheme = MaterialTheme.colorScheme
+    val blur = com.example.ui.components.LocalCobaltBlurSettings.current
+    val cardAlpha = if (useBlur) ((0.22f + blur.tintStrength * 0.46f) * blur.effectAlpha).coerceIn(0.20f, 0.72f) else blur.fallbackOpacity
+    val inputAlpha = if (useBlur) ((0.28f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.24f, 0.78f) else blur.fallbackOpacity
+    val badgeAlpha = if (useBlur) ((0.32f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.28f, 0.82f) else blur.fallbackOpacity
+    val pillAlpha = if (useBlur) ((0.44f + blur.tintStrength * 0.44f) * blur.effectAlpha).coerceIn(0.38f, 0.88f) else blur.fallbackOpacity
+    val borderMix = if (useBlur) (0.26f + blur.vibrancy * 0.45f).coerceIn(0.20f, 0.75f) else 0f
+    val borderColor = lerp(scheme.outlineVariant, Color.White, borderMix).copy(alpha = if (useBlur) 0.36f else 0.45f)
+    val baseCard = if (blur.vibrancy > 0.01f && useBlur) {
+        lerp(scheme.surfaceContainerLow, scheme.surfaceContainerHighest, blur.vibrancy * 0.35f)
+    } else {
+        scheme.surfaceContainerLow
+    }
+    return DockGlassColors(
+        cardContainer = baseCard.copy(alpha = cardAlpha),
+        inputContainer = scheme.surfaceContainerHigh.copy(alpha = inputAlpha),
+        badgeContainer = scheme.primaryContainer.copy(alpha = badgeAlpha),
+        floatingPillContainer = scheme.surfaceContainerHighest.copy(alpha = pillAlpha),
+        border = BorderStroke(0.75.dp, borderColor),
+        badgeBorder = BorderStroke(0.75.dp, scheme.primary.copy(alpha = if (useBlur) 0.32f else 0.25f))
+    )
+}
+
 /** Fixed-size overlay content; the shared morph surface animates its graphics layer. */
 @Composable
 fun SideDockContent(
@@ -152,6 +190,7 @@ fun SideDockContent(
     onLaunchOcr: () -> Unit,
     onLaunchLink: () -> Unit = {},
     onOpenMainApp: (itemId: String?, destination: String?) -> Unit = { _, _ -> },
+    standaloneCardWindow: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -460,24 +499,23 @@ fun SideDockContent(
         }
     }
 
-    // Full screen container
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
+        modifier = if (standaloneCardWindow) modifier.fillMaxSize() else modifier.fillMaxSize().imePadding()
     ) {
-        // 1. Outside Touch Interceptor within dock window margins to dismiss
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind { drawRect(Color.Black, alpha = morph().scrimAlpha) }
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) {
-                    dismissDock()
-                }
-        )
+        if (!standaloneCardWindow) {
+            // 1. Outside Touch Interceptor within dock window margins to dismiss
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind { drawRect(Color.Black, alpha = morph().scrimAlpha) }
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) {
+                        dismissDock()
+                    }
+            )
+        }
 
         // 2. Hardware-accelerated Morphing SideDock Card
         SideDockMorphSurface(
@@ -487,13 +525,17 @@ fun SideDockContent(
             useBlur = useBlur,
             blurOpacity = blurOpacity,
             handleOpacity = handleOpacity,
-            modifier = Modifier
-                .align(if (isRightSide) Alignment.TopEnd else Alignment.TopStart)
-                .padding(
-                    start = if (!isRightSide) edgeMargin else 0.dp,
-                    end = if (isRightSide) edgeMargin else 0.dp,
-                    top = effectiveTop
-                ),
+            modifier = if (standaloneCardWindow) {
+                Modifier.align(if (isRightSide) Alignment.TopEnd else Alignment.TopStart)
+            } else {
+                Modifier
+                    .align(if (isRightSide) Alignment.TopEnd else Alignment.TopStart)
+                    .padding(
+                        start = if (!isRightSide) edgeMargin else 0.dp,
+                        end = if (isRightSide) edgeMargin else 0.dp,
+                        top = effectiveTop
+                    )
+            },
             interactionModifier = Modifier
                 .pointerInput(isRightSide) {
                     detectHorizontalDragGestures { _, dragAmount ->
@@ -538,6 +580,7 @@ fun SideDockContent(
                             translationX = frame.contentTranslationXDp.dp.toPx()
                         }
                 ) {
+                    val dockGlass = rememberDockGlassColors(useBlur)
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -552,7 +595,8 @@ fun SideDockContent(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
+                                    color = dockGlass.badgeContainer,
+                                    border = dockGlass.badgeBorder
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -575,16 +619,23 @@ fun SideDockContent(
                                     }
                                 }
 
-                                IconButton(
-                                    onClick = { dismissDock() },
+                                Surface(
+                                    shape = CircleShape,
+                                    color = dockGlass.inputContainer,
+                                    border = dockGlass.border,
                                     modifier = Modifier.size(28.dp)
                                 ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_dock_close),
-                                        contentDescription = stringResource(R.string.common_close),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    IconButton(
+                                        onClick = { dismissDock() },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_dock_close),
+                                            contentDescription = stringResource(R.string.common_close),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -658,8 +709,8 @@ fun SideDockContent(
                                         .fillMaxWidth()
                                         .animateContentSize(animationSpec = tween(150)),
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (useBlur) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                    color = dockGlass.inputContainer,
+                                    border = dockGlass.border
                                 ) {
                                     val currentText = if (dockInputMode == DockInputMode.LINK) linkText else noteText
                                     Column(
@@ -800,7 +851,7 @@ fun SideDockContent(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .background(
-                                                                MaterialTheme.colorScheme.primaryContainer,
+                                                                dockGlass.badgeContainer,
                                                                 RoundedCornerShape(6.dp)
                                                             )
                                                             .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -1089,6 +1140,7 @@ private fun RecentItemRow(
 ) {
     val context = LocalContext.current
     val (iconRes, iconTint) = dockItemTypeVisuals(item.type)
+    val dockGlass = rememberDockGlassColors(useBlur)
 
     val thumbUrl = remember(item) { item.getBestImagePath() ?: item.linkImage }
     val displayTitle = remember(item) { getCleanItemTitle(item, context) }
@@ -1100,8 +1152,8 @@ private fun RecentItemRow(
             .clip(RoundedCornerShape(13.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(13.dp),
-        color = if (useBlur) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        color = dockGlass.cardContainer,
+        border = dockGlass.border
     ) {
         Row(
             modifier = Modifier
@@ -1221,19 +1273,30 @@ private fun DockItemDetailBody(
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
-    val detailContainerColor = if (useBlur) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.surfaceContainer
+    val dockGlass = rememberDockGlassColors(useBlur)
 
     val (iconRes, iconTint) = dockItemTypeVisuals(item.type)
 
     val displayTitle = remember(item) { getCleanItemTitle(item, context) }
-    val notePreview by produceState(item.preview.ifEmpty { item.content }.take(DOCK_NOTE_PREVIEW_CHARACTERS),
-        item.id, item.contentHash, item.updatedAt) {
+    val fallbackBody = item.preview.ifEmpty { item.content }
+    val fallbackPreviewResult = remember(item.id, item.byteLength, fallbackBody) {
+        DockNotePreviewResult(
+            text = fallbackBody.take(DOCK_NOTE_PREVIEW_CHARACTERS),
+            isTruncated = fallbackBody.length > DOCK_NOTE_PREVIEW_CHARACTERS || item.byteLength > DOCK_NOTE_PREVIEW_CHARACTERS
+        )
+    }
+    val notePreviewResult by produceState(
+        initialValue = fallbackPreviewResult,
+        item.id, item.contentHash, item.updatedAt
+    ) {
         if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) {
             try { value = loadDockNotePreview(context, item) }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { /* Retain the metadata preview if the body is unavailable. */ }
         }
     }
+    val notePreview = notePreviewResult.text
+    val isNoteTruncated = (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) && notePreviewResult.isTruncated
 
     val copyContent = {
         val textToCopy = when {
@@ -1274,23 +1337,31 @@ private fun DockItemDetailBody(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onBack,
+            Surface(
+                shape = CircleShape,
+                color = dockGlass.inputContainer,
+                border = dockGlass.border,
                 modifier = Modifier.size(28.dp)
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_back),
-                    contentDescription = stringResource(R.string.common_back),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_back),
+                        contentDescription = stringResource(R.string.common_back),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             Surface(
                 shape = CircleShape,
-                color = iconTint.copy(alpha = 0.15f)
+                color = iconTint.copy(alpha = if (useBlur) 0.18f else 0.15f),
+                border = BorderStroke(0.75.dp, iconTint.copy(alpha = 0.28f))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1315,16 +1386,23 @@ private fun DockItemDetailBody(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            IconButton(
-                onClick = onClose,
+            Surface(
+                shape = CircleShape,
+                color = dockGlass.inputContainer,
+                border = dockGlass.border,
                 modifier = Modifier.size(28.dp)
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_dock_close),
-                    contentDescription = stringResource(R.string.common_close),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_dock_close),
+                        contentDescription = stringResource(R.string.common_close),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
 
@@ -1336,7 +1414,7 @@ private fun DockItemDetailBody(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scrollState)
-                    .padding(bottom = 56.dp)
+                    .padding(bottom = 62.dp)
             ) {
                 // Title
                 Text(
@@ -1349,13 +1427,13 @@ private fun DockItemDetailBody(
 
                 // Metadata row
                 Row(
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = formatTimestamp(item.timestamp),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                         )
                     )
                     if (item.folders.isNotEmpty()) {
@@ -1366,7 +1444,7 @@ private fun DockItemDetailBody(
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = resolvedColor.copy(alpha = 0.12f),
+                            color = resolvedColor.copy(alpha = 0.14f),
                             border = BorderStroke(1.dp, resolvedColor.copy(alpha = 0.35f))
                         ) {
                             Row(
@@ -1392,42 +1470,171 @@ private fun DockItemDetailBody(
                     }
                 }
 
-                // Visual attachment or link preview if present
-                val thumbUrl = item.getBestImagePath() ?: item.linkImage
-                if (!thumbUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(thumbUrl)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(140.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                // Adaptive content representation:
+                // Adaptive content & media representation by item type:
                 when (item.type) {
-                    SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO -> {
-                        // NEVER show raw file paths or storage URLs!
-                        // Only show clean extracted text / transcription if present:
-                        if (!item.extractedText.isNullOrBlank()) {
+                    SavedItemType.AUDIO -> {
+                        val audioSource = item.thumbnailPath?.takeIf { it.isNotBlank() } ?: item.content
+                        if (item.isUnavailable || audioSource.isBlank()) {
+                            com.example.ui.components.UnavailableMediaPlaceholder(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                        } else {
+                            com.example.ui.components.AudioPlayerComponent(
+                                audioUri = audioSource,
+                                isUnavailable = item.isUnavailable,
+                                accentColor = iconTint,
+                                containerColor = dockGlass.cardContainer,
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        val transcriptText = item.extractedText?.takeIf { it.isNotBlank() }
+                            ?: item.content.takeIf { it.isNotBlank() && !isRawUrlOrPath(it) }
+                        if (!transcriptText.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = if (item.type == SavedItemType.AUDIO) stringResource(R.string.dock_transcript) else stringResource(R.string.dock_extracted_text),
+                                text = stringResource(R.string.dock_transcript),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = iconTint,
                                     fontWeight = FontWeight.Bold
                                 )
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = detailContainerColor,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                                shape = RoundedCornerShape(12.dp),
+                                color = dockGlass.cardContainer,
+                                border = dockGlass.border,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                SelectionContainer {
+                                    Text(
+                                        text = parseMarkdown(
+                                            text = transcriptText.trim(),
+                                            primaryColor = MaterialTheme.colorScheme.primary,
+                                            onLinkClick = onOpenLink,
+                                            codeFontFamily = LocalCobaltTypography.current.codeFontFamily
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        ),
+                                        modifier = Modifier.padding(10.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    SavedItemType.IMAGE, SavedItemType.VIDEO -> {
+                        val thumbUrl = item.getBestImagePath() ?: item.linkImage
+                        if (item.isUnavailable) {
+                            com.example.ui.components.UnavailableMediaPlaceholder(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(132.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        } else if (!thumbUrl.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = dockGlass.cardContainer,
+                                border = dockGlass.border,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { onOpenInApp() }
+                            ) {
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context)
+                                            .data(thumbUrl)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = displayTitle,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 110.dp, max = 200.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    if (item.type == SavedItemType.VIDEO) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color.Black.copy(alpha = 0.48f),
+                                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .align(Alignment.Center)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.ic_custom_play),
+                                                    contentDescription = stringResource(R.string.dock_play_video),
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        } else if (item.type == SavedItemType.VIDEO) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = dockGlass.cardContainer,
+                                border = dockGlass.border,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(110.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { onOpenInApp() }
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = iconTint.copy(alpha = 0.18f),
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_custom_play),
+                                                contentDescription = stringResource(R.string.dock_play_video),
+                                                tint = iconTint,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.dock_play_video),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
+
+                        if (!item.extractedText.isNullOrBlank()) {
+                            Text(
+                                text = stringResource(R.string.dock_extracted_text),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = iconTint,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = dockGlass.cardContainer,
+                                border = dockGlass.border,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 SelectionContainer {
@@ -1446,23 +1653,36 @@ private fun DockItemDetailBody(
                                 }
                             }
                         }
-                        // If no extracted text, keep it clean and empty (no raw path dumped!)
                     }
 
                     SavedItemType.LINK -> {
+                        val linkThumb = item.getBestImagePath() ?: item.linkImage
+                        if (!linkThumb.isNullOrBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(linkThumb)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(124.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                         val host = try { java.net.URI(item.content).host?.removePrefix("www.") } catch (_: Exception) { null }
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = detailContainerColor,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                            shape = RoundedCornerShape(12.dp),
+                            color = dockGlass.cardContainer,
+                            border = dockGlass.border,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    onOpenLink(item.content)
-                                }
+                                .clickable { onOpenLink(item.content) }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -1507,24 +1727,88 @@ private fun DockItemDetailBody(
                     }
 
                     SavedItemType.MEDIA -> {
-                        if (item.genres.isNotEmpty() || !item.releaseYear.isNullOrBlank()) {
-                            val genreMeta = buildList {
-                                if (!item.releaseYear.isNullOrBlank()) add(item.releaseYear)
-                                if (item.rating != null && item.rating > 0) add("★ ${String.format(Locale.US, "%.1f", item.rating)}")
-                                addAll(item.genres.take(2))
-                            }.joinToString(" • ")
-
-                            Text(
-                                text = genreMeta,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
+                        val posterUrl = item.getBestImagePath()
+                        val mediaTypeLabel = when (item.mediaType?.lowercase()) {
+                            "movie" -> stringResource(R.string.dock_movie)
+                            "tv", "tv show", "tv_show" -> stringResource(R.string.dock_tv)
+                            "anime" -> stringResource(R.string.screening_source_anime_label)
+                            else -> item.mediaType?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.dock_movie)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = dockGlass.cardContainer,
+                            border = dockGlass.border,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenInApp() }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                if (!posterUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context)
+                                            .data(posterUrl)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = displayTitle,
+                                        modifier = Modifier
+                                            .width(74.dp)
+                                            .height(108.dp)
+                                            .clip(RoundedCornerShape(10.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    val metaLine = buildList {
+                                        add(mediaTypeLabel)
+                                        if (!item.releaseYear.isNullOrBlank()) add(item.releaseYear)
+                                        if (item.rating != null && item.rating > 0) add("★ ${String.format(Locale.US, "%.1f", item.rating)}")
+                                    }.joinToString(" • ")
+                                    Text(
+                                        text = metaLine,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
+                                    val statusText = item.watchStatus?.takeIf { it.isNotBlank() }
+                                    if (statusText != null) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = dockGlass.badgeContainer,
+                                            border = dockGlass.badgeBorder
+                                        ) {
+                                            Text(
+                                                text = com.example.media.mediaStatusLabel(context, statusText, item.mediaType),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                    if (item.genres.isNotEmpty()) {
+                                        Text(
+                                            text = item.genres.take(3).joinToString(", "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         if (item.content.isNotBlank() && !isRawUrlOrPath(item.content)) {
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = parseMarkdown(
                                     text = item.content.trim(),
@@ -1540,57 +1824,153 @@ private fun DockItemDetailBody(
                     }
 
                     SavedItemType.TEXT, SavedItemType.CODE -> {
-                        if (item.type == SavedItemType.CODE) {
-                            SelectionContainer {
+                        val fadeModifier = if (isNoteTruncated) {
+                            Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    val fadeHeightPx = 36.dp.toPx().coerceAtMost(size.height * 0.45f)
+                                    val startY = (size.height - fadeHeightPx).coerceAtLeast(0f)
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colorStops = arrayOf(
+                                                0f to Color.Black,
+                                                (startY / size.height.coerceAtLeast(1f)) to Color.Black,
+                                                1f to Color.Transparent
+                                            )
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                }
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
+
+                        Box(modifier = fadeModifier) {
+                            if (item.type == SavedItemType.CODE) {
+                                SelectionContainer {
+                                    Text(
+                                        notePreview,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = LocalCobaltTypography.current.codeFontFamily
+                                        )
+                                    )
+                                }
+                            } else {
+                                com.example.ui.components.MarkdownText(
+                                    markdown = notePreview,
+                                    onLinkClick = onOpenLink,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        if (isNoteTruncated) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onOpenInApp() }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text(
-                                    notePreview,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = LocalCobaltTypography.current.codeFontFamily
+                                    text = stringResource(R.string.dock_more_lines_hint),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                        fontWeight = FontWeight.Medium
                                     )
                                 )
                             }
-                        } else {
-                            com.example.ui.components.MarkdownText(
-                                markdown = notePreview,
-                                onLinkClick = onOpenLink,
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
-                        Text(stringResource(R.string.side_dock_content_preview_open_cobalt_for_the_complete_note), style = MaterialTheme.typography.labelSmall)
-
                     }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            // Small floating action pill. Labels remain available through tooltips/accessibility.
+            // Frosted floating dock action bar
             val hasTextToCopy = when (item.type) {
                 SavedItemType.TEXT, SavedItemType.CODE -> notePreview.isNotBlank()
                 SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO -> !item.extractedText.isNullOrBlank()
                 else -> item.content.isNotBlank()
             }
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 2.dp),
                 shape = CircleShape,
-                color = detailContainerColor,
-                tonalElevation = 2.dp,
-                shadowElevation = 3.dp
+                color = dockGlass.floatingPillContainer,
+                border = dockGlass.border,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        DockPreviewAction(R.drawable.ic_custom_copy,
-                            if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) stringResource(R.string.dock_copy_preview) else stringResource(R.string.dock_copy),
-                            enabled = hasTextToCopy, onClick = { copyContent() })
-                        if (item.type == SavedItemType.LINK && item.content.startsWith("http")) {
-                            DockPreviewAction(R.drawable.ic_custom_globe, stringResource(R.string.dock_open_link), onClick = { onOpenLink(item.content) })
-                        } else if (item.type == SavedItemType.MEDIA) {
-                            DockPreviewAction(R.drawable.ic_custom_movie, stringResource(R.string.dock_open_hub), onClick = onOpenInApp)
-                        } else {
-                            DockPreviewAction(R.drawable.ic_custom_share, stringResource(R.string.dock_share), onClick = { shareContent() })
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (hasTextToCopy) {
+                            DockPreviewAction(
+                                icon = R.drawable.ic_custom_copy,
+                                label = if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) stringResource(R.string.dock_copy_preview) else stringResource(R.string.dock_copy),
+                                chipColor = dockGlass.inputContainer,
+                                onClick = { copyContent() }
+                            )
                         }
-                        DockPreviewAction(R.drawable.ic_custom_link_external, stringResource(R.string.dock_open_cobalt), onClick = onOpenInApp)
+                        if (item.type == SavedItemType.LINK && item.content.startsWith("http")) {
+                            DockPreviewAction(
+                                icon = R.drawable.ic_custom_globe,
+                                label = stringResource(R.string.dock_open_link),
+                                chipColor = dockGlass.inputContainer,
+                                onClick = { onOpenLink(item.content) }
+                            )
+                        } else if (item.type == SavedItemType.MEDIA) {
+                            DockPreviewAction(
+                                icon = R.drawable.ic_custom_movie,
+                                label = stringResource(R.string.dock_open_hub),
+                                chipColor = dockGlass.inputContainer,
+                                onClick = onOpenInApp
+                            )
+                        } else {
+                            DockPreviewAction(
+                                icon = R.drawable.ic_custom_share,
+                                label = stringResource(R.string.dock_share),
+                                chipColor = dockGlass.inputContainer,
+                                onClick = { shareContent() }
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (useBlur) 0.90f else 1f),
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .clickable { onOpenInApp() }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.dock_open_short),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                )
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_link_external),
+                                    contentDescription = stringResource(R.string.dock_open_cobalt),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1600,7 +1980,13 @@ private fun DockItemDetailBody(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DockPreviewAction(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun DockPreviewAction(
+    icon: Int,
+    label: String,
+    chipColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPosition.Above),
         tooltip = {
@@ -1608,16 +1994,26 @@ private fun DockPreviewAction(icon: Int, label: String, enabled: Boolean = true,
                 shape = RoundedCornerShape(8.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                shadowElevation = 4.dp
+                shadowElevation = 2.dp
             ) {
                 Text(label, style = MaterialTheme.typography.labelSmall)
             }
         },
         state = rememberTooltipState()
     ) {
-        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(36.dp)) {
-            Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(18.dp),
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f))
+        Surface(
+            shape = CircleShape,
+            color = chipColor,
+            modifier = Modifier.size(32.dp)
+        ) {
+            IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = label,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                )
+            }
         }
     }
 }
@@ -1634,7 +2030,7 @@ private fun MediaHubSubpageContent(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val hubContainerColor = if (useBlur) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.surfaceContainer
+    val dockGlass = rememberDockGlassColors(useBlur)
     var query by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<MediaSearchResultItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
@@ -1733,8 +2129,8 @@ private fun MediaHubSubpageContent(
                 .fillMaxWidth()
                 .height(44.dp),
             shape = RoundedCornerShape(14.dp),
-            color = if (useBlur) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            color = dockGlass.inputContainer,
+            border = dockGlass.border
         ) {
             Row(
                 modifier = Modifier
@@ -1870,8 +2266,8 @@ private fun MediaHubSubpageContent(
                                 }
                             },
                         shape = RoundedCornerShape(10.dp),
-                        color = hubContainerColor,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        color = dockGlass.cardContainer,
+                        border = dockGlass.border
                     ) {
                         Row(
                             modifier = Modifier

@@ -82,6 +82,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlin.math.roundToInt
 
 /**
  * FrameLayout wrapper providing key event interception for 3-button navigation
@@ -120,6 +121,7 @@ class CobaltSideDockService : Service() {
     private var handlePillView: View? = null
 
     private var dockRootView: View? = null
+    private var dockDialog: android.app.Dialog? = null
     private var dockComposeView: ComposeView? = null
     private var scrimView: View? = null
     private var dismissDockAction: (() -> Unit)? = null
@@ -626,8 +628,8 @@ class CobaltSideDockService : Service() {
         updateSystemGestureExclusions()
 
         val isBlurSupported = canUseBlur()
-        val currentBlurRadius = getBlurRadius()
-        val currentBlurOpacity = getBlurOpacity()
+        val initialBlurSettings = SettingsRepository.readBlurSettings(prefs)
+        val initialUseBlur = isBlurSupported && initialBlurSettings.enabled
 
         val isRightSide = getEdgePanelSide() == "Right"
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -636,14 +638,18 @@ class CobaltSideDockService : Service() {
         val cardWidthDp = cardGeometry.widthDp
         val cardHeightDp = cardGeometry.heightDp
         val edgeMarginDp = 12
+        val cardWidthPx = dpToPx(cardWidthDp)
+        val cardHeightPx = dpToPx(cardHeightDp)
+        val edgeMarginPx = dpToPx(edgeMarginDp)
 
         val rawCenterYDp = exactHandleCenterYDp ?: (screenHDp * getEdgePanelYPercent())
         val minTopDp = if (isLandscape) 12f else 36f
         val maxTopDp = (screenHDp - cardHeightDp - (if (isLandscape) 12f else 36f)).coerceAtLeast(minTopDp)
         val baseTopDp = rawCenterYDp - (cardHeightDp / 2f)
         val effectiveTopDp = baseTopDp.coerceIn(minTopDp, maxTopDp)
+        val effectiveTopPx = (effectiveTopDp * density).roundToInt()
 
-        val fullScreenParams = WindowManager.LayoutParams(
+        val scrimParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -652,7 +658,8 @@ class CobaltSideDockService : Service() {
                 @Suppress("DEPRECATION")
                 WindowManager.LayoutParams.TYPE_PHONE
             },
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
@@ -662,6 +669,71 @@ class CobaltSideDockService : Service() {
             }
             gravity = Gravity.TOP or Gravity.START
         }
+
+        val scrim = View(this).apply {
+            setBackgroundColor(Color.BLACK)
+            alpha = 0f
+            setOnClickListener {
+                dismissDockAction?.invoke() ?: closeDock()
+            }
+        }
+        scrimView = scrim
+
+        val dockCardCornerPx = dpToPx(26).toFloat()
+        val dialog = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar).apply {
+            setCancelable(false)
+            setCanceledOnTouchOutside(false)
+            setOnKeyListener { _, keyCode, event ->
+                if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                    dismissDockAction?.invoke() ?: closeDock()
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        val dockWindow = dialog.window!!
+        dockWindow.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        dockWindow.setType(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                @Suppress("DEPRECATION")
+                WindowManager.LayoutParams.TYPE_PHONE
+            }
+        )
+        dockWindow.setFlags(
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        )
+        dockWindow.setBackgroundDrawable(
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dockCardCornerPx
+                setColor(Color.TRANSPARENT)
+            }
+        )
+        dockWindow.attributes = dockWindow.attributes.apply {
+            width = cardWidthPx
+            height = cardHeightPx
+            gravity = Gravity.TOP or (if (isRightSide) Gravity.END else Gravity.START)
+            x = edgeMarginPx
+            y = effectiveTopPx
+            format = PixelFormat.TRANSLUCENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dockWindow.setBackgroundBlurRadius(0)
+        }
+        dockDialog = dialog
 
         val lifecycleOwner = OverlayLifecycleOwner(
             fallbackOnBackPressed = Runnable {
@@ -673,12 +745,34 @@ class CobaltSideDockService : Service() {
         val rootLayout = DockRootLayout(this, lifecycleOwner.onBackPressedDispatcher).apply {
             isFocusable = true
             isFocusableInTouchMode = true
-            setViewTreeLifecycleOwner(lifecycleOwner)
-            setViewTreeViewModelStoreOwner(lifecycleOwner)
-            setViewTreeSavedStateRegistryOwner(lifecycleOwner)
-            setViewTreeOnBackPressedDispatcherOwner(lifecycleOwner)
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dockCardCornerPx)
+                }
+            }
+            clipToOutline = true
         }
         dockRootView = rootLayout
+
+        val decorView = dockWindow.decorView
+        decorView.setViewTreeLifecycleOwner(lifecycleOwner)
+        decorView.setViewTreeViewModelStoreOwner(lifecycleOwner)
+        decorView.setViewTreeSavedStateRegistryOwner(lifecycleOwner)
+        decorView.setViewTreeOnBackPressedDispatcherOwner(lifecycleOwner)
+
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(decorView) { _, insets ->
+            val imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+            val screenHeightPx = resources.displayMetrics.heightPixels
+            val targetY = if (imeBottom > 0) {
+                (screenHeightPx - imeBottom - cardHeightPx - dpToPx(12)).coerceIn(dpToPx(24), effectiveTopPx)
+            } else {
+                effectiveTopPx
+            }
+            if (dockWindow.attributes.y != targetY && decorView.isAttachedToWindow) {
+                dockWindow.attributes = dockWindow.attributes.apply { y = targetY }
+            }
+            insets
+        }
 
         val composeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
@@ -755,6 +849,7 @@ class CobaltSideDockService : Service() {
                                 useBlur = isBlurSupported && blurSettings.enabled,
                                 blurRadius = blurSettings.blurRadiusDp,
                                 blurOpacity = blurSettings.tintStrength,
+                                standaloneCardWindow = true,
                                 repository = repository,
                                 recentItemsFlow = recentItemsFlow,
                                 allFolderEntitiesFlow = folderEntitiesFlow,
@@ -762,6 +857,23 @@ class CobaltSideDockService : Service() {
                                 dataReadyFlow = dockDataReadyFlow,
                                 onRegisterDismiss = { action ->
                                     dismissDockAction = action
+                                },
+                                onProgressChanged = { progress ->
+                                    val p = progress.coerceIn(0f, 1f)
+                                    scrimView?.alpha = p * 0.14f
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && decorView.isAttachedToWindow) {
+                                        val useDockBlur = isBlurSupported && blurSettings.enabled
+                                        val alphaScale = (0.4f + 0.6f * blurSettings.effectAlpha).coerceIn(0.35f, 1f)
+                                        val targetPx = if (useDockBlur) (dpToPx(blurSettings.blurRadiusDp) * alphaScale).roundToInt().coerceIn(8, 120) else 0
+                                        val blurFrac = ((p - 0.65f) / 0.35f).coerceIn(0f, 1f)
+                                        val quantizedPx = if (blurFrac <= 0f) 0 else ((blurFrac * targetPx) / 6f).roundToInt() * 6
+                                        if (quantizedPx != lastBlurRadiusPx) {
+                                            lastBlurRadiusPx = quantizedPx
+                                            try {
+                                                dockWindow.setBackgroundBlurRadius(if (useDockBlur) quantizedPx else 0)
+                                            } catch (_: Exception) {}
+                                        }
+                                    }
                                 },
                                 onClose = {
                                     // Handled via SideDockContent's dismiss animation
@@ -797,6 +909,24 @@ class CobaltSideDockService : Service() {
             )
         )
 
+        dialog.setContentView(
+            rootLayout,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        dockWindow.setLayout(cardWidthPx, cardHeightPx)
+        dockWindow.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        dockWindow.attributes = dockWindow.attributes.apply {
+            width = cardWidthPx
+            height = cardHeightPx
+            gravity = Gravity.TOP or (if (isRightSide) Gravity.END else Gravity.START)
+            x = edgeMarginPx
+            y = effectiveTopPx
+            format = PixelFormat.TRANSLUCENT
+        }
+
         rootLayout.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -811,7 +941,8 @@ class CobaltSideDockService : Service() {
         })
 
         try {
-            windowManager.addView(rootLayout, fullScreenParams)
+            windowManager.addView(scrim, scrimParams)
+            dialog.show()
         } catch (e: Exception) {
             com.example.util.SafeLogger.e("CobaltSideDock", "Failed to add dock window: ${e.message}", e)
             closeDock()
@@ -820,14 +951,20 @@ class CobaltSideDockService : Service() {
 
     private fun closeDock() {
         isDockExpanded = false
-        dockRootView?.let { view ->
+        dockDialog?.let { dialog ->
+            try {
+                if (dialog.isShowing) dialog.dismiss()
+            } catch (_: Exception) {}
+            dockDialog = null
+        }
+        dockRootView = null
+        scrimView?.let { view ->
             try {
                 windowManager.removeView(view)
             } catch (_: Exception) {}
-            dockRootView = null
+            scrimView = null
         }
         dockComposeView = null
-        scrimView = null
         dismissDockAction = null
         lastBlurRadiusPx = -1
         dockLifecycleOwner?.onDestroy()

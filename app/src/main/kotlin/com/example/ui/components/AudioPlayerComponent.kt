@@ -62,6 +62,8 @@ fun AudioPlayerComponent(
     modifier: Modifier = Modifier,
     isUnavailable: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    shadowElevation: androidx.compose.ui.unit.Dp = 1.dp,
     onRetryTranscript: (() -> Unit)? = null,
     onReRecord: (() -> Unit)? = null,
     isOcrLoading: Boolean = false
@@ -161,9 +163,9 @@ fun AudioPlayerComponent(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = containerColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            shadowElevation = 1.dp
+            shadowElevation = shadowElevation
         ) {
             Row(
                 modifier = Modifier

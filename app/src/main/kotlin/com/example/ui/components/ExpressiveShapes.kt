@@ -63,10 +63,14 @@ fun sideDockActionColors(
     useBlur: Boolean,
 ): SideDockActionColors {
     val scheme = MaterialTheme.colorScheme
+    val blurSettings = LocalCobaltBlurSettings.current
     val slot = index.coerceIn(0, SIDE_DOCK_HUE_OFFSETS.lastIndex)
     val dark = ColorUtils.calculateLuminance(scheme.background.toArgb()) < 0.5
     val primaryHsl = FloatArray(3).also { ColorUtils.colorToHSL(scheme.primary.toArgb(), it) }
     val isMonochrome = primaryHsl[1] < 0.08f
+    val restGlassAlpha = ((0.24f + blurSettings.tintStrength * 0.54f) * blurSettings.effectAlpha).coerceIn(0.22f, 0.78f)
+    val selectedGlassAlpha = ((0.76f + blurSettings.tintStrength * 0.22f) * blurSettings.effectAlpha).coerceIn(0.68f, 0.96f)
+    val restBorderBoost = (0.30f + blurSettings.vibrancy * 0.28f).coerceIn(0.25f, 0.65f)
 
     if (isMonochrome) {
         val restContainers = listOf(
@@ -80,9 +84,15 @@ fun sideDockActionColors(
         val restContent = ensureAccessibleContrast(scheme.onSurface, opaqueRest, dark, minRatio = 5.0)
         val selContainer = scheme.primary
         val selContent = ensureAccessibleContrast(scheme.onPrimary, selContainer, dark, minRatio = 5.0)
-        val container = if (isSelected) selContainer else if (useBlur) opaqueRest.copy(alpha = 0.88f) else opaqueRest
+        val container = if (isSelected) {
+            if (useBlur) selContainer.copy(alpha = selectedGlassAlpha) else selContainer
+        } else if (useBlur) {
+            opaqueRest.copy(alpha = restGlassAlpha)
+        } else {
+            opaqueRest.copy(alpha = blurSettings.fallbackOpacity.coerceIn(0.75f, 1f))
+        }
         val content = if (isSelected) selContent else restContent
-        val border = if (isSelected) scheme.primary else restContent.copy(alpha = 0.28f)
+        val border = if (isSelected) scheme.primary else restContent.copy(alpha = restBorderBoost)
         val label = if (isSelected) scheme.primary else scheme.onSurface
         return SideDockActionColors(container = container, content = content, border = border, label = label)
     }
@@ -130,9 +140,15 @@ fun sideDockActionColors(
     val labelAccent = ensureAccessibleContrast(rawAccent, scheme.surface, pushTowardWhite = dark, minRatio = 4.5)
 
     return SideDockActionColors(
-        container = if (isSelected) selContainer else if (useBlur) opaqueRestBg.copy(alpha = 0.88f) else opaqueRestBg,
+        container = if (isSelected) {
+            if (useBlur) selContainer.copy(alpha = selectedGlassAlpha) else selContainer
+        } else if (useBlur) {
+            opaqueRestBg.copy(alpha = restGlassAlpha)
+        } else {
+            opaqueRestBg.copy(alpha = blurSettings.fallbackOpacity.coerceIn(0.75f, 1f))
+        },
         content = if (isSelected) selContent else restContent,
-        border = if (isSelected) selContainer else restContent.copy(alpha = 0.32f),
+        border = if (isSelected) selContainer else restContent.copy(alpha = restBorderBoost),
         label = if (isSelected) labelAccent else scheme.onSurface,
     )
 }
