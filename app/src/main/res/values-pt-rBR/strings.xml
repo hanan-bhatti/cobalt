@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cobalt</string>
+    <string name="capture_saving">Salvando...</string>
+    <string name="capture_save_changes">Salvar alterações</string>
+    <string name="capture_save">Salvar</string>
+    <string name="shortcut_smart_selection_short">Captura inteligente</string>
+    <string name="shortcut_smart_selection_long">Seleção inteligente de tela</string>
+    <string name="shortcut_quick_note_short">Nota rápida</string>
+    <string name="shortcut_quick_note_long">Criar nota rápida</string>
+    <string name="text_fonts_title">Texto e fontes</string>
+    <string name="text_fonts_subtitle">Tipografia, fontes locais, tamanho e prévia em tempo real</string>
+    <string name="preview_heading">Tipografia em ação</string>
+    <string name="preview_paragraph_prefix">O Cobalt renderiza notas limpas com </string>
+    <string name="preview_paragraph_bold">ênfase em negrito</string>
+    <string name="preview_paragraph_middle">, </string>
+    <string name="preview_paragraph_italic">itálico fluido</string>
+    <string name="preview_paragraph_strike">ideias obsoletas</string>
+    <string name="preview_paragraph_and"> e </string>
+    <string name="preview_paragraph_link">links interativos</string>
+    <string name="preview_inline_code">LocalCobaltTypography.current</string>
+    <string name="preview_checklist">Revisar métricas de tipografia local</string>
+    <string name="preview_quote">Design não é apenas o que parece e o que se sente. Design é como funciona.</string>
+    <string name="preview_code_block">fun calculateMetrics(size: Int) = size * 1.5f</string>
+    <string name="preview_rtl_urdu">یہ ایک اردو جملہ ہے تاکہ متبادل خطاطی کی تصدیق کی جا سکے۔</string>
+    <string name="reset_typography_confirm_title">Redefinir configurações de tipografia?</string>
+    <string name="reset_typography_confirm_message">Isso restaurará a fonte, o tamanho, o peso, a altura da linha e o espaçamento padrão.</string>
+    <string name="reset_typography_confirm_action">Redefinir</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="reset_typography_undo_action">Desfazer</string>
+    <string name="reset_typography_snackbar">Tipografia redefinida para o padrão</string>
+    <string name="title_untitled_image">Imagem sem título</string>
+    <string name="title_untitled_video">Vídeo sem título</string>
+    <string name="title_untitled_audio">Áudio sem título</string>
+    <string name="title_untitled_voice_memo">Nota de voz sem título</string>
+    <string name="title_untitled_file">Arquivo sem título</string>
+    <string name="title_untitled_screenshot">Captura de tela sem título</string>
+    <string name="title_untitled_note">Nota sem título</string>
+    <string name="title_untitled_link">Link sem título</string>
+    <string name="title_untitled_item">Item sem título</string>
+    <string name="title_voice_memo_timestamp">Nota de voz, %s</string>
+    <string name="title_photo_timestamp">Foto, %s</string>
+    <string name="web_companion_title">Companheiro Web</string>
+    <string name="web_companion_subtitle">Acesse suas notas pelo computador via Wi-Fi local</string>
+    <string name="settings_import_export">Importar e exportar</string>
+    <string name="settings_import_export_summary">Favoritos do navegador e notas em Markdown</string>
+    <string name="settings_backup_restore">Backup e restauração</string>
+    <string name="settings_backup_restore_summary">Cópias criptografadas da sua biblioteca</string>
+    <string name="widget_finish_recovery">Abra o Cobalt para concluir a recuperação da nota.</string>
+    <string name="capture_destination_info">Sobre o local de salvamento</string>
+    <string name="capture_destination_category">Categoria: %1$s. Você também pode escolher uma pasta.</string>
+    <string name="capture_destination_folders">Categoria: %1$s. Pastas: %2$s. Você pode alterar as pastas antes de salvar.</string>
+    <string name="common_close">Fechar</string>
+    <string name="common_back">Voltar</string>
+    <string name="common_done">Concluído</string>
+</resources>

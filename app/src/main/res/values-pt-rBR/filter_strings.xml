@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter_sort_by">Ordenar por</string>
+    <string name="filter_home_sort_description">Escolha a ordem dos itens salvos.</string>
+    <string name="filter_folders">Pastas</string>
+    <string name="filter_all_folders">Todas</string>
+    <string name="filter_all_folders_description">Todas as pastas e categorias</string>
+    <string name="filter_current_folder">Filtro atual: %1$s</string>
+    <string name="filter_sort_newest">Mais recentes</string>
+    <string name="filter_sort_oldest">Mais antigos</string>
+    <string name="filter_sort_title">Título A–Z</string>
+    <string name="filter_sort_size">Tamanho</string>
+    <plurals name="filter_show_items">
+        <item quantity="one">Mostrar %1$d item</item>
+        <item quantity="other">Mostrar %1$d itens</item>
+    </plurals>
+    <string name="filter_media_sort_description">Escolha a ordem dos títulos salvos.</string>
+    <string name="filter_media_status">Status de visualização</string>
+    <string name="filter_media_format">Formato de mídia</string>
+    <string name="filter_media_format_description">Escolha um tipo de mídia.</string>
+    <string name="filter_media_genres">Gêneros</string>
+    <string name="filter_media_all_statuses">Todos os status</string>
+    <string name="filter_media_all_genres">Todos os gêneros</string>
+    <string name="filter_selected_value">Filtrado por %1$s</string>
+    <string name="filter_sort_rating">Avaliação</string>
+    <string name="filter_sort_year">Ano</string>
+    <string name="filter_sort_default">Padrão</string>
+    <string name="filter_media_all_types">Todos os tipos</string>
+    <string name="filter_media_all">Todos</string>
+    <string name="filter_media_planned">Planejado</string>
+    <string name="filter_media_in_progress">Em andamento</string>
+    <plurals name="filter_show_titles">
+        <item quantity="one">Mostrar %1$d título</item>
+        <item quantity="other">Mostrar %1$d títulos</item>
+    </plurals>
+</resources>

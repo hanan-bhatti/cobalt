@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_title">Çöp Kutusu</string>
+    <string name="trash_retention">Silinen öğeleri %1$d gün boyunca geri yükleyin</string>
+    <string name="trash_off">Çöp Kutusu kapalı</string>
+    <string name="trash_updated">Çöp Kutusu güncellendi</string>
+    <string name="trash_empty">Çöp Kutusunu Boşalt</string>
+    <string name="trash_settings">Silme ayarları</string>
+    <string name="trash_use">Çöp Kutusunu kullan</string>
+    <string name="trash_on_hint">Silinen öğeler %1$d gün boyunca saklanır.</string>
+    <string name="trash_off_hint">Yeni silme işlemleri Çöp Kutusunu atlar.</string>
+    <string name="trash_enabled">Çöp Kutusu açık</string>
+    <string name="trash_items">Silinen öğeler</string>
+    <string name="trash_is_empty">Çöp Kutusu boş</string>
+    <string name="trash_zero_items">0 öğe</string>
+    <string name="trash_empty_hint">Geri yükleyebileceğiniz silinen öğeler burada görünür.</string>
+    <string name="trash_deleting">Siliniyor…</string>
+    <string name="trash_expired">Silinmeye hazır</string>
+    <string name="trash_actions">Çöp Kutusu işlemleri</string>
+    <string name="trash_restore">Geri yükle</string>
+    <string name="trash_restored">Öğe geri yüklendi</string>
+    <string name="trash_delete">Kalıcı olarak sil</string>
+    <string name="trash_space_hint">Hemen yer açmak için Çöp Kutusunu boşaltın.</string>
+    <string name="trash_turn_off_title">Çöp Kutusu kapatılsın mı?</string>
+    <string name="trash_turn_off_body">Yeni silme işlemleri Çöp Kutusunu atlar. Geri almak için %1$d saniyeniz olur. Çöp Kutusundaki mevcut öğelerin son geçerlilik tarihleri korunur.</string>
+    <string name="trash_turn_off">Kapat</string>
+    <string name="trash_disabled">Çöp Kutusu kapalı</string>
+    <string name="trash_cancel">\@string/common_cancel</string>
+    <string name="trash_delete_title">Kalıcı olarak silinsin mi?</string>
+    <string name="trash_delete_body">Bu öğeyi, kayıtlı sürümlerini ve kurtarma dosyalarını kaybedeceksiniz. Bu işlem geri alınamaz.</string>
+    <string name="trash_deleted">Öğe kalıcı olarak silindi</string>
+    <string name="trash_empty_title">Çöp Kutusu boşaltılsın mı?</string>
+    <string name="trash_action_failed">Tamamlanamadı. Çöp Kutusunu yenileyip tekrar deneyin. Kesintiye uğrayan silme işlemleri otomatik olarak devam eder.</string>
+    <string name="trash_expire_failed">Süresi dolan öğeler temizlenemedi. Kalıcı olarak silmeyi deneyin.</string>
+    <string name="trash_load_failed">Çöp Kutusu yüklenemedi. Dosyalarınız hâlâ kayıtlı. Tekrar denemek için Çöp Kutusunu yeniden açın.</string>
+    <string name="trash_size_and_status">%1$s · %2$s</string>
+    <plurals name="trash_days_remaining">
+        <item quantity="one">%1$d gün kaldı</item>
+        <item quantity="other">%1$d gün kaldı</item>
+    </plurals>
+    <plurals name="trash_empty_body">
+        <item quantity="one">%1$d öğe, kayıtlı sürümleri ve kurtarma dosyaları kalıcı olarak silinsin mi? Bu işlem geri alınamaz.</item>
+        <item quantity="other">%1$d öğe, kayıtlı sürümleri ve kurtarma dosyaları kalıcı olarak silinsin mi? Bu işlem geri alınamaz.</item>
+    </plurals>
+    <plurals name="trash_deleted_count">
+        <item quantity="one">%1$d öğe kalıcı olarak silindi</item>
+        <item quantity="other">%1$d öğe kalıcı olarak silindi</item>
+    </plurals>
+    <string name="trash_move">Çöp Kutusuna taşı</string>
+    <string name="trash_move_one_body">Bu öğeyi %1$d gün boyunca Çöp Kutusundan geri yükleyebilir veya daha önce kalıcı olarak silebilirsiniz.</string>
+    <string name="trash_move_many_body">Bu öğeleri %1$d gün boyunca Çöp Kutusundan geri yükleyebilir veya daha önce kalıcı olarak silebilirsiniz.</string>
+    <string name="trash_delete_one_body">Çöp Kutusu kapalı. Geri almak için %1$d saniyeniz var. Ardından bu öğe, kayıtlı sürümleri ve kurtarma dosyaları tamamen silinir.</string>
+    <string name="trash_delete_many_body">Çöp Kutusu kapalı. Geri almak için %1$d saniyeniz var. Ardından bu öğeler, kayıtlı sürümleri ve kurtarma dosyaları tamamen silinir.</string>
+    <string name="delete_feedback_trashed">Çöp Kutusuna taşındı</string>
+    <string name="delete_feedback_deleted">Öğe silindi</string>
+    <string name="trash_empty_off_title">Çöp Kutusu kapalı</string>
+    <string name="trash_empty_off_subtitle">Silinen öğeleri %1$d gün boyunca saklamak için açın.</string>
+    <string name="trash_empty_quip_1">Silinmeyi bekleyen hiçbir şey yok.</string>
+    <string name="trash_empty_quip_2">Burada silinmiş öğe yok.</string>
+    <string name="trash_empty_quip_3">Silinen öğeler %1$d gün boyunca burada kalır.</string>
+    <string name="trash_empty_quip_4">Buddy çöp kutusunu kontrol etti. Hâlâ boş.</string>
+    <string name="trash_buddy_a11y">Etkileşimli boş çöp kutusu maskotu. Zıplatmak için dokunun.</string>
+</resources>

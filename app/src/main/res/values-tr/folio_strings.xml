@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folio_widget_name">Cep Seçkisi</string>
+    <string name="folio_widget_description">Seçtiğiniz Cobalt klasörü ve açılmaya hazır iki kayıtlı öğe.</string>
+    <string name="folio_widget_pinned_folder">SABİTLENMİŞ KLASÖR</string>
+    <string name="folio_widget_folder_removed">Klasör kaldırıldı</string>
+    <string name="folio_widget_choose_folder">Klasör seç</string>
+    <string name="folio_widget_choose_in_app">Cobalt\'ta bir klasör seçin</string>
+    <string name="folio_widget_empty_folder">Kayıtlı öğe yok</string>
+    <string name="folio_widget_customize">Cep Seçkisi\'ni ayarlamak için dokunun.</string>
+    <string name="folio_widget_add_items">Bu klasöre bir öğe kaydedin.</string>
+    <string name="folio_widget_scroll_for_more">Daha fazlası için kaydırın. Açmak için bir öğeye dokunun.</string>
+    <string name="folio_widget_open_item">Açmak için bir öğeye dokunun.</string>
+    <string name="folio_widget_preview">Pocket Folio · Klasör seçmek için dokunun</string>
+    <string name="folio_widget_choose_for_widget">Pocket Folio için bir klasör seçin</string>
+    <string name="folio_widget_add_note">%1$s klasörüne not ekleyin</string>
+    <plurals name="folio_widget_open_summary">
+        <item quantity="one">%1$s klasörünü aç, %2$d öğe</item>
+        <item quantity="other">%1$s klasörünü aç, %2$d öğe</item>
+    </plurals>
+    <string name="folio_widget_saved_preview">Kayıtlı önizleme. Cobalt\'ı açmak için dokunun.</string>
+    <string name="folio_widget_refresh">Pocket Folio\'yu yenilemek için Cobalt\'ı açın.</string>
+    <string name="folio_widget_open_folder">Klasörü aç</string>
+    <string name="folio_item_order">Öğe sırası</string>
+    <string name="folio_order_updated">Son güncellenenler</string>
+    <string name="folio_order_newest">En yeni kaydedilenler</string>
+    <string name="folio_order_oldest">En eski kaydedilenler</string>
+    <string name="folio_customize_title">Özelleştir</string>
+    <string name="folio_customize_help">Bu Folio için bir klasör, renk ve sıralama düzeni seçin. Açmak için bir öğeye dokunun.</string>
+    <string name="folio_pager">Folio %1$d / %2$d · Değiştirmek için kaydırın</string>
+    <string name="folio_removed_folder">“%1$s” kaldırıldı. Başka bir klasör seçin.</string>
+    <string name="folio_choose_folder_help">Gösterilecek bir klasör seçin</string>
+    <string name="folio_color">Folio rengi</string>
+    <string name="folio_gold">Folio altını</string>
+    <string name="folio_color_help">Bu Folio için bir renk seçin.</string>
+    <string name="folio_order_help">İlk olarak hangi iki öğenin görüneceğini seçin</string>
+    <string name="folio_preview_description">Pocket Folio önizlemesi</string>
+    <plurals name="folio_preview_folder">
+        <item quantity="one">Pocket Folio önizlemesi: %1$s, %2$d öğe.</item>
+        <item quantity="other">Pocket Folio önizlemesi: %1$s, %2$d öğe.</item>
+    </plurals>
+</resources>

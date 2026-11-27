@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_action_ocr">OCR</string>
+    <string name="dock_action_note">Not</string>
+    <string name="dock_action_link">Bağlantı</string>
+    <string name="dock_action_hub">Merkez</string>
+    <string name="dock_paste_link">Bağlantı yapıştırın…</string>
+    <string name="dock_write_note">Not yazın…</string>
+    <string name="dock_clear_input">Girişi temizle</string>
+    <string name="dock_paste_clipboard">Panodan yapıştır</string>
+    <string name="dock_save_link">Bağlantıyı kaydet</string>
+    <string name="dock_save_note">Notu kaydet</string>
+    <string name="dock_link_saved">Zaten kaydedildi</string>
+    <string name="dock_link_child_saved">Bu siteden bir sayfa zaten kaydedilmiş</string>
+    <string name="dock_link_parent_saved">Bu site zaten kaydedilmiş</string>
+    <string name="dock_just_now">Az önce</string>
+    <string name="dock_transcript">TRANSKRİPT</string>
+    <string name="dock_extracted_text">ÇIKARILAN METİN</string>
+    <string name="dock_visit_link">Bağlantıya git</string>
+    <string name="dock_copy_preview">Ön izlemeyi kopyala</string>
+    <string name="dock_copy">Kopyala</string>
+    <string name="dock_open_link">Bağlantıyı aç</string>
+    <string name="dock_open_hub">Merkezde aç</string>
+    <string name="dock_share">Paylaş</string>
+    <string name="dock_open_cobalt">Cobalt\'ta aç</string>
+    <string name="dock_movie">Film</string>
+    <string name="dock_tv">Dizi</string>
+    <string name="dock_minutes_ago">%1$d dk önce</string>
+    <string name="dock_hours_ago">%1$d sa önce</string>
+    <string name="dock_days_ago">%1$d gün önce</string>
+    <string name="dock_paste_value">Yapıştır: %1$s</string>
+    <string name="dock_media_type_year">%1$s • %2$s</string>
+    <string name="dock_clip_note_preview">Not ön izlemesi</string>
+    <string name="dock_clip_content">Kopyalanan içerik</string>
+</resources>

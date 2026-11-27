@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cobalt</string>
+    <string name="capture_saving">Kaydediliyor...</string>
+    <string name="capture_save_changes">Değişiklikleri kaydet</string>
+    <string name="capture_save">Kaydet</string>
+    <string name="shortcut_smart_selection_short">Akıllı Yakalama</string>
+    <string name="shortcut_smart_selection_long">Akıllı Ekran Seçimi</string>
+    <string name="shortcut_quick_note_short">Hızlı Not</string>
+    <string name="shortcut_quick_note_long">Hızlı Not Oluştur</string>
+    <string name="text_fonts_title">Metin ve yazı tipleri</string>
+    <string name="text_fonts_subtitle">Tipografi, yerel yazı tipleri, boyut ve canlı önizleme</string>
+    <string name="preview_heading">Uygulamalı Tipografi</string>
+    <string name="preview_paragraph_prefix">Cobalt notları şunlarla temiz biçimde sunar: </string>
+    <string name="preview_paragraph_bold">kalın vurgu</string>
+    <string name="preview_paragraph_middle">, </string>
+    <string name="preview_paragraph_italic">akıcı italikler</string>
+    <string name="preview_paragraph_strike">rafa kaldırılmış fikirler</string>
+    <string name="preview_paragraph_and"> ve </string>
+    <string name="preview_paragraph_link">etkileşimli bağlantılar</string>
+    <string name="preview_inline_code">LocalCobaltTypography.current</string>
+    <string name="preview_checklist">Yerel tipografi ölçülerini incele</string>
+    <string name="preview_quote">Tasarım yalnızca nasıl göründüğü ve hissettirdiği değildir. Tasarım nasıl çalıştığıdır.</string>
+    <string name="preview_code_block">fun calculateMetrics(size: Int) = size * 1.5f</string>
+    <string name="preview_rtl_urdu">یہ ایک اردو جملہ ہے تاکہ متبادل خطاطی کی تصدیق کی جا سکے۔</string>
+    <string name="reset_typography_confirm_title">Tipografi ayarları sıfırlansın mı?</string>
+    <string name="reset_typography_confirm_message">Bu işlem varsayılan yazı tipini, boyutu, kalınlığı, satır yüksekliğini ve aralığı geri yükler.</string>
+    <string name="reset_typography_confirm_action">Sıfırla</string>
+    <string name="common_cancel">İptal</string>
+    <string name="reset_typography_undo_action">Geri al</string>
+    <string name="reset_typography_snackbar">Tipografi varsayılanlara sıfırlandı</string>
+    <string name="title_untitled_image">Adsız görsel</string>
+    <string name="title_untitled_video">Adsız video</string>
+    <string name="title_untitled_audio">Adsız ses</string>
+    <string name="title_untitled_voice_memo">Adsız sesli not</string>
+    <string name="title_untitled_file">Adsız dosya</string>
+    <string name="title_untitled_screenshot">Adsız ekran görüntüsü</string>
+    <string name="title_untitled_note">Adsız not</string>
+    <string name="title_untitled_link">Adsız bağlantı</string>
+    <string name="title_untitled_item">Adsız öğe</string>
+    <string name="title_voice_memo_timestamp">Sesli not, %s</string>
+    <string name="title_photo_timestamp">Fotoğraf, %s</string>
+    <string name="web_companion_title">Web Yardımcısı</string>
+    <string name="web_companion_subtitle">Notlarınıza yerel Wi-Fi üzerinden masaüstünden erişin</string>
+    <string name="settings_import_export">İçe ve dışa aktar</string>
+    <string name="settings_import_export_summary">Tarayıcı yer imleri ve Markdown notları</string>
+    <string name="settings_backup_restore">Yedekle ve geri yükle</string>
+    <string name="settings_backup_restore_summary">Kitaplığınızın şifreli kopyaları</string>
+    <string name="widget_finish_recovery">Not kurtarmayı tamamlamak için Cobalt\'ı açın.</string>
+    <string name="capture_destination_info">Kayıt konumu hakkında</string>
+    <string name="capture_destination_category">Kategori: %1$s. Ayrıca bir klasör de seçebilirsiniz.</string>
+    <string name="capture_destination_folders">Kategori: %1$s. Klasörler: %2$s. Kaydetmeden önce klasörleri değiştirebilirsiniz.</string>
+    <string name="common_close">Kapat</string>
+    <string name="common_back">Geri</string>
+    <string name="common_done">Bitti</string>
+</resources>

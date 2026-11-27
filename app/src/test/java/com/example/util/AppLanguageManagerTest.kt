@@ -8,39 +8,42 @@ import org.junit.Test
 class AppLanguageManagerTest {
 
     @Test
-    fun systemSelectionMatchesExactOrBaseSupportedLanguage() {
-        val supported = listOf("en", "es", "fr")
+    fun systemSelectionMatchesTurkishAndBrazilianPortugueseOrFallsBackToEnglish() {
+        val supported = listOf("en", "pt-BR", "tr")
 
-        val exact = AppLanguageManager.resolveLanguageSelection("system", listOf("es"), supported)
-        assertEquals("system", exact.selectedKey)
-        assertEquals("es", exact.effectiveTag)
-        assertTrue(exact.systemLanguageSupported)
+        val exactBr = AppLanguageManager.resolveLanguageSelection("system", listOf("pt-BR"), supported)
+        assertEquals("system", exactBr.selectedKey)
+        assertEquals("pt-BR", exactBr.effectiveTag)
+        assertTrue(exactBr.systemLanguageSupported)
 
-        val regional = AppLanguageManager.resolveLanguageSelection("system", listOf("fr-CA", "en-US"), supported)
-        assertEquals("fr", regional.effectiveTag)
-        assertTrue(regional.systemLanguageSupported)
-    }
+        val basePt = AppLanguageManager.resolveLanguageSelection("system", listOf("pt-PT", "en-US"), supported)
+        assertEquals("pt-BR", basePt.effectiveTag)
+        assertTrue(basePt.systemLanguageSupported)
 
-    @Test
-    fun systemSelectionFallsBackToEnglishWhenDeviceLanguageIsMissing() {
-        val supported = listOf("en", "es")
+        val turkishRegional = AppLanguageManager.resolveLanguageSelection("system", listOf("tr-TR"), supported)
+        assertEquals("tr", turkishRegional.effectiveTag)
+        assertTrue(turkishRegional.systemLanguageSupported)
 
-        val resolved = AppLanguageManager.resolveLanguageSelection("system", listOf("ur-PK"), supported)
-        assertEquals("system", resolved.selectedKey)
-        assertEquals("en", resolved.effectiveTag)
-        assertEquals("ur-PK", resolved.systemLanguageTag)
-        assertFalse(resolved.systemLanguageSupported)
+        val unsupported = AppLanguageManager.resolveLanguageSelection("system", listOf("fr-FR"), supported)
+        assertEquals("system", unsupported.selectedKey)
+        assertEquals("en", unsupported.effectiveTag)
+        assertEquals("fr-FR", unsupported.systemLanguageTag)
+        assertFalse(unsupported.systemLanguageSupported)
     }
 
     @Test
     fun explicitSelectionUsesSupportedLanguageOrFallsBackToEnglish() {
-        val supported = listOf("en", "de")
+        val supported = listOf("en", "pt-BR", "tr")
 
-        val explicit = AppLanguageManager.resolveLanguageSelection("de", listOf("ur-PK"), supported)
-        assertEquals("de", explicit.selectedKey)
-        assertEquals("de", explicit.effectiveTag)
+        val explicitTr = AppLanguageManager.resolveLanguageSelection("tr", listOf("en-US"), supported)
+        assertEquals("tr", explicitTr.selectedKey)
+        assertEquals("tr", explicitTr.effectiveTag)
 
-        val unknown = AppLanguageManager.resolveLanguageSelection("ja", listOf("ur-PK"), supported)
+        val explicitPtBr = AppLanguageManager.resolveLanguageSelection("pt-BR", listOf("en-US"), supported)
+        assertEquals("pt-BR", explicitPtBr.selectedKey)
+        assertEquals("pt-BR", explicitPtBr.effectiveTag)
+
+        val unknown = AppLanguageManager.resolveLanguageSelection("ja", listOf("tr-TR"), supported)
         assertEquals("en", unknown.selectedKey)
         assertEquals("en", unknown.effectiveTag)
     }

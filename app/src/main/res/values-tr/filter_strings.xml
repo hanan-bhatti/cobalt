@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter_sort_by">Sıralama ölçütü</string>
+    <string name="filter_home_sort_description">Kayıtlı öğelerin sırasını seçin.</string>
+    <string name="filter_folders">Klasörler</string>
+    <string name="filter_all_folders">Tümü</string>
+    <string name="filter_all_folders_description">Tüm klasörler ve kategoriler</string>
+    <string name="filter_current_folder">Geçerli filtre: %1$s</string>
+    <string name="filter_sort_newest">En yeni</string>
+    <string name="filter_sort_oldest">En eski</string>
+    <string name="filter_sort_title">Başlık A–Z</string>
+    <string name="filter_sort_size">Boyut</string>
+    <plurals name="filter_show_items">
+        <item quantity="one">%1$d öğeyi göster</item>
+        <item quantity="other">%1$d öğeyi göster</item>
+    </plurals>
+    <string name="filter_media_sort_description">Kayıtlı içeriklerin sırasını seçin.</string>
+    <string name="filter_media_status">İzleme durumu</string>
+    <string name="filter_media_format">Medya biçimi</string>
+    <string name="filter_media_format_description">Bir medya türü seçin.</string>
+    <string name="filter_media_genres">Türler</string>
+    <string name="filter_media_all_statuses">Tüm durumlar</string>
+    <string name="filter_media_all_genres">Tüm türler</string>
+    <string name="filter_selected_value">%1$s ile filtrelendi</string>
+    <string name="filter_sort_rating">Puan</string>
+    <string name="filter_sort_year">Yıl</string>
+    <string name="filter_sort_default">Varsayılan</string>
+    <string name="filter_media_all_types">Tüm türler</string>
+    <string name="filter_media_all">Tümü</string>
+    <string name="filter_media_planned">Planlanan</string>
+    <string name="filter_media_in_progress">Devam eden</string>
+    <plurals name="filter_show_titles">
+        <item quantity="one">%1$d içeriği göster</item>
+        <item quantity="other">%1$d içeriği göster</item>
+    </plurals>
+</resources>

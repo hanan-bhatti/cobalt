@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_title">Lixeira</string>
+    <string name="trash_retention">Restaurar itens excluídos por %1$d dias</string>
+    <string name="trash_off">A Lixeira está desativada</string>
+    <string name="trash_updated">Lixeira atualizada</string>
+    <string name="trash_empty">Esvaziar Lixeira</string>
+    <string name="trash_settings">Configurações de exclusão</string>
+    <string name="trash_use">Usar Lixeira</string>
+    <string name="trash_on_hint">Mantém itens excluídos por %1$d dias.</string>
+    <string name="trash_off_hint">As novas exclusões ignoram a Lixeira.</string>
+    <string name="trash_enabled">Lixeira ativada</string>
+    <string name="trash_items">Itens excluídos</string>
+    <string name="trash_is_empty">A Lixeira está vazia</string>
+    <string name="trash_zero_items">0 itens</string>
+    <string name="trash_empty_hint">Os itens excluídos que podem ser restaurados aparecem aqui.</string>
+    <string name="trash_deleting">Excluindo…</string>
+    <string name="trash_expired">Pronto para excluir</string>
+    <string name="trash_actions">Ações da Lixeira</string>
+    <string name="trash_restore">Restaurar</string>
+    <string name="trash_restored">Item restaurado</string>
+    <string name="trash_delete">Excluir permanentemente</string>
+    <string name="trash_space_hint">Esvazie a Lixeira para liberar espaço agora.</string>
+    <string name="trash_turn_off_title">Desativar a Lixeira?</string>
+    <string name="trash_turn_off_body">As novas exclusões ignoram a Lixeira. Você tem %1$d segundos para desfazer. Os itens que já estão na Lixeira mantêm suas datas de expiração.</string>
+    <string name="trash_turn_off">Desativar</string>
+    <string name="trash_disabled">Lixeira desativada</string>
+    <string name="trash_cancel">\@string/common_cancel</string>
+    <string name="trash_delete_title">Excluir permanentemente?</string>
+    <string name="trash_delete_body">Você perderá este item, suas versões salvas e os arquivos de recuperação. Não é possível desfazer esta ação.</string>
+    <string name="trash_deleted">Item excluído permanentemente</string>
+    <string name="trash_empty_title">Esvaziar a Lixeira?</string>
+    <string name="trash_action_failed">Não foi possível concluir. Atualize a Lixeira e tente novamente. Exclusões interrompidas são retomadas automaticamente.</string>
+    <string name="trash_expire_failed">Não foi possível limpar os itens expirados. Tente usar Excluir permanentemente.</string>
+    <string name="trash_load_failed">Não foi possível carregar a Lixeira. Seus arquivos ainda estão salvos. Reabra a Lixeira para tentar novamente.</string>
+    <string name="trash_size_and_status">%1$s · %2$s</string>
+    <plurals name="trash_days_remaining">
+        <item quantity="one">%1$d dia restante</item>
+        <item quantity="other">%1$d dias restantes</item>
+    </plurals>
+    <plurals name="trash_empty_body">
+        <item quantity="one">Excluir permanentemente %1$d item, suas versões salvas e seus arquivos de recuperação? Não é possível desfazer esta ação.</item>
+        <item quantity="other">Excluir permanentemente %1$d itens, suas versões salvas e seus arquivos de recuperação? Não é possível desfazer esta ação.</item>
+    </plurals>
+    <plurals name="trash_deleted_count">
+        <item quantity="one">%1$d item excluído permanentemente</item>
+        <item quantity="other">%1$d itens excluídos permanentemente</item>
+    </plurals>
+    <string name="trash_move">Mover para a Lixeira</string>
+    <string name="trash_move_one_body">Você pode restaurar este item da Lixeira por até %1$d dias ou excluí-lo permanentemente antes disso.</string>
+    <string name="trash_move_many_body">Você pode restaurar estes itens da Lixeira por até %1$d dias ou excluí-los permanentemente antes disso.</string>
+    <string name="trash_delete_one_body">A Lixeira está desativada. Você tem %1$d segundos para desfazer. Depois disso, este item, suas versões salvas e os arquivos de recuperação serão excluídos.</string>
+    <string name="trash_delete_many_body">A Lixeira está desativada. Você tem %1$d segundos para desfazer. Depois disso, estes itens, suas versões salvas e os arquivos de recuperação serão excluídos.</string>
+    <string name="delete_feedback_trashed">Movido para a Lixeira</string>
+    <string name="delete_feedback_deleted">Item excluído</string>
+    <string name="trash_empty_off_title">A Lixeira está desativada</string>
+    <string name="trash_empty_off_subtitle">Ative para manter os itens excluídos por %1$d dias.</string>
+    <string name="trash_empty_quip_1">Nada aguardando para ser excluído.</string>
+    <string name="trash_empty_quip_2">Nenhum item excluído por aqui.</string>
+    <string name="trash_empty_quip_3">Os itens excluídos ficam aqui por %1$d dias.</string>
+    <string name="trash_empty_quip_4">O Buddy conferiu a lixeira. Continua vazia.</string>
+    <string name="trash_buddy_a11y">Mascote interativo da lixeira vazia. Toque para fazê-lo quicar.</string>
+</resources>

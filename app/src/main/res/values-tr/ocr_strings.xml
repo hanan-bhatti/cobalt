@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ocr_loading_messages">
+        <item>Okuma gözlüğünü unutmuş bir dede gibi pikselleri kısarak süzüyorum...</item>
+        <item>Bir saniye, ekran çözünürlüğünüzle iyi niyetli bir pazarlık yapıyorum.</item>
+        <item>Karakter tanıyıcıya hızlıca bir espresso demliyorum...</item>
+        <item>İşlemci beni yargılamasın diye hızlı okuyormuş gibi yapıyorum.</item>
+        <item>Dijital tipografinin kadim parşömenlerine danışıyorum...</item>
+        <item>Sıkı durun, bunun \'l\', \'I\' mı yoksa \'1\' mi olduğunu çözmeye çalışıyorum.</item>
+        <item>Bu dikdörtgene çok dikkatli bakıyorum. Olağanüstü derin görünüyor.</item>
+        <item>Hecelerin tozunu nazikçe alıp alfabetik sıraya diziyorum.</item>
+        <item>Bunları içimden tiyatral bir vurguyla okuyorum.</item>
+        <item>Lütfen bekleyin. Silikon çiplerin bile bu şaheseri sindirmek için bir saniyeye ihtiyacı var.</item>
+        <item>Her bir pikseli beyaz eldiven titizliğiyle özenle inceliyorum.</item>
+        <item>Saf elektrik, merak ve hafif bir iyimserlikle çalışıyorum.</item>
+        <item>Muhtemelen bu kadar el yazısı olmasına gerek olmayan yazı tiplerini çözüyorum.</item>
+        <item>Çayı dökmeden bu düzeni çözümlemek için zihin jimnastiği yapıyorum.</item>
+        <item>Bunu cuma günü 16.59\'da gelen acil bir e-posta gibi okuyorum.</item>
+        <item>Gözlerinizi yormanıza gerek kalmasın diye küçük yazıları kontrol ediyorum.</item>
+        <item>Dijital hiyeroglifleri gerçek insan kelimelerine çeviriyorum...</item>
+        <item>Önemli bir şeyi yanlış okumamak için acele etmeden inceliyorum.</item>
+        <item>Neredeyse bitti! Sabırla bekleyip ekrana art arda dokunmayanlara güzel sonuçlar gelir.</item>
+        <item>Pikselleri büyük bir özenle ayrıştırıyorum... kesinlikle meme\'lere bakmıyorum.</item>
+        <item>Metninize gerçekten hak ettiği tüm dikkati veriyorum.</item>
+        <item>Pikselleri tek tek sayıyorum... şaka şaka, ama gerçekten çok titiz çalışıyorum.</item>
+        <item>Bir dakika, harfler salonda kendilerine ayrılan koltuklara yerleşiyor.</item>
+        <item>Ekrandaki minik bir lekeyi noktalama işareti sanmadığımızdan emin oluyorum.</item>
+        <item>Bu ekran görüntüsünün derin felsefi anlamını tefekkür ediyorum...</item>
+        <item>Metin motoruna satır aralarını nazikçe nasıl okuyacağını öğretiyorum...</item>
+        <item>Sabır bir erdemdir ve şu an olağanüstü derecede erdemli davranıyorsunuz.</item>
+        <item>Sizin için en iyi hallerini almaları adına son cümleleri parlatıyorum.</item>
+        <item>Çok meşgul ve önemli görünerek harıl harıl çalışıyorum.</item>
+        <item>Sıraya girmeyi reddeden birkaç inatçı kelimeyi çözüyorum.</item>
+    </string-array>
+</resources>

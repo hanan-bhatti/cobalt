@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_style_polaroid">Polaroid</string>
+    <string name="share_style_minimal">Minimalista</string>
+    <string name="share_copied_to_clipboard">Copiado para a área de transferência</string>
+    <string name="share_share_photo_card">Compartilhar cartão da foto</string>
+    <string name="share_framed_photo_with_caption_copies_text">Compartilhar uma foto emoldurada e copiar a legenda.</string>
+    <string name="share_share_original_image">Compartilhar imagem original</string>
+    <string name="share_uncompressed_unaltered_photo_file">Compartilhar o arquivo original.</string>
+    <string name="share_photo_copied">Foto copiada</string>
+    <string name="share_copy_photo">Copiar foto</string>
+    <string name="share_copy_photo_card_to_clipboard">Copiar o cartão da foto.</string>
+    <string name="share_caption_copied">Legenda copiada</string>
+    <string name="share_copy_caption_text">Copiar legenda</string>
+    <string name="share_style_card">Cartão</string>
+    <string name="share_style_list">Lista</string>
+    <string name="share_share_card_image">Compartilhar imagem do cartão</string>
+    <string name="share_visual_card_with_link_copies_url">Compartilhar um cartão e copiar o link.</string>
+    <string name="share_share_text_link">Compartilhar como texto</string>
+    <string name="share_direct_link_url_and_title">Compartilhar o título e a URL.</string>
+    <string name="share_link_copied">Link copiado</string>
+    <string name="share_copy_link">Copiar link</string>
+    <string name="share_style_theatrical">Cinema</string>
+    <string name="share_style_backdrop">Plano de fundo</string>
+    <string name="share_share_movie_card_4k">Compartilhar cartão do filme (4K)</string>
+    <string name="share_share_poster_image">Compartilhar pôster</string>
+    <string name="share_theatrical_2_3_clean_poster_artwork">Compartilhar o pôster original.</string>
+    <string name="share_card_copied">Cartão copiado</string>
+    <string name="share_copy_movie_card">Copiar cartão do filme</string>
+    <string name="share_copy_movie_card_image_to_clipboard">Copiar o cartão como imagem.</string>
+    <string name="share_details_copied">Detalhes copiados</string>
+    <string name="share_copy_movie_details">Copiar detalhes do filme</string>
+    <string name="share_chooser_share_movie_card">Compartilhar cartão do filme</string>
+    <string name="share_chooser_movie_card">Cartão do filme</string>
+    <string name="share_chooser_movie_details">Detalhes do filme</string>
+    <string name="share_movie_style_summary">Cartão %1$s</string>
+    <string name="share_style_document">Documento</string>
+    <string name="share_style_compact">Compacto</string>
+    <string name="share_share_as_markdown_md">Compartilhar como Markdown (.md)</string>
+    <string name="share_clean_file_with_sanitized_title">Compartilhar a nota como arquivo.</string>
+    <string name="share_share_as_text">Compartilhar como texto</string>
+    <string name="share_direct_text_to_messaging_or_notes">Compartilhar a nota como texto simples.</string>
+    <string name="share_text_copied">Texto copiado</string>
+    <string name="share_copy_note_text">Copiar texto da nota</string>
+    <string name="share_chooser_share_note_card">Compartilhar cartão da nota</string>
+    <string name="share_chooser_cobalt_note">Nota do Cobalt</string>
+    <string name="share_chooser_could_not_copy_note_text_to_clipboard">Não foi possível copiar a nota.</string>
+    <string name="share_note_style_summary">Cartão %1$s</string>
+    <string name="share_note_copy_too_large">A nota é grande demais para copiar (cerca de %1$d KB). Compartilhe como Markdown.</string>
+    <plurals name="share_character_count">
+        <item quantity="one">%1$d caractere</item>
+        <item quantity="other">%1$d caracteres</item>
+    </plurals>
+    <string name="share_clip_shared_image">Imagem compartilhada</string>
+    <string name="share_clip_cobalt_link">Link do Cobalt</string>
+    <string name="share_clip_note_markdown">Markdown da nota</string>
+    <string name="share_chooser_note">Compartilhar nota</string>
+    <string name="share_clip_cobalt_image">Imagem do Cobalt</string>
+    <string name="share_movie_tagline">“%1$s”</string>
+    <string name="share_control_tagline">Slogan</string>
+    <string name="share_control_tagline_off">Slogan: Desativado</string>
+    <string name="share_control_dark">Escuro</string>
+    <string name="share_control_light">Claro</string>
+    <string-array name="share_card_taglines">
+        <item>Salvo com o Cobalt antes que a aba fosse fechada para sempre</item>
+        <item>Arquivado no Cobalt. Provavelmente não vou ler, mas pelo menos está salvo</item>
+        <item>Guardado com carinho no Cobalt</item>
+        <item>Guardado no Cobalt para um dia chuvoso</item>
+        <item>Salvo com o Cobalt (meu eu do futuro agradece)</item>
+        <item>Esquecido com segurança no Cobalt</item>
+        <item>Resgatado de 93 abas abertas no navegador pelo Cobalt</item>
+        <item>Cobalt: onde bons links vão descansar</item>
+        <item>Preservado no Cobalt. Offline e tranquilo</item>
+        <item>O Cobalt pegou esse aqui</item>
+        <item>Enviado para o cofre offline do Cobalt</item>
+        <item>Armazenado no Cobalt, a salvo de erros 404</item>
+        <item>O Cobalt salvou isso. O cérebro já pode relaxar</item>
+        <item>Capturado com o Cobalt</item>
+        <item>Guardado no segundo cérebro pelo Cobalt</item>
+        <item>Salvo com o Cobalt porque a memória é um recurso finito</item>
+        <item>Mantido em segurança pelo Cobalt</item>
+        <item>Arquivado para depois no Cobalt</item>
+        <item>Cobalt: porque os favoritos são onde os links vão morrer</item>
+        <item>Salvo com o Cobalt. Zero nuvem, zero enrolação</item>
+        <item>Arquivado offline no Cobalt</item>
+        <item>Salvo com o Cobalt antes que a internet esquecesse</item>
+        <item>Protegido no santuário local do Cobalt</item>
+        <item>Cobalt: uma aba a menos para se preocupar</item>
+        <item>Salvo com o Cobalt. Você vai se agradecer depois</item>
+        <item>Salvo com o Cobalt • Leia quando quiser (ou nunca)</item>
+        <item>Resgatado pelo Cobalt</item>
+        <item>Cobalt: um cantinho tranquilo para mentes curiosas</item>
+        <item>Guardado no bolso com o Cobalt</item>
+        <item>Mais uma joia salva no Cobalt</item>
+        <item>Capturado com o Cobalt para contemplação futura</item>
+        <item>Salvo com o Cobalt. Sem algoritmo envolvido</item>
+        <item>Preservado localmente com o Cobalt</item>
+        <item>Cobalt: acumulação digital, mas com estética</item>
+        <item>Salvo com o Cobalt. Só por garantia</item>
+        <item>Salvo com o Cobalt (com certeza vou ler depois)</item>
+        <item>Bem guardado no Cobalt</item>
+        <item>O Cobalt salvou isso da rolagem infinita</item>
+        <item>Memória offline-first com o Cobalt</item>
+        <item>Guardado no bolso do Cobalt</item>
+        <item>Salvo com o Cobalt para você poder fechar aquela aba</item>
+        <item>Protegido localmente no Cobalt</item>
+        <item>Adicionado à pilha de conhecimento pelo Cobalt</item>
+        <item>Cobalt: para coisas boas demais para perder</item>
+        <item>Capturado na medida com o Cobalt</item>
+        <item>Salvo com o Cobalt • Tranquilidade garantida</item>
+        <item>Guardado no cofre do Cobalt</item>
+        <item>O Cobalt fez uma cópia só para você</item>
+        <item>Acumulado offline no Cobalt</item>
+        <item>Salvo com o Cobalt antes da bateria chegar a 1%</item>
+        <item>Cobalt: seu acervo intelectual offline</item>
+        <item>Fisgado pela rede do Cobalt</item>
+        <item>Salvo com o Cobalt. Sem rastreadores, só bytes</item>
+        <item>Arquivado no Cobalt sem arrependimentos</item>
+        <item>Salvo com o Cobalt • Segundo cérebro satisfeito</item>
+    </string-array>
+</resources>

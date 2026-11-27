@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_action_ocr">OCR</string>
+    <string name="dock_action_note">Nota</string>
+    <string name="dock_action_link">Link</string>
+    <string name="dock_action_hub">Hub</string>
+    <string name="dock_paste_link">Cole um link…</string>
+    <string name="dock_write_note">Escreva uma nota…</string>
+    <string name="dock_clear_input">Limpar campo</string>
+    <string name="dock_paste_clipboard">Colar da área de transferência</string>
+    <string name="dock_save_link">Salvar link</string>
+    <string name="dock_save_note">Salvar nota</string>
+    <string name="dock_link_saved">Já salvo</string>
+    <string name="dock_link_child_saved">Uma página deste site já está salva</string>
+    <string name="dock_link_parent_saved">Este site já está salvo</string>
+    <string name="dock_just_now">Agora mesmo</string>
+    <string name="dock_transcript">TRANSCRIÇÃO</string>
+    <string name="dock_extracted_text">TEXTO EXTRAÍDO</string>
+    <string name="dock_visit_link">Acessar link</string>
+    <string name="dock_copy_preview">Copiar prévia</string>
+    <string name="dock_copy">Copiar</string>
+    <string name="dock_open_link">Abrir link</string>
+    <string name="dock_open_hub">Abrir no Hub</string>
+    <string name="dock_share">Compartilhar</string>
+    <string name="dock_open_cobalt">Abrir no Cobalt</string>
+    <string name="dock_movie">Filme</string>
+    <string name="dock_tv">TV</string>
+    <string name="dock_minutes_ago">há %1$dm</string>
+    <string name="dock_hours_ago">há %1$dh</string>
+    <string name="dock_days_ago">há %1$dd</string>
+    <string name="dock_paste_value">Colar %1$s</string>
+    <string name="dock_media_type_year">%1$s • %2$s</string>
+    <string name="dock_clip_note_preview">Prévia da nota</string>
+    <string name="dock_clip_content">Conteúdo copiado</string>
+</resources>

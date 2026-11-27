@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folio_widget_name">Fólio de Bolso</string>
+    <string name="folio_widget_description">Sua pasta escolhida do Cobalt, com dois itens salvos prontos para abrir.</string>
+    <string name="folio_widget_pinned_folder">PASTA FIXADA</string>
+    <string name="folio_widget_folder_removed">Pasta removida</string>
+    <string name="folio_widget_choose_folder">Escolher pasta</string>
+    <string name="folio_widget_choose_in_app">Escolha uma pasta no Cobalt</string>
+    <string name="folio_widget_empty_folder">Nenhum item salvo</string>
+    <string name="folio_widget_customize">Toque para configurar o Fólio de Bolso.</string>
+    <string name="folio_widget_add_items">Salve um item nesta pasta.</string>
+    <string name="folio_widget_scroll_for_more">Role para ver mais. Toque em um item para abrir.</string>
+    <string name="folio_widget_open_item">Toque em um item para abrir.</string>
+    <string name="folio_widget_preview">Pocket Folio · Toque para escolher uma pasta</string>
+    <string name="folio_widget_choose_for_widget">Escolha uma pasta para o Pocket Folio</string>
+    <string name="folio_widget_add_note">Adicionar uma nota a %1$s</string>
+    <plurals name="folio_widget_open_summary">
+        <item quantity="one">Abrir %1$s, %2$d item</item>
+        <item quantity="other">Abrir %1$s, %2$d itens</item>
+    </plurals>
+    <string name="folio_widget_saved_preview">Prévia salva. Toque para abrir o Cobalt.</string>
+    <string name="folio_widget_refresh">Abra o Cobalt para atualizar o Pocket Folio.</string>
+    <string name="folio_widget_open_folder">Abrir pasta</string>
+    <string name="folio_item_order">Ordem dos itens</string>
+    <string name="folio_order_updated">Atualizados recentemente</string>
+    <string name="folio_order_newest">Salvos mais recentes</string>
+    <string name="folio_order_oldest">Salvos mais antigos</string>
+    <string name="folio_customize_title">Personalizar</string>
+    <string name="folio_customize_help">Escolha uma pasta, cor e ordem de classificação para este Folio. Toque em um item para abri-lo.</string>
+    <string name="folio_pager">Folio %1$d de %2$d · Deslize para alternar</string>
+    <string name="folio_removed_folder">“%1$s” foi removida. Escolha outra pasta.</string>
+    <string name="folio_choose_folder_help">Escolha uma pasta para exibir</string>
+    <string name="folio_color">Cor do Folio</string>
+    <string name="folio_gold">Dourado Folio</string>
+    <string name="folio_color_help">Escolha uma cor para este Folio.</string>
+    <string name="folio_order_help">Escolha quais dois itens aparecem primeiro</string>
+    <string name="folio_preview_description">Prévia do Pocket Folio</string>
+    <plurals name="folio_preview_folder">
+        <item quantity="one">Prévia do Pocket Folio: %1$s, %2$d item.</item>
+        <item quantity="other">Prévia do Pocket Folio: %1$s, %2$d itens.</item>
+    </plurals>
+</resources>
