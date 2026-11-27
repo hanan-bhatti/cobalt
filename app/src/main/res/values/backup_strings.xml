@@ -407,4 +407,23 @@ Keep this outside your backup folder and phone.
     <string name="backup_storage_xml_unsupported">The cloud folder returned an unsupported XML response.</string>
     <string name="backup_storage_response_unsupported">The cloud folder returned an unsupported response.</string>
     <string name="backup_blob_integrity_error">A backup file failed its integrity check. Try another saved backup.</string>
+    <string name="backup_storage_device_folder_unavailable">The save location cannot be opened. Choose the folder again, then retry.</string>
+    <string name="backup_storage_device_folder_duplicates">The folder contains duplicate backup files. Choose a separate folder.</string>
+    <string name="backup_storage_device_folder_wrong_name">The backup folder could not use its requested name. Choose a separate folder.</string>
+    <string name="backup_storage_device_folder_reselect">The backup folder cannot be opened. Choose it again.</string>
+    <string name="backup_storage_device_file_open_failed">The backup file could not be opened. Choose the folder again.</string>
+    <string name="backup_storage_device_folder_create_failed">The backup folder could not be created.</string>
+    <string name="backup_storage_device_folder_read_only">The backup folder is read-only. Choose another folder.</string>
+    <string name="backup_storage_device_file_write_failed">The backup file could not be written. Check folder access.</string>
+    <string name="backup_storage_device_file_create_failed">The backup file could not be created.</string>
+    <string name="backup_storage_device_file_wrong_name">A backup file could not use its requested name. Check for duplicate files, then retry.</string>
+    <string name="backup_storage_device_old_file_delete_failed">An old backup file could not be removed. Check folder access.</string>
+    <string name="backup_storage_device_temp_file_delete_failed">Temporary backup files could not be removed. Check folder access.</string>
+    <string name="backup_storage_cloud_file_empty">The cloud file is empty. Run a backup check.</string>
+    <string name="backup_storage_cloud_listing_empty">The cloud folder listing is empty. Try again.</string>
+    <string name="backup_drafts_stage_failed">Drafts could not be staged. Free device storage, then retry.</string>
+    <string name="backup_section_content">Content</string>
+    <string name="backup_section_folders">Folders</string>
+    <string name="backup_section_extras">Extras</string>
+    <string name="backup_section_preferences">Preferences</string>
 </resources>

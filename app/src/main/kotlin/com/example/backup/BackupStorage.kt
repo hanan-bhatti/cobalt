@@ -98,7 +98,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
     private val directories = hashMapOf("" to root)
     private val listings = HashMap<Uri, MutableMap<String, Document>>()
     init {
-        check(root.entry.directory) { "The save location cannot be opened. Choose the folder again, then retry." }
+        check(root.entry.directory) { throw BackupStateException(R.string.backup_storage_device_folder_unavailable) }
     }
     private fun entry(cursor: android.database.Cursor): BackupEntry {
         val name = cursor.getString(1) ?: throw BackupStorageException("access", R.string.backup_storage_a_backup_file_could_not_be_read)
@@ -119,7 +119,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
         resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {
                 val entry = entry(cursor)
-                check(!result.containsKey(entry.name)) { "The folder contains duplicate backup files. Choose a separate folder." }
+                check(!result.containsKey(entry.name)) { throw BackupStateException(R.string.backup_storage_device_folder_duplicates) }
                 require(result.size < 100000) { throw BackupFormatException(R.string.backup_storage_folder_file_limit) }
                 val id = cursor.getString(0) ?: throw BackupStorageException("access", R.string.backup_storage_a_backup_file_could_not_be_read)
                 result[entry.name] = Document(DocumentsContract.buildDocumentUriUsingTree(dir.uri, id), entry)
@@ -137,25 +137,25 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             val parent=current
             current = directories[prefix] ?: (children(current)[part] ?: if (create)
                 createDocument(current, DocumentsContract.Document.MIME_TYPE_DIR, part)?.let(::metadata)?.also {
-                    check(it.entry.name == part) { "The backup folder could not use its requested name. Choose a separate folder." }
+                    check(it.entry.name == part) { throw BackupStateException(R.string.backup_storage_device_folder_wrong_name) }
                     children(parent)[part] = it
                 } else null)?.also { directories[prefix] = it } ?: return null
-            check(current.entry.directory) { "The backup folder cannot be opened. Choose it again." }
+            check(current.entry.directory) { throw BackupStateException(R.string.backup_storage_device_folder_reselect) }
         }
         return current
     }
     private fun document(path: String): Document? { val parts = safeBackupPath(path); return directory(parts.dropLast(1), false)?.let { children(it)[parts.last()] } }
     override fun read(path: String, limit: Int): ByteArray {
         val doc = document(path) ?: throw BackupStorageException("missing", R.string.backup_storage_a_backup_file_is_missing_try_an)
-        return (resolver.openInputStream(doc.uri) ?: error("The backup file could not be opened. Choose the folder again.")).use { it.readLimited(limit, doc.entry.bytes) }
+        return (resolver.openInputStream(doc.uri) ?: throw BackupStateException(R.string.backup_storage_device_file_open_failed)).use { it.readLimited(limit, doc.entry.bytes) }
     }
     override fun exists(path: String) = document(path)?.entry?.directory == false
     override fun write(path: String, data: ByteArray) {
-        val parts = safeBackupPath(path); val parent = directory(parts.dropLast(1), true) ?: error("The backup folder could not be created.")
+        val parts = safeBackupPath(path); val parent = directory(parts.dropLast(1), true) ?: throw BackupStateException(R.string.backup_storage_device_folder_create_failed)
         val inventory = children(parent)
         if (inventory[parts.last()] != null) throw BackupStorageException("exists", R.string.backup_storage_a_backup_file_already_exists_run_a)
         val pending = createDocument(parent, "application/octet-stream", ".pending-${java.util.UUID.randomUUID()}")
-            ?: error("The backup folder is read-only. Choose another folder.")
+            ?: throw BackupStateException(R.string.backup_storage_device_folder_read_only)
         var promoted = false
         var final: Uri? = null
         fun writeFile(uri: Uri) {
@@ -164,7 +164,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
                     output.write(data); output.flush()
                     try { output.fd.sync() } catch (_: java.io.SyncFailedException) {}
                 }
-            } ?: error("The backup file could not be written. Check folder access.")
+            } ?: throw BackupStateException(R.string.backup_storage_device_file_write_failed)
         }
         try {
             writeFile(pending)
@@ -172,11 +172,11 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
                 catch (_: UnsupportedOperationException) { null }
             if (renamed != null) { promoted = true; final = renamed } else {
                 // Some providers cannot rename. A torn fallback file is rejected by authentication on retry.
-                final = createDocument(parent, "application/octet-stream", parts.last()) ?: error("The backup file could not be created.")
+                final = createDocument(parent, "application/octet-stream", parts.last()) ?: throw BackupStateException(R.string.backup_storage_device_file_create_failed)
                 writeFile(final!!)
             }
             val written = metadata(final!!)
-            check(written.entry.name == parts.last() && !written.entry.directory) { "A backup file could not use its requested name. Check for duplicate files, then retry." }
+            check(written.entry.name == parts.last() && !written.entry.directory) { throw BackupStateException(R.string.backup_storage_device_file_wrong_name) }
             // Retain the updated inventory. Re-listing all files after every object makes a 500-item backup quadratic.
             require(inventory.size < 100000) { throw BackupFormatException(R.string.backup_storage_folder_file_limit) }
             inventory[parts.last()] = written
@@ -190,7 +190,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
         val parts = safeBackupPath(path)
         val parent = directory(parts.dropLast(1), false) ?: return
         val inventory = children(parent)
-        inventory[parts.last()]?.let { check(DocumentsContract.deleteDocument(resolver, it.uri)) { "An old backup file could not be removed. Check folder access." } }
+        inventory[parts.last()]?.let { check(DocumentsContract.deleteDocument(resolver, it.uri)) { throw BackupStateException(R.string.backup_storage_device_old_file_delete_failed) } }
         inventory.remove(parts.last())
     }
     override fun cleanupPending(path: String, cutoff: Long, maximum: Int) {
@@ -200,7 +200,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             name.startsWith(".pending-") && !file.entry.directory && file.entry.modified in 1..cutoff
         }.keys.take(maximum.coerceIn(0, 256))
         for (name in abandoned) {
-            check(DocumentsContract.deleteDocument(resolver, inventory.getValue(name).uri)) { "Temporary backup files could not be removed. Check folder access." }
+            check(DocumentsContract.deleteDocument(resolver, inventory.getValue(name).uri)) { throw BackupStateException(R.string.backup_storage_device_temp_file_delete_failed) }
             inventory.remove(name)
         }
     }
@@ -290,7 +290,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
         return execute(request("GET", path)) {
             if (!it.isSuccessful) failure(it.code, "GET")
             knownDirectories.add(root.toString())
-            val body = it.body ?: error("The cloud file is empty. Run a backup check.")
+            val body = it.body ?: throw BackupStateException(R.string.backup_storage_cloud_file_empty)
             val size = body.contentLength().coerceAtLeast(0)
             transfer(0, size, "Downloading")
             body.byteStream().use { stream -> stream.readLimited(limit, size) { received ->
@@ -340,7 +340,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
             if (response.code == 404) return emptyList()
             if (response.code != 207) failure(response.code, "PROPFIND")
             knownDirectories.add(url(path).toString())
-            val body = response.body ?: error("The cloud folder listing is empty. Try again.")
+            val body = response.body ?: throw BackupStateException(R.string.backup_storage_cloud_listing_empty)
             val length = body.contentLength().coerceAtLeast(0)
             transfer(0, length, "Downloading")
             val bytes = body.byteStream().use { stream -> stream.readLimited(32 * 1024 * 1024, length) { received ->

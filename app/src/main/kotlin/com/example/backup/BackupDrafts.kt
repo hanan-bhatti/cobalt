@@ -80,7 +80,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
     suspend fun export(repo: BackupRepository, boundary: Long, selection: BackupSelection, progress: (Int, Int) -> Unit = { _, _ -> }): List<BackupRecord> {
         val cancellation = currentCoroutineContext()
         val stage = File(context.filesDir, "backup-drafts-${UUID.randomUUID()}")
-        check(stage.mkdirs()) { "Drafts could not be staged. Free device storage, then retry." }
+        check(stage.mkdirs()) { context.getString(com.example.R.string.backup_drafts_stage_failed) }
         val entries = ArrayList<Pair<SavedItem, File>>()
         fun recordFailure(item: SavedItem) {
             if (!selection.includes(item)) return

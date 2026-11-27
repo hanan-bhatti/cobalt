@@ -789,11 +789,16 @@ private fun BackupMetricPill(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("Content", "Folders", "Extras", "Preferences").forEach { label ->
+            listOf(
+                "Content" to R.string.backup_section_content,
+                "Folders" to R.string.backup_section_folders,
+                "Extras" to R.string.backup_section_extras,
+                "Preferences" to R.string.backup_section_preferences
+            ).forEach { (key, label) ->
                 FilterChip(
-                    selected = section == label,
-                    onClick = { section = label },
-                    label = { Text(label) },
+                    selected = section == key,
+                    onClick = { section = key },
+                    label = { Text(stringResource(label)) },
                     shape = CircleShape
                 )
             }
