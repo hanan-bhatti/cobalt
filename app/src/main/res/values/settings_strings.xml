@@ -408,7 +408,7 @@
     <string name="profile_settings_subtitle_providers_text_capture_and_voice_notes">Providers, text capture and voice notes</string>
     <string name="profile_settings_subtitle_screen_edge_handle_instant_ocr_trigger_and_physics">Screen-edge handle, instant OCR trigger, and physics</string>
     <string name="profile_settings_subtitle_preview_personalize_and_place_your_collections">Preview, personalize, and place your collections</string>
-    <string name="profile_settings_subtitle_saved_notes_draft_recovery_trash_saved_history_and_cac">Saved notes, draft recovery, Trash, saved history and cache</string>
+    <string name="profile_settings_subtitle_saved_notes_draft_recovery_trash_saved_history_and_cac">Large items, Trash, saved history and cache</string>
     <string name="profile_settings_subtitle_note_storage_update_and_verification_results">Note storage update and verification results</string>
     <string name="profile_settings_subtitle_local_browser_access_rotating_pin_lan_sync">Local browser access, rotating PIN &amp; LAN sync</string>
     <string name="profile_settings_subtitle_battery_settings_and_background_updates">Battery settings and background updates</string>
@@ -578,4 +578,8 @@
     <string name="ai_model_picker_model_support">%1$s · %2$s</string>
     <string name="appearance_hide_search_tab">Hide Search tab</string>
     <string name="appearance_hide_search_tab_hint">Pull down on Home to search.</string>
+    <string name="typography_preset_compact">Compact</string>
+    <string name="typography_preset_comfortable">Comfortable</string>
+    <string name="typography_preset_reading">Reading</string>
+    <string name="typography_preset_custom">Custom</string>
 </resources>

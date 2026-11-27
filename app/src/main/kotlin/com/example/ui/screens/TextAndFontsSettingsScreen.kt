@@ -197,7 +197,7 @@ internal fun LazyListScope.textFontsSettingsItems(
     }
     item(key = "font_families_and_presets") {
         SettingsGroupLabel(stringResource(R.string.settings_font_families))
-        val presetOptions = TypographyPreset.entries.associate { it.key to it.displayName }
+        val presetOptions = TypographyPreset.entries.associate { it.key to typographyPresetLabel(it) }
         val presetDescriptions = listOf(
             R.string.settings_preset_comfortable_description,
             R.string.settings_preset_compact_description,
@@ -206,7 +206,7 @@ internal fun LazyListScope.textFontsSettingsItems(
         )
         val presetOrder = listOf(TypographyPreset.COMFORTABLE, TypographyPreset.COMPACT, TypographyPreset.READING, TypographyPreset.CUSTOM)
         val presetChoices = presetOrder.mapIndexed { index, preset ->
-            SettingsChoice(preset.key, preset.displayName, stringResource(presetDescriptions[index]))
+            SettingsChoice(preset.key, typographyPresetLabel(preset), stringResource(presetDescriptions[index]))
         }
         val fontSample = stringResource(R.string.settings_font_sample)
         val textChoices = TextFontFamily.entries.map {
@@ -371,3 +371,11 @@ fun TextFontsPreviewCard(typography: CobaltTypography, modifier: Modifier = Modi
         }
     }
 }
+
+@Composable
+private fun typographyPresetLabel(preset: TypographyPreset): String = stringResource(when (preset) {
+    TypographyPreset.COMPACT -> R.string.typography_preset_compact
+    TypographyPreset.COMFORTABLE -> R.string.typography_preset_comfortable
+    TypographyPreset.READING -> R.string.typography_preset_reading
+    TypographyPreset.CUSTOM -> R.string.typography_preset_custom
+})
