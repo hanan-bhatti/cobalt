@@ -144,7 +144,8 @@ fun CaptureDraftRecoveryScreen(onBack: () -> Unit) {
                                 menu = false
                                 exportId = entry.id; exportTitle = entry.title; exportBytes = entry.bytes
                                 exportRecord = entry.record; exportToken = entry.token
-                                exporter.launch(entry.title.filter { it.isLetterOrDigit() || it in " -_" }.take(80).ifBlank { "Recovered draft" } + ".md")
+                                exporter.launch(entry.title.filter { it.isLetterOrDigit() || it in " -_" }.take(80)
+                                    .ifBlank { context.getString(R.string.draft_recovery_file_title) } + ".md")
                             }
                         }
                     }

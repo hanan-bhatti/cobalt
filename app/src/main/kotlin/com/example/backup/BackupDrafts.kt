@@ -42,7 +42,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
         NoteWriteLock.mutex.withLock {
             // Keep the existing hash input stable across releases and app locales.
             val parts = sortedMapOf<String, String>()
-            for (entry in CaptureDraftRecovery(context, database).list()) {
+            for (entry in CaptureDraftRecovery(context, database).list(legacyBackupTitles = true)) {
                 val item = draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type)
                 if (!selection.includes(item)) continue
                 if (entry.problem) return@withLock null

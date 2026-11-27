@@ -143,7 +143,7 @@ class ScreenCaptureService : Service() {
             timeoutRunnable = Runnable {
                 if (!frameCaptured) {
                     frameCaptured = true
-                    callback?.onError("Screen capture timed out.")
+                    callback?.onError(getString(R.string.toast_ocr_capture_activity_screen_capture_timed_out_try_again))
                     cleanup()
                     stopSelf()
                 }
@@ -182,7 +182,8 @@ class ScreenCaptureService : Service() {
 
         } catch (e: Exception) {
             timeoutRunnable?.let { timeoutHandler.removeCallbacks(it) }
-            callback?.onError(e.message ?: "Capture failed")
+            com.example.util.SafeLogger.e("ScreenCaptureService", "Screen capture failed", e)
+            callback?.onError(getString(R.string.capture_screen_capture_failed))
             cleanup()
             stopSelf()
         }

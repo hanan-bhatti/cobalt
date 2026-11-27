@@ -367,4 +367,9 @@
     <string name="editor_disk_save_paused">Edits could not be stored. Editing is paused. Retry Save or export the note before closing. Your original and recovery files are kept.</string>
     <string name="capture_shared_link_title">Shared Link</string>
     <string name="capture_share_media_unavailable">Couldn’t download the media. You can still share its text.</string>
+    <string name="capture_screen_capture_failed">Could not capture the screen. Try again.</string>
+    <string name="draft_recovery_unsaved_note">Unsaved note</string>
+    <string name="draft_recovery_editor_state">Recovered editor state</string>
+    <string name="draft_recovery_saved_title">%1$s (recovered)</string>
+    <string name="draft_recovery_file_title">Recovered draft</string>
 </resources>

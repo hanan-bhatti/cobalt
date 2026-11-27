@@ -2,6 +2,7 @@ package com.example.notes
 
 import android.content.Context
 import android.net.Uri
+import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
@@ -20,15 +21,20 @@ class CaptureDraftRecovery(context: Context,
         val type: SavedItemType = SavedItemType.TEXT, val revision: Long = 0)
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("capture_file_sessions", Context.MODE_PRIVATE)
-    suspend fun list(): List<Entry> = withContext(Dispatchers.IO) {
+    suspend fun list(): List<Entry> = list(legacyBackupTitles = false)
+
+    // Old incremental backups hashed these exact English fallbacks. Scope them to that input.
+    internal suspend fun list(legacyBackupTitles: Boolean): List<Entry> = withContext(Dispatchers.IO) {
         val result = LinkedHashMap<String, Entry>()
+        val unsavedTitle = if (legacyBackupTitles) "Unsaved note" else context.getString(R.string.draft_recovery_unsaved_note)
+        val editorTitle = if (legacyBackupTitles) "Recovered editor state" else context.getString(R.string.draft_recovery_editor_state)
         for ((id, value) in prefs.all) {
             if (value !is String || database.savedItemDao().isItemDeleted(id) == true) continue
             val record = runCatching { JSONObject(value) }.getOrNull()
             val item = database.savedItemDao().getItemById(id)
             val draft = record?.let { runCatching { CaptureDraftStore.metadata(it) }.getOrNull() }
             val title = draft?.title?.ifBlank { null } ?: item?.title?.ifBlank { null }
-                ?: record?.optString("preview")?.take(100)?.ifBlank { null } ?: "Unsaved note"
+                ?: record?.optString("preview")?.take(100)?.ifBlank { null } ?: unsavedTitle
             result[id] = Entry(id, title, record?.optLong("bytes", 0)?.coerceAtLeast(0) ?: 0, value,
                 record?.optString("diskToken")?.takeUnless { it.isBlank() || it == "null" }, problem = record == null,
                 folders = draft?.folders ?: item?.toDomainModel()?.folders.orEmpty(),
@@ -44,7 +50,7 @@ class CaptureDraftRecovery(context: Context,
             val item = database.savedItemDao().getItemById(editor.id)
             val record = JSONObject().put("hash", editor.base.hash).put("bytes", editor.base.bytes)
                 .put("preview", "").put("diskToken", editor.token).put("start", 0).put("end", 0).put("patch", JSONObject.NULL).toString()
-            result[editor.id] = Entry(editor.id, item?.title?.ifBlank { null } ?: "Recovered editor state", editor.bytes, record, editor.token,
+            result[editor.id] = Entry(editor.id, item?.title?.ifBlank { null } ?: editorTitle, editor.bytes, record, editor.token,
                 folders = item?.toDomainModel()?.folders.orEmpty(), type = item?.toDomainModel()?.type ?: SavedItemType.TEXT, revision = editor.revision)
         }
         result.values.toList()
@@ -102,7 +108,8 @@ class CaptureDraftRecovery(context: Context,
             val recovered = try {
                 val saved = source.use { input ->
                 NotePersistence(context, database, store).importLocked(SavedItem(
-                    title = entry.title + " (recovered)", type = if (entry.type == SavedItemType.CODE) SavedItemType.CODE else SavedItemType.TEXT,
+                    title = context.getString(R.string.draft_recovery_saved_title, entry.title),
+                    type = if (entry.type == SavedItemType.CODE) SavedItemType.CODE else SavedItemType.TEXT,
                     content = "", folders = entry.folders), input, allowOversize = true)
                 }
                 // Retain the exclusive live-editor lease until the reference is cleared.
