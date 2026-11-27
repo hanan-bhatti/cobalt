@@ -27,7 +27,7 @@ class GitHubReleaseFeedTest {
         val assets = JSONArray().put(asset("2.2.2", "cobalt-play-v2.2.2.apk", 2))
             .put(asset("2.2.2", "cobalt-foss-v2.2.2.apk", 1))
         val choices = parsePublishedReleases(payload(release("2.2.2", assets))).single().apks
-        assertEquals(listOf("FOSS APK", "Play APK"), choices.map { it.label })
+        assertEquals(listOf(ReleaseApkVariant.Foss, ReleaseApkVariant.Play), choices.map { it.variant })
         assertEquals(listOf(1L, 2L), choices.map { it.id })
     }
     @Test fun incompleteWrongVersionAndUnsafeUrlsNeverBecomeDownloads() {

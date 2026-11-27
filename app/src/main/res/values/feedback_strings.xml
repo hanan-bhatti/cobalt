@@ -303,4 +303,16 @@
     <string name="capture_sheet_choose_gallery">Choose from gallery</string>
     <string name="capture_sheet_take_photo">Take photo</string>
     <string name="share_movie_synopsis_metadata">%1$s synopsis &amp; metadata</string>
+    <string name="release_missing_cache">There are no saved releases to refresh. Try again.</string>
+    <string name="release_rate_limited">GitHub is limiting update checks. Try again later.</string>
+    <string name="release_connection_failed">Could not refresh releases. Check your connection and try again.</string>
+    <string name="release_invalid_data">GitHub returned invalid release data. Try again later.</string>
+    <string name="release_refresh_failed">Could not refresh releases. Try again.</string>
+    <string name="release_apk_unavailable">This APK is no longer available. Refresh the release and try again.</string>
+    <string name="release_http_failed">Could not refresh releases (HTTP %1$d). Try again.</string>
+    <string name="release_no_stable_releases">No published stable releases are available.</string>
+    <string name="release_apk_standard">Download APK</string>
+    <string name="release_apk_foss">FOSS APK</string>
+    <string name="release_apk_play">Play APK</string>
+    <string name="release_apk_with_size">%1$s (%2$s)</string>
 </resources>

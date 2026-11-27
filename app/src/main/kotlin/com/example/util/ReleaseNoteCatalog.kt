@@ -18,7 +18,6 @@
 
 package com.example.util
 
-import java.util.Locale
 import java.net.URI
 
 /**
@@ -34,20 +33,7 @@ data class ChangelogRelease(
     val downloadUrl: String? = null,
     val downloadSizeBytes: Long? = null,
     val apkAssets: List<ReleaseApk> = emptyList()
-) {
-    val formattedSize: String?
-        get() = formatFileSize(downloadSizeBytes)
-}
-
-fun formatFileSize(bytes: Long?): String? {
-    if (bytes == null || bytes <= 0) return null
-    val mb = bytes / (1024.0 * 1024.0)
-    return if (mb >= 1.0) {
-        String.format(Locale.US, "%.1f MB", mb)
-    } else {
-        "${bytes / 1024} KB"
-    }
-}
+)
 
 /** Keep this APK's release text authoritative while retaining GitHub asset links. */
 internal fun mergeBundledReleaseNotes(
@@ -74,7 +60,9 @@ internal fun mergeBundledReleaseNotes(
 }
 
 /** Identity of an uploaded asset supplied by the official GitHub release API. */
-data class ReleaseApk(val id: Long, val name: String, val label: String, val url: String, val sizeBytes: Long)
+data class ReleaseApk(val id: Long, val name: String, val variant: ReleaseApkVariant, val url: String, val sizeBytes: Long)
+
+enum class ReleaseApkVariant { Standard, Foss, Play }
 
 data class PublishedRelease(
     val id: Long, val tag: String, val version: String, val name: String,
@@ -99,12 +87,12 @@ internal fun officialGitHubUrl(url: String, path: String): Boolean = try {
         uri.userInfo == null && uri.rawQuery == null && uri.rawFragment == null && uri.rawPath == path
 } catch (_: Exception) { false }
 
-internal fun expectedApkNames(version: String): List<Pair<String, String>> =
-    if (compareStableVersions(version, "2.3.0") >= 0) listOf("cobalt-v$version.apk" to "Download APK")
-    else listOf("cobalt-foss-v$version.apk" to "FOSS APK", "cobalt-play-v$version.apk" to "Play APK", "cobalt-v$version.apk" to "Download APK")
+internal fun expectedApkNames(version: String): List<Pair<String, ReleaseApkVariant>> =
+    if (compareStableVersions(version, "2.3.0") >= 0) listOf("cobalt-v$version.apk" to ReleaseApkVariant.Standard)
+    else listOf("cobalt-foss-v$version.apk" to ReleaseApkVariant.Foss, "cobalt-play-v$version.apk" to ReleaseApkVariant.Play, "cobalt-v$version.apk" to ReleaseApkVariant.Standard)
 
 internal fun requireReleaseApk(feed: ReleaseFeed, version: String, asset: ReleaseApk): ReleaseApk {
-    if (feed.error != null) error(feed.error)
+    if (feed.error != null) throw ReleaseFeedException(feed.error)
     return feed.releases.singleOrNull { it.version == version }?.apks?.singleOrNull { it == asset }
-        ?: error("This APK is no longer available. Refresh the release and try again.")
+        ?: throw ReleaseFeedException(ReleaseFeedError.ApkUnavailable)
 }

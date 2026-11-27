@@ -49,6 +49,9 @@ import com.example.util.AppVersionManager
 import com.example.util.ChangelogManager
 import com.example.util.ChangelogRelease
 import com.example.util.UpdateCheckResult
+import com.example.util.formatReleaseDate
+import com.example.util.formatReleaseSize
+import com.example.util.localizedMessage
 import com.example.ui.components.ReleaseApkActions
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -80,7 +83,7 @@ fun ReleaseUpdatesScreen(
     var historyStatus by remember { mutableStateOf(context.getString(R.string.release_history_refresh_hint)) }
     fun updateHistoryStatus() {
         val feed = ChangelogManager.lastFeed
-        historyStatus = feed?.error ?: feed?.fetchedAt?.let {
+        historyStatus = feed?.error?.localizedMessage(context) ?: feed?.fetchedAt?.let {
             context.getString(R.string.release_history_checked, SimpleDateFormat("d MMM, h:mm a", Locale.getDefault()).format(Date(it)))
         } ?: context.getString(R.string.release_history_refresh_hint)
     }
@@ -215,8 +218,8 @@ fun ReleaseUpdatesScreen(
                                             )
                                         }
                                         val details = listOfNotNull(
-                                            res.releaseDate.ifBlank { null },
-                                            res.formattedSize
+                                            formatReleaseDate(context, res.releaseDate).ifBlank { null },
+                                            formatReleaseSize(context, res.apkSizeBytes)
                                         ).joinToString(" • ")
                                         if (details.isNotBlank()) {
                                             Text(
@@ -472,7 +475,7 @@ fun ReleaseUpdatesScreen(
                             ) {
                                 if (release.releaseDate.isNotBlank()) {
                                     Text(
-                                        text = release.releaseDate,
+                                        text = formatReleaseDate(context, release.releaseDate),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

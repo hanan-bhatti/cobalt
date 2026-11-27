@@ -33,7 +33,7 @@ internal fun parsePublishedReleases(payload: String): List<PublishedRelease> {
         if (id <= 0 || !validPublishedAt(publishedAt) ||
             !officialGitHubUrl(page, "/hanan-bhatti/cobalt/releases/tag/$tag")) continue
         val assets = item.optJSONArray("assets") ?: JSONArray()
-        val apks = expectedApkNames(version).mapNotNull { (name, label) ->
+        val apks = expectedApkNames(version).mapNotNull { (name, variant) ->
             val matches = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
                 .filter { it.optString("name") == name }
             val asset = matches.singleOrNull() ?: return@mapNotNull null
@@ -42,7 +42,7 @@ internal fun parsePublishedReleases(payload: String): List<PublishedRelease> {
             val url = asset.optString("browser_download_url")
             if (assetId <= 0 || size <= 0 || asset.optString("state") != "uploaded" ||
                 !officialGitHubUrl(url, "/hanan-bhatti/cobalt/releases/download/$tag/$name")) return@mapNotNull null
-            ReleaseApk(assetId, name, label, url, size)
+            ReleaseApk(assetId, name, variant, url, size)
         }
         releases.add(PublishedRelease(id, tag, version, item.optString("name").ifBlank { "Cobalt v$version" },
             publishedAt, item.opt("body") as? String ?: "", page, apks))

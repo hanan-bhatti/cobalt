@@ -12,7 +12,10 @@ import com.example.R
 import com.example.util.CobaltCustomTabsLauncher
 import com.example.util.GitHubReleaseRepository
 import com.example.util.ReleaseApk
-import com.example.util.formatFileSize
+import com.example.util.ReleaseApkVariant
+import com.example.util.ReleaseFeedException
+import com.example.util.formatReleaseSize
+import com.example.util.localizedMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -39,7 +42,7 @@ fun ReleaseApkActions(
                         onDownloadOpened()
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (failure: Exception) {
-                        error = (failure as? IllegalStateException)?.message
+                        error = (failure as? ReleaseFeedException)?.reason?.localizedMessage(context)
                             ?: context.getString(com.example.R.string.release_apk_confirm_failed)
                     }
                     finally { busy = false }
@@ -48,7 +51,13 @@ fun ReleaseApkActions(
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                 else Icon(painterResource(R.drawable.ic_custom_download), null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(asset.label + " (" + formatFileSize(asset.sizeBytes) + ")")
+                val label = stringResource(when (asset.variant) {
+                    ReleaseApkVariant.Standard -> R.string.release_apk_standard
+                    ReleaseApkVariant.Foss -> R.string.release_apk_foss
+                    ReleaseApkVariant.Play -> R.string.release_apk_play
+                })
+                val size = formatReleaseSize(context, asset.sizeBytes)
+                Text(if (size == null) label else stringResource(R.string.release_apk_with_size, label, size))
             }
         }
         if (error != null) Text(error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

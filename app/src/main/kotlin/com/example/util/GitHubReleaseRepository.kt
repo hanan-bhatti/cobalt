@@ -27,8 +27,8 @@ object GitHubReleaseRepository {
                 if (etag != null) request.header("If-None-Match", etag)
                 http.newCall(request.build()).execute().use { response ->
                     val payload = if (response.code == 200) {
-                        val source = response.body?.source() ?: error("Empty response from GitHub")
-                        if (source.request(4 * 1024 * 1024L + 1)) error("Release response is too large")
+                        val source = response.body?.source() ?: throw ReleaseFeedException(ReleaseFeedError.InvalidData)
+                        if (source.request(4 * 1024 * 1024L + 1)) throw ReleaseFeedException(ReleaseFeedError.InvalidData)
                         source.readUtf8()
                     } else ""
                     ReleaseFeedResponse(response.code, payload, response.header("ETag"))

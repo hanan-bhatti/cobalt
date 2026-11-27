@@ -27,6 +27,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +37,8 @@ import com.example.R
 import com.example.ui.screens.ExpressiveMarkdown
 import com.example.util.AppVersionManager
 import com.example.util.ReleaseNote
-import com.example.util.formatFileSize
+import com.example.util.formatReleaseDate
+import com.example.util.formatReleaseSize
 
 /**
  * Modern, clean Material 3 Bottom Sheet notifying user when a new app version is available.
@@ -57,6 +59,7 @@ fun UpdateAvailableBottomSheet(
     onViewChangelogClick: () -> Unit = {},
     sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 ) {
+    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
@@ -98,8 +101,8 @@ fun UpdateAvailableBottomSheet(
                     )
                     val metadata = listOfNotNull(
                         "v$versionName",
-                        releaseDate.ifBlank { null },
-                        formatFileSize(apkSizeBytes)
+                        formatReleaseDate(context, releaseDate).ifBlank { null },
+                        formatReleaseSize(context, apkSizeBytes)
                     ).joinToString(" • ")
                     Text(
                         text = metadata,

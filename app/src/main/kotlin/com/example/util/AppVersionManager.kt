@@ -19,6 +19,7 @@
 package com.example.util
 
 import android.content.Context
+import com.example.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
@@ -35,10 +36,7 @@ sealed class UpdateCheckResult {
         val apkDownloadUrl: String? = null,
         val apkSizeBytes: Long? = null,
         val apkAssets: List<ReleaseApk> = emptyList()
-    ) : UpdateCheckResult() {
-        val formattedSize: String?
-            get() = formatFileSize(apkSizeBytes)
-    }
+    ) : UpdateCheckResult()
 
     data class UpToDate(val latestVersionName: String = "") : UpdateCheckResult()
     data class Error(val message: String) : UpdateCheckResult()
@@ -178,52 +176,19 @@ object AppVersionManager {
     /**
      * Performs a real HTTP network query against GitHub Releases API to check for updates.
      */
-    suspend fun checkOnlineUpdates(context: Context? = null): UpdateCheckResult {
-        if (context == null) return UpdateCheckResult.Error("Open Updates & Changelog to check for releases.")
+    suspend fun checkOnlineUpdates(context: Context): UpdateCheckResult {
         val feed = GitHubReleaseRepository.load(context, allowNetwork = true, forceRefresh = true)
-        if (feed.error != null) return UpdateCheckResult.Error(feed.error)
+        if (feed.error != null) return UpdateCheckResult.Error(feed.error.localizedMessage(context))
         val latest = feed.releases.firstOrNull()
-            ?: return UpdateCheckResult.Error("No published stable releases are available.")
+            ?: return UpdateCheckResult.Error(context.getString(R.string.release_no_stable_releases))
         if (compareStableVersions(latest.version, currentVersionName) <= 0) return UpdateCheckResult.UpToDate(currentVersionName)
         val single = latest.apks.singleOrNull()
         return UpdateCheckResult.UpdateAvailable(
             latestVersionName = latest.version, releaseName = latest.name,
-            releaseDate = formatIsoDate(latest.publishedAt), releaseUrl = latest.htmlUrl,
+            releaseDate = latest.publishedAt.substringBefore('T'), releaseUrl = latest.htmlUrl,
             releaseNotes = latest.notes, apkDownloadUrl = single?.url, apkSizeBytes = single?.sizeBytes,
             apkAssets = latest.apks
         )
-    }
-
-    private fun formatIsoDate(isoString: String): String {
-        if (isoString.isBlank()) return ""
-        return try {
-            val datePart = isoString.substringBefore("T")
-            val parts = datePart.split("-")
-            if (parts.size == 3) {
-                val year = parts[0]
-                val month = when (parts[1].toIntOrNull()) {
-                    1 -> "Jan"
-                    2 -> "Feb"
-                    3 -> "Mar"
-                    4 -> "Apr"
-                    5 -> "May"
-                    6 -> "Jun"
-                    7 -> "Jul"
-                    8 -> "Aug"
-                    9 -> "Sep"
-                    10 -> "Oct"
-                    11 -> "Nov"
-                    12 -> "Dec"
-                    else -> parts[1]
-                }
-                val day = parts[2].toIntOrNull()?.toString() ?: parts[2]
-                "$month $day, $year"
-            } else {
-                datePart
-            }
-        } catch (_: Exception) {
-            isoString
-        }
     }
 
     /**
