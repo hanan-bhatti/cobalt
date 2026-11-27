@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** One bounded consumer serializes live edits and IO; the native View keeps only a viewport. */
-class DiskEditorSession internal constructor(private val scope: CoroutineScope, private val model: DiskTextModel) {
+class DiskEditorSession internal constructor(private val scope: CoroutineScope, private val model: DiskTextModel,
+    private val failureMessage: () -> String
+) {
     data class State(val revision: Long, val characters: Int, val bytes: Long, val anchor: Int, val caret: Int,
         val canUndo: Boolean, val canRedo: Boolean, val error: String? = null)
     private class Command(val editRevision: Long? = null, val action: (DiskTextModel) -> Any?,
@@ -92,7 +94,7 @@ class DiskEditorSession internal constructor(private val scope: CoroutineScope, 
     }
     private suspend fun failed(error: Throwable) {
         failure = error
-        val message = "Edits could not be stored. Editing is paused; retry Save or export before closing. Original and recovery files are retained."
+        val message = failureMessage()
         mutable.value = state(message)
         withContext(Dispatchers.Main.immediate) { onFailure?.invoke(message) }
     }

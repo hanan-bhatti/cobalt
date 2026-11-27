@@ -74,7 +74,7 @@ class SectionDraftStore(context: Context, private val persistenceFactory: (Conte
         val saved = NoteWriteLock.mutex.withLock {
             store.open(key(id), entry.hash).use { input ->
                 persistenceFactory(context).importLocked(com.example.data.model.SavedItem(id = recoveryId,
-                    title = "Recovered section draft", type = com.example.data.model.SavedItemType.TEXT, content = ""), input,
+                    title = context.getString(com.example.R.string.editor_recovered_section_draft_title), type = com.example.data.model.SavedItemType.TEXT, content = ""), input,
                     allowOversize = true)
             }
         }

@@ -36,7 +36,9 @@ class DiskMarkdownViewTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val model = DiskTextModel.open(source, ref, File(directory, "append"), File(directory, "state"), HostTestNoteFileOperations,
             release = { released.set(true) })
-        val session = DiskEditorSession(scope, model)
+        val session = DiskEditorSession(scope, model) {
+            activity.get().getString(com.example.R.string.editor_disk_save_paused)
+        }
         val document = ContinuousNoteDocument(Content(""), source.size, session)
         val view = DiskMarkdownView(activity.get())
         init {

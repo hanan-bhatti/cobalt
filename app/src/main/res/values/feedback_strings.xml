@@ -362,4 +362,9 @@
     <string name="survey_reaction_poorly">Poorly</string>
     <string name="survey_reaction_mixed">Mixed</string>
     <string name="survey_reaction_well">Well</string>
+    <string name="capture_recognized_transcription">Transcription: %1$s</string>
+    <string name="editor_recovered_section_draft_title">Recovered section draft</string>
+    <string name="editor_disk_save_paused">Edits could not be stored. Editing is paused. Retry Save or export the note before closing. Your original and recovery files are kept.</string>
+    <string name="capture_shared_link_title">Shared Link</string>
+    <string name="capture_share_media_unavailable">Couldn’t download the media. You can still share its text.</string>
 </resources>

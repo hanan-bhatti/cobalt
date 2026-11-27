@@ -127,7 +127,9 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     if (source.diskToken == null || model.status.revision == source.checkpointRevision) {
                         model.select(source.caretStart.coerceIn(0, model.status.characters), source.caretEnd.coerceIn(0, model.status.characters))
                     }
-                    val disk = DiskEditorSession(scope, model)
+                    val disk = DiskEditorSession(scope, model) {
+                        context.getString(com.example.R.string.editor_disk_save_paused)
+                    }
                     return@withContext ContinuousNoteDocument(io.github.rosemoe.sora.text.Content(""), model.status.bytes, disk, token).also {
                         it.restoredRevision(model.status.revision); it.savedRevision = source.checkpointRevision
                         it.selectionStart = model.status.selection.anchor

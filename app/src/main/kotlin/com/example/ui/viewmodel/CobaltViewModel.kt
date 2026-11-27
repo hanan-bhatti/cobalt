@@ -995,7 +995,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 val item = when {
                     mimeType?.startsWith("text/") == true && textContent != null -> {
                         val url = withContext(Dispatchers.Default) { com.example.utils.ClipboardUrlHelper.parseUrl(textContent) }
-                        if (url != null) SavedItem(type = SavedItemType.LINK, title = subject?.takeIf { it.isNotBlank() } ?: "Shared Link", content = url)
+                        if (url != null) SavedItem(type = SavedItemType.LINK, title = subject?.takeIf { it.isNotBlank() } ?: context.getString(com.example.R.string.capture_shared_link_title), content = url)
                         else {
                             val code = textContent.contains("class ") || textContent.contains("fun ") || textContent.contains("import ")
                             val note = SavedItem(type = if (code) SavedItemType.CODE else SavedItemType.TEXT,
@@ -1293,7 +1293,8 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
             } catch (e: Exception) {
                 if (revision == imageRequestRevision && _activeCaptureItem.value?.id == item.id)
-                    _ocrError.value = e.message ?: context.getString(com.example.R.string.capture_image_extract_failed)
+                    _ocrError.value = (e as? com.example.data.remote.ai.AiFailure)?.message
+                        ?: context.getString(com.example.R.string.capture_image_extract_failed)
             } finally { if (revision == imageRequestRevision) _isOcrLoading.value = false }
         }
     }
@@ -1312,7 +1313,8 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
             } catch (e: Exception) {
                 if (revision == imageRequestRevision && _activeCaptureItem.value?.id == item.id)
-                    _ocrError.value = e.message ?: context.getString(com.example.R.string.capture_image_extract_failed)
+                    _ocrError.value = (e as? com.example.data.remote.ai.AiFailure)?.message
+                        ?: context.getString(com.example.R.string.capture_image_extract_failed)
             } finally { if (revision == imageRequestRevision) _isOcrLoading.value = false }
         }
     }
@@ -2316,7 +2318,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                                         val updatedFolders = if (finalItem.folders.isNotEmpty()) (existing.folders + finalItem.folders).distinct() else existing.folders
                                         val restored = existing.copy(
                                             folders = updatedFolders,
-                                            title = if (finalItem.title.isNotBlank() && finalItem.title != "Shared Link" && finalItem.title != "Untitled Link") finalItem.title else existing.title,
+                                            title = finalItem.title.takeIf { title ->
+                                                title.isNotBlank() && title !in setOf(
+                                                    context.getString(com.example.R.string.capture_shared_link_title),
+                                                    fallbacks.untitledLink,
+                                                    "Shared Link", "Untitled Link" // Titles from older capture drafts.
+                                                )
+                                            } ?: existing.title,
                                             updatedAt = System.currentTimeMillis()
                                         )
                                         val saved = repository.saveItem(restored)
@@ -2722,7 +2730,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     shareLocalFile(destFile, item, context)
                 } catch (e: Exception) {
                     _shareDownloadProgress.value = null
-                    showToast(context.getString(com.example.R.string.feedback_share_download_failed, e.message.orEmpty()))
+                    showToast(context.getString(com.example.R.string.capture_share_media_unavailable))
                     shareAsText(item, context)
                 }
             }

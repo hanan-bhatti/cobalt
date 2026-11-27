@@ -210,6 +210,7 @@ fun HomeScreen(
     var isFabExpanded by remember { mutableStateOf(false) }
     val isRecentCapturesExpanded by viewModel.isRecentCapturesExpanded.collectAsState()
 
+    val context = LocalContext.current
     val speechRecognizerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -221,8 +222,8 @@ fun HomeScreen(
                 viewModel.startManualCapture(SavedItemType.AUDIO)
                 viewModel.updateActiveCaptureItem { item ->
                     item.copy(
-                        title = "Voice Memo",
-                        content = "Transcription: $recognizedText"
+                        title = context.getString(R.string.global_expanding_fab_voice_memo),
+                        content = context.getString(R.string.capture_recognized_transcription, recognizedText)
                     )
                 }
                 viewModel.saveActiveItem()
@@ -230,7 +231,6 @@ fun HomeScreen(
         }
     }
     val focusManager = LocalFocusManager.current
-    val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("draft_prefs", android.content.Context.MODE_PRIVATE) }
     var showSearchPageOverlay by remember { mutableStateOf(false) }
 
