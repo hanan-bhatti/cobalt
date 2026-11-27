@@ -225,10 +225,12 @@ fun AdaptiveRemindersSettingsScreen(
                 item {
                     SettingsGroupLabel(stringResource(R.string.reminders_test_and_reset))
                     ExpressiveSettingsGroup {
-                        ExpressiveSettingsNavigationItem(
+                        ExpressiveSettingsActionItem(
                             title = stringResource(R.string.reminders_send_test_reminder),
+                            actionLabel = stringResource(R.string.settings_action_send),
                             subtitle = stringResource(R.string.reminders_send_a_notification_if_an_eligible_item_is_av),
-                        onClick = {
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_send) },
+                            onClick = {
                                 coroutineScope.launch {
                                     val candidate = withContext(Dispatchers.Default) {
                                         AdaptiveReminderEngine.selectBestCandidate(context, allItems)

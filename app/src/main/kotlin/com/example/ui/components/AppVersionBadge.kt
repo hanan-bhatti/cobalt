@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import com.example.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

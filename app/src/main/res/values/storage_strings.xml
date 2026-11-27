@@ -244,4 +244,5 @@
     </plurals>
     <string name="storage_unattached_hold_clear">Hold to delete (5 s)</string>
     <string name="storage_unattached_hold_clear_description">Hold for five seconds to delete unattached files</string>
+    <string name="storage_clean">Clean</string>
 </resources>

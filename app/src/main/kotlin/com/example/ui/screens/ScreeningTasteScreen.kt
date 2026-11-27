@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.MainActivity
 import com.example.media.recommendation.*
+import com.example.ui.components.ExpressiveSettingsActionItem
 import com.example.ui.components.ExpressiveSettingsNavigationItem
 import com.example.ui.components.NoteSettingsPage
 import com.example.ui.viewmodel.CobaltViewModel
@@ -259,8 +260,17 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     trailingBadge = blocked.size.toString(), subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_review_skipped_suggestions), leadingIcon = { TasteIcon(R.drawable.ic_widget_hidden_titles) }) }
                 if (snapshot.history.isNotEmpty()) item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_learning_history), { go("history") },
                     subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_your_recent_changes), leadingIcon = { TasteIcon(R.drawable.ic_custom_history) }) }
-                item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_taste_screen_reset_feedback), { resetDialog = true }, enabled = !busy,
-                    subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_keep_saved_ratings_and_progress), leadingIcon = { TasteIcon(R.drawable.ic_custom_undo) }) }
+                item {
+                    ExpressiveSettingsActionItem(
+                        title = stringResource(com.example.R.string.nav_screening_taste_screen_reset_feedback),
+                        actionLabel = stringResource(R.string.settings_action_reset),
+                        onClick = { resetDialog = true },
+                        destructive = true,
+                        enabled = !busy,
+                        subtitle = stringResource(com.example.R.string.screening_taste_screen_subtitle_keep_saved_ratings_and_progress),
+                        leadingIcon = { TasteIcon(R.drawable.ic_custom_undo) }
+                    )
+                }
             }
             "history" -> {
                 if (snapshot.history.isEmpty()) item { Text(stringResource(R.string.screening_taste_screen_no_learning_history_yet_feedback_changes_will_appear_he), style = MaterialTheme.typography.bodyMedium) }

@@ -48,6 +48,7 @@ import com.example.R
 import com.example.data.repository.SettingsRepository
 import com.example.ui.components.CollapsibleCommonTopBar
 import com.example.ui.components.ExpressiveSettingsGroup
+import com.example.ui.components.ExpressiveSettingsActionItem
 import com.example.ui.components.ExpressiveSettingsNavigationItem
 import com.example.ui.components.ExpressiveSettingsSwitchItem
 import com.example.ui.components.SettingsIconBadge
@@ -140,11 +141,15 @@ internal fun SideDockAccessRows(
 ) {
     ExpressiveSettingsGroup {
         if (!overlayAllowed) {
-            ExpressiveSettingsNavigationItem(
+            ExpressiveSettingsActionItem(
                 title = stringResource(R.string.settings_dock_permission),
+                actionLabel = stringResource(R.string.settings_action_open),
+                actionIcon = R.drawable.ic_custom_link_external,
                 subtitle = stringResource(R.string.settings_dock_permission_description),
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_lock) },
-                onClick = onRequestPermission, shape = connectedPillShape(0, 1), compact = true,
+                onClick = onRequestPermission,
+                shape = connectedPillShape(0, 1),
+                compact = true,
                 modifier = Modifier.testTag("side_dock_permission")
             )
         } else {
@@ -182,6 +187,14 @@ internal fun SideDockSlider(
     enabled: Boolean = true
 ) {
     val current = value.coerceIn(range)
+    val sliderState = key(range) {
+        rememberSliderState(value = current, trackRange = range)
+    }
+    LaunchedEffect(current) {
+        if (sliderState.value != current) {
+            sliderState.value = current
+        }
+    }
     Box(modifier.fillMaxWidth().height(48.dp).semantics {
         contentDescription = title
         stateDescription = valueDisplay
@@ -192,13 +205,20 @@ internal fun SideDockSlider(
             if (!enabled || next == current) false else { onValueChanged(next); true }
         }
     }, contentAlignment = Alignment.Center) {
-        Slider(value = current, onValueChange = onValueChanged, valueRange = range, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
+        Slider(
+            state = sliderState,
+            onValueChange = {
+                sliderState.value = it
+                onValueChanged(it)
+            },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
+        )
     }
 }
 
 @Composable
-internal fun rememberSystemAnimationsEnabled(): Boolean {
+fun rememberSystemAnimationsEnabled(): Boolean {
     val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
     fun isEnabled() = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     var enabled by remember(resolver) { mutableStateOf(isEnabled()) }

@@ -333,54 +333,38 @@ fun WebCompanionSettingsScreen(
                 )
 
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem(
+                    ExpressiveSettingsActionItem(
                         title = stringResource(com.example.R.string.web_companion_settings_screen_title_rotating_4_digit_pin),
+                        actionLabel = stringResource(R.string.settings_action_rotate),
                         subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_fresh_pin_generated_on_every_server_start_and_rotation),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_lock),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_rotate_right) },
+                        enabled = isRunning,
                         onClick = {
                             if (isRunning) {
                                 viewModel.rotateWebCompanionPin()
                                 Toast.makeText(context, com.example.R.string.toast_web_companion_settings_screen_pin_rotated, Toast.LENGTH_SHORT).show()
                             }
                         },
-                        shape = connectedPillShape(0, 3)
+                        shape = connectedPillShape(0, 3),
+                        compact = true
                     )
 
-                    ExpressiveSettingsNavigationItem(
+                    ExpressiveSettingsInfoItem(
                         title = stringResource(com.example.R.string.web_companion_settings_screen_title_brute_force_lockout),
                         subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_5_failed_attempts_triggers_an_automatic_10_minute_ip_b),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_privacy),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        onClick = {},
-                        shape = connectedPillShape(1, 3)
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_shield_done) },
+                        statusBadge = stringResource(R.string.settings_info_active),
+                        shape = connectedPillShape(1, 3),
+                        compact = true
                     )
 
-                    ExpressiveSettingsNavigationItem(
+                    ExpressiveSettingsInfoItem(
                         title = stringResource(com.example.R.string.web_companion_settings_screen_title_active_editor_conflict_lock),
                         subtitle = stringResource(com.example.R.string.web_companion_settings_screen_subtitle_notes_currently_open_in_mobile_editor_are_locked_from),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_edit),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        onClick = {},
-                        shape = connectedPillShape(2, 3)
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_edit) },
+                        statusBadge = stringResource(R.string.settings_info_active),
+                        shape = connectedPillShape(2, 3),
+                        compact = true
                     )
                 }
             }

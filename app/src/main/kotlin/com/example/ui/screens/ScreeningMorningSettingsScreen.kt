@@ -84,12 +84,22 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                     else context.startActivity(if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                         else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}")))
                 }, subtitle = stringResource(com.example.R.string.screening_morning_settings_screen_subtitle_ask_about_your_saved_picks), shape = connectedPillShape(0, 3))
-                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_morning_settings_screen_morning_time), {
-                    TimePickerDialog(context, { _, h, m ->
-                        if (h in 5..11) { hour = h; minute = m; schedule { store.hour = h; store.minute = m } }
-                        else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_choose_a_morning_time_between_5_00_and_11_59, Toast.LENGTH_LONG).show()
-                    }, hour, minute, android.text.format.DateFormat.is24HourFormat(context)).show()
-                }, trailingBadge = String.format(Locale.getDefault(), "%02d:%02d", hour, minute), subtitle = stringResource(com.example.R.string.screening_morning_settings_screen_subtitle_local_time_android_may_deliver_a_little_later), shape = connectedPillShape(1, 3), enabled = enabled)
+                ExpressiveSettingsActionItem(
+                    title = stringResource(com.example.R.string.nav_screening_morning_settings_screen_morning_time),
+                    actionLabel = stringResource(R.string.settings_action_change),
+                    onClick = {
+                        TimePickerDialog(context, { _, h, m ->
+                            if (h in 5..11) { hour = h; minute = m; schedule { store.hour = h; store.minute = m } }
+                            else Toast.makeText(context, com.example.R.string.toast_screening_morning_settings_screen_choose_a_morning_time_between_5_00_and_11_59, Toast.LENGTH_LONG).show()
+                        }, hour, minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+                    },
+                    supportingBadge = String.format(Locale.getDefault(), "%02d:%02d", hour, minute),
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_clock) },
+                    subtitle = stringResource(com.example.R.string.screening_morning_settings_screen_subtitle_local_time_android_may_deliver_a_little_later),
+                    shape = connectedPillShape(1, 3),
+                    enabled = enabled,
+                    compact = true
+                )
                 ExpressiveSettingsSwitchItem(stringResource(com.example.R.string.reminders_include_weekends), weekends, { value -> weekends = value; schedule { store.weekends = value } }, enabled = enabled, shape = connectedPillShape(2, 3))
             }
         }
@@ -112,7 +122,18 @@ fun ScreeningMorningSettingsScreen(onNavigateBack: () -> Unit) {
                 }
             }) { Text(stringResource(R.string.screening_morning_settings_screen_preview_notification)) }
         }
-        item { ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_screening_morning_settings_screen_reset_recommendation_learning), { reset = true }, enabled = !busy, subtitle = stringResource(com.example.R.string.screening_morning_settings_screen_subtitle_your_saved_titles_and_progress_are_kept)) }
+        item {
+            ExpressiveSettingsActionItem(
+                title = stringResource(com.example.R.string.nav_screening_morning_settings_screen_reset_recommendation_learning),
+                actionLabel = stringResource(R.string.settings_action_reset),
+                onClick = { reset = true },
+                destructive = true,
+                enabled = !busy,
+                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_undo) },
+                subtitle = stringResource(com.example.R.string.screening_morning_settings_screen_subtitle_your_saved_titles_and_progress_are_kept),
+                compact = true
+            )
+        }
     }
     if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text(stringResource(R.string.screening_morning_settings_screen_reset_recommendation_learning)) },
         text = { Text(stringResource(R.string.screening_morning_settings_screen_clear_local_preferences_hidden_picks_and_pauses_your_sa)) },

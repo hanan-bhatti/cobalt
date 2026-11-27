@@ -92,15 +92,18 @@ fun NoteMaintenanceScreen(manager: NoteStorageManager, onBack: () -> Unit) {
         item {
             Spacer(modifier = Modifier.height(18.dp))
             ExpressiveSettingsGroup {
-                ExpressiveSettingsNavigationItem(
+                ExpressiveSettingsActionItem(
                     title = stringResource(R.string.storage_app_cache),
+                    actionLabel = stringResource(if (clearableCache > 0L) R.string.settings_action_clear else R.string.storage_clean),
                     subtitle = if (clearableCache > 0L) {
                         stringResource(R.string.storage_clear_preview_cache_1_s, formatNoteSize(context, clearableCache))
                     } else {
                         stringResource(R.string.storage_cache_is_clean)
                     },
-                    trailingBadge = formatNoteSize(context, currentReport.cache),
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_sparkle) },
+                    supportingBadge = formatNoteSize(context, currentReport.cache),
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_eraser) },
+                    destructive = clearableCache > 0L,
+                    enabled = !busy && clearableCache > 0L,
                     shape = connectedPillShape(0, 2),
                     compact = true,
                     onClick = {
@@ -113,15 +116,17 @@ fun NoteMaintenanceScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                     }
                 )
 
-                ExpressiveSettingsNavigationItem(
+                ExpressiveSettingsActionItem(
                     title = stringResource(R.string.storage_app_database),
+                    actionLabel = stringResource(if (freeDb > 0L) R.string.settings_action_optimize else R.string.storage_clean),
                     subtitle = if (freeDb > 0L) {
                         stringResource(R.string.storage_optimize_database_up_to_1_s, formatNoteSize(context, freeDb))
                     } else {
                         stringResource(R.string.storage_database_is_optimized)
                     },
-                    trailingBadge = formatNoteSize(context, currentReport.database),
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_storage) },
+                    supportingBadge = formatNoteSize(context, currentReport.database),
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_database_optimize) },
+                    enabled = !busy && freeDb > 0L,
                     shape = connectedPillShape(1, 2),
                     compact = true,
                     onClick = {
@@ -224,7 +229,7 @@ private fun DeepCleanupCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_delete),
+                            painter = painterResource(id = R.drawable.ic_storage_broom),
                             contentDescription = null,
                             tint = colors.error,
                             modifier = Modifier.size(22.dp)

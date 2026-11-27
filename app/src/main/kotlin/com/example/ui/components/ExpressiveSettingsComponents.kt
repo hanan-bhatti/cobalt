@@ -1,18 +1,25 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import com.example.ui.viewmodel.CobaltViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -43,11 +49,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -64,9 +73,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -371,6 +382,57 @@ fun ExpressiveSettingsSwitchItem(
 }
 
 /**
+ * Shared connected-row inner layout for settings navigation, action, and info rows.
+ */
+@Composable
+private fun ExpressiveSettingsRowContent(
+    title: String,
+    subtitle: String?,
+    leadingIcon: (@Composable () -> Unit)?,
+    enabled: Boolean,
+    compact: Boolean,
+    trailing: @Composable RowScope.() -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 14.dp)
+    ) {
+        if (leadingIcon != null) {
+            Box(
+                modifier = Modifier.size(if (compact) 40.dp else 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                leadingIcon()
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                fontWeight = if (compact) FontWeight.Medium else FontWeight.SemiBold,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                )
+            }
+        }
+
+        trailing()
+    }
+}
+
+/**
  * Clickable Navigation Item inside a capsule group with chevron indicator.
  */
 @Composable
@@ -393,41 +455,13 @@ fun ExpressiveSettingsNavigationItem(
         shape = shape,
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 14.dp)
+        ExpressiveSettingsRowContent(
+            title = title,
+            subtitle = subtitle,
+            leadingIcon = leadingIcon,
+            enabled = enabled,
+            compact = compact
         ) {
-            if (leadingIcon != null) {
-                Box(
-                    modifier = Modifier.size(if (compact) 40.dp else 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    leadingIcon()
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                    fontWeight = if (compact) FontWeight.Medium else FontWeight.SemiBold,
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                }
-            }
-
             if (trailingContent != null) {
                 trailingContent()
             } else if (trailingBadge != null) {
@@ -438,18 +472,18 @@ fun ExpressiveSettingsNavigationItem(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = CircleShape
-                ) {
-                    Text(
-                        text = trailingBadge,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = trailingBadge,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
 
@@ -459,6 +493,161 @@ fun ExpressiveSettingsNavigationItem(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(if (compact) 24.dp else 18.dp)
             )
+        }
+    }
+}
+
+/**
+ * Connected button-like row inside a capsule group for immediate actions, confirmations,
+ * system pickers, and external intents. Uses a tonal action pill instead of a navigation chevron.
+ */
+@Composable
+fun ExpressiveSettingsActionItem(
+    title: String,
+    actionLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    supportingBadge: String? = null,
+    actionIcon: Int? = null,
+    destructive: Boolean = false,
+    shape: Shape = RoundedCornerShape(24.dp),
+    enabled: Boolean = true,
+    compact: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    LaunchedEffect(isPressed) {
+        if (isPressed && enabled) {
+            HapticManager.performClick(context, haptic)
+        }
+    }
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.98f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "actionRowScale"
+    )
+
+    val pillContainer = when {
+        !enabled -> colors.surfaceContainerHigh
+        destructive -> colors.errorContainer.copy(alpha = 0.72f)
+        else -> colors.primaryContainer
+    }
+    val pillContent = when {
+        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+        destructive -> colors.error
+        else -> colors.onPrimaryContainer
+    }
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        color = if (compact) colors.surfaceContainerLow else colors.surfaceContainer,
+        shape = shape,
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .semantics { role = Role.Button }
+    ) {
+        ExpressiveSettingsRowContent(
+            title = title,
+            subtitle = subtitle,
+            leadingIcon = leadingIcon,
+            enabled = enabled,
+            compact = compact
+        ) {
+            if (!supportingBadge.isNullOrBlank()) {
+                Text(
+                    text = supportingBadge,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.5f),
+                    maxLines = 1
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = pillContainer,
+                contentColor = pillContent
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    if (actionIcon != null) {
+                        Icon(
+                            painter = painterResource(id = actionIcon),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Non-interactive informational row inside a capsule group without navigation chevrons.
+ */
+@Composable
+fun ExpressiveSettingsInfoItem(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    statusBadge: String? = null,
+    shape: Shape = RoundedCornerShape(24.dp),
+    compact: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = if (compact) colors.surfaceContainerLow else colors.surfaceContainer,
+        shape = shape,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        ExpressiveSettingsRowContent(
+            title = title,
+            subtitle = subtitle,
+            leadingIcon = leadingIcon,
+            enabled = true,
+            compact = compact
+        ) {
+            if (!statusBadge.isNullOrBlank()) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = statusBadge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -964,11 +1153,21 @@ fun ExpressiveSettingsSliderItem(
 
             Spacer(modifier = Modifier.height(4.dp))
 
+            val sliderState = key(steps, valueRange) {
+                rememberSliderState(value = value, steps = steps, trackRange = valueRange)
+            }
+            LaunchedEffect(value) {
+                if (sliderState.value != value) {
+                    sliderState.value = value
+                }
+            }
+
             Slider(
-                value = value,
-                onValueChange = onValueChange,
-                valueRange = valueRange,
-                steps = steps,
+                state = sliderState,
+                onValueChange = {
+                    sliderState.value = it
+                    onValueChange(it)
+                },
                 onValueChangeFinished = onValueChangeFinished,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1173,17 +1372,25 @@ fun ExpressiveTypographySliderItem(
                     }
                 }
 
+                val sliderState = key(steps, valueRange) {
+                    rememberSliderState(value = value, steps = steps, trackRange = valueRange)
+                }
+                LaunchedEffect(value) {
+                    if (sliderState.value != value) {
+                        sliderState.value = value
+                    }
+                }
+
                 Slider(
-                    value = value,
+                    state = sliderState,
                     onValueChange = { newVal ->
+                        sliderState.value = newVal
                         if (newVal != lastHapticValue) {
                             HapticManager.performSwipeTick(context)
                             lastHapticValue = newVal
                         }
                         onValueChange(newVal)
                     },
-                    valueRange = valueRange,
-                    steps = steps,
                     enabled = enabled,
                     onValueChangeFinished = onValueChangeFinished,
                     modifier = Modifier

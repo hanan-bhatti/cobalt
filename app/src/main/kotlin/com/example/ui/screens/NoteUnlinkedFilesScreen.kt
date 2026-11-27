@@ -126,24 +126,26 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
 
                 ExpressiveSettingsGroup {
                     val hasCleanable = removableBytes > 0L
-                    ExpressiveSettingsNavigationItem(
+                    ExpressiveSettingsActionItem(
                         title = stringResource(
                             if (hasCleanable) R.string.storage_unattached_clean_action
                             else R.string.storage_unattached_all_clear_title
                         ),
+                        actionLabel = stringResource(if (hasCleanable) R.string.settings_action_clean else R.string.storage_clean),
                         subtitle = if (hasCleanable) {
                             stringResource(R.string.storage_unattached_clean_action_sub, formatNoteSize(context, removableBytes))
                         } else {
                             stringResource(R.string.storage_unattached_empty)
                         },
-                        trailingBadge = if (hasCleanable) formatNoteSize(context, removableBytes) else null,
+                        supportingBadge = if (hasCleanable) formatNoteSize(context, removableBytes) else null,
                         leadingIcon = {
                             SettingsIconBadge(
-                                icon = if (hasCleanable) R.drawable.ic_custom_sparkle else R.drawable.ic_custom_check,
+                                icon = if (hasCleanable) R.drawable.ic_storage_broom else R.drawable.ic_custom_check,
                                 containerColor = if (hasCleanable) colors.errorContainer.copy(alpha = 0.55f) else colors.surfaceContainerHighest,
                                 iconColor = if (hasCleanable) colors.error else colors.onSurfaceVariant
                             )
                         },
+                        destructive = hasCleanable,
                         onClick = {
                             if (!busy && hasCleanable) {
                                 perform {

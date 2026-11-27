@@ -125,7 +125,7 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                                 onClick = { open("large") },
                                 subtitle = stringResource(R.string.storage_review_largest_items),
                                 trailingBadge = formatNoteSize(context, currentReport.current + currentReport.media),
-                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_bar_chart) },
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_large_items) },
                                 shape = connectedPillShape(0, 2),
                                 compact = true
                             )
@@ -147,7 +147,7 @@ fun NoteStorageManagementScreen(onBack: () -> Unit) {
                                 title = stringResource(R.string.storage_cache_database),
                                 onClick = { open("maintenance") },
                                 subtitle = stringResource(R.string.storage_clear_cache_or_free_database_space),
-                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_storage) },
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_database_optimize) },
                                 shape = connectedPillShape(0, 2),
                                 compact = true
                             )

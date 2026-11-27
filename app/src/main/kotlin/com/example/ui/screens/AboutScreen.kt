@@ -330,8 +330,10 @@ fun AboutScreen(
                 SettingsGroupLabel(stringResource(com.example.R.string.about_screen_section_links_software))
 
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem(
+                    ExpressiveSettingsActionItem(
                         title = stringResource(com.example.R.string.about_screen_title_source_code_on_github),
+                        actionLabel = stringResource(R.string.settings_action_open),
+                        actionIcon = R.drawable.ic_custom_link_external,
                         subtitle = stringResource(com.example.R.string.about_screen_subtitle_github_com_hanan_bhatti_cobalt_star_or_fork),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_github) },
                         onClick = { uriHandler.openUri("https://github.com/hanan-bhatti/cobalt") },

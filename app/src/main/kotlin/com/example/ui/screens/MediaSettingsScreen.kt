@@ -102,7 +102,17 @@ fun MediaSettingsScreen(onBack: () -> Unit, onTrakt: () -> Unit, onTmdb: () -> U
                 SettingsGroupLabel(stringResource(com.example.R.string.media_settings_screen_section_sync_removed_titles))
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_pending_sync_changes), onPending, subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_review_changes_waiting_to_sync_with_trakt), trailingBadge = pending.toString(), shape = connectedPillShape(0, 2), compact = true)
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_media_settings_screen_allow_removed_titles_to_return), { resetIgnored = true }, subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_clear_the_list_that_keeps_removed_titles_out_of_import), trailingBadge = ignored.toString(), enabled = ignored > 0, shape = connectedPillShape(1, 2), compact = true)
+                    ExpressiveSettingsActionItem(
+                        title = stringResource(com.example.R.string.nav_media_settings_screen_allow_removed_titles_to_return),
+                        actionLabel = stringResource(R.string.settings_action_reset),
+                        onClick = { resetIgnored = true },
+                        subtitle = stringResource(com.example.R.string.media_settings_screen_subtitle_clear_the_list_that_keeps_removed_titles_out_of_import),
+                        supportingBadge = ignored.toString(),
+                        destructive = ignored > 0,
+                        enabled = ignored > 0,
+                        shape = connectedPillShape(1, 2),
+                        compact = true
+                    )
                 }
             }
         }

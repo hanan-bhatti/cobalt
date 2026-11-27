@@ -42,22 +42,39 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_bookmarks))
             ExpressiveSettingsGroup {
-                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_bookmarks), { transfer.chooseBookmarks() },
-                    subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_a_browser_bookmarks_html_file), compact = true,
+                ExpressiveSettingsActionItem(
+                    title = stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_bookmarks),
+                    actionLabel = stringResource(R.string.settings_action_import),
+                    onClick = { transfer.chooseBookmarks() },
+                    subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_a_browser_bookmarks_html_file),
+                    compact = true,
                     enabled = !state.busy && !markdown.running,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_import) }, shape = connectedPillShape(0, 2))
-                ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_export_bookmarks), { transfer.prepareExport() },
-                    subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_save_your_links_as_a_browser_compatible_html_file), compact = true,
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_import) },
+                    shape = connectedPillShape(0, 2)
+                )
+                ExpressiveSettingsActionItem(
+                    title = stringResource(com.example.R.string.nav_bookmark_transfer_screen_export_bookmarks),
+                    actionLabel = stringResource(R.string.settings_action_export),
+                    onClick = { transfer.prepareExport() },
+                    subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_save_your_links_as_a_browser_compatible_html_file),
+                    compact = true,
                     enabled = !state.busy,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_export) }, shape = connectedPillShape(1, 2))
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_export) },
+                    shape = connectedPillShape(1, 2)
+                )
             }
         }
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_notes))
-            ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_markdown_notes), importMarkdown,
-                subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_a_markdown_or_plain_text_document), compact = true,
+            ExpressiveSettingsActionItem(
+                title = stringResource(com.example.R.string.nav_bookmark_transfer_screen_import_markdown_notes),
+                actionLabel = stringResource(R.string.settings_action_import),
+                onClick = importMarkdown,
+                subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_choose_a_markdown_or_plain_text_document),
+                compact = true,
                 enabled = !state.busy && !markdown.running,
-                leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) })
+                leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) }
+            )
         }
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.bookmark_transfer_screen_section_help))
@@ -129,12 +146,24 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
         Phase.CHOOSER -> SettingsBottomSheet(stringResource(R.string.bookmark_transfer_import), stringResource(R.string.bookmark_transfer_what_would_you_like_to_bring), transfer::dismiss) {
             Column(Modifier.padding(bottom = 24.dp).navigationBarsPadding()) {
                 ExpressiveSettingsGroup {
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_browser_bookmarks), transfer::chooseBookmarks,
-                        subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_links_and_folders_from_a_bookmarks_html_file), compact = true,
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_bookmarks) }, shape = connectedPillShape(0, 2))
-                    ExpressiveSettingsNavigationItem(stringResource(com.example.R.string.nav_bookmark_transfer_screen_markdown_notes), { transfer.dismiss(); importMarkdown() },
-                        subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_a_markdown_or_plain_text_document), compact = true,
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) }, shape = connectedPillShape(1, 2))
+                    ExpressiveSettingsActionItem(
+                        title = stringResource(com.example.R.string.nav_bookmark_transfer_screen_browser_bookmarks),
+                        actionLabel = stringResource(R.string.settings_action_choose),
+                        onClick = transfer::chooseBookmarks,
+                        subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_links_and_folders_from_a_bookmarks_html_file),
+                        compact = true,
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_bookmarks) },
+                        shape = connectedPillShape(0, 2)
+                    )
+                    ExpressiveSettingsActionItem(
+                        title = stringResource(com.example.R.string.nav_bookmark_transfer_screen_markdown_notes),
+                        actionLabel = stringResource(R.string.settings_action_choose),
+                        onClick = { transfer.dismiss(); importMarkdown() },
+                        subtitle = stringResource(com.example.R.string.bookmark_transfer_screen_subtitle_a_markdown_or_plain_text_document),
+                        compact = true,
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_transfer_markdown) },
+                        shape = connectedPillShape(1, 2)
+                    )
                 }
             }
         }

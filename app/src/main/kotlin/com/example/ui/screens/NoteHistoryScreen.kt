@@ -190,12 +190,15 @@ fun NoteHistoryScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                 )
 
                 val cleanableBytes = currentReport.removable
-                ExpressiveSettingsNavigationItem(
+                ExpressiveSettingsActionItem(
                     title = stringResource(R.string.storage_clean_old_versions),
+                    actionLabel = stringResource(if (cleanableBytes > 0) R.string.settings_action_clean else R.string.storage_clean),
                     subtitle = if (cleanableBytes > 0) stringResource(R.string.storage_review_clean_history_1_s, formatNoteSize(context, cleanableBytes))
                     else stringResource(R.string.storage_history_is_clean),
-                    trailingBadge = if (cleanableBytes > 0) formatNoteSize(context, cleanableBytes) else null,
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_delete) },
+                    supportingBadge = if (cleanableBytes > 0) formatNoteSize(context, cleanableBytes) else null,
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_broom) },
+                    destructive = cleanableBytes > 0,
+                    enabled = !busy && cleanableBytes > 0,
                     shape = connectedPillShape(1, 2),
                     compact = true,
                     onClick = {

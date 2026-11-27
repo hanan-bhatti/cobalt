@@ -83,9 +83,16 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
         item {
             SettingsGroupLabel(stringResource(com.example.R.string.background_activity_settings_screen_section_help))
             ExpressiveSettingsGroup {
-                if (extraDeviceSettings) ExpressiveSettingsNavigationItem(
-                    title = stringResource(com.example.R.string.background_activity_device_battery_settings), subtitle = stringResource(com.example.R.string.background_activity_check_extra_restrictions_if_updates_are_delay),
-                    onClick = ::openAppSettings, compact = true, shape = connectedPillShape(0, 2))
+                if (extraDeviceSettings) ExpressiveSettingsActionItem(
+                    title = stringResource(com.example.R.string.background_activity_device_battery_settings),
+                    actionLabel = stringResource(R.string.settings_action_open),
+                    actionIcon = R.drawable.ic_custom_link_external,
+                    subtitle = stringResource(com.example.R.string.background_activity_check_extra_restrictions_if_updates_are_delay),
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_battery_power) },
+                    onClick = ::openAppSettings,
+                    compact = true,
+                    shape = connectedPillShape(0, 2)
+                )
                 ExpressiveSettingsNavigationItem(
                     title = stringResource(com.example.R.string.background_activity_about_background_activity), subtitle = stringResource(com.example.R.string.background_activity_battery_limits_and_feature_settings),
                     onClick = { showHelp = true }, compact = true,

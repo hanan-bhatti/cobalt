@@ -53,9 +53,10 @@ internal fun WidgetSetupMenu(onRemove: () -> Unit) {
             }
         }
     }
+    val widgetOptionsTitle = stringResource(R.string.widget_setup_menu_widget_options)
     Box {
         IconButton(onClick = { open = !open }) {
-            Icon(painterResource(R.drawable.ic_custom_more_vert), androidx.compose.ui.res.stringResource(com.example.R.string.widget_setup_menu_widget_options))
+            Icon(painterResource(R.drawable.ic_custom_more_vert), widgetOptionsTitle)
         }
         if (open) Popup(
             popupPositionProvider = position,
@@ -71,11 +72,11 @@ internal fun WidgetSetupMenu(onRemove: () -> Unit) {
                 color = colors.surfaceContainerHigh,
                 contentColor = colors.onSurface,
                 shadowElevation = 8.dp,
-                modifier = Modifier.width(width).semantics { paneTitle = androidx.compose.ui.res.stringResource(com.example.R.string.widget_setup_menu_widget_options) }
+                modifier = Modifier.width(width).semantics { paneTitle = widgetOptionsTitle }
             ) {
                 Column(Modifier.heightIn(max = height).verticalScroll(rememberScrollState()).padding(8.dp)) {
                     Text(
-                        stringResource(R.string.widget_setup_menu_widget_options),
+                        widgetOptionsTitle,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)

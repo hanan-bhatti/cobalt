@@ -102,7 +102,7 @@ fun StorageUsageCard(
                             modifier = pillModifier
                         ) {
                             ReclaimablePillContent(
-                                iconRes = R.drawable.ic_custom_sparkle,
+                                iconRes = R.drawable.ic_storage_broom,
                                 label = stringResource(R.string.storage_usage_free_up, formatNoteSize(context, reclaimable))
                             )
                         }
@@ -114,7 +114,7 @@ fun StorageUsageCard(
                             modifier = pillModifier
                         ) {
                             ReclaimablePillContent(
-                                iconRes = R.drawable.ic_custom_sparkle,
+                                iconRes = R.drawable.ic_storage_broom,
                                 label = stringResource(R.string.storage_usage_free_up, formatNoteSize(context, reclaimable))
                             )
                         }

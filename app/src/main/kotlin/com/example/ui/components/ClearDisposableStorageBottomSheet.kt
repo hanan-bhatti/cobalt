@@ -59,7 +59,7 @@ fun ClearDisposableStorageBottomSheet(
     val context = LocalContext.current
     val removedRows = listOf(
         CleanupSheetRow(
-            iconRes = R.drawable.ic_custom_sparkle,
+            iconRes = R.drawable.ic_storage_eraser,
             title = stringResource(R.string.clear_disposable_cache_item),
             badgeText = if (cacheBytes > 0L) formatNoteSize(context, cacheBytes) else null
         ),

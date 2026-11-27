@@ -1,0 +1,21 @@
+<!-- Iconsax linear: essential/shielddone_security-protection-safety-approval-completion-verified-temp.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M14.4,20.65L12,21.67L9.6,20.65C6.24,19.22 3.96,16.04 3.7,12.4L3.35,7.47C3.29,6.65 3.76,5.88 4.51,5.55L10.89,2.75C11.64,2.42 12.5,2.42 13.25,2.76L19.5,5.55C20.25,5.88 20.71,6.65 20.65,7.46L20.3,12.4C20.04,16.04 17.76,19.22 14.4,20.65Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M9.08,11.95L11.06,13.94L14.92,10.06"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

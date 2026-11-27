@@ -269,15 +269,28 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     shape = connectedPillShape(0, 2),
                     compact = true
                 )
-                ExpressiveSettingsNavigationItem(
-                    title = stringResource(R.string.backup_ui_change_save_location),
-                    subtitle = if (destination.kind == "device") stringResource(R.string.backup_control_choose_another_device_folder) else stringResource(R.string.backup_control_connect_different_cloud_storage),
-                    leadingIcon = { SettingsIconBadge(kindIcon) },
-                    onClick = { if (destination.kind == "device") { sheet = ""; chooseDevice.launch(null) } else sheet = "cloud" },
-                    enabled = !progress.running,
-                    shape = connectedPillShape(1, 2),
-                    compact = true
-                )
+                if (destination.kind == "device") {
+                    ExpressiveSettingsActionItem(
+                        title = stringResource(R.string.backup_ui_change_save_location),
+                        actionLabel = stringResource(R.string.settings_action_choose),
+                        subtitle = stringResource(R.string.backup_control_choose_another_device_folder),
+                        leadingIcon = { SettingsIconBadge(kindIcon) },
+                        onClick = { sheet = ""; chooseDevice.launch(null) },
+                        enabled = !progress.running,
+                        shape = connectedPillShape(1, 2),
+                        compact = true
+                    )
+                } else {
+                    ExpressiveSettingsNavigationItem(
+                        title = stringResource(R.string.backup_ui_change_save_location),
+                        subtitle = stringResource(R.string.backup_control_connect_different_cloud_storage),
+                        leadingIcon = { SettingsIconBadge(kindIcon) },
+                        onClick = { sheet = "cloud" },
+                        enabled = !progress.running,
+                        shape = connectedPillShape(1, 2),
+                        compact = true
+                    )
+                }
             }
 
             Row(
@@ -532,8 +545,9 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     )
                 }
                 if (config.destinations.none { it.kind == "device" }) {
-                    ExpressiveSettingsNavigationItem(
+                    ExpressiveSettingsActionItem(
                         title = stringResource(R.string.backup_ui_choose_device_folder),
+                        actionLabel = stringResource(R.string.settings_action_choose),
                         subtitle = stringResource(R.string.backup_ui_keep_a_copy_here_or_on_an_external_drive),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_device) },
                         onClick = actions.device,
@@ -598,8 +612,9 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
         item {
             SettingsGroupLabel(stringResource(R.string.backup_group_restore))
             ExpressiveSettingsGroup {
-                ExpressiveSettingsNavigationItem(
+                ExpressiveSettingsActionItem(
                     title = stringResource(R.string.backup_ui_restore_from_a_folder),
+                    actionLabel = stringResource(R.string.settings_action_choose),
                     subtitle = stringResource(R.string.backup_ui_open_a_cobalt_backup_on_this_device),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_restore) },
                     onClick = actions.restoreDevice,
@@ -1095,12 +1110,23 @@ internal fun BackupAdvancedSettingsPage(
                                 Text(stringResource(R.string.notification_backup_percent, battery.toInt()), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             }
                             val minimumBatteryDescription = stringResource(R.string.a11y_minimum_battery)
-                            Slider(
+                            val batterySliderState = rememberSliderState(
                                 value = battery,
-                                onValueChange = { battery = it },
-                                onValueChangeFinished = { service.update(config.copy(minimumBattery = battery.toInt())) },
-                                valueRange = 15f..90f,
                                 steps = 14,
+                                trackRange = 15f..90f
+                            )
+                            LaunchedEffect(battery) {
+                                if (batterySliderState.value != battery) {
+                                    batterySliderState.value = battery
+                                }
+                            }
+                            Slider(
+                                state = batterySliderState,
+                                onValueChange = {
+                                    batterySliderState.value = it
+                                    battery = it
+                                },
+                                onValueChangeFinished = { service.update(config.copy(minimumBattery = battery.toInt())) },
                                 enabled = !progress.running,
                                 modifier = Modifier.semantics { contentDescription = minimumBatteryDescription }
                             )
@@ -1132,10 +1158,11 @@ internal fun BackupAdvancedSettingsPage(
         item {
             SettingsGroupLabel(stringResource(R.string.backup_group_checks))
             ExpressiveSettingsGroup {
-                ExpressiveSettingsNavigationItem(
+                ExpressiveSettingsActionItem(
                     title = stringResource(R.string.backup_ui_check_backup),
+                    actionLabel = stringResource(R.string.settings_action_check),
                     subtitle = stringResource(R.string.backup_ui_read_saved_content_and_verify_its_files),
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_verified) },
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_storage_database_optimize) },
                     onClick = { service.check() },
                     enabled = !progress.running && config.destinations.any { it.enabled },
                     shape = connectedPillShape(0, 2),
