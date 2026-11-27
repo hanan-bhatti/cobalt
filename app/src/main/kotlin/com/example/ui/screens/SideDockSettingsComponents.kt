@@ -162,7 +162,7 @@ internal fun SideDockAccessRows(
                     title = stringResource(R.string.settings_dock_animation),
                     subtitle = stringResource(R.string.settings_dock_animation_summary, preset),
                     leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_play) },
-                    onClick = { onNavigateToAnimation?.invoke() }, shape = connectedPillShape(1, count), compact = true,
+                    onClick = onNavigateToAnimation, shape = connectedPillShape(1, count), compact = true,
                     modifier = Modifier.testTag("side_dock_animation_link")
                 )
             }

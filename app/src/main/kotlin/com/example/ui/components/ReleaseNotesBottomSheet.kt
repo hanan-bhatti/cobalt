@@ -105,11 +105,13 @@ fun ReleaseNotesBottomSheet(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        val version = currentRelease?.versionName ?: AppVersionManager.currentVersionName
+                        val releaseDate = currentRelease?.releaseDate?.takeIf { it.isNotBlank() }
                         Text(
-                            text = if (currentRelease?.releaseDate.isNullOrBlank()) {
-                                stringResource(R.string.release_version, currentRelease?.versionName ?: AppVersionManager.currentVersionName)
+                            text = if (releaseDate == null) {
+                                stringResource(R.string.release_version, version)
                             } else {
-                                stringResource(R.string.release_version_date, currentRelease?.versionName ?: AppVersionManager.currentVersionName, currentRelease?.releaseDate.orEmpty())
+                                stringResource(R.string.release_version_date, version, releaseDate)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

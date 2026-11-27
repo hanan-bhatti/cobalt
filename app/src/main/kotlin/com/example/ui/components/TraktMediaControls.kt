@@ -246,7 +246,8 @@ internal fun SeasonEpisodesContent(item: SavedItem, number: Int, rows: List<Trak
         }
         // Trakt can return its English fallback as the title. Avoid showing it twice.
         val providerFallbackTitle = if (number == 0) "Specials" else "Season $number"
-        if (!season?.title.isNullOrBlank() && season?.title != providerFallbackTitle) Text(season!!.title!!,
+        val seasonTitle = season?.title?.takeIf { it.isNotBlank() && it != providerFallbackTitle }
+        if (seasonTitle != null) Text(seasonTitle,
             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
         val total = season?.totalEpisodes?.takeIf { it > 0 } ?: rows.size
         Text(stringResource(R.string.trakt_controls_season_watched, season?.watchedEpisodes ?: 0, total), style = MaterialTheme.typography.labelMedium,

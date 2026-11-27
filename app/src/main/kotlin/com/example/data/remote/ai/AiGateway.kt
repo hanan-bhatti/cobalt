@@ -244,10 +244,13 @@ class AiGateway(private val context: Context) {
             val message = choice.optJSONObject("message") ?: throw AiFailure(context.getString(R.string.ai_gateway_the_provider_returned_no_message))
             if (message.opt("refusal") is String && message.optString("refusal").isNotBlank()) throw AiFailure(context.getString(R.string.ai_gateway_the_model_declined_this_request_try_a_different))
             if (choice.optString("finish_reason") != "stop") throw AiFailure(context.getString(R.string.ai_gateway_the_model_did_not_finish_the_response_try))
-            when (val content = message.opt("content")) {
-                is String -> content
-                is JSONArray -> (0 until content.length()).mapNotNull { content.optJSONObject(it)?.takeIf { part -> part.optString("type") == "text" }?.optString("text") }.joinToString("")
-                else -> ""
+            val content = message.opt("content")
+            if (content is String) {
+                content
+            } else if (content is JSONArray) {
+                (0 until content.length()).mapNotNull { content.optJSONObject(it)?.takeIf { part -> part.optString("type") == "text" }?.optString("text") }.joinToString("")
+            } else {
+                ""
             }
         }
         return output.trim().takeIf { it.isNotEmpty() } ?: throw AiFailure(context.getString(R.string.ai_gateway_the_model_returned_no_text_try_another_capture))

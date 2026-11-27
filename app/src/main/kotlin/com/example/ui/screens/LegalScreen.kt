@@ -138,7 +138,7 @@ private fun parseFaq(markdown: String): List<FaqEntry> {
         when {
             clean.startsWith("Q:") -> pendingQ = clean.removePrefix("Q:").trim()
             clean.startsWith("A:") && pendingQ != null -> {
-                entries.add(FaqEntry(pendingQ!!, clean.removePrefix("A:").trim()))
+                entries.add(FaqEntry(pendingQ, clean.removePrefix("A:").trim()))
                 pendingQ = null
             }
         }

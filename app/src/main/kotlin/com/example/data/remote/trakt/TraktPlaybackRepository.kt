@@ -97,7 +97,7 @@ internal object TraktPlaybackRepository {
         season: Int? = null, episode: Int? = null): TraktPlaybackEntity? {
         if (!progress.isFinite() || progress !in 0.0..100.0) return null
         if (kind == "tv" && (season == null || season < 0 || episode == null || episode <= 0)) return null
-        val trakt = ids.trakt?.takeIf { it > 0 }
+        val trakt = ids.trakt.takeIf { it > 0 }
         val tmdb = ids.tmdb?.takeIf { it > 0 }
         val imdb = ids.imdb?.trim()?.lowercase()?.takeIf { it.matches(Regex("tt[0-9]+")) }
         val identity = trakt?.let { "trakt:$it" } ?: tmdb?.let { "tmdb:$it" } ?: imdb?.let { "imdb:$it" } ?: return null

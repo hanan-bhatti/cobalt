@@ -553,7 +553,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             if (recovered) current.document?.closeSession()
             else {
                 current.document?.freeze(true)
-                failedClosings[current.id!!] = current
+                failedClosings[current.id] = current
             }
         }
         mutable.value = State()

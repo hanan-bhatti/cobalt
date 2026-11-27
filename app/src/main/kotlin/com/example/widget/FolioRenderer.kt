@@ -65,7 +65,8 @@ object FolioRenderer {
             d.setTint(color);d.setBounds(x,y,x+size,y+size);d.draw(canvas)
         }
         label(context.getString(R.string.folio_widget_pinned_folder),28f,10f,110,14,10f,14f,coverInk,weight=500)
-        glyph(if(folder?.iconName.isNullOrBlank() || folder?.iconName=="folder") R.drawable.ic_custom_folder_open else getFolderIconRes(folder?.iconName),18,47,24,coverInk)
+        val iconName = folder?.iconName?.takeIf { it.isNotBlank() && it != "folder" }
+        glyph(if (iconName == null) R.drawable.ic_custom_folder_open else getFolderIconRes(iconName), 18, 47, 24, coverInk)
         label(folder?.name ?: if(config.removedFolder!=null) context.getString(R.string.folio_widget_folder_removed) else context.getString(R.string.folio_widget_choose_folder),50f,42f,174,34,27f,34f,coverInk,true,500)
         label(if(folder!=null) itemCount.toString().padStart(2,'0') else "—",232f,44f,66,30,23f,30f,coverInk,true)
         if(folder==null || items.isEmpty()) {

@@ -129,7 +129,7 @@ class TraktAuthManager(
         TraktClient.clientIdProvider = { getClientId() }
         TraktClient.baseUrlProvider = { getBaseUrl() }
         TraktClient.retryNotBeforeProvider = { prefs.getLong("retry_not_before", 0L) }
-        TraktClient.saveRetryNotBefore = { until -> prefs.edit().putLong("retry_not_before", until).commit(); Unit }
+        TraktClient.saveRetryNotBefore = { until -> prefs.edit().putLong("retry_not_before", until).apply() }
     }
 
     private val _isConnected = MutableStateFlow(hasValidToken())

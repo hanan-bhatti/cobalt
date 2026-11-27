@@ -922,8 +922,8 @@ fun AudioCapturePage(
         }
 
         // Integrated Audio Card
-        val hasAudio = !item.thumbnailPath.isNullOrBlank()
-        if (!hasAudio) {
+        val audioPath = item.thumbnailPath?.takeIf { it.isNotBlank() }
+        if (audioPath == null) {
             AudioRecorderComponent(
                 onRecordComplete = { file: java.io.File ->
                     viewModel.transcribeAudioMemo(file)
@@ -933,10 +933,10 @@ fun AudioCapturePage(
             )
         } else {
             AudioPlayerComponent(
-                audioUri = item.thumbnailPath!!,
+                audioUri = audioPath,
                 accentColor = pageCategoryColor,
                 onRetryTranscript = {
-                    val file = java.io.File(item.thumbnailPath)
+                    val file = java.io.File(audioPath)
                     if (file.exists()) {
                         viewModel.transcribeAudioMemo(file)
                     }
@@ -1251,7 +1251,6 @@ fun LinkCapturePage(
                     com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_exact_duplicate)
                     com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_child)
                     com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_parent)
-                    else -> ""
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
@@ -2939,7 +2938,7 @@ fun CaptureScreen(
                             SavedItemType.LINK -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_link)
                             SavedItemType.CODE -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_code)
                             SavedItemType.AUDIO -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_audio)
-                            else -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_note)
+                            SavedItemType.TEXT -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_content_note)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -3068,7 +3067,6 @@ fun CaptureScreen(
                                 when (pageType) {
                                     SavedItemType.LINK -> "https://example.com/shared-resource"
                                     SavedItemType.CODE -> androidx.compose.ui.res.stringResource(com.example.R.string.capture_code_placeholder)
-                                    else -> ""
                                 }
                             )
                         },
@@ -3113,7 +3111,6 @@ fun CaptureScreen(
                             com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_exact_duplicate)
                             com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_child)
                             com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_parent)
-                            else -> ""
                         }
                         if (bannerNotice.isNotEmpty()) {
                         Surface(
@@ -3278,7 +3275,7 @@ fun CaptureScreen(
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = item.linkTitle ?: "",
+                                        text = item.linkTitle,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
@@ -3288,7 +3285,7 @@ fun CaptureScreen(
                                     if (!item.linkDescription.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = item.linkDescription ?: "",
+                                            text = item.linkDescription,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.secondary,
                                             maxLines = 2,

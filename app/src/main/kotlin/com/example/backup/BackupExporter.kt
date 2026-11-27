@@ -131,7 +131,7 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
             try {
                 val bytes = if (primary.startsWith('/')) File(primary).length() else null
                 val previousAsset = previous?.assets?.get(field)?.takeIf {
-                    sourceFingerprint != null && sourceFingerprint == previous?.sourceFingerprint
+                    sourceFingerprint != null && sourceFingerprint == previous.sourceFingerprint
                 }
                 val saved = previousAsset?.let { repo.reusePayload(it.sha256, bytes) }
                     ?: attachment(primary).use { input -> repo.upload(input, expectedBytes = bytes) }

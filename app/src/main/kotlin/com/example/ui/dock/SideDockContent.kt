@@ -759,7 +759,6 @@ fun SideDockContent(
                                                     LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> stringResource(R.string.dock_link_saved)
                                                     LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> stringResource(R.string.dock_link_child_saved)
                                                     LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> stringResource(R.string.dock_link_parent_saved)
-                                                    else -> ""
                                                 }
                                                 if (bannerNotice.isNotEmpty()) {
                                                     Spacer(modifier = Modifier.height(4.dp))

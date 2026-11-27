@@ -362,7 +362,7 @@ fun MediaSearchResultCard(
                         } else {
                             val inTrash = existingSavedItem?.isDeleted == true
                             Button(
-                                onClick = { onSave(if (inTrash) (existingSavedItem?.watchStatus ?: "Plan to Watch") else "Plan to Watch") },
+                                onClick = { onSave(if (inTrash) (existingSavedItem.watchStatus ?: "Plan to Watch") else "Plan to Watch") },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (inTrash) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                                     contentColor = if (inTrash) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary

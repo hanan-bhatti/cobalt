@@ -1226,7 +1226,7 @@ fun FolderBrowseItemRow(
                                 }
                                 if (!item.linkDescription.isNullOrBlank()) {
                                     Text(
-                                        text = item.linkDescription!!,
+                                        text = item.linkDescription,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,
@@ -1262,7 +1262,7 @@ fun FolderBrowseItemRow(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = stringResource(R.string.folders_ocr_excerpt, item.extractedText!!.trim().take(120)),
+                                            text = stringResource(R.string.folders_ocr_excerpt, item.extractedText.trim().take(120)),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(8.dp),

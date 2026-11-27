@@ -126,11 +126,11 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
     val valid = delivery != null && candidate != null && !candidate.isDeleted && !candidate.isArchived && !candidate.isUnavailable &&
         (ScreeningRecommendationEngine.aliases(candidate) + ScreeningRecommendationEngine.aliases(candidate).mapNotNull(state.insights.signals.aliases::get))
             .contains(delivery.key)
-    val item = candidate?.takeIf { valid }
+    val item = if (valid) candidate else null
     var answered by remember(token) { mutableStateOf(false) }
     var savedMessage by remember(token) { mutableStateOf<String?>(null) }
-    val usable = valid && delivery?.answered == false && !answered &&
-        ScreeningRecommendationEngine.watchStatus(item!!) !in setOf("completed", "dropped")
+    val usable = delivery != null && item != null && !delivery.answered && !answered &&
+        ScreeningRecommendationEngine.watchStatus(item) !in setOf("completed", "dropped")
     var busy by remember { mutableStateOf(false) }
     var feedbackOpen by remember(token) { mutableStateOf(usable) }
     LaunchedEffect(usable) { if (usable) feedbackOpen = true }
@@ -177,5 +177,5 @@ fun ScreeningQuestionScreen(token: String, viewModel: CobaltViewModel, onNavigat
             }
         }
     }
-    if (feedbackOpen && usable) ScreeningFeedbackSheet(item?.title.orEmpty(), busy, ::answer, onDismiss = { feedbackOpen = false })
+    if (feedbackOpen && usable) ScreeningFeedbackSheet(item.title, busy, ::answer, onDismiss = { feedbackOpen = false })
 }

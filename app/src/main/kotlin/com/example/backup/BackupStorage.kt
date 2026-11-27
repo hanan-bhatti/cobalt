@@ -170,12 +170,17 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             writeFile(pending)
             val renamed = try { DocumentsContract.renameDocument(resolver, pending, parts.last()) }
                 catch (_: UnsupportedOperationException) { null }
-            if (renamed != null) { promoted = true; final = renamed } else {
+            val targetUri = if (renamed != null) {
+                promoted = true
+                renamed
+            } else {
                 // Some providers cannot rename. A torn fallback file is rejected by authentication on retry.
-                final = createDocument(parent, "application/octet-stream", parts.last()) ?: throw BackupStateException(R.string.backup_storage_device_file_create_failed)
-                writeFile(final!!)
+                createDocument(parent, "application/octet-stream", parts.last())
+                    ?: throw BackupStateException(R.string.backup_storage_device_file_create_failed)
             }
-            val written = metadata(final!!)
+            final = targetUri
+            if (!promoted) writeFile(targetUri)
+            val written = metadata(targetUri)
             check(written.entry.name == parts.last() && !written.entry.directory) { throw BackupStateException(R.string.backup_storage_device_file_wrong_name) }
             // Retain the updated inventory. Re-listing all files after every object makes a 500-item backup quadratic.
             require(inventory.size < 100000) { throw BackupFormatException(R.string.backup_storage_folder_file_limit) }

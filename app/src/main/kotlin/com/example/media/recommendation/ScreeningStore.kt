@@ -96,7 +96,7 @@ class ScreeningStore(private val context: Context) {
             val datedIncrease = increased && realAt != null && realAt > (prior.samples.lastOrNull()?.at ?: 0)
             val sample = when {
                 first || regression -> listOf(ProgressSample(now, progress.watched))
-                datedIncrease -> (prior.samples + ProgressSample(realAt!!, progress.watched)).takeLast(12)
+                datedIncrease -> (prior.samples + ProgressSample(realAt, progress.watched)).takeLast(12)
                 else -> prior.samples
             }
             put(db, key, item.id, prior.copy(watchingSince = prior.watchingSince ?: if (viewing) realAt ?: now else null,

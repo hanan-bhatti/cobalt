@@ -184,12 +184,14 @@ internal object TraktOutbox {
                 watchStatus = override ?: row.watchStatus,
                 title = local?.title ?: row.title, content = local?.content ?: row.content,
                 foldersJson = local?.foldersJson ?: row.foldersJson, timestamp = local?.timestamp ?: row.timestamp)
-            db.savedItemDao().insertItem(refreshed.copy(
-                watchStatus = if (historyPending) local!!.watchStatus else refreshed.watchStatus,
-                inWatchlist = if (watchlistPending) local!!.inWatchlist else refreshed.inWatchlist,
-                userRating = if (ratingPending) local!!.userRating else refreshed.userRating,
-                lastWatchedAt = if (historyPending) local!!.lastWatchedAt else refreshed.lastWatchedAt,
-                showProgressJson = if (historyPending) local!!.showProgressJson else refreshed.showProgressJson))
+            val savedRow = if (local == null) refreshed else refreshed.copy(
+                watchStatus = if (historyPending) local.watchStatus else refreshed.watchStatus,
+                inWatchlist = if (watchlistPending) local.inWatchlist else refreshed.inWatchlist,
+                userRating = if (ratingPending) local.userRating else refreshed.userRating,
+                lastWatchedAt = if (historyPending) local.lastWatchedAt else refreshed.lastWatchedAt,
+                showProgressJson = if (historyPending) local.showProgressJson else refreshed.showProgressJson
+            )
+            db.savedItemDao().insertItem(savedRow)
         }
     }
 

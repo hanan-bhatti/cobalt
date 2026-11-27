@@ -370,19 +370,21 @@ object TraktSyncEngine {
                                     val countryMap = details.watchProviders?.results
                                     val countryData = countryMap?.get("US") ?: countryMap?.values?.firstOrNull()
                                     val richList = mutableListOf<com.example.data.model.MediaWatchProvider>()
-                                    countryData?.flatrate?.forEach { p ->
-                                        p.providerName?.let {
-                                            richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Stream", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = countryData?.link))
+                                    countryData?.let { cd ->
+                                        cd.flatrate?.forEach { p ->
+                                            p.providerName?.let {
+                                                richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Stream", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = cd.link))
+                                            }
                                         }
-                                    }
-                                    countryData?.rent?.forEach { p ->
-                                        p.providerName?.let {
-                                            richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Rent", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = countryData?.link))
+                                        cd.rent?.forEach { p ->
+                                            p.providerName?.let {
+                                                richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Rent", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = cd.link))
+                                            }
                                         }
-                                    }
-                                    countryData?.buy?.forEach { p ->
-                                        p.providerName?.let {
-                                            richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Buy", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = countryData?.link))
+                                        cd.buy?.forEach { p ->
+                                            p.providerName?.let {
+                                                richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Buy", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = cd.link))
+                                            }
                                         }
                                     }
                                     if (richList.isNotEmpty()) {
@@ -539,19 +541,21 @@ object TraktSyncEngine {
                                     val countryMap = details.watchProviders?.results
                                     val countryData = countryMap?.get("US") ?: countryMap?.values?.firstOrNull()
                                     val richList = mutableListOf<com.example.data.model.MediaWatchProvider>()
-                                    countryData?.flatrate?.forEach { p ->
-                                        p.providerName?.let {
-                                            richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Stream", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = countryData?.link))
+                                    countryData?.let { cd ->
+                                        cd.flatrate?.forEach { p ->
+                                            p.providerName?.let {
+                                                richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Stream", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = cd.link))
+                                            }
                                         }
-                                    }
-                                    countryData?.rent?.forEach { p ->
-                                        p.providerName?.let {
-                                            richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Rent", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = countryData?.link))
+                                        cd.rent?.forEach { p ->
+                                            p.providerName?.let {
+                                                richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Rent", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = cd.link))
+                                            }
                                         }
-                                    }
-                                    countryData?.buy?.forEach { p ->
-                                        p.providerName?.let {
-                                            richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Buy", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = countryData?.link))
+                                        cd.buy?.forEach { p ->
+                                            p.providerName?.let {
+                                                richList.add(com.example.data.model.MediaWatchProvider(name = it, type = "Buy", logoUrl = p.logoPath?.let { lp -> "https://image.tmdb.org/t/p/w154$lp" }, providerId = p.providerId, url = cd.link))
+                                            }
                                         }
                                     }
                                     if (richList.isNotEmpty()) {

@@ -101,5 +101,5 @@ internal fun restoreFailureMessage(context: Context, failure: Throwable): String
 internal fun backupCanRetry(failure: Throwable): Boolean = generateSequence(failure) { it.cause }.take(12).any {
     it is BackupStorageException && it.code == "retry" || it is java.net.SocketTimeoutException ||
         it is java.net.UnknownHostException || it is java.net.SocketException ||
-        it is java.io.InterruptedIOException && it !is javax.net.ssl.SSLException
+        it is java.io.InterruptedIOException
 }

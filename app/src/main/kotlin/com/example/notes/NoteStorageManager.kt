@@ -244,7 +244,7 @@ class NoteStorageManager(context: Context,
         val cache = context.imageLoader.diskCache
         val previewRoot = cache?.directory?.toString()?.let { File(it).canonicalPath + File.separator }
         val cacheRoot = context.cacheDir.canonicalPath + File.separator
-        if (previewRoot != null && previewRoot.startsWith(cacheRoot) && protected.none { it.startsWith(previewRoot) }) cache?.clear()
+        if (previewRoot != null && previewRoot.startsWith(cacheRoot) && protected.none { it.startsWith(previewRoot) }) cache.clear()
         context.imageLoader.memoryCache?.clear()
         val work = File(context.cacheDir, "note-body-work")
         if (protected.none { it.startsWith(work.canonicalPath + File.separator) }) NoteCacheWork.clear(work)
@@ -428,7 +428,7 @@ class NoteStorageManager(context: Context,
         val ownedCache = ownedCachePaths()
         val diskCache = context.imageLoader.diskCache
         val previewRoot = diskCache?.directory?.toString()?.let { File(it).canonicalPath + File.separator }
-        val previewCache = if (previewRoot == null || !previewRoot.startsWith(context.cacheDir.canonicalPath + File.separator) || ownedCache.any { it.startsWith(previewRoot) }) 0 else diskCache?.size ?: 0
+        val previewCache = if (previewRoot == null || !previewRoot.startsWith(context.cacheDir.canonicalPath + File.separator) || ownedCache.any { it.startsWith(previewRoot) }) 0 else diskCache.size
         // Saved originals can still be in legacy cache paths. They are user media,
         // not rebuildable cache, and must be counted once and protected from Clear.
         var ownedCacheBytes = 0L

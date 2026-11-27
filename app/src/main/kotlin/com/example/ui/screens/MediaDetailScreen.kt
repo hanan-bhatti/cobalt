@@ -599,7 +599,7 @@ fun MediaDetailSection(
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
-                YouTubeTrailerPlayer(trailerUrl = item.trailerUrl!!)
+                YouTubeTrailerPlayer(trailerUrl = item.trailerUrl)
             }
         }
     }

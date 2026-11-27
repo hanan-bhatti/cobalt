@@ -287,7 +287,8 @@ class NotePersistence(
             }
             val ref = TextUtf8InputStream(item.content).use { input ->
                 val callback: (Long) -> Unit = { cancellation.ensureActive(); progress(it) }
-                if (old?.contentHash != null) store.writeReplacement(item.id, old.contentHash!!, input,
+                val oldHash = old?.contentHash
+                if (old != null && oldHash != null) store.writeReplacement(item.id, oldHash, input,
                     (old.byteLength > NoteSizePolicy.IMPORT_MAX_BYTES), callback)
                 else store.writeAtomic(item.id, input, allowOversize = (old?.byteLength ?: 0) > NoteSizePolicy.IMPORT_MAX_BYTES) {
                     cancellation.ensureActive(); progress(it)

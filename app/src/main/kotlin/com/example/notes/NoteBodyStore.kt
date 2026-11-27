@@ -123,7 +123,7 @@ class PrivateMarkdownStore(context: Context,
         require(entry.directoryKey.matches(Regex("[0-9a-f]{64}")) && entry.hash != null)
         val dir = File(root, entry.directoryKey)
         val source = File(dir, entry.name)
-        val hash = entry.hash!!
+        val hash = entry.hash
         if (entry.name.endsWith(".tree")) {
             val ref = requireNotNull(shared.root(entry.directoryKey, hash)) { "Shared version unavailable" }
             check(ref.created == entry.modified) { "Version changed; refresh Storage" }
@@ -322,16 +322,20 @@ class PrivateMarkdownStore(context: Context,
         if(entry.hash!=null && entry.hash in com.example.backup.BackupJournal(database ?: com.example.data.local.AppDatabase.getDatabase(appContext)).protectedHashes())return false
         val dir = File(root, entry.directoryKey)
         val target = File(dir, entry.name)
-        if (entry.name.endsWith(".tree")) return NoteBodyLeases.guarded {
-            if (entry.directoryKey to entry.hash!! in historyAnchors() ||
-                NoteBodyLeases.active(entry.directoryKey, entry.hash) || entry.hash in NoteGenerationHistory.protectedHashes()) return@guarded false
-            shared.remove(entry.directoryKey, entry.hash, entry.modified)
+        val hash = entry.hash
+        if (entry.name.endsWith(".tree")) {
+            if (hash == null) return false
+            return NoteBodyLeases.guarded {
+                if (entry.directoryKey to hash in historyAnchors() ||
+                    NoteBodyLeases.active(entry.directoryKey, hash) || hash in NoteGenerationHistory.protectedHashes()) return@guarded false
+                shared.remove(entry.directoryKey, hash, entry.modified)
+            }
         }
         // A reviewed cleanup plan cannot remove a file that changed after the scan.
         val removed = NoteBodyLeases.guarded {
-            if (entry.hash != null && entry.directoryKey to entry.hash!! in historyAnchors()) return@guarded false
-            if (entry.hash != null && (NoteBodyLeases.active(entry.directoryKey, entry.hash!!) ||
-                entry.hash in NoteGenerationHistory.protectedHashes())) return@guarded false
+            if (hash != null && (entry.directoryKey to hash in historyAnchors() ||
+                    NoteBodyLeases.active(entry.directoryKey, hash) ||
+                    hash in NoteGenerationHistory.protectedHashes())) return@guarded false
             if (!target.isFile || target.length() != entry.bytes || target.lastModified() != entry.modified) return@guarded false
             if (!target.delete()) throw IOException("Cannot remove the reviewed storage copy")
             true
