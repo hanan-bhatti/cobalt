@@ -187,7 +187,7 @@ internal fun TasteEvidenceRow(evidence: ScreeningEvidence, item: SavedItem?, onC
         if (item != null) TastePoster(item, 42.dp, 60.dp)
         else TasteIcon(R.drawable.ic_custom_history, Modifier.size(32.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(evidence.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            Text(tasteEvidenceTitle(evidence), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(tasteEvidenceLabel(evidence), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (evidence.ignored || !evidence.active) Text(if (evidence.ignored) stringResource(R.string.screening_details_ignored) else stringResource(R.string.screening_details_removed_or_replaced),
@@ -398,8 +398,14 @@ internal fun tasteEligibilityLabel(state: ScreeningEligibility): String = string
 })
 
 @Composable
+internal fun tasteEvidenceTitle(evidence: ScreeningEvidence): String = evidence.title.ifBlank {
+    stringResource(R.string.screening_evidence_missing_title)
+}
+
+@Composable
 internal fun tasteEvidenceLabel(e: ScreeningEvidence): String = when (e.kind) {
-    ScreeningEvidenceKind.RATING -> e.value
+    ScreeningEvidenceKind.RATING -> e.rating?.let { stringResource(R.string.screening_evidence_rating, it) }
+        ?: stringResource(R.string.screening_evidence_rating_generic)
     ScreeningEvidenceKind.COMPLETION -> stringResource(R.string.screening_explain_marked_finished)
     ScreeningEvidenceKind.LIKE -> if (e.active) stringResource(R.string.screening_explain_liked) else stringResource(R.string.screening_explain_thumb_cleared)
     ScreeningEvidenceKind.DISLIKE -> if (e.active) stringResource(R.string.screening_explain_not_for_me) else stringResource(R.string.screening_explain_thumb_cleared)
@@ -410,7 +416,7 @@ internal fun tasteEvidenceLabel(e: ScreeningEvidence): String = when (e.kind) {
         ScreeningFeedback.STILL_WATCHING -> stringResource(R.string.screening_history_still_watching)
         ScreeningFeedback.PAUSED -> stringResource(R.string.screening_history_paused)
         ScreeningFeedback.WATCHED -> stringResource(R.string.screening_history_finished)
-        null -> e.value
+        null -> stringResource(R.string.screening_history_feedback_updated)
     }
 }
 
@@ -444,8 +450,18 @@ internal fun tasteSigned(value: Double): String = String.format(Locale.getDefaul
 internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) stringResource(R.string.screening_date_unknown) else
     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
 @Composable
-internal fun tasteSurface(value: String): String =
-    if (value.startsWith("Widget ")) stringResource(R.string.screening_history_widget_surface) else value
+internal fun tasteSurface(value: String): String = when (value) {
+    "Saved personal rating" -> stringResource(R.string.screening_origin_rating)
+    "Saved watch status" -> stringResource(R.string.screening_origin_watch_status)
+    "Widget settings" -> stringResource(R.string.screening_origin_widget_settings)
+    "Widget · imported" -> stringResource(R.string.screening_origin_imported_widget)
+    "Morning question" -> stringResource(R.string.screening_origin_morning_question)
+    "Review screen" -> stringResource(R.string.screening_origin_review_screen)
+    "Your taste" -> stringResource(R.string.screening_origin_your_taste)
+    "Screening response · source not recorded" -> stringResource(R.string.screening_origin_response_unknown)
+    "Widget" -> stringResource(R.string.screening_history_widget_surface)
+    else -> if (value.startsWith("Widget ")) stringResource(R.string.screening_history_widget_surface) else value
+}
 @Composable
 internal fun tasteGenreSummary(values: List<String>): String {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]

@@ -372,4 +372,27 @@
     <string name="draft_recovery_editor_state">Recovered editor state</string>
     <string name="draft_recovery_saved_title">%1$s (recovered)</string>
     <string name="draft_recovery_file_title">Recovered draft</string>
+    <string name="release_channel_alpha">ALPHA</string>
+    <string name="release_channel_beta">BETA</string>
+    <string name="release_channel_nightly">NIGHTLY</string>
+    <string name="release_channel_rc">RC</string>
+    <string name="release_channel_stable">STABLE</string>
+    <string name="release_channel_dev">DEV</string>
+    <string name="release_bundled_highlight_1">Continuous Markdown Editing &amp; Recoverable Drafts</string>
+    <string name="release_bundled_highlight_2">Shared Note History, Saved Undo/Redo &amp; Protected Storage Cleanup</string>
+    <string name="release_bundled_highlight_3">Trakt Sync, Custom Jikan Providers &amp; Anime/Manga Controls</string>
+    <string name="release_bundled_highlight_4">Styled Sharing, Local Fonts, Smart Folders &amp; Adaptive Reminders</string>
+    <string name="release_channel_badge">%1$s %2$s</string>
+    <string name="release_cobalt_version">Cobalt v%1$s</string>
+    <string name="screening_evidence_rating">Your rating %1$d/10</string>
+    <string name="screening_evidence_rating_generic">Personal rating</string>
+    <string name="screening_evidence_missing_title">Saved title no longer available</string>
+    <string name="screening_origin_rating">Saved personal rating</string>
+    <string name="screening_origin_watch_status">Saved watch status</string>
+    <string name="screening_origin_widget_settings">Widget settings</string>
+    <string name="screening_origin_imported_widget">Widget · imported</string>
+    <string name="screening_origin_morning_question">Morning question</string>
+    <string name="screening_origin_review_screen">Review screen</string>
+    <string name="screening_origin_your_taste">Your taste</string>
+    <string name="screening_origin_response_unknown">Screening response · source not recorded</string>
 </resources>

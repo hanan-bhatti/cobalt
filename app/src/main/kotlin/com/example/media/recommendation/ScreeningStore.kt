@@ -151,7 +151,7 @@ class ScreeningStore(private val context: Context) {
                     runCatching { ScreeningDecisionCodec.decode(JSONObject(it.getString(3))) }.getOrNull()
                 val key = it.getString(0)
                 val title = pick?.item?.title ?: db.rawQuery("SELECT title FROM taste_titles WHERE k = ?", arrayOf(key)).use { facts ->
-                    if (facts.moveToFirst()) facts.getString(0) else "Saved title"
+                    if (facts.moveToFirst()) facts.getString(0) else ""
                 }
                 ScreeningDecisionSnapshot("delivery:$token", if (it.getInt(2) == 1) "Morning question" else "Review screen", source,
                     key, it.getString(1), title, now, trace, mode, pick?.reason?.text(context))

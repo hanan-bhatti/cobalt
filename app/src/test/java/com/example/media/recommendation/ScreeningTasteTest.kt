@@ -40,7 +40,7 @@ class ScreeningTasteTest {
         val single = profile(listOf(b.copy(tmdbId = 42)))
         assertEquals(1, duplicate.titleCount); assertEquals(1, duplicate.evidence.size)
         assertEquals(single.genres.single().weight, duplicate.genres.single().weight)
-        assertEquals("Your rating 7/10", duplicate.evidence.single().value)
+        assertEquals(7, duplicate.evidence.single().rating)
         assertEquals(1, ScreeningRecommendationEngine.rank(listOf(a, b), now = now).size)
     }
 

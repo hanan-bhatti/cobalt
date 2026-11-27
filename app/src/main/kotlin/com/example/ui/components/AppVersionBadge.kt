@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -48,9 +50,8 @@ fun AppVersionBadge(
     // For frameless, we use the tag's intrinsic contentColor to ensure it matches the actual version channel.
     val finalContentColor = contentColor
 
-    val displayText = buildString {
-        append(if (versionName != null) "${tag.label} $versionName" else tag.label)
-    }
+    val label = stringResource(tag.labelResource)
+    val displayText = if (versionName == null) label else stringResource(R.string.release_channel_badge, label, versionName)
 
     Surface(
         color = if (isFrameless) Color.Transparent else containerColor,

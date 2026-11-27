@@ -327,7 +327,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (item != null) TastePoster(item, 56.dp, 80.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(evidence.title, style = MaterialTheme.typography.titleLarge,
+                    Text(tasteEvidenceTitle(evidence), style = MaterialTheme.typography.titleLarge,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     TasteBadge(tasteEvidenceLabel(evidence))
                 }
@@ -338,7 +338,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                TasteKeyValue(stringResource(R.string.screening_publication_source), evidence.origin)
+                TasteKeyValue(stringResource(R.string.screening_publication_source), tasteSurface(evidence.origin))
                 TasteKeyValue(stringResource(R.string.screening_detail_recorded), tasteDate(evidence.at))
             } }
             TextButton(onClick = { learningDetails = !learningDetails }) { Text(stringResource(R.string.screening_taste_screen_learning_details)) }
@@ -365,7 +365,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
             TasteScoreDetails(ScreeningScoreTrace.from(current))
         }
         "publication" -> if (latestPublication != null) TasteSheet(stringResource(R.string.screening_taste_last_suggestion), ::closeDetail) {
-            Text(latestPublication.title, style = MaterialTheme.typography.titleLarge,
+            Text(latestPublication.title.ifBlank { stringResource(R.string.screening_evidence_missing_title) }, style = MaterialTheme.typography.titleLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             latestPublication.reason?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             TasteGroup { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

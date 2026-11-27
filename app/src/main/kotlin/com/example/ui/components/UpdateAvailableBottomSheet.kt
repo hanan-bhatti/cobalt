@@ -185,12 +185,13 @@ fun UpdateAvailableBottomSheet(
     onViewChangelogClick: () -> Unit = {},
     sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 ) {
+    val bundledHighlights = latestRelease.highlightResources.map { stringResource(it) }
     val markdown = latestRelease.markdownContent.ifBlank {
-        latestRelease.highlights.joinToString("\n") { "- $it" }
+        (latestRelease.highlights + bundledHighlights).joinToString("\n") { "- $it" }
     }
     UpdateAvailableBottomSheet(
         versionName = latestRelease.versionName,
-        releaseName = "Cobalt v${latestRelease.versionName}",
+        releaseName = stringResource(R.string.release_cobalt_version, latestRelease.versionName),
         releaseDate = latestRelease.releaseDate,
         releaseNotesMarkdown = markdown,
         apkAssets = latestRelease.apkAssets,

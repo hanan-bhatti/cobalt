@@ -96,14 +96,14 @@ data class ScreeningEvidence(
     val title: String,
     val genres: List<String>,
     val kind: ScreeningEvidenceKind,
-    val value: String,
     val origin: String,
     val at: Long?,
     val reward: Double,
     val amount: Double,
     val ignored: Boolean = false,
     val active: Boolean = true,
-    val feedback: ScreeningFeedback? = null
+    val feedback: ScreeningFeedback? = null,
+    val rating: Int? = null
 ) {
     val contributes: Boolean get() = active && !ignored && amount > 0 && reward != 0.0
     val influence: Double get() = if (contributes) reward * amount else 0.0
@@ -157,11 +157,11 @@ object ScreeningTaste {
             if (rating != null) {
                 val observed = title.aliases.mapNotNull { signals.ratings[it] }.firstOrNull { it.value == rating }
                 evidence += ScreeningEvidence(id, title.key, title.ratingItem?.id, title.item.title, title.genres,
-                    ScreeningEvidenceKind.RATING, "Your rating $rating/10", "Saved personal rating", observed?.at,
-                    (rating - 5.5) / 4.5, 1.0, excluded(id, title))
+                    ScreeningEvidenceKind.RATING, "Saved personal rating", observed?.at,
+                    (rating - 5.5) / 4.5, 1.0, excluded(id, title), rating = rating)
             } else if (ScreeningRecommendationEngine.watchStatus(title.item) in setOf("completed", "watched")) {
                 evidence += ScreeningEvidence("completion:${title.key}", title.key, title.item.id, title.item.title, title.genres,
-                    ScreeningEvidenceKind.COMPLETION, "Marked finished", "Saved watch status",
+                    ScreeningEvidenceKind.COMPLETION, "Saved watch status",
                     title.item.lastWatchedAt?.takeIf { it in 1..now }, .15, .5)
             }
         }
@@ -173,7 +173,6 @@ object ScreeningTaste {
             val liked = reaction.value == ScreeningPreference.LIKED
             evidence += ScreeningEvidence("reaction:${title.key}", title.key, title.item.id, title.item.title, title.genres,
                 if (liked) ScreeningEvidenceKind.LIKE else ScreeningEvidenceKind.DISLIKE,
-                when (reaction.value) { ScreeningPreference.LIKED -> "Like"; ScreeningPreference.DISLIKED -> "Not for me"; null -> "Thumb cleared" },
                 reaction.origin, reaction.at, if (liked) 1.0 else -1.0, 1.25 * decay(reaction.at, now),
                 active = reaction.value != null)
         }
@@ -189,10 +188,9 @@ object ScreeningTaste {
             val opinion = opinions[key]
             val reward = when (event.kind) { ScreeningFeedback.USEFUL -> 1.0; ScreeningFeedback.NOT_INTERESTED -> -1.0; else -> 0.0 }
             evidence += ScreeningEvidence(event.id, key, title?.item?.id ?: event.itemId,
-                title?.item?.title ?: event.title ?: "Saved title no longer available",
+                title?.item?.title ?: event.title.orEmpty(),
                 title?.genres ?: ScreeningGenres.normalize(event.genres), ScreeningEvidenceKind.RESPONSE,
-                when (event.kind) { ScreeningFeedback.USEFUL -> "Good pick"; ScreeningFeedback.NOT_INTERESTED -> "Not interested";
-                    ScreeningFeedback.NOT_NOW -> "Maybe later"; else -> event.kind.label }, event.origin ?: "Screening response · source not recorded",
+                event.origin ?: "Screening response · source not recorded",
                 event.at, reward, .65 * decay(event.at, now), event.id in signals.ignoredEvidence,
                 active = reward == 0.0 || opinion?.id == event.id, feedback = event.kind)
         }

@@ -47,14 +47,14 @@ sealed class UpdateCheckResult {
  */
 enum class AppVersionTag(
     val label: String,
-    val description: String
+    @param:androidx.annotation.StringRes val labelResource: Int
 ) {
-    ALPHA("ALPHA", "Experimental feature build"),
-    BETA("BETA", "Preview build for testing new features"),
-    NIGHTLY("NIGHTLY", "Bleeding-edge daily development build"),
-    RC("RC", "Release candidate build"),
-    STABLE("STABLE", "Official stable production release"),
-    DEV("DEV", "Local developer build");
+    ALPHA("ALPHA", R.string.release_channel_alpha),
+    BETA("BETA", R.string.release_channel_beta),
+    NIGHTLY("NIGHTLY", R.string.release_channel_nightly),
+    RC("RC", R.string.release_channel_rc),
+    STABLE("STABLE", R.string.release_channel_stable),
+    DEV("DEV", R.string.release_channel_dev);
 
     @Composable
     fun containerColor(): Color {
@@ -116,6 +116,7 @@ data class ReleaseNote(
     val isCurrent: Boolean = false,
     val isLatest: Boolean = false,
     val highlights: List<String> = emptyList(),
+    val highlightResources: List<Int> = emptyList(),
     val features: List<String> = emptyList(),
     val improvements: List<String> = emptyList(),
     val bugFixes: List<String> = emptyList(),
@@ -160,11 +161,11 @@ object AppVersionManager {
             tag = currentTag,
             isCurrent = true,
             isLatest = true,
-            highlights = listOf(
-                "Continuous Markdown Editing & Recoverable Drafts",
-                "Shared Note History, Saved Undo/Redo & Protected Storage Cleanup",
-                "Trakt Sync, Custom Jikan Providers & Anime/Manga Controls",
-                "Styled Sharing, Local Fonts, Smart Folders & Adaptive Reminders"
+            highlightResources = listOf(
+                R.string.release_bundled_highlight_1,
+                R.string.release_bundled_highlight_2,
+                R.string.release_bundled_highlight_3,
+                R.string.release_bundled_highlight_4
             )
         )
     )
