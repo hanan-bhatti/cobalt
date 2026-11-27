@@ -138,18 +138,18 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     val compactMenu = LocalConfiguration.current.screenHeightDp < 340 || LocalConfiguration.current.screenWidthDp < 300
     BackHandler(enabled = isFabExpanded) { isFabExpanded = false }
     val items = listOf(
-        RadialMenuItem(R.drawable.ic_custom_edit, "Note", CategoryText.toThemeColor(isDark)) { showQuickNoteOverlay = true },
-        RadialMenuItem(R.drawable.ic_custom_link, "Link", CategoryLink.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.LINK) },
-        RadialMenuItem(R.drawable.ic_custom_image, "Image", CategoryImage.toThemeColor(isDark), imageAction),
-        RadialMenuItem(R.drawable.ic_custom_voice, "Voice", CategoryAudio.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.AUDIO) },
-        RadialMenuItem(R.drawable.ic_transfer_import, "Import", CategoryText.toThemeColor(isDark), importText),
-        RadialMenuItem(R.drawable.ic_custom_more_vert, "More", MaterialTheme.colorScheme.onSurface) { showMoreActions = true }
+        RadialMenuItem(R.drawable.ic_custom_edit, androidx.compose.ui.res.stringResource(com.example.R.string.dock_action_note), CategoryText.toThemeColor(isDark)) { showQuickNoteOverlay = true },
+        RadialMenuItem(R.drawable.ic_custom_link, androidx.compose.ui.res.stringResource(com.example.R.string.dock_action_link), CategoryLink.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.LINK) },
+        RadialMenuItem(R.drawable.ic_custom_image, androidx.compose.ui.res.stringResource(com.example.R.string.capture_category_image), CategoryImage.toThemeColor(isDark), imageAction),
+        RadialMenuItem(R.drawable.ic_custom_voice, androidx.compose.ui.res.stringResource(com.example.R.string.fab_capture_voice), CategoryAudio.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.AUDIO) },
+        RadialMenuItem(R.drawable.ic_transfer_import, androidx.compose.ui.res.stringResource(com.example.R.string.global_expanding_fab_import), CategoryText.toThemeColor(isDark), importText),
+        RadialMenuItem(R.drawable.ic_custom_more_vert, androidx.compose.ui.res.stringResource(com.example.R.string.fab_capture_more), MaterialTheme.colorScheme.onSurface) { showMoreActions = true }
     )
     if (showMoreActions) FabActionSheet(stringResource(R.string.fab_copy_more_actions), listOf(
         RadialMenuItem(R.drawable.ic_custom_movie, stringResource(R.string.fab_copy_media), CategoryMedia.toThemeColor(isDark)) { viewModel.openMediaSearchSheet() },
         RadialMenuItem(R.drawable.ic_custom_add_folder, stringResource(R.string.fab_copy_new_folder), DefaultFolderColor.toThemeColor(isDark)) { showAddFolderDialog = true },
-        RadialMenuItem(R.drawable.ic_custom_video, "Video", CategoryVideo.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.VIDEO) },
-        RadialMenuItem(R.drawable.ic_custom_code, "Code", CategoryCode.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.CODE) }
+        RadialMenuItem(R.drawable.ic_custom_video, androidx.compose.ui.res.stringResource(com.example.R.string.capture_category_video), CategoryVideo.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.VIDEO) },
+        RadialMenuItem(R.drawable.ic_custom_code, androidx.compose.ui.res.stringResource(com.example.R.string.settings_category_code), CategoryCode.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.CODE) }
     ), onDismiss = { showMoreActions = false })
     if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { isFabExpanded = false })
 

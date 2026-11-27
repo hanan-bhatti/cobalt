@@ -89,26 +89,26 @@ import com.example.ui.theme.CategoryMedia
 
 // Preset Palette of aesthetic Pastel/Vibrant Colors
 val folderPresetColors = listOf(
-    "#FF6B6B" to "Coral Rose",
-    "#FF8E53" to "Peach Sun",
-    "#FFA800" to "Soft Gold",
-    "#4CAF50" to "Emerald Sage",
-    "#00BFA5" to "Minty Teal",
-    "#29B6F6" to "Ice Blue",
-    "#5C6BC0" to "Royal Indigo",
-    "#BA68C8" to "Lavender Dream",
-    "#D81B60" to "Crimson Berry",
-    "#78909C" to "Slate Silver",
-    "#F06292" to "Flamingo Pink",
-    "#FF8A65" to "Terra Cotta",
-    "#FFD54F" to "Golden Silk",
-    "#AED581" to "Matcha Green",
-    "#4DB6AC" to "Ocean Mist",
-    "#4DD0E1" to "Crystal Cyan",
-    "#7986CB" to "Twilight Blue",
-    "#9FA8DA" to "Periwinkle Sky",
-    "#8D6E63" to "Cocoa Bean",
-    "#BCAAA4" to "Desert Sand"
+    "#FF6B6B" to R.string.folder_color_coral_rose,
+    "#FF8E53" to R.string.folder_color_peach_sun,
+    "#FFA800" to R.string.folder_color_soft_gold,
+    "#4CAF50" to R.string.folder_color_emerald_sage,
+    "#00BFA5" to R.string.folder_color_minty_teal,
+    "#29B6F6" to R.string.folder_color_ice_blue,
+    "#5C6BC0" to R.string.folder_color_royal_indigo,
+    "#BA68C8" to R.string.folder_color_lavender_dream,
+    "#D81B60" to R.string.folder_color_crimson_berry,
+    "#78909C" to R.string.folder_color_slate_silver,
+    "#F06292" to R.string.folder_color_flamingo_pink,
+    "#FF8A65" to R.string.folder_color_terra_cotta,
+    "#FFD54F" to R.string.folder_color_golden_silk,
+    "#AED581" to R.string.folder_color_matcha_green,
+    "#4DB6AC" to R.string.folder_color_ocean_mist,
+    "#4DD0E1" to R.string.folder_color_crystal_cyan,
+    "#7986CB" to R.string.folder_color_twilight_blue,
+    "#9FA8DA" to R.string.folder_color_periwinkle_sky,
+    "#8D6E63" to R.string.folder_color_cocoa_bean,
+    "#BCAAA4" to R.string.folder_color_desert_sand
 )
 
 // Preset Palette of standard premium Icons (Curated 20-icon set)

@@ -64,6 +64,7 @@ internal fun ReminderTimeSheet(
             Locale.getDefault()
         )
     }
+    val dayPeriods = timeFormat.dateFormatSymbols.amPmStrings
     fun timeLabel(hour: Int, minute: Int): String = timeFormat.format(Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, hour)
         set(Calendar.MINUTE, minute)
@@ -86,7 +87,7 @@ internal fun ReminderTimeSheet(
         }
     }
 
-    SettingsBottomSheet("Reminder time", "Choose a daily reminder time. Android may delay delivery.", onDismiss) {
+    SettingsBottomSheet(androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_title), androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_help), onDismiss) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -111,7 +112,7 @@ internal fun ReminderTimeSheet(
             }
             val rowHeight = 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Hour", "Minute", "AM / PM").forEach { label ->
+                listOf(androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_hour), androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_minute), androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_period_short)).forEach { label ->
                     Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
@@ -120,11 +121,11 @@ internal fun ReminderTimeSheet(
                 Box(Modifier.fillMaxWidth().height(rowHeight).align(Alignment.Center)
                     .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp)))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ReminderWheel("Hour", hours, 12, 2400, rowHeight, reduceMotion, Modifier.weight(1f)) { (it + 1).toString() }
-                    ReminderWheel("Minute", minutes, 60, 12000, rowHeight, reduceMotion, Modifier.weight(1f)) {
+                    ReminderWheel(androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_hour), R.string.reminder_time_previous_hour, R.string.reminder_time_next_hour, hours, 12, 2400, rowHeight, reduceMotion, Modifier.weight(1f)) { (it + 1).toString() }
+                    ReminderWheel(androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_minute), R.string.reminder_time_previous_minute, R.string.reminder_time_next_minute, minutes, 60, 12000, rowHeight, reduceMotion, Modifier.weight(1f)) {
                         String.format(Locale.getDefault(), "%02d", it)
                     }
-                    ReminderWheel("AM or PM", period, 2, 2, rowHeight, reduceMotion, Modifier.weight(1f)) { if (it == 0) "AM" else "PM" }
+                    ReminderWheel(androidx.compose.ui.res.stringResource(com.example.R.string.reminder_time_period), R.string.reminder_time_previous_period, R.string.reminder_time_next_period, period, 2, 2, rowHeight, reduceMotion, Modifier.weight(1f)) { dayPeriods[it] }
                 }
             }
             Button(
@@ -155,6 +156,8 @@ private suspend fun LazyListState.rollTo(value: Int, cycle: Int, reduceMotion: B
 @Composable
 private fun ReminderWheel(
     label: String,
+    @androidx.annotation.StringRes previousActionId: Int,
+    @androidx.annotation.StringRes nextActionId: Int,
     state: LazyListState,
     cycle: Int,
     count: Int,
@@ -164,6 +167,8 @@ private fun ReminderWheel(
     format: (Int) -> String
 ) {
     val scope = rememberCoroutineScope()
+    val previousAction = stringResource(previousActionId)
+    val nextAction = stringResource(nextActionId)
     val selected by remember(state) { derivedStateOf { state.centeredIndex() } }
     fun step(delta: Int): Boolean {
         scope.launch {
@@ -181,8 +186,8 @@ private fun ReminderWheel(
             contentDescription = label
             stateDescription = format(selected % cycle)
             customActions = listOf(
-                CustomAccessibilityAction("Previous $label") { step(-1) },
-                CustomAccessibilityAction("Next $label") { step(1) }
+                CustomAccessibilityAction(previousAction) { step(-1) },
+                CustomAccessibilityAction(nextAction) { step(1) }
             )
         }
     ) {

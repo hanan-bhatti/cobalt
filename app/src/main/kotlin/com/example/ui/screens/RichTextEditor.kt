@@ -298,19 +298,19 @@ fun MarkdownAccessoryToolbar(
 
         if (!isPreviewMode) {
             val toolbarActions = listOf(
-                MarkdownToolbarAction("H1", "Heading 1", FormatType.Heading1, R.drawable.ic_format_h1),
-                MarkdownToolbarAction("H2", "Heading 2", FormatType.Heading2, R.drawable.ic_format_h2),
-                MarkdownToolbarAction("H3", "Heading 3", FormatType.Heading3, R.drawable.ic_format_h3),
-                MarkdownToolbarAction("B", "Bold", FormatType.Bold, R.drawable.ic_format_bold),
-                MarkdownToolbarAction("I", "Italic", FormatType.Italic, R.drawable.ic_format_italic),
-                MarkdownToolbarAction("S", "Strikethrough", FormatType.Strikethrough, R.drawable.ic_format_strikethrough),
-                MarkdownToolbarAction("[ ]", "Checklist", FormatType.Checklist, R.drawable.ic_format_checklist),
-                MarkdownToolbarAction("•", "Bullet List", FormatType.BulletList, R.drawable.ic_format_list_bullet),
-                MarkdownToolbarAction("1.", "Numbered List", FormatType.NumberedList, R.drawable.ic_format_list_numbered),
-                MarkdownToolbarAction("”", "Quote", FormatType.Quote, R.drawable.ic_format_quote),
-                MarkdownToolbarAction("<>", "Code Inline", FormatType.CodeInline, R.drawable.ic_format_code_inline),
-                MarkdownToolbarAction("```", "Code Block", FormatType.CodeBlock, R.drawable.ic_format_code_block),
-                MarkdownToolbarAction("🔗", "Link", FormatType.Link, R.drawable.ic_format_link)
+                MarkdownToolbarAction("H1", R.string.editor_action_heading_1, FormatType.Heading1, R.drawable.ic_format_h1),
+                MarkdownToolbarAction("H2", R.string.editor_action_heading_2, FormatType.Heading2, R.drawable.ic_format_h2),
+                MarkdownToolbarAction("H3", R.string.editor_action_heading_3, FormatType.Heading3, R.drawable.ic_format_h3),
+                MarkdownToolbarAction("B", R.string.editor_action_bold, FormatType.Bold, R.drawable.ic_format_bold),
+                MarkdownToolbarAction("I", R.string.editor_action_italic, FormatType.Italic, R.drawable.ic_format_italic),
+                MarkdownToolbarAction("S", R.string.editor_action_strikethrough, FormatType.Strikethrough, R.drawable.ic_format_strikethrough),
+                MarkdownToolbarAction("[ ]", R.string.editor_action_checklist, FormatType.Checklist, R.drawable.ic_format_checklist),
+                MarkdownToolbarAction("•", R.string.editor_action_bulleted_list, FormatType.BulletList, R.drawable.ic_format_list_bullet),
+                MarkdownToolbarAction("1.", R.string.editor_action_numbered_list, FormatType.NumberedList, R.drawable.ic_format_list_numbered),
+                MarkdownToolbarAction("”", R.string.editor_action_quote, FormatType.Quote, R.drawable.ic_format_quote),
+                MarkdownToolbarAction("<>", R.string.editor_action_inline_code, FormatType.CodeInline, R.drawable.ic_format_code_inline),
+                MarkdownToolbarAction("```", R.string.editor_action_code_block, FormatType.CodeBlock, R.drawable.ic_format_code_block),
+                MarkdownToolbarAction("🔗", R.string.editor_action_link, FormatType.Link, R.drawable.ic_format_link)
             )
 
             toolbarActions.forEach { action ->
@@ -334,7 +334,7 @@ fun MarkdownAccessoryToolbar(
                         if (action.iconRes != 0) {
                             Icon(
                                 painter = painterResource(id = action.iconRes),
-                                contentDescription = action.description,
+                                contentDescription = stringResource(action.descriptionResource),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(19.dp)
                             )
@@ -357,7 +357,7 @@ fun MarkdownAccessoryToolbar(
 
 data class MarkdownToolbarAction(
     val label: String,
-    val description: String,
+    @androidx.annotation.StringRes val descriptionResource: Int,
     val type: FormatType,
     val iconRes: Int = 0,
     val isBoldLabel: Boolean = false,

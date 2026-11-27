@@ -338,7 +338,7 @@ class CobaltRepository(
         tmdbJob.await()
         jikanJob.await()
         mangaJob.await()
-        if (unavailable.isNotEmpty()) onSourceFailure("${unavailable.sorted().joinToString(", ")} unavailable. Showing saved titles and other sources. Check settings or retry.")
+        if (unavailable.isNotEmpty()) onSourceFailure(context.getString(com.example.R.string.media_search_source_unavailable, unavailable.sorted().joinToString(", ")))
         com.example.media.MediaIdentity.merge(results.toList(), providers.priority).map { row ->
             val existing = row.traktId?.let { savedItemDao.getItemByTraktId(it, row.mediaType) }
                 ?: row.tmdbId?.let { savedItemDao.getItemByTmdbId(it, row.mediaType) }

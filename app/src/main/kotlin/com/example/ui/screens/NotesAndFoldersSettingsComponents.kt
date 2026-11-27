@@ -40,9 +40,9 @@ internal fun FolderOrderPreview(suggestionsEnabled: Boolean, modifier: Modifier 
     val isDark = isSystemInDarkTheme()
     val work = stringResource(R.string.settings_example_folder_work)
     val folders = listOf(
-        ExampleFolder(work, "work", folderPresetColors.first { it.second == "Royal Indigo" }.first),
-        ExampleFolder(stringResource(R.string.settings_example_folder_ideas), "idea", folderPresetColors.first { it.second == "Soft Gold" }.first),
-        ExampleFolder(stringResource(R.string.settings_example_folder_reading), "book", folderPresetColors.first { it.second == "Emerald Sage" }.first)
+        ExampleFolder(work, "work", folderPresetColors.first { it.second == com.example.R.string.folder_color_royal_indigo }.first),
+        ExampleFolder(stringResource(R.string.settings_example_folder_ideas), "idea", folderPresetColors.first { it.second == com.example.R.string.folder_color_soft_gold }.first),
+        ExampleFolder(stringResource(R.string.settings_example_folder_reading), "book", folderPresetColors.first { it.second == com.example.R.string.folder_color_emerald_sage }.first)
     ).sortedBy { it.name.lowercase() }
     val ordered = if (suggestionsEnabled) folders.filter { it.name == work } + folders.filter { it.name != work } else folders
     val description = stringResource(

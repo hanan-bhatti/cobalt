@@ -245,9 +245,11 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                                 Box(Modifier.size(40.dp).background(accent.first, CircleShape), contentAlignment = Alignment.Center) {
                                     FolderIcon(folder?.iconName, tint = accent.second)
                                 }
-                            }, trailingBadge = if (folder == null) "Choose" else "Change", shape = connectedPillShape(0, 3))
+                            }, trailingBadge = if (folder == null) androidx.compose.ui.res.stringResource(com.example.R.string.widget_folder_choose) else androidx.compose.ui.res.stringResource(com.example.R.string.widget_folder_change), shape = connectedPillShape(0, 3))
                         if (folder?.colorHex.isNullOrBlank()) {
-                            ExpressiveSettingsSelectorItem(stringResource(R.string.folio_color), linkedMapOf("default" to stringResource(R.string.folio_gold)).apply { putAll(folderPresetColors.toMap()) }, config.colorHex ?: "default",
+                            val colorOptions = linkedMapOf("default" to stringResource(R.string.folio_gold))
+                            for ((hex, label) in folderPresetColors) colorOptions[hex] = stringResource(label)
+                            ExpressiveSettingsSelectorItem(stringResource(R.string.folio_color), colorOptions, config.colorHex ?: "default",
                                 { change(config.copy(colorHex = it.takeUnless { key -> key == "default" })) }, description = stringResource(R.string.folio_color_help), shape = connectedPillShape(1, 3),
                                 optionColor = { key -> parseHexColor(key.takeUnless { it == "default" }, com.example.ui.theme.FolioGold, FolioRenderer.isDark(context)) })
                         } else Surface(shape = connectedPillShape(1, 3), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -384,7 +386,7 @@ private fun FolioFolderPicker(folders: List<CustomFolderEntity>, items: List<Sav
                             FolderIcon(folder.iconName, tint = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, FolioRenderer.isDark(androidx.compose.ui.platform.LocalContext.current)))
                             Text(folder.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text((counts[folder.name] ?: 0).toString(), style = MaterialTheme.typography.labelMedium)
-                            if (folder.name == selected) Icon(painterResource(R.drawable.ic_custom_check), "Selected", Modifier.size(20.dp))
+                            if (folder.name == selected) Icon(painterResource(R.drawable.ic_custom_check), androidx.compose.ui.res.stringResource(com.example.R.string.expressive_settings_components_a11y_selected), Modifier.size(20.dp))
                         }
                     }
                 }
