@@ -1338,4 +1338,7 @@
         <item quantity="other">%1$d saved items</item>
     </plurals>
     <string name="audio_playback_speed">%1$sx</string>
+    <string name="media_rating_out_of_ten">%1$.1f / 10</string>
+    <string name="media_rating_star">★ %1$.1f</string>
+    <string name="media_rating_search_star">⭐ %1$.1f</string>
 </resources>

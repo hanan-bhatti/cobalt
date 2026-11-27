@@ -573,7 +573,7 @@ fun MediaItemCard(
                             .padding(6.dp)
                     ) {
                         Text(
-                            text = "★ ${String.format(java.util.Locale.US, "%.1f", item.rating)}",
+                            text = stringResource(R.string.media_rating_star, item.rating),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFFFB300),

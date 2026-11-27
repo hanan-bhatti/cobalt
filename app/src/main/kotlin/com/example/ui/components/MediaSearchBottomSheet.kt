@@ -299,7 +299,7 @@ fun MediaSearchResultCard(
 
                         if (item.rating != null && item.rating > 0.0) {
                             Text(
-                                text = "⭐ ${String.format(Locale.US, "%.1f", item.rating)}",
+                                text = stringResource(R.string.media_rating_search_star, item.rating),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFFFB300)

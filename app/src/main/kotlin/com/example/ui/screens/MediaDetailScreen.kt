@@ -372,7 +372,7 @@ fun MediaDetailSection(
                     ) {
                         Text("★", color = StarGold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "${String.format(Locale.US, "%.1f", item.rating)} / 10",
+                            text = stringResource(R.string.media_rating_out_of_ten, item.rating),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
