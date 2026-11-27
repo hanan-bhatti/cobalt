@@ -408,7 +408,7 @@ fun VideoPlayer(
                     ) {
                         Icon(
                             painter = painterResource(if (isMuted) R.drawable.ic_custom_volume_muted else R.drawable.ic_custom_volume_on),
-                            contentDescription = if (isMuted) "Unmute" else "Mute",
+                            contentDescription = if (isMuted) stringResource(R.string.playback_unmute) else stringResource(R.string.playback_mute),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -442,7 +442,7 @@ fun VideoPlayer(
                     }
                     Icon(
                         painter = painterResource(id = iconRes),
-                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentDescription = if (isPlaying) stringResource(R.string.playback_pause) else stringResource(R.string.playback_play),
                         tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )

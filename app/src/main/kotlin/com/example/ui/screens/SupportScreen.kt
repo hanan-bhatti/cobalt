@@ -472,7 +472,7 @@ private fun ExpressiveHelpCenterContent(
                         }
                         Icon(
                             painter = painterResource(id = if (isExpanded) R.drawable.ic_custom_chevron_up else R.drawable.ic_custom_chevron_down),
-                            contentDescription = if (isExpanded) "Collapse" else "Expand",
+                            contentDescription = if (isExpanded) stringResource(R.string.disclosure_collapse) else stringResource(R.string.disclosure_expand),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )

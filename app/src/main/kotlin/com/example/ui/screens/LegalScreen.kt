@@ -268,7 +268,7 @@ private fun FaqCard(entry: FaqEntry, index: Int) {
                 Spacer(modifier = Modifier.width(12.dp))
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    contentDescription = if (expanded) stringResource(R.string.disclosure_collapse) else stringResource(R.string.disclosure_expand),
                     tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                     modifier = Modifier
                         .size(22.dp)

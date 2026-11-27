@@ -1355,4 +1355,10 @@
     <string name="media_provider_ads">Stream with ads</string>
     <string name="audio_record_stop">Stop recording</string>
     <string name="audio_record_start">Start recording</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_unmute">Unmute</string>
+    <string name="playback_mute">Mute</string>
+    <string name="disclosure_collapse">Collapse</string>
+    <string name="disclosure_expand">Expand</string>
 </resources>

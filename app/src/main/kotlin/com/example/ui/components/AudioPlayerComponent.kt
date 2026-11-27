@@ -201,7 +201,7 @@ fun AudioPlayerComponent(
                         Crossfade(targetState = isPlaying, label = "PlayPauseCrossfade") { playing ->
                             Icon(
                                 painter = painterResource(id = if (playing) R.drawable.ic_custom_pause else R.drawable.ic_custom_play),
-                                contentDescription = if (playing) "Pause" else "Play",
+                                contentDescription = if (playing) stringResource(R.string.playback_pause) else stringResource(R.string.playback_play),
                                 modifier = Modifier.size(19.dp)
                             )
                         }
