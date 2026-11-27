@@ -67,9 +67,6 @@ import com.example.notes.NoteSizePolicy
 import com.example.notes.NoteTextNavigator
 import com.example.utils.DevicePerformance
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -536,19 +533,17 @@ fun NoteFloatingSearchBar(
         onSearchStateChanged(query, targetOffset, matches.size, nextIndex)
     }
 
+    val blurSettings = LocalCobaltBlurSettings.current
+    val searchBarSurface = MaterialTheme.colorScheme.surface
     val containerModifier = if (useBlur) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity.coerceAtLeast(0.4f)))
-            .hazeEffect(
-                state = localHazeState,
-                style = HazeStyle(
-                    backgroundColor = MaterialTheme.colorScheme.surface,
-                    tint = HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity)),
-                    blurRadius = blurRadius.dp,
-                    noiseFactor = 0.02f
-                )
+            .background(searchBarSurface.copy(alpha = blurSettings.tintStrength.coerceAtLeast(0.4f)))
+            .cobaltHazeEffect(
+                hazeState = localHazeState,
+                surfaceColor = searchBarSurface,
+                settings = blurSettings
             )
             .border(
                 1.dp,

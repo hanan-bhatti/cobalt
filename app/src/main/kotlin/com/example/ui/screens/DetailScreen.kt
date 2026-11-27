@@ -88,10 +88,9 @@ import com.example.data.model.getBestImagePath
 import com.example.ui.viewmodel.CobaltViewModel
 import java.text.SimpleDateFormat
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
 import com.example.utils.DevicePerformance
 import java.util.Date
 import java.util.Locale
@@ -502,23 +501,24 @@ fun DetailScreen(
                             com.example.util.SafeLogger.d("CobaltAnim", "Detail BottomBar (Edit Item): alpha=$barsAlpha, pos=(${pos.x}, ${pos.y}), size=${coordinates.size}")
                         }
                 ) {
-                    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+                    val blurSettings = LocalCobaltBlurSettings.current
+                    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+                    val detailBarBg = MaterialTheme.colorScheme.background
                     val barModifier = if (useBlur) {
                         Modifier
                             .fillMaxWidth()
-                            .hazeEffect(state = localHazeState, style = HazeStyle(
-                                backgroundColor = MaterialTheme.colorScheme.background,
-                                tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = blurOpacity)),
-                                blurRadius = blurRadius.dp,
-                                noiseFactor = 0.02f
-                            ))
+                            .cobaltHazeEffect(
+                                hazeState = localHazeState,
+                                surfaceColor = detailBarBg,
+                                settings = blurSettings
+                            )
                     } else {
                         Modifier.fillMaxWidth()
                     }
                     Surface(
                         modifier = barModifier,
                         tonalElevation = 0.dp,
-                        color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
+                        color = if (useBlur) Color.Transparent else detailBarBg.copy(alpha = blurSettings.fallbackOpacity),
                         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     ) {
                         Row(

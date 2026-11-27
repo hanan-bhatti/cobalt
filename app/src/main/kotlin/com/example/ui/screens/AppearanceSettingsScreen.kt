@@ -2,10 +2,21 @@ package com.example.ui.screens
 
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
@@ -18,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -28,15 +40,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +66,6 @@ import com.example.ui.theme.resolveAppColorScheme
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.util.HapticManager
 import com.example.utils.DevicePerformance
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @Composable
@@ -68,10 +78,12 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
     val archiveCardStyle by repository.archiveCardStyle.collectAsState()
     val hiddenRecents by repository.hideRecents.collectAsState()
     val hideSearchInBottomBar by repository.hideSearchInBottomBar.collectAsState()
+    val useMaterialNavBar by repository.useMaterialNavBar.collectAsState()
     val typography by viewModel.typographyPrefs.collectAsState()
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
     val blurRadius by viewModel.blurRadius.collectAsState()
     val blurOpacity by viewModel.blurOpacity.collectAsState()
+    val blurSettings by viewModel.blurSettings.collectAsState()
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
     val canUseBlur = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
@@ -241,14 +253,22 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                 }
             }
             item(key = "navigation_bar") {
-                SettingsGroupLabel("Navigation")
+                SettingsGroupLabel(stringResource(R.string.settings_navigation_group))
                 ExpressiveSettingsGroup {
+                    ExpressiveSettingsSwitchItem(
+                        title = stringResource(R.string.appearance_material_nav_bar),
+                        subtitle = stringResource(R.string.appearance_material_nav_bar_hint),
+                        checked = useMaterialNavBar,
+                        onCheckedChange = repository::setUseMaterialNavBar,
+                        shape = connectedPillShape(0, 2),
+                        compact = true
+                    )
                     ExpressiveSettingsSwitchItem(
                         title = stringResource(R.string.appearance_hide_search_tab),
                         subtitle = stringResource(R.string.appearance_hide_search_tab_hint),
                         checked = hideSearchInBottomBar,
                         onCheckedChange = repository::setHideSearchInBottomBar,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = connectedPillShape(1, 2),
                         compact = true
                     )
                 }
@@ -263,22 +283,34 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
         )
     }
     if (showBlurSheet) {
+        var showAdvancedBlur by rememberSaveable { mutableStateOf(false) }
+        val chevronRotation by animateFloatAsState(
+            targetValue = if (showAdvancedBlur) 180f else 0f,
+            animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+            label = "blurAdvancedChevron"
+        )
         SettingsBottomSheet(stringResource(R.string.settings_blur), stringResource(R.string.settings_blur_sheet_description), { showBlurSheet = false }) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 580.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ExpressiveSettingsSwitchItem(
                     title = stringResource(R.string.settings_enable_blur),
                     subtitle = stringResource(if (canUseBlur) R.string.settings_enable_blur_description else R.string.settings_blur_unavailable),
                     checked = canUseBlur && !forceDisableBlur,
                     enabled = canUseBlur,
-                    onCheckedChange = { viewModel.setForceDisableBlur(!it) }, compact = true
+                    onCheckedChange = { viewModel.setForceDisableBlur(!it) },
+                    compact = true
                 )
                 if (canUseBlur && !forceDisableBlur) {
                     ExpressiveTypographySliderItem(
                         title = stringResource(R.string.settings_blur_softness),
-                        value = blurRadius.toFloat(), valueDisplay = stringResource(R.string.settings_dp_value, blurRadius),
+                        value = blurRadius.toFloat(),
+                        valueDisplay = stringResource(R.string.settings_dp_value, blurRadius),
                         valueRange = 5f..50f,
                         onValueChange = { viewModel.setBlurRadius(it.roundToInt()) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_settings_blur), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
@@ -286,30 +318,148 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                     )
                     ExpressiveTypographySliderItem(
                         title = stringResource(R.string.settings_tint_strength),
-                        value = blurOpacity, valueDisplay = stringResource(R.string.settings_code_percent_value, (blurOpacity * 100).roundToInt()),
-                        valueRange = 0.05f.. 0.8f,
+                        value = blurOpacity,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurOpacity * 100).roundToInt()),
+                        valueRange = 0.05f..0.80f,
                         onValueChange = viewModel::setBlurOpacity,
                         leadingIcon = { Icon(painterResource(R.drawable.ic_settings_blur), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
                         compact = true
                     )
-                    val currentGuidance = blurAppearanceGuidance(blurRadius, blurOpacity)
-                    var displayedGuidance by remember { mutableIntStateOf(currentGuidance) }
-                    LaunchedEffect(currentGuidance) {
-                        delay(200)
-                        displayedGuidance = currentGuidance
-                    }
-                    androidx.compose.material3.Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp)
-                    ) {
-                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.ic_custom_info), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            Text(
-                                stringResource(displayedGuidance), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f).testTag("blur_value_guidance").semantics { liveRegion = LiveRegionMode.Polite }
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_grain),
+                        value = blurSettings.noiseFactor,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.noiseFactor * 100).roundToInt()),
+                        valueRange = 0f..0.15f,
+                        onValueChange = viewModel::setBlurNoiseFactor,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_settings_blur), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_quality),
+                        value = blurSettings.inputScale,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.inputScale * 100).roundToInt()),
+                        valueRange = 0.25f..1.0f,
+                        onValueChange = viewModel::setBlurInputScale,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_settings_blur), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                        compact = true
+                    )
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize(
+                                animationSpec = spring(
+                                    dampingRatio = 0.88f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
                             )
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .clickable {
+                                        HapticManager.performClick(context)
+                                        showAdvancedBlur = !showAdvancedBlur
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_blur_advanced),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (showAdvancedBlur) {
+                                        TextButton(
+                                            onClick = {
+                                                HapticManager.performClick(context)
+                                                viewModel.resetBlurSettings()
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.settings_blur_reset),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_custom_chevron_down),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .graphicsLayer { rotationZ = chevronRotation }
+                                    )
+                                }
+                            }
+
+                            AnimatedVisibility(
+                                visible = showAdvancedBlur,
+                                enter = expandVertically(
+                                    animationSpec = spring(
+                                        dampingRatio = 0.88f,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                                exit = shrinkVertically(
+                                    animationSpec = spring(
+                                        dampingRatio = 0.92f,
+                                        stiffness = Spring.StiffnessMedium
+                                    )
+                                ) + fadeOut(animationSpec = tween(durationMillis = 120))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    ExpressiveTypographySliderItem(
+                                        title = stringResource(R.string.settings_blur_opacity),
+                                        value = blurSettings.effectAlpha,
+                                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.effectAlpha * 100).roundToInt()),
+                                        valueRange = 0.25f..1.0f,
+                                        onValueChange = viewModel::setBlurEffectAlpha,
+                                        compact = true
+                                    )
+                                    ExpressiveTypographySliderItem(
+                                        title = stringResource(R.string.settings_blur_vibrancy),
+                                        value = blurSettings.vibrancy,
+                                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.vibrancy * 100).roundToInt()),
+                                        valueRange = 0f..1.0f,
+                                        onValueChange = viewModel::setBlurVibrancy,
+                                        compact = true
+                                    )
+                                    ExpressiveTypographySliderItem(
+                                        title = stringResource(R.string.settings_blur_edge_fade),
+                                        value = blurSettings.edgeFade,
+                                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.edgeFade * 100).roundToInt()),
+                                        valueRange = 0f..0.75f,
+                                        onValueChange = viewModel::setBlurEdgeFade,
+                                        compact = true
+                                    )
+                                    ExpressiveTypographySliderItem(
+                                        title = stringResource(R.string.settings_blur_fallback_opacity),
+                                        value = blurSettings.fallbackOpacity,
+                                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.fallbackOpacity * 100).roundToInt()),
+                                        valueRange = 0.40f..0.95f,
+                                        onValueChange = viewModel::setBlurFallbackOpacity,
+                                        compact = true
+                                    )
+                                }
+                            }
                         }
                     }
                 }

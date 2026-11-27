@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.LocalCobaltBlurSettings
 
 /** The miniature and the real dock render the same surface and transform, at different scale. */
 @Composable
@@ -34,9 +35,19 @@ internal fun SideDockMorphSurface(
     // Observe each frame in this small renderer, keeping the capture UI out of recomposition.
     val morph = morphState()
     val colors = MaterialTheme.colorScheme
-    val baseSurface = if (useBlur) colors.surfaceContainerHigh.copy(
-        alpha = (blurOpacity + 0.35f).coerceIn(0.45f, 0.82f)
-    ) else colors.surfaceContainerHigh
+    val blurSettings = LocalCobaltBlurSettings.current
+    val resolvedTint = (if (useBlur) blurSettings.tintStrength else blurOpacity)
+    val baseSurface = if (useBlur) {
+        val dockAlpha = ((0.58f + resolvedTint * 0.42f) * blurSettings.effectAlpha).coerceIn(0.50f, 0.96f)
+        val tintedSurface = if (blurSettings.vibrancy > 0.01f) {
+            lerp(colors.surfaceContainerHigh, colors.surfaceContainerHighest, blurSettings.vibrancy * 0.4f)
+        } else {
+            colors.surfaceContainerHigh
+        }
+        tintedSurface.copy(alpha = dockAlpha)
+    } else {
+        colors.surfaceContainerHigh.copy(alpha = blurSettings.fallbackOpacity.coerceIn(0.75f, 1f))
+    }
     val primaryLum = colors.primary.luminance()
     val balancedHandle = if (primaryLum > 0.88f || primaryLum < 0.08f) {
         lerp(colors.primary, colors.surfaceContainerHighest, 0.22f)

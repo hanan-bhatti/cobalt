@@ -166,6 +166,8 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    val blurSettings = settingsRepository.blurSettings
+
     val forceDisableBlur = settingsRepository.forceDisableBlur
     fun setForceDisableBlur(disabled: Boolean) {
         settingsRepository.setForceDisableBlur(disabled)
@@ -180,6 +182,26 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     fun setBlurOpacity(opacity: Float) {
         settingsRepository.setBlurOpacity(opacity)
     }
+
+    val blurNoiseFactor = settingsRepository.blurNoiseFactor
+    fun setBlurNoiseFactor(noise: Float) = settingsRepository.setBlurNoiseFactor(noise)
+
+    val blurInputScale = settingsRepository.blurInputScale
+    fun setBlurInputScale(scale: Float) = settingsRepository.setBlurInputScale(scale)
+
+    val blurEffectAlpha = settingsRepository.blurEffectAlpha
+    fun setBlurEffectAlpha(alpha: Float) = settingsRepository.setBlurEffectAlpha(alpha)
+
+    val blurVibrancy = settingsRepository.blurVibrancy
+    fun setBlurVibrancy(vibrancy: Float) = settingsRepository.setBlurVibrancy(vibrancy)
+
+    val blurEdgeFade = settingsRepository.blurEdgeFade
+    fun setBlurEdgeFade(edgeFade: Float) = settingsRepository.setBlurEdgeFade(edgeFade)
+
+    val blurFallbackOpacity = settingsRepository.blurFallbackOpacity
+    fun setBlurFallbackOpacity(opacity: Float) = settingsRepository.setBlurFallbackOpacity(opacity)
+
+    fun resetBlurSettings() = settingsRepository.resetBlurSettings()
 
     val floatingScrollbarEnabled = settingsRepository.floatingScrollbarEnabled
     fun setFloatingScrollbarEnabled(enabled: Boolean) = settingsRepository.setFloatingScrollbarEnabled(enabled)
@@ -205,6 +227,9 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     val hideSearchInBottomBar = settingsRepository.hideSearchInBottomBar
     fun setHideSearchInBottomBar(enabled: Boolean) = settingsRepository.setHideSearchInBottomBar(enabled)
+
+    val useMaterialNavBar = settingsRepository.useMaterialNavBar
+    fun setUseMaterialNavBar(enabled: Boolean) = settingsRepository.setUseMaterialNavBar(enabled)
 
     val typographyPrefs = settingsRepository.typographyPrefs
     fun setTypographyPrefs(prefs: com.example.data.model.TypographyPrefs) {
@@ -236,8 +261,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     // STATE FLOWS
     // ----------------------------------------------------
 
+    private val initialCachedItems = CobaltRepository.cachedItems
+    private val initialCachedFolders = CobaltRepository.cachedFolderEntities
+    private val _hasLoadedFromDb = MutableStateFlow(initialCachedItems != null)
+
     val allItems: StateFlow<List<SavedItem>> = repository.getAllItemsFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, CobaltRepository.cachedItems ?: emptyList())
+        .onEach { _hasLoadedFromDb.value = true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedItems ?: emptyList())
 
     val screening = com.example.media.recommendation.ScreeningReadModel.get(context)
     val widgets = com.example.widget.WidgetInventory.get(context)
@@ -246,12 +276,16 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val customFolders: StateFlow<List<String>> = repository.getAllFoldersFlow().map { folders -> folders.filter { it != "Archive" } }
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            initialCachedFolders?.map { it.name }?.filter { it != "Archive" } ?: emptyList()
+        )
 
     val customFolderEntities: StateFlow<List<com.example.data.local.CustomFolderEntity>> = com.example.notes.backgroundNoteDatabaseReads(context) {
         repository.getAllFolderEntitiesFlow().map { folders -> folders.filter { it.name != "Archive" } }
     }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedFolders?.filter { it.name != "Archive" } ?: emptyList())
 
     private val _selectedFolder = MutableStateFlow(settingsRepository.homeFilterFolder.value)
     val selectedFolder: StateFlow<String> = _selectedFolder.asStateFlow()
@@ -265,39 +299,20 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private val initialHomeItems = CobaltRepository.filterAndSortHomeItems(
+        items = initialCachedItems ?: emptyList(),
+        folder = _selectedFolder.value,
+        sortOrder = settingsRepository.homeSortOrder.value
+    )
+
     // Home Items (filtered by folder and sort order, independent of search)
     val homeItems: StateFlow<List<SavedItem>> = combine(
         allItems,
         _selectedFolder,
         settingsRepository.homeSortOrder
     ) { items, folder, sortOrder ->
-        val isItemArchived: (SavedItem) -> Boolean = { it.isArchived }
-        val filtered = if (folder != "All") {
-            val systemCategory = SavedItemType.entries.find { it.displayName == folder }
-            if (systemCategory != null) {
-                // System folder filter - hide archived
-                items.filter { it.type == systemCategory && !isItemArchived(it) }
-            } else {
-                if (folder == "Archive") {
-                    // Show ONLY archived items
-                    items.filter { isItemArchived(it) }
-                } else {
-                    // Custom folder filter
-                    items.filter { it.folders.contains(folder) && !isItemArchived(it) }
-                }
-            }
-        } else {
-            // Hide archived items from "All" main feed
-            items.filter { !isItemArchived(it) }
-        }
-
-        when (sortOrder) {
-            "Oldest" -> filtered.sortedBy { it.timestamp }
-            "Title A-Z" -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title.ifBlank { it.content } })
-            "Size" -> filtered.sortedWith(compareByDescending<SavedItem> { it.calculateSizeBytes() }.thenByDescending { it.timestamp })
-            else -> filtered.sortedByDescending { it.timestamp } // "Newest"
-        }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        CobaltRepository.filterAndSortHomeItems(items, folder, sortOrder)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, initialHomeItems)
 
     // Filtered Items (computes search query over folder items using ElasticFuzzySearchEngine)
     val filteredItems: StateFlow<List<SavedItem>> = combine(
@@ -314,7 +329,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             items
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, initialHomeItems)
 
     // ----------------------------------------------------
     // SELECTION MODE STATE & BULK ACTIONS
@@ -781,7 +796,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     // INITIAL LOADING STATE
     // ----------------------------------------------------
 
-    private val _isInitialLoading = MutableStateFlow(CobaltRepository.cachedItems == null)
+    private val _isInitialLoading = MutableStateFlow(initialCachedItems == null)
     val isInitialLoading: StateFlow<Boolean> = _isInitialLoading.asStateFlow()
 
     private val prefs = context.getSharedPreferences("cobalt_prefs", android.content.Context.MODE_PRIVATE)
@@ -789,7 +804,8 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     init {
         if (_isInitialLoading.value) {
             viewModelScope.launch {
-                allItems.first { it.isNotEmpty() || true }
+                _hasLoadedFromDb.first { it }
+                kotlinx.coroutines.yield()
                 _isInitialLoading.value = false
             }
         }

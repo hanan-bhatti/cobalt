@@ -143,11 +143,10 @@ import com.example.ui.theme.CategoryLink
 import com.example.ui.theme.CategoryMedia
 import com.example.ui.theme.CategoryText
 import com.example.ui.theme.CategoryVideo
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
 import com.example.utils.DevicePerformance
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
 private fun getCategoryMeta(type: SavedItemType): Pair<Int, Color> {
@@ -1648,10 +1647,9 @@ fun CaptureScreen(
     }
 
     val localHazeState = remember { HazeState() }
-    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val blurRadius by viewModel.blurRadius.collectAsState()
-    val blurOpacity by viewModel.blurOpacity.collectAsState()
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+    val blurSurfaceBg = MaterialTheme.colorScheme.background
     val clipboard = LocalClipboard.current
 
     var lastActiveItem by remember { mutableStateOf(activeItem) }
@@ -1864,14 +1862,10 @@ fun CaptureScreen(
             val topBarModifier = if (useBlur) {
                 Modifier
                     .fillMaxWidth()
-                    .hazeEffect(
-                        state = localHazeState,
-                        style = HazeStyle(
-                            backgroundColor = MaterialTheme.colorScheme.background,
-                            tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = blurOpacity)),
-                            blurRadius = blurRadius.dp,
-                            noiseFactor = 0.02f
-                        )
+                    .cobaltHazeEffect(
+                        hazeState = localHazeState,
+                        surfaceColor = blurSurfaceBg,
+                        settings = blurSettings
                     )
             } else {
                 Modifier
@@ -1995,14 +1989,10 @@ fun CaptureScreen(
                         Modifier
                             .fillMaxWidth()
                             .imePadding()
-                            .hazeEffect(
-                                state = localHazeState,
-                                style = HazeStyle(
-                                    backgroundColor = MaterialTheme.colorScheme.background,
-                                    tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = blurOpacity)),
-                                    blurRadius = blurRadius.dp,
-                                    noiseFactor = 0.02f
-                                )
+                            .cobaltHazeEffect(
+                                hazeState = localHazeState,
+                                surfaceColor = blurSurfaceBg,
+                                settings = blurSettings
                             )
                     } else {
                         Modifier
@@ -2042,14 +2032,10 @@ fun CaptureScreen(
                 val bottomBarModifier = if (useBlur) {
                     Modifier
                         .fillMaxWidth()
-                        .hazeEffect(
-                            state = localHazeState,
-                            style = HazeStyle(
-                                backgroundColor = MaterialTheme.colorScheme.background,
-                                tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = blurOpacity)),
-                                blurRadius = blurRadius.dp,
-                                noiseFactor = 0.02f
-                            )
+                        .cobaltHazeEffect(
+                            hazeState = localHazeState,
+                            surfaceColor = blurSurfaceBg,
+                            settings = blurSettings
                         )
                 } else {
                     Modifier
@@ -2059,7 +2045,7 @@ fun CaptureScreen(
 
                 Surface(
                     modifier = bottomBarModifier,
-                    color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
+                    color = if (useBlur) Color.Transparent else blurSurfaceBg.copy(alpha = blurSettings.fallbackOpacity),
                     tonalElevation = 0.dp,
                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                 ) {

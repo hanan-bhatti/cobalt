@@ -41,9 +41,6 @@ import com.example.ui.screens.folderPresetColors
 import com.example.ui.screens.folderPresetIcons
 import com.example.ui.screens.parseHexColor
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,15 +110,17 @@ fun FolderBottomSheet(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    val blurSettings = LocalCobaltBlurSettings.current
                     val scrimModifier = if (useBlur && hazeState != null) {
                         Modifier
                             .fillMaxSize()
-                            .hazeEffect(state = hazeState, style = HazeStyle(
-                                backgroundColor = Color.Black,
-                                tint = HazeTint(Color.Black.copy(alpha = 0.3f)),
-                                blurRadius = 12.dp,
-                                noiseFactor = 0.03f
-                            ))
+                            .cobaltHazeEffect(
+                                hazeState = hazeState,
+                                surfaceColor = Color.Black,
+                                settings = blurSettings,
+                                isScrim = true,
+                                tintAlphaOverride = (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                            )
                     } else {
                         Modifier
                             .fillMaxSize()

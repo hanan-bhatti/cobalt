@@ -210,6 +210,26 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Hold initial frame briefly while Room finishes its cold-start read so Home renders directly with saved notes.
+        val rootContentView = findViewById<android.view.View>(android.R.id.content)
+        if (rootContentView != null && viewModel.isInitialLoading.value) {
+            val gateStartedAt = android.os.SystemClock.elapsedRealtime()
+            rootContentView.viewTreeObserver.addOnPreDrawListener(
+                object : android.view.ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        val timedOut = android.os.SystemClock.elapsedRealtime() - gateStartedAt >= 550L
+                        if (!viewModel.isInitialLoading.value || timedOut) {
+                            if (rootContentView.viewTreeObserver.isAlive) {
+                                rootContentView.viewTreeObserver.removeOnPreDrawListener(this)
+                            }
+                            return true
+                        }
+                        return false
+                    }
+                }
+            )
+        }
+
         // Handle shared intent if starting via share-sheet capture
         handleIntent(intent)
 
@@ -220,6 +240,7 @@ class MainActivity : ComponentActivity() {
             val colorTheme by viewModel.settingsRepository.colorTheme.collectAsState()
             val dynamicColorVariant by viewModel.settingsRepository.dynamicColorVariant.collectAsState()
             val typographyPrefs by viewModel.typographyPrefs.collectAsState()
+            val blurSettings by viewModel.blurSettings.collectAsState()
             val isDarkTheme = when (themeMode) {
                 "Dark" -> true
                 "Light" -> false
@@ -253,7 +274,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler
+                    androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
+                    com.example.ui.components.LocalCobaltBlurSettings provides blurSettings
                 ) {
                     val navController = rememberNavController()
                     com.example.ui.components.TextDocumentImportSheetHost(viewModel)
@@ -979,8 +1001,9 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // Floating CustomBottomBar Overlay
+                        // Floating CustomBottomBar / Material 3 NavigationBar Overlay
                         val hideSearchInBottomBar by viewModel.hideSearchInBottomBar.collectAsState()
+                        val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
                         val routesWithBottomBar = listOf("home", "search", "folders", "profile", "media_hub")
                         if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItem == null) {
                             val items = listOfNotNull(
@@ -996,15 +1019,19 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .fillMaxWidth()
-                                    .padding(bottom = bottomPadding)
+                                    .then(if (useMaterialNavBar) Modifier else Modifier.padding(bottom = bottomPadding))
                             ) {
                                 CustomBottomBar(
                                     items = items,
                                     currentRoute = currentRoute,
                                     hazeState = hazeState,
                                     viewModel = viewModel,
+                                    useMaterialNavBar = useMaterialNavBar,
                                     onNavigate = { route ->
                                         if (currentRoute == "home" && route == "media_hub") {
+                                            com.example.ui.screens.TransitionCoordinator.homeVisibleItemIdsProvider?.invoke()?.let {
+                                                com.example.ui.screens.TransitionCoordinator.homeVisibleItemIds = it
+                                            }
                                             com.example.ui.screens.TransitionCoordinator.requestScrollHalfVisibleHomeItem?.invoke()
                                         }
                                         navController.navigate(route) {
@@ -1027,7 +1054,7 @@ class MainActivity : ComponentActivity() {
 
                         com.example.ui.components.DeleteUndoHost(
                             viewModel, Modifier.align(Alignment.BottomCenter)
-                                .padding(horizontal = 20.dp, vertical = 96.dp))
+                                .padding(horizontal = 20.dp, vertical = if (useMaterialNavBar) 104.dp else 96.dp))
 
                         val showProactiveSurvey by viewModel.showProactiveSurvey.collectAsState()
                         if (showProactiveSurvey) {

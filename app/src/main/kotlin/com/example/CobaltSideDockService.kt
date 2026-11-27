@@ -63,6 +63,8 @@ import androidx.core.app.NotificationCompat
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.data.local.CustomFolderEntity
+import com.example.data.model.SavedItem
 import com.example.data.repository.CobaltRepository
 import com.example.data.repository.SettingsRepository
 import com.example.ui.dock.SideDockContent
@@ -75,6 +77,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * FrameLayout wrapper providing key event interception for 3-button navigation
@@ -127,6 +134,12 @@ class CobaltSideDockService : Service() {
     private lateinit var settingsRepo: SettingsRepository
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var prefs: SharedPreferences
+    private val dockDataReadyFlow = MutableStateFlow(
+        CobaltRepository.cachedRecentDockItems != null || CobaltRepository.cachedItems != null
+    )
+    private lateinit var recentItemsFlow: StateFlow<List<SavedItem>>
+    private lateinit var folderEntitiesFlow: StateFlow<List<CustomFolderEntity>>
+    private lateinit var allItemsFlow: StateFlow<List<SavedItem>>
 
     private fun getEdgePanelSide(): String = prefs.getString("edge_panel_side", "Right") ?: "Right"
     private fun getEdgePanelYPercent(): Float = prefs.getFloat("edge_panel_y_percent", 0.4f)
@@ -187,7 +200,9 @@ class CobaltSideDockService : Service() {
                 "dynamic_color", "theme_mode", "color_theme", "dynamic_color_variant",
                 "edge_panel_anim_preset",
                 "edge_panel_anim_stiffness", "edge_panel_anim_damping",
-                "force_disable_blur", "blur_radius", "blur_opacity"
+                "force_disable_blur", "blur_radius", "blur_opacity",
+                "blur_noise_factor", "blur_input_scale", "blur_effect_alpha",
+                "blur_vibrancy", "blur_edge_fade", "blur_fallback_opacity"
             ) || (key?.startsWith("pref_") == true)
         ) {
             refreshThemeAndColors()
@@ -206,6 +221,31 @@ class CobaltSideDockService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         repository = CobaltRepository(applicationContext)
         settingsRepo = SettingsRepository(applicationContext)
+
+        recentItemsFlow = repository.getRecentDockItemsFlow()
+            .onEach { dockDataReadyFlow.value = true }
+            .stateIn(
+                scope = serviceScope,
+                started = SharingStarted.Eagerly,
+                initialValue = CobaltRepository.cachedRecentDockItems
+                    ?: CobaltRepository.cachedItems
+                        ?.sortedByDescending { it.timestamp }
+                        ?.take(com.example.notes.NoteSizePolicy.DOCK_RECENT_ITEMS)
+                    ?: emptyList()
+            )
+        folderEntitiesFlow = repository.getAllFolderEntitiesFlow()
+            .stateIn(
+                scope = serviceScope,
+                started = SharingStarted.Eagerly,
+                initialValue = CobaltRepository.cachedFolderEntities ?: emptyList()
+            )
+        allItemsFlow = repository.getAllItemsFlow()
+            .onEach { dockDataReadyFlow.value = true }
+            .stateIn(
+                scope = serviceScope,
+                started = SharingStarted.Eagerly,
+                initialValue = CobaltRepository.cachedItems ?: emptyList()
+            )
 
         prefs = applicationContext.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
@@ -526,7 +566,9 @@ class CobaltSideDockService : Service() {
             ).apply {
                 gravity = (if (side == "Right") Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL
             }
+            pill.invalidate()
         }
+        root.invalidate()
 
         val params = root.layoutParams as WindowManager.LayoutParams
         params.gravity = Gravity.CENTER_VERTICAL or (if (side == "Right") Gravity.END else Gravity.START)
@@ -656,6 +698,10 @@ class CobaltSideDockService : Service() {
                     val typographyPrefs = remember(themeRevision.intValue, flowTypography) {
                         SettingsRepository.readTypography(prefs)
                     }
+                    val flowBlurSettings by settingsRepo.blurSettings.collectAsState()
+                    val blurSettings = remember(themeRevision.intValue, flowBlurSettings) {
+                        SettingsRepository.readBlurSettings(prefs)
+                    }
                     val customTabsUriHandler = androidx.compose.runtime.remember(this@CobaltSideDockService, isDark) {
                         object : androidx.compose.ui.platform.UriHandler {
                             override fun openUri(uri: String) {
@@ -670,7 +716,8 @@ class CobaltSideDockService : Service() {
                     }
                     CompositionLocalProvider(
                         LocalOnBackPressedDispatcherOwner provides lifecycleOwner,
-                        androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler
+                        androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
+                        com.example.ui.components.LocalCobaltBlurSettings provides blurSettings
                     ) {
                         MyApplicationTheme(
                             darkTheme = isDark,
@@ -689,10 +736,14 @@ class CobaltSideDockService : Service() {
                                 animPreset = getAnimPreset(),
                                 animStiffness = getAnimStiffness(),
                                 animDamping = getAnimDamping(),
-                                useBlur = false,
-                                blurRadius = currentBlurRadius,
-                                blurOpacity = currentBlurOpacity,
+                                useBlur = isBlurSupported && blurSettings.enabled,
+                                blurRadius = blurSettings.blurRadiusDp,
+                                blurOpacity = blurSettings.tintStrength,
                                 repository = repository,
+                                recentItemsFlow = recentItemsFlow,
+                                allFolderEntitiesFlow = folderEntitiesFlow,
+                                allItemsFlow = allItemsFlow,
+                                dataReadyFlow = dockDataReadyFlow,
                                 onRegisterDismiss = { action ->
                                     dismissDockAction = action
                                 },

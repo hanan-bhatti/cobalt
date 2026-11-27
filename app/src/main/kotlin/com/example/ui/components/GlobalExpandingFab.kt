@@ -38,6 +38,7 @@ import com.example.ui.screens.MarkdownVisualTransformation
 
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -84,10 +85,8 @@ import com.example.R
 import com.example.data.model.SavedItemType
 import com.example.ui.components.bounceClick
 import com.example.ui.viewmodel.CobaltViewModel
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
 import com.example.utils.DevicePerformance
 import com.example.ui.theme.*
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -100,6 +99,7 @@ data class RadialMenuItem(
     val action: () -> Unit
 )
 
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     var isFabExpanded by remember { mutableStateOf(false) }
@@ -123,14 +123,17 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
-    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val blurRadius by viewModel.blurRadius.collectAsState()
-    val blurOpacity by viewModel.blurOpacity.collectAsState()
+    val blurSettings by viewModel.blurSettings.collectAsState()
+    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val fabBottomMargin by animateDpAsState(
+        targetValue = if (useMaterialNavBar) 96.dp else 16.dp,
+        label = "fabBottomMargin"
+    )
 
     if (isSelectionMode) return
 
     val context = LocalContext.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
 
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     var showMoreActions by remember { mutableStateOf(false) }
@@ -163,12 +166,13 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             val bgModifier = if (useBlur) {
                 Modifier
                     .fillMaxSize()
-                    .hazeEffect(state = hazeState, style = HazeStyle(
-                        backgroundColor = Color.Black,
-                        tint = HazeTint(Color.Black.copy(alpha = 0.3f)),
-                        blurRadius = 12.dp,
-                        noiseFactor = 0.03f
-                    ))
+                    .cobaltHazeEffect(
+                        hazeState = hazeState,
+                        surfaceColor = Color.Black,
+                        settings = blurSettings,
+                        isScrim = true,
+                        tintAlphaOverride = (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                    )
             } else {
                 Modifier
                     .fillMaxSize()
@@ -189,15 +193,15 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
         val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()
         
+        val blurSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
         val baseFabModifier = if (useBlur) {
             Modifier
                 .clip(CircleShape)
-                .hazeEffect(state = hazeState, style = HazeStyle(
-                    backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
-                    blurRadius = blurRadius.dp,
-                    noiseFactor = 0.02f
-                ))
+                .cobaltHazeEffect(
+                    hazeState = hazeState,
+                    surfaceColor = blurSurfaceColor,
+                    settings = blurSettings
+                )
         } else {
             Modifier
                 .clip(CircleShape)
@@ -207,7 +211,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = bottomPadding)
-                .padding(bottom = 16.dp, end = 16.dp)
+                .padding(bottom = fabBottomMargin, end = 16.dp)
         ) {
             if (compactMenu) FloatingActionButton(onClick = { isFabExpanded = true }, modifier = baseFabModifier.testTag("fab_expand")) {
                 Icon(painterResource(R.drawable.ic_custom_plus), stringResource(R.string.fab_copy_add_options))
@@ -403,6 +407,7 @@ fun GestureRadialFab(
 }
 
 
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     var isFabExpanded by remember { mutableStateOf(false) }
@@ -427,14 +432,17 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
-    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val blurRadius by viewModel.blurRadius.collectAsState()
-    val blurOpacity by viewModel.blurOpacity.collectAsState()
+    val blurSettings by viewModel.blurSettings.collectAsState()
+    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val fabBottomMargin by animateDpAsState(
+        targetValue = if (useMaterialNavBar) 96.dp else 16.dp,
+        label = "fabBottomMargin"
+    )
 
     if (isSelectionMode) return
 
     val context = LocalContext.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
 
     Box(modifier = Modifier.fillMaxSize()) {
         androidx.compose.animation.AnimatedVisibility(
@@ -446,12 +454,13 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             val bgModifier = if (useBlur) {
                 Modifier
                     .fillMaxSize()
-                    .hazeEffect(state = hazeState, style = HazeStyle(
-                        backgroundColor = Color.Black,
-                        tint = HazeTint(Color.Black.copy(alpha = 0.3f)),
-                        blurRadius = 12.dp,
-                        noiseFactor = 0.03f
-                    ))
+                    .cobaltHazeEffect(
+                        hazeState = hazeState,
+                        surfaceColor = Color.Black,
+                        settings = blurSettings,
+                        isScrim = true,
+                        tintAlphaOverride = (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                    )
             } else {
                 Modifier
                     .fillMaxSize()
@@ -475,7 +484,7 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = bottomPadding)
-                .padding(bottom = 16.dp, end = 16.dp)
+                .padding(bottom = fabBottomMargin, end = 16.dp)
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
@@ -577,17 +586,17 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                     }
                 }
 
+                val fabBlurSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 val fabModifier = if (useBlur) {
                     Modifier
                         .testTag("fab_expand")
                         .size(56.dp)
                         .clip(CircleShape)
-                        .hazeEffect(state = hazeState, style = HazeStyle(
-                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
-                            blurRadius = blurRadius.dp,
-                            noiseFactor = 0.02f
-                        ))
+                        .cobaltHazeEffect(
+                            hazeState = hazeState,
+                            surfaceColor = fabBlurSurfaceColor,
+                            settings = blurSettings
+                        )
                 } else {
                     Modifier
                         .testTag("fab_expand")
@@ -747,17 +756,16 @@ fun QuickNoteBottomSheet(
                 val bottomInsetPadding = maxOf(imePadding, navPadding)
 
                 Box(modifier = Modifier.fillMaxSize()) {
+                    val blurSettings = LocalCobaltBlurSettings.current
                     val scrimModifier = if (useBlur) {
                         Modifier
                             .fillMaxSize()
-                            .hazeEffect(
-                                state = hazeState,
-                                style = HazeStyle(
-                                    backgroundColor = Color.Black,
-                                    tint = HazeTint(Color.Black.copy(alpha = 0.35f)),
-                                    blurRadius = 14.dp,
-                                    noiseFactor = 0.03f
-                                )
+                            .cobaltHazeEffect(
+                                hazeState = hazeState,
+                                surfaceColor = Color.Black,
+                                settings = blurSettings,
+                                isScrim = true,
+                                tintAlphaOverride = (blurSettings.tintStrength * 0.95f).coerceIn(0.20f, 0.55f)
                             )
                     } else {
                         Modifier

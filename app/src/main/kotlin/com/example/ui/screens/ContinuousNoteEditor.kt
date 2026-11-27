@@ -49,10 +49,9 @@ import com.example.utils.DevicePerformance
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -303,19 +302,17 @@ internal fun EditorFloatingSearchReplaceBar(
         onQueryChange(query)
     }
 
+    val blurSettings = LocalCobaltBlurSettings.current
+    val searchBarSurface = MaterialTheme.colorScheme.surface
     val containerModifier = if (useBlur && hazeState != null) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity.coerceAtLeast(0.4f)))
-            .hazeEffect(
-                state = hazeState,
-                style = HazeStyle(
-                    backgroundColor = MaterialTheme.colorScheme.surface,
-                    tint = HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity)),
-                    blurRadius = blurRadius.dp,
-                    noiseFactor = 0.02f
-                )
+            .background(searchBarSurface.copy(alpha = blurSettings.tintStrength.coerceAtLeast(0.4f)))
+            .cobaltHazeEffect(
+                hazeState = hazeState,
+                surfaceColor = searchBarSurface,
+                settings = blurSettings
             )
             .border(
                 1.dp,

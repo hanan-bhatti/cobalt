@@ -25,6 +25,7 @@ import com.example.data.model.CodeFontFamily
 import com.example.data.model.TextFontFamily
 import com.example.data.model.TypographyPrefs
 import com.example.data.model.TypographyPreset
+import com.example.ui.components.CobaltBlurSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,8 @@ class SettingsRepository(private val context: Context) {
     val hideRecents = _hideRecents.asStateFlow()
     private val _hideSearchInBottomBar = MutableStateFlow(prefs.getBoolean("hide_search_bottom_bar", false))
     val hideSearchInBottomBar = _hideSearchInBottomBar.asStateFlow()
+    private val _useMaterialNavBar = MutableStateFlow(prefs.getBoolean(KEY_USE_MATERIAL_NAV_BAR, false))
+    val useMaterialNavBar = _useMaterialNavBar.asStateFlow()
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "hide_recents") {
@@ -44,6 +47,9 @@ class SettingsRepository(private val context: Context) {
         }
         if (key == "hide_search_bottom_bar") {
             _hideSearchInBottomBar.value = prefs.getBoolean("hide_search_bottom_bar", false)
+        }
+        if (key == KEY_USE_MATERIAL_NAV_BAR) {
+            _useMaterialNavBar.value = prefs.getBoolean(KEY_USE_MATERIAL_NAV_BAR, false)
         }
         if (key == KEY_ARCHIVE_CARD_STYLE) {
             _archiveCardStyle.value = prefs.getString(KEY_ARCHIVE_CARD_STYLE, CARD_STYLE_EDITORIAL) ?: CARD_STYLE_EDITORIAL
@@ -89,6 +95,11 @@ class SettingsRepository(private val context: Context) {
     fun setHideSearchInBottomBar(enabled: Boolean) {
         prefs.edit().putBoolean("hide_search_bottom_bar", enabled).apply()
         _hideSearchInBottomBar.value = enabled
+    }
+
+    fun setUseMaterialNavBar(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_USE_MATERIAL_NAV_BAR, enabled).apply()
+        _useMaterialNavBar.value = enabled
     }
     private val _geminiApiKey = MutableStateFlow(secrets.get(KEY_GEMINI_API_KEY) ?: "")
     val geminiApiKey: StateFlow<String> = _geminiApiKey.asStateFlow()
@@ -144,11 +155,32 @@ class SettingsRepository(private val context: Context) {
     private val _forceDisableBlur = MutableStateFlow(prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false))
     val forceDisableBlur: StateFlow<Boolean> = _forceDisableBlur.asStateFlow()
 
-    private val _blurRadius = MutableStateFlow(prefs.getInt(KEY_BLUR_RADIUS, 25))
+    private val _blurRadius = MutableStateFlow(prefs.getInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP))
     val blurRadius: StateFlow<Int> = _blurRadius.asStateFlow()
 
-    private val _blurOpacity = MutableStateFlow(prefs.getFloat(KEY_BLUR_OPACITY, 0.30f))
+    private val _blurOpacity = MutableStateFlow(prefs.getFloat(KEY_BLUR_OPACITY, CobaltBlurSettings.DEFAULT_TINT_STRENGTH))
     val blurOpacity: StateFlow<Float> = _blurOpacity.asStateFlow()
+
+    private val _blurNoiseFactor = MutableStateFlow(prefs.getFloat(KEY_BLUR_NOISE_FACTOR, CobaltBlurSettings.DEFAULT_NOISE_FACTOR))
+    val blurNoiseFactor: StateFlow<Float> = _blurNoiseFactor.asStateFlow()
+
+    private val _blurInputScale = MutableStateFlow(prefs.getFloat(KEY_BLUR_INPUT_SCALE, CobaltBlurSettings.DEFAULT_INPUT_SCALE))
+    val blurInputScale: StateFlow<Float> = _blurInputScale.asStateFlow()
+
+    private val _blurEffectAlpha = MutableStateFlow(prefs.getFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA))
+    val blurEffectAlpha: StateFlow<Float> = _blurEffectAlpha.asStateFlow()
+
+    private val _blurVibrancy = MutableStateFlow(prefs.getFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY))
+    val blurVibrancy: StateFlow<Float> = _blurVibrancy.asStateFlow()
+
+    private val _blurEdgeFade = MutableStateFlow(prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE))
+    val blurEdgeFade: StateFlow<Float> = _blurEdgeFade.asStateFlow()
+
+    private val _blurFallbackOpacity = MutableStateFlow(prefs.getFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY))
+    val blurFallbackOpacity: StateFlow<Float> = _blurFallbackOpacity.asStateFlow()
+
+    private val _blurSettings = MutableStateFlow(readBlurSettings(prefs))
+    val blurSettings: StateFlow<CobaltBlurSettings> = _blurSettings.asStateFlow()
 
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean(KEY_DYNAMIC_COLOR, true))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
@@ -256,10 +288,23 @@ class SettingsRepository(private val context: Context) {
         _ocrSensitivity.value = sensitivity
     }
 
+    private fun notifyAppearanceChanged() {
+        com.example.widget.WidgetUpdater.update(context)
+        if (_isFloatingOcrEnabled.value && com.example.utils.PermissionUtils.hasOverlayPermission(context)) {
+            runCatching {
+                context.startService(
+                    Intent(context, com.example.CobaltSideDockService::class.java).apply {
+                        action = com.example.CobaltSideDockService.ACTION_REFRESH_THEME
+                    }
+                )
+            }
+        }
+    }
+
     fun setThemeMode(mode: String) {
         prefs.edit().putString(KEY_THEME_MODE, mode).apply()
         _themeMode.value = mode
-        com.example.widget.WidgetUpdater.update(context)
+        notifyAppearanceChanged()
     }
 
     fun setFloatingOcrEnabled(enabled: Boolean) {
@@ -340,19 +385,102 @@ class SettingsRepository(private val context: Context) {
         _isListView.value = isList
     }
 
+    private fun syncBlurSettings() {
+        _blurSettings.value = CobaltBlurSettings(
+            enabled = !_forceDisableBlur.value,
+            blurRadiusDp = _blurRadius.value,
+            tintStrength = _blurOpacity.value,
+            noiseFactor = _blurNoiseFactor.value,
+            inputScale = _blurInputScale.value,
+            effectAlpha = _blurEffectAlpha.value,
+            vibrancy = _blurVibrancy.value,
+            edgeFade = _blurEdgeFade.value,
+            fallbackOpacity = _blurFallbackOpacity.value
+        )
+    }
+
     fun setForceDisableBlur(disabled: Boolean) {
         prefs.edit().putBoolean(KEY_FORCE_DISABLE_BLUR, disabled).apply()
         _forceDisableBlur.value = disabled
+        syncBlurSettings()
     }
 
     fun setBlurRadius(radius: Int) {
-        prefs.edit().putInt(KEY_BLUR_RADIUS, radius).apply()
-        _blurRadius.value = radius
+        val clamped = radius.coerceIn(5, 50)
+        prefs.edit().putInt(KEY_BLUR_RADIUS, clamped).apply()
+        _blurRadius.value = clamped
+        syncBlurSettings()
     }
 
     fun setBlurOpacity(opacity: Float) {
-        prefs.edit().putFloat(KEY_BLUR_OPACITY, opacity).apply()
-        _blurOpacity.value = opacity
+        val clamped = opacity.coerceIn(0.05f, 0.80f)
+        prefs.edit().putFloat(KEY_BLUR_OPACITY, clamped).apply()
+        _blurOpacity.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurNoiseFactor(noise: Float) {
+        val clamped = noise.coerceIn(0f, 0.15f)
+        prefs.edit().putFloat(KEY_BLUR_NOISE_FACTOR, clamped).apply()
+        _blurNoiseFactor.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurInputScale(scale: Float) {
+        val clamped = scale.coerceIn(0.25f, 1.0f)
+        prefs.edit().putFloat(KEY_BLUR_INPUT_SCALE, clamped).apply()
+        _blurInputScale.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurEffectAlpha(alpha: Float) {
+        val clamped = alpha.coerceIn(0.25f, 1.0f)
+        prefs.edit().putFloat(KEY_BLUR_EFFECT_ALPHA, clamped).apply()
+        _blurEffectAlpha.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurVibrancy(vibrancy: Float) {
+        val clamped = vibrancy.coerceIn(0f, 1.0f)
+        prefs.edit().putFloat(KEY_BLUR_VIBRANCY, clamped).apply()
+        _blurVibrancy.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurEdgeFade(edgeFade: Float) {
+        val clamped = edgeFade.coerceIn(0f, 0.75f)
+        prefs.edit().putFloat(KEY_BLUR_EDGE_FADE, clamped).apply()
+        _blurEdgeFade.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurFallbackOpacity(opacity: Float) {
+        val clamped = opacity.coerceIn(0.40f, 0.95f)
+        prefs.edit().putFloat(KEY_BLUR_FALLBACK_OPACITY, clamped).apply()
+        _blurFallbackOpacity.value = clamped
+        syncBlurSettings()
+    }
+
+    fun resetBlurSettings() {
+        prefs.edit()
+            .putInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP)
+            .putFloat(KEY_BLUR_OPACITY, CobaltBlurSettings.DEFAULT_TINT_STRENGTH)
+            .putFloat(KEY_BLUR_NOISE_FACTOR, CobaltBlurSettings.DEFAULT_NOISE_FACTOR)
+            .putFloat(KEY_BLUR_INPUT_SCALE, CobaltBlurSettings.DEFAULT_INPUT_SCALE)
+            .putFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA)
+            .putFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY)
+            .putFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE)
+            .putFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY)
+            .apply()
+        _blurRadius.value = CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP
+        _blurOpacity.value = CobaltBlurSettings.DEFAULT_TINT_STRENGTH
+        _blurNoiseFactor.value = CobaltBlurSettings.DEFAULT_NOISE_FACTOR
+        _blurInputScale.value = CobaltBlurSettings.DEFAULT_INPUT_SCALE
+        _blurEffectAlpha.value = CobaltBlurSettings.DEFAULT_EFFECT_ALPHA
+        _blurVibrancy.value = CobaltBlurSettings.DEFAULT_VIBRANCY
+        _blurEdgeFade.value = CobaltBlurSettings.DEFAULT_EDGE_FADE
+        _blurFallbackOpacity.value = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY
+        syncBlurSettings()
     }
 
     fun setDynamicColor(enabled: Boolean) {
@@ -454,9 +582,42 @@ class SettingsRepository(private val context: Context) {
                 prefs.getBoolean(KEY_RECENT_CAPTURES_EXPANDED, true)
 
             KEY_IS_LIST_VIEW -> _isListView.value = prefs.getBoolean(KEY_IS_LIST_VIEW, true)
-            KEY_FORCE_DISABLE_BLUR -> _forceDisableBlur.value = prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false)
-            KEY_BLUR_RADIUS -> _blurRadius.value = prefs.getInt(KEY_BLUR_RADIUS, 25)
-            KEY_BLUR_OPACITY -> _blurOpacity.value = prefs.getFloat(KEY_BLUR_OPACITY, 0.30f)
+            KEY_FORCE_DISABLE_BLUR -> {
+                _forceDisableBlur.value = prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false)
+                syncBlurSettings()
+            }
+            KEY_BLUR_RADIUS -> {
+                _blurRadius.value = prefs.getInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP)
+                syncBlurSettings()
+            }
+            KEY_BLUR_OPACITY -> {
+                _blurOpacity.value = prefs.getFloat(KEY_BLUR_OPACITY, CobaltBlurSettings.DEFAULT_TINT_STRENGTH)
+                syncBlurSettings()
+            }
+            KEY_BLUR_NOISE_FACTOR -> {
+                _blurNoiseFactor.value = prefs.getFloat(KEY_BLUR_NOISE_FACTOR, CobaltBlurSettings.DEFAULT_NOISE_FACTOR)
+                syncBlurSettings()
+            }
+            KEY_BLUR_INPUT_SCALE -> {
+                _blurInputScale.value = prefs.getFloat(KEY_BLUR_INPUT_SCALE, CobaltBlurSettings.DEFAULT_INPUT_SCALE)
+                syncBlurSettings()
+            }
+            KEY_BLUR_EFFECT_ALPHA -> {
+                _blurEffectAlpha.value = prefs.getFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA)
+                syncBlurSettings()
+            }
+            KEY_BLUR_VIBRANCY -> {
+                _blurVibrancy.value = prefs.getFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY)
+                syncBlurSettings()
+            }
+            KEY_BLUR_EDGE_FADE -> {
+                _blurEdgeFade.value = prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE)
+                syncBlurSettings()
+            }
+            KEY_BLUR_FALLBACK_OPACITY -> {
+                _blurFallbackOpacity.value = prefs.getFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY)
+                syncBlurSettings()
+            }
             KEY_DYNAMIC_COLOR -> _dynamicColor.value = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
             KEY_COLOR_THEME -> _colorTheme.value = readColorTheme(prefs)
             KEY_DYNAMIC_COLOR_VARIANT -> _dynamicColorVariant.value = readDynamicColorVariant(prefs)
@@ -524,10 +685,17 @@ URL EXTRACTION RULES for urls:
         private const val KEY_HAS_DISMISSED_ONBOARDING = "has_dismissed_onboarding"
         private const val KEY_RECENT_CAPTURES_EXPANDED = "recent_captures_expanded"
         private const val KEY_IS_LIST_VIEW = "is_list_view"
-        private const val KEY_FORCE_DISABLE_BLUR = "force_disable_blur"
-        private const val KEY_BLUR_RADIUS = "blur_radius"
-        private const val KEY_BLUR_OPACITY = "blur_opacity"
+        const val KEY_FORCE_DISABLE_BLUR = "force_disable_blur"
+        const val KEY_BLUR_RADIUS = "blur_radius"
+        const val KEY_BLUR_OPACITY = "blur_opacity"
+        const val KEY_BLUR_NOISE_FACTOR = "blur_noise_factor"
+        const val KEY_BLUR_INPUT_SCALE = "blur_input_scale"
+        const val KEY_BLUR_EFFECT_ALPHA = "blur_effect_alpha"
+        const val KEY_BLUR_VIBRANCY = "blur_vibrancy"
+        const val KEY_BLUR_EDGE_FADE = "blur_edge_fade"
+        const val KEY_BLUR_FALLBACK_OPACITY = "blur_fallback_opacity"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        private const val KEY_USE_MATERIAL_NAV_BAR = "use_material_nav_bar"
         const val KEY_COLOR_THEME = "color_theme"
         const val KEY_DYNAMIC_COLOR_VARIANT = "dynamic_color_variant"
         private const val KEY_FLOATING_SCROLLBAR_ENABLED = "floating_scrollbar_enabled"
@@ -569,6 +737,20 @@ URL EXTRACTION RULES for urls:
                 paragraphSpacing = prefs.getInt(KEY_PARAGRAPH_SPACING, 8),
                 preset = TypographyPreset.fromKey(prefs.getString(KEY_TYPOGRAPHY_PRESET, "comfortable"))
             ).validated()
+        }
+
+        fun readBlurSettings(prefs: SharedPreferences): CobaltBlurSettings {
+            return CobaltBlurSettings(
+                enabled = !prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false),
+                blurRadiusDp = prefs.getInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP).coerceIn(5, 50),
+                tintStrength = prefs.getFloat(KEY_BLUR_OPACITY, CobaltBlurSettings.DEFAULT_TINT_STRENGTH).coerceIn(0.05f, 0.80f),
+                noiseFactor = prefs.getFloat(KEY_BLUR_NOISE_FACTOR, CobaltBlurSettings.DEFAULT_NOISE_FACTOR).coerceIn(0f, 0.15f),
+                inputScale = prefs.getFloat(KEY_BLUR_INPUT_SCALE, CobaltBlurSettings.DEFAULT_INPUT_SCALE).coerceIn(0.25f, 1.0f),
+                effectAlpha = prefs.getFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA).coerceIn(0.25f, 1.0f),
+                vibrancy = prefs.getFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY).coerceIn(0f, 1.0f),
+                edgeFade = prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE).coerceIn(0f, 0.75f),
+                fallbackOpacity = prefs.getFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY).coerceIn(0.40f, 0.95f)
+            )
         }
 
         fun readColorTheme(prefs: SharedPreferences): com.example.ui.theme.AppColorTheme =

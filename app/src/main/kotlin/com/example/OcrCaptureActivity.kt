@@ -65,7 +65,9 @@ import android.content.ClipData
 import com.example.ui.components.bounceClick
 import com.example.ui.components.folderSuggestionShimmer
 import com.example.ui.components.InlineNewFolderCreator
+import com.example.ui.components.LocalCobaltBlurSettings
 import com.example.ui.components.MarkdownText
+import com.example.ui.components.cobaltHazeEffect
 import com.example.data.model.SavedItemType
 import com.example.ui.screens.ImageMarkingCanvas
 import com.example.ui.theme.MyApplicationTheme
@@ -73,9 +75,6 @@ import com.example.ui.viewmodel.CobaltViewModel
 import com.example.util.GoogleApiErrorMapper
 import com.example.utils.DevicePerformance
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -274,11 +273,10 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
         val context = LocalContext.current
         var shownToast by remember { mutableStateOf(false) }
 
-        val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-        val blurRadius by viewModel.blurRadius.collectAsState()
-        val blurOpacity by viewModel.blurOpacity.collectAsState()
-        val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+        val blurSettings by viewModel.blurSettings.collectAsState()
+        val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
         val hazeState = remember { HazeState() }
+        val ocrSurface = MaterialTheme.colorScheme.surface
 
         LaunchedEffect(capturedBitmap) {
             if (capturedBitmap != null && !shownToast) {
@@ -318,7 +316,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                     // Floating Exit / Close Button (Always visible at top-right)
                     Surface(
                         shape = CircleShape,
-                        color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        color = if (useBlur) Color.Transparent else ocrSurface.copy(alpha = blurSettings.fallbackOpacity),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -329,14 +327,10 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                 if (useBlur) {
                                     Modifier
                                         .clip(CircleShape)
-                                        .hazeEffect(
-                                            state = hazeState,
-                                            style = HazeStyle(
-                                                backgroundColor = MaterialTheme.colorScheme.surface,
-                                                tint = HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity)),
-                                                blurRadius = blurRadius.dp,
-                                                noiseFactor = 0.02f
-                                            )
+                                        .cobaltHazeEffect(
+                                            hazeState = hazeState,
+                                            surfaceColor = ocrSurface,
+                                            settings = blurSettings
                                         )
                                 } else Modifier
                             )
@@ -358,18 +352,22 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
 
                     // OCR Progress Overlay (Redesigned with frosted glass & funny rotating messages)
                     if (isOcrLoading) {
-                        OcrProgressOverlay(
-                            hazeState = hazeState,
-                            useBlur = useBlur,
-                            blurRadius = blurRadius,
-                            blurOpacity = blurOpacity,
-                            onCancel = {
-                                viewModel.clearOcrError()
-                                viewModel.cancelCapture(preserveDraft = false)
-                                finish()
-                            },
-                            modifier = Modifier.align(Alignment.Center)
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalCobaltBlurSettings provides blurSettings
+                        ) {
+                            OcrProgressOverlay(
+                                hazeState = hazeState,
+                                useBlur = useBlur,
+                                blurRadius = blurSettings.blurRadiusDp,
+                                blurOpacity = blurSettings.tintStrength,
+                                onCancel = {
+                                    viewModel.clearOcrError()
+                                    viewModel.cancelCapture(preserveDraft = false)
+                                    finish()
+                                },
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
                     }
 
                     // Extracted Results / Error bottom review panel
@@ -410,14 +408,10 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                 .fillMaxWidth()
                                 .padding(16.dp)
                                 .clip(RoundedCornerShape(28.dp))
-                                .hazeEffect(
-                                    state = hazeState,
-                                    style = HazeStyle(
-                                        backgroundColor = MaterialTheme.colorScheme.surface,
-                                        tint = HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity)),
-                                        blurRadius = blurRadius.dp,
-                                        noiseFactor = 0.02f
-                                    )
+                                .cobaltHazeEffect(
+                                    hazeState = hazeState,
+                                    surfaceColor = ocrSurface,
+                                    settings = blurSettings
                                 )
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
                         } else {
@@ -425,7 +419,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                 .fillMaxWidth()
                                 .padding(16.dp)
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), RoundedCornerShape(28.dp))
+                                .background(ocrSurface.copy(alpha = blurSettings.fallbackOpacity), RoundedCornerShape(28.dp))
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
                         }
 
@@ -1053,19 +1047,17 @@ private fun OcrProgressOverlay(
         }
     }
 
+    val blurSettings = LocalCobaltBlurSettings.current
+    val cardSurface = MaterialTheme.colorScheme.surface
     val cardModifier = if (useBlur) {
         modifier
             .padding(horizontal = 28.dp)
             .widthIn(max = 310.dp)
             .clip(RoundedCornerShape(32.dp))
-            .hazeEffect(
-                state = hazeState,
-                style = HazeStyle(
-                    backgroundColor = MaterialTheme.colorScheme.surface,
-                    tint = HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity)),
-                    blurRadius = blurRadius.dp,
-                    noiseFactor = 0.02f
-                )
+            .cobaltHazeEffect(
+                hazeState = hazeState,
+                surfaceColor = cardSurface,
+                settings = blurSettings
             )
             .border(
                 width = 1.dp,

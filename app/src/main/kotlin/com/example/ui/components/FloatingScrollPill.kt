@@ -1,47 +1,66 @@
 package com.example.ui.components
 
-import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.stopScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.screens.rememberSystemAnimationsEnabled
+import com.example.util.HapticManager
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
-import kotlin.math.roundToInt
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Universal position and direct-manipulation contract for the floating scrollbar. */
 interface ScrollAdapter {
@@ -146,12 +165,28 @@ private class LazyContainerScrollAdapter(
             }
         }
     }
-    override suspend fun scrollToTop() { if (snapshot().geometry.total > 0) animate(0) }
+    override suspend fun scrollToTop() {
+        val info = snapshot()
+        if (info.geometry.total <= 0) return
+        if (info.first > 6) {
+            seek(5, 0)
+        }
+        animate(0)
+    }
     override suspend fun scrollToBottom() = bottom(true)
     private suspend fun bottom(animated: Boolean) {
-        lazyScrollToEnd(snapshot().geometry.total - 1,
+        val info = snapshot()
+        val lastIndex = (info.geometry.total - 1).coerceAtLeast(0)
+        if (animated && lastIndex - info.first > 6) {
+            seek((lastIndex - 5).coerceAtLeast(0), 0)
+        }
+        lazyScrollToEnd(
+            lastIndex,
             seek = { if (animated) animate(it) else seek(it, 0) },
-            canScrollForward = forward, remainingPixels = { snapshot().remainingPixels }, move = move)
+            canScrollForward = forward,
+            remainingPixels = { snapshot().remainingPixels },
+            move = move
+        )
     }
 }
 
@@ -250,9 +285,107 @@ fun rememberScrollStateAdapter(state: ScrollState): ScrollAdapter = remember(sta
 }
 
 /**
- * Animated tactile glassmorphic floating pill scrollbar with drag-scrubbing and top/bottom jump buttons.
- * Uses frame-paced 60fps/120fps display refresh synchronization matching the native editor logic.
+ * Builds a C1-continuous Bezier contour morphing smoothly between a clean symmetric pill (deform = 0)
+ * and a hydrodynamic water teardrop (deform > 0 = moving down -> bottom dome + top narrow wake;
+ * deform < 0 = moving up -> top dome + bottom narrow wake).
  */
+private fun buildWaterTeardropPath(path: Path, width: Float, height: Float, deform: Float) {
+    path.reset()
+    if (width <= 0f || height <= 0f) return
+
+    val d = deform.coerceIn(-1f, 1f)
+    val u = abs(d)
+    val movingDown = d >= 0f
+
+    val w = width
+    val h = height
+    val cx = w * 0.5f
+    val r = minOf(cx, h * 0.38f)
+
+    // Trailing wake narrows smoothly inward while the leading dome stays broad and rounded.
+    val rTail = r * (1f - 0.58f * u)
+    val yTailShoulder = r * (1f - 0.12f * u)
+    val yLeadShoulder = h - r * (1f + 0.06f * u)
+    val waistSpan = (yLeadShoulder - yTailShoulder).coerceAtLeast(1f)
+
+    val apexHandle = (0.55f - 0.24f * u) * rTail
+    val leadShoulderHandle = 0.55f * r
+    val leadEdgeSwelling = 0.045f * cx * u
+    val waistCtrl = waistSpan * 0.44f
+
+    val xTailLeft = cx - rTail
+    val xTailRight = cx + rTail
+
+    fun py(y: Float): Float = if (movingDown) y else h - y
+
+    // Start at top tail apex
+    path.moveTo(cx, py(0f))
+    // Tail right side
+    path.cubicTo(
+        cx + apexHandle, py(0f),
+        xTailRight, py(yTailShoulder * 0.42f),
+        xTailRight, py(yTailShoulder)
+    )
+    // S-inflection waist down to right shoulder of leading dome
+    path.cubicTo(
+        xTailRight, py(yTailShoulder + waistCtrl),
+        w, py(yLeadShoulder - waistCtrl),
+        w, py(yLeadShoulder)
+    )
+    // Leading dome right half down to bottom apex
+    path.cubicTo(
+        w + leadEdgeSwelling, py(h - r * 0.42f),
+        cx + leadShoulderHandle, py(h),
+        cx, py(h)
+    )
+    // Leading dome left half up to left shoulder
+    path.cubicTo(
+        cx - leadShoulderHandle, py(h),
+        -leadEdgeSwelling, py(h - r * 0.42f),
+        0f, py(yLeadShoulder)
+    )
+    // Left S-inflection waist back up to tail left shoulder
+    path.cubicTo(
+        0f, py(yLeadShoulder - waistCtrl),
+        xTailLeft, py(yTailShoulder + waistCtrl),
+        xTailLeft, py(yTailShoulder)
+    )
+    // Tail left side back to apex
+    path.cubicTo(
+        xTailLeft, py(yTailShoulder * 0.42f),
+        cx - apexHandle, py(0f),
+        cx, py(0f)
+    )
+    path.close()
+}
+
+@Stable
+private class PillFluidState {
+    var teardropDeform by mutableFloatStateOf(0f)
+    var stretchMode by mutableFloatStateOf(0f)
+    var inertiaLagY by mutableFloatStateOf(0f)
+    var touchSquish by mutableFloatStateOf(0f)
+    var rimAccent by mutableFloatStateOf(0f)
+    var chevronHighlight by mutableFloatStateOf(0f)
+    var touchLocalYFraction by mutableFloatStateOf(0.5f)
+}
+
+private class DynamicWaterTeardropShape(
+    private val fluid: PillFluidState,
+    private val outlinePath: Path
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        buildWaterTeardropPath(outlinePath, size.width, size.height, fluid.teardropDeform)
+        return Outline.Generic(outlinePath)
+    }
+}
+
+/**
+ * Minimal blurred capsule scrollbar with up/down jump chevrons and real water-droplet fluid dynamics:
+ * volume-preserving stretch, velocity-driven teardrop wake deformation, sudden-stop Rayleigh slosh,
+ * and surface-tension touch squish with live glass highlight.
+ */
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun FloatingScrollPill(
     adapter: ScrollAdapter,
@@ -268,7 +401,12 @@ fun FloatingScrollPill(
     val scrollable by remember(adapter) { derivedStateOf { adapter.isScrollable } }
     if (!enabled || !scrollable) return
 
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val animationsEnabled = rememberSystemAnimationsEnabled()
     val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
     var isDragging by remember { mutableStateOf(false) }
     var pointerDown by remember { mutableStateOf(false) }
     var isVisible by remember { mutableStateOf(false) }
@@ -277,21 +415,40 @@ fun FloatingScrollPill(
     var scrubTargetFraction by remember { mutableFloatStateOf(0f) }
     var scrubStartFraction by remember { mutableFloatStateOf(0f) }
     var scrubEpoch by remember { mutableLongStateOf(0) }
+    var flingVelocityFractionPerSec by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(adapter.isScrolling, isDragging) {
-        if (adapter.isScrolling || isDragging) {
+    val fluidState = remember { PillFluidState() }
+    val outlinePath = remember { Path() }
+    val rimPath = remember { Path() }
+    val dynamicShape = remember(fluidState, outlinePath) { DynamicWaterTeardropShape(fluidState, outlinePath) }
+
+    val pillHeight = 56.dp
+    val pillWidth = 28.dp
+    val pillHeightPx = with(density) { pillHeight.toPx() }
+    val arrowHeightPx = pillHeightPx * 0.5f
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val colors = MaterialTheme.colorScheme
+
+    LaunchedEffect(pointerDown) {
+        if (pointerDown) {
+            HapticManager.performSwipeTick(context, haptic)
+        }
+    }
+
+    LaunchedEffect(adapter.isScrolling, isDragging, pointerDown) {
+        if (adapter.isScrolling || isDragging || pointerDown) {
             hideJob?.cancel()
             isVisible = true
         } else if (isVisible) {
             hideJob?.cancel()
             hideJob = launch {
-                delay(1500)
+                delay(1450)
                 isVisible = false
             }
         }
     }
 
-    // Frame-paced scrubbing loop matching the native editor: continuously syncs with display refresh
+    // Frame-paced scrubbing & inertial fling deceleration loop synchronized with display refresh.
     LaunchedEffect(adapter, scrubEpoch, isDragging) {
         if (isDragging) {
             val epoch = scrubEpoch
@@ -306,13 +463,37 @@ fun FloatingScrollPill(
                         applied = latest
                     }
                     if (!pointerDown && scrubTargetFraction == applied) {
-                        // Keep the thumb at the finger's last position until the
-                        // final viewport has been applied, including a fast lift.
-                        withFrameNanos { }
+                        var flingVel = flingVelocityFractionPerSec
+                        if (abs(flingVel) <= 0.015f) {
+                            withFrameNanos { }
+                            break
+                        }
+                        var prevFlingNanos = 0L
+                        while (isActive && epoch == scrubEpoch && !pointerDown && abs(flingVel) > 0.015f) {
+                            val nowNanos = withFrameNanos { it }
+                            val dt = if (prevFlingNanos == 0L) 0.008f else ((nowNanos - prevFlingNanos) / 1_000_000_000f).coerceIn(0.001f, 0.032f)
+                            prevFlingNanos = nowNanos
+
+                            val nextFraction = (applied + flingVel * dt).coerceIn(0f, 1f)
+                            if (nextFraction != applied) {
+                                dragFraction = nextFraction
+                                scrubTargetFraction = nextFraction
+                                adapter.scrollToFraction(nextFraction)
+                                applied = nextFraction
+                            }
+                            if (nextFraction <= 0f || nextFraction >= 1f) {
+                                flingVelocityFractionPerSec = 0f
+                                break
+                            }
+                            // Viscous fluid drag: keeps fast scrub releasing into a smooth deceleration tail.
+                            flingVel *= exp(-dt * 4.5f)
+                        }
+                        flingVelocityFractionPerSec = 0f
                         break
                     }
                 }
             } finally {
+                flingVelocityFractionPerSec = 0f
                 if (epoch == scrubEpoch) {
                     adapter.endScrub()
                     isDragging = false
@@ -322,182 +503,384 @@ fun FloatingScrollPill(
     }
     DisposableEffect(adapter) { onDispose { adapter.endScrub() } }
 
-    val alpha by animateFloatAsState(
-        targetValue = if (isVisible || isDragging) 1f else 0f,
-        animationSpec = tween(durationMillis = 280),
-        label = "floating_pill_alpha"
-    )
+    val visibilityAnim = remember { Animatable(0f) }
+    var renderPill by remember { mutableStateOf(false) }
+    val shouldShowPill = isVisible || isDragging || pointerDown
+    LaunchedEffect(shouldShowPill, animationsEnabled) {
+        if (shouldShowPill) {
+            renderPill = true
+            if (animationsEnabled) {
+                visibilityAnim.animateTo(1f, spring(dampingRatio = 0.80f, stiffness = 420f))
+            } else {
+                visibilityAnim.snapTo(1f)
+            }
+        } else if (renderPill) {
+            if (animationsEnabled) {
+                visibilityAnim.animateTo(0f, spring(dampingRatio = 0.84f, stiffness = 360f))
+            } else {
+                visibilityAnim.snapTo(0f)
+            }
+            renderPill = false
+        }
+    }
 
-    if (alpha <= 0.005f) return
-
-    val pillHeight = 76.dp
-    val pillWidth = 36.dp
-    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    if (!renderPill && !shouldShowPill) return
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { alpha = visibilityAnim.value.coerceIn(0f, 1f) }
     ) {
-        val density = LocalDensity.current
         val availableTrackHeight = maxHeight - topPadding - bottomPadding - pillHeight
         val trackHeightPx = with(density) { availableTrackHeight.coerceAtLeast(0.dp).toPx() }
         val topPaddingPx = with(density) { topPadding.toPx() }
-        val pillHeightPx = with(density) { pillHeight.toPx() }
-        val arrowHeightPx = with(density) { 24.dp.toPx() }
+        val lagUnitPx = density.density
+        val chevronNudgeMaxPx = 3.2f * density.density
+
+        LaunchedEffect(adapter, animationsEnabled, renderPill, trackHeightPx) {
+            if (!animationsEnabled) {
+                fluidState.teardropDeform = 0f
+                fluidState.stretchMode = 0f
+                fluidState.inertiaLagY = 0f
+                fluidState.touchSquish = if (pointerDown) 1f else 0f
+                fluidState.rimAccent = if (pointerDown) 1f else 0f
+                fluidState.chevronHighlight = if (pointerDown || isDragging) 1f else 0f
+                return@LaunchedEffect
+            }
+            if (!renderPill) return@LaunchedEffect
+
+            var prevNanos = 0L
+            var prevFraction = if (isDragging) dragFraction else adapter.scrollFraction
+            var filteredVelPx = 0f
+            var prevFilteredVelPx = 0f
+
+            // Second-order ODE state (position + velocity) for real droplet fluid mechanics.
+            var wakePos = fluidState.teardropDeform
+            var wakeVel = 0f
+            var rayleighPos = fluidState.stretchMode
+            var rayleighVel = 0f
+            var touchPos = fluidState.touchSquish
+            var touchVel = 0f
+            var rimPos = fluidState.rimAccent
+            var chevronPos = fluidState.chevronHighlight
+            var hitBoundaryPrev = prevFraction <= 0.001f || prevFraction >= 0.999f
+
+            while (isActive) {
+                val frameNanos = withFrameNanos { it }
+                val dt = if (prevNanos == 0L) 0.008f else ((frameNanos - prevNanos) / 1_000_000_000f).coerceIn(0.001f, 0.032f)
+                prevNanos = frameNanos
+
+                val curFraction = if (isDragging) dragFraction else adapter.scrollFraction
+                val rawDeltaPx = (curFraction - prevFraction) * trackHeightPx
+                val rawVelPx = rawDeltaPx / dt
+                prevFraction = curFraction
+
+                // Asymmetric velocity envelope: snappy attack on flick acceleration, viscous decay on
+                // release/stop so deceleration momentum visibly tapers off instead of snapping to zero.
+                val isAccelerating = abs(rawVelPx) >= abs(filteredVelPx)
+                val velRate = if (isAccelerating) 24f else 7.2f
+                val velAlpha = 1f - exp(-dt * velRate)
+                filteredVelPx += (rawVelPx - filteredVelPx) * velAlpha
+                val accelPxPerSec2 = (filteredVelPx - prevFilteredVelPx) / dt
+                prevFilteredVelPx = filteredVelPx
+
+                // Algebraic soft saturation: maps px/s -> [-1, 1] teardrop drive smoothly.
+                val vRef = 620f
+                val signedSpeed = filteredVelPx / (vRef + abs(filteredVelPx))
+
+                // 1) Wake Teardrop Spring (underdamped liquid tail + directional lag)
+                val wakeTarget = (signedSpeed * 0.98f).coerceIn(-0.98f, 0.98f)
+                val wakeOmega = 16.5f
+                val wakeZeta = 0.44f
+                val wakeAccel = (wakeTarget - wakePos) * (wakeOmega * wakeOmega) - 2f * wakeZeta * wakeOmega * wakeVel
+                wakeVel += wakeAccel * dt
+                wakePos = (wakePos + wakeVel * dt).coerceIn(-1f, 1f)
+
+                // 2) Rayleigh Surface-Tension Capillary Stretch / Stop-Squash Mode
+                // Viscous speed elongates along travel axis (+stretch); deceleration/stop or hitting
+                // top/bottom end-stops injects a negative compression impulse -> squash & wobble!
+                val speedElongation = abs(signedSpeed) * 0.19f
+                val brakingAgainstMotion = if (filteredVelPx * accelPxPerSec2 < 0f) {
+                    (abs(accelPxPerSec2) / 6800f).coerceAtMost(0.50f)
+                } else {
+                    0f
+                }
+
+                val atBoundary = curFraction <= 0.001f || curFraction >= 0.999f
+                if (atBoundary && !hitBoundaryPrev && abs(filteredVelPx) > 100f) {
+                    val boundaryImpact = (abs(filteredVelPx) / 1300f).coerceIn(0.18f, 1.15f)
+                    rayleighVel -= boundaryImpact * 4.6f
+                    HapticManager.performSwipeTick(context, haptic)
+                }
+                hitBoundaryPrev = atBoundary
+
+                val stretchTarget = speedElongation - brakingAgainstMotion * 0.42f
+                val rayOmega = 21f
+                val rayZeta = 0.28f // liquid water surface-tension wobble on high-velocity stop
+                val rayAccel = (stretchTarget - rayleighPos) * (rayOmega * rayOmega) - 2f * rayZeta * rayOmega * rayleighVel
+                rayleighVel += rayAccel * dt
+                rayleighPos = (rayleighPos + rayleighVel * dt).coerceIn(-0.24f, 0.34f)
+
+                // 3) Surface-tension touch cushion spring
+                val touchTarget = if (pointerDown) 1f else 0f
+                val touchOmega = 24f
+                val touchZeta = 0.46f
+                val touchAccel = (touchTarget - touchPos) * (touchOmega * touchOmega) - 2f * touchZeta * touchOmega * touchVel
+                touchVel += touchAccel * dt
+                touchPos = (touchPos + touchVel * dt).coerceIn(-0.12f, 1.25f)
+
+                // Smooth rim/chevron color envelopes driven inside the same draw-only loop (zero recomposition).
+                val rimTarget = maxOf(
+                    if (pointerDown) 1f else 0f,
+                    (abs(wakePos) * 0.85f).coerceIn(0f, 1f)
+                )
+                rimPos += (rimTarget - rimPos) * (1f - exp(-dt * 16f))
+                val chevronTarget = if (pointerDown || isDragging) 1f else 0f
+                chevronPos += (chevronTarget - chevronPos) * (1f - exp(-dt * 18f))
+
+                fluidState.teardropDeform = wakePos
+                fluidState.stretchMode = rayleighPos
+                fluidState.inertiaLagY = (-wakePos * 4.5f + rayleighVel * 0.22f).coerceIn(-6.5f, 6.5f) * lagUnitPx
+                fluidState.touchSquish = touchPos
+                fluidState.rimAccent = rimPos
+                fluidState.chevronHighlight = chevronPos
+
+                if (!renderPill && !shouldShowPill &&
+                    abs(wakePos) < 0.002f && abs(wakeVel) < 0.01f &&
+                    abs(rayleighPos) < 0.002f && abs(rayleighVel) < 0.01f &&
+                    abs(touchPos) < 0.002f && abs(touchVel) < 0.01f
+                ) {
+                    fluidState.teardropDeform = 0f
+                    fluidState.stretchMode = 0f
+                    fluidState.inertiaLagY = 0f
+                    fluidState.touchSquish = 0f
+                    fluidState.rimAccent = 0f
+                    fluidState.chevronHighlight = 0f
+                    break
+                }
+            }
+        }
 
         // Only the pill receives touches. A screen-sized input box prevents
         // sibling scrollables from receiving swipes, even without consuming them.
-        Box(Modifier
-            .align(Alignment.TopEnd)
-            .offset {
-                val fraction = if (isDragging) dragFraction else adapter.scrollFraction
-                IntOffset(0, topPaddingPx.roundToInt() + (trackHeightPx * fraction).roundToInt())
-            }
-            .width(48.dp)
-            .height(pillHeight)
-            .pointerInput(adapter, trackHeightPx, topPaddingPx) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val initialFraction = if (isDragging) dragFraction else adapter.scrollFraction
-                down.consume()
-                adapter.beginScrub()
-                scrubEpoch++
-                pointerDown = true
-                isDragging = true
-                dragFraction = initialFraction
-                scrubTargetFraction = initialFraction
-                scrubStartFraction = initialFraction
-                var moved = false
-                var released = false
-                var distance = 0f
-                try {
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                            .firstOrNull { it.id == down.id } ?: break
-                        // Both positions use the current local coordinates, so
-                        // their delta stays valid while the pill follows the finger.
-                        distance += change.position.y - change.previousPosition.y
-                        moved = moved || abs(distance) > viewConfiguration.touchSlop
-                        if (moved && trackHeightPx > 0) {
-                            dragFraction = (initialFraction + distance / trackHeightPx).coerceIn(0f, 1f)
-                            scrubTargetFraction = dragFraction
-                        }
-                        change.consume()
-                        if (!change.pressed) { released = true; break }
-                    }
-                } finally { pointerDown = false }
-                if (released && !moved) {
-                    val within = down.position.y
-                    val clickEpoch = scrubEpoch
-                    if (within < arrowHeightPx || within > pillHeightPx - arrowHeightPx) coroutineScope.launch {
-                        snapshotFlow { isDragging }.first { !it }
-                        if (clickEpoch == scrubEpoch) {
-                            if (within < arrowHeightPx) adapter.scrollToTop() else adapter.scrollToBottom()
-                        }
-                    }
-                }
-            }
-        }) {
-
-        val scale by animateFloatAsState(
-            targetValue = if (isDragging) 1.08f else 1.0f,
-            animationSpec = tween(150),
-            label = "floating_pill_scale"
-        )
-
-        val containerModifier = if (useBlur && localHazeState != null) {
-            Modifier
-                .size(width = pillWidth, height = pillHeight)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity.coerceAtLeast(0.4f)))
-                .hazeEffect(
-                    state = localHazeState,
-                    style = HazeStyle(
-                        backgroundColor = MaterialTheme.colorScheme.surface,
-                        tint = HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = blurOpacity)),
-                        blurRadius = blurRadius.dp,
-                        noiseFactor = 0.02f
-                    )
-                )
-                .border(
-                    width = if (isDragging) 1.5.dp else 0.75.dp,
-                    color = if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.35f else 0.5f),
-                    shape = RoundedCornerShape(18.dp)
-                )
-        } else {
-            Modifier
-                .size(width = pillWidth, height = pillHeight)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f))
-                .border(
-                    width = if (isDragging) 1.5.dp else 0.75.dp,
-                    color = if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.25f else 0.4f),
-                    shape = RoundedCornerShape(18.dp)
-                )
-        }
-
         Box(
-            modifier = Modifier
+            Modifier
                 .align(Alignment.TopEnd)
-                .padding(end = 8.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale }
-                .then(containerModifier)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Top Chevron (Tap to jump to top)
-                IconButton(
-                    onClick = {
-                        coroutineScope.launch { adapter.scrollToTop() }
-                    },
-                    modifier = Modifier
-                        .size(24.dp)
-                        .padding(top = 2.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_chevron_up),
-                        contentDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_top),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(13.dp)
-                    )
+                .offset {
+                    val fraction = if (isDragging) dragFraction else adapter.scrollFraction
+                    IntOffset(0, topPaddingPx.roundToInt() + (trackHeightPx * fraction).roundToInt())
                 }
+                .width(48.dp)
+                .height(pillHeight)
+                .pointerInput(adapter, trackHeightPx, topPaddingPx, pillHeightPx) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val initialFraction = if (isDragging) dragFraction else adapter.scrollFraction
+                        down.consume()
+                        adapter.beginScrub()
+                        scrubEpoch++
+                        flingVelocityFractionPerSec = 0f
+                        pointerDown = true
+                        isDragging = true
+                        fluidState.touchLocalYFraction = (down.position.y / pillHeightPx).coerceIn(0f, 1f)
+                        dragFraction = initialFraction
+                        scrubTargetFraction = initialFraction
+                        scrubStartFraction = initialFraction
+                        var lastMoveMs = down.uptimeMillis
+                        var scrubVelPxPerSec = 0f
+                        var moved = false
+                        var released = false
+                        var distance = 0f
+                        try {
+                            while (true) {
+                                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                    .firstOrNull { it.id == down.id } ?: break
+                                fluidState.touchLocalYFraction = (change.position.y / pillHeightPx).coerceIn(0f, 1f)
+                                val dy = change.position.y - change.previousPosition.y
+                                distance += dy
+                                val nowMs = change.uptimeMillis
+                                val dtMs = (nowMs - lastMoveMs).coerceAtLeast(1L)
+                                if (abs(dy) > 0.01f && nowMs > lastMoveMs) {
+                                    val instVel = (dy * 1000f) / dtMs
+                                    scrubVelPxPerSec += (instVel - scrubVelPxPerSec) * 0.45f
+                                    lastMoveMs = nowMs
+                                } else if (dtMs > 45L) {
+                                    scrubVelPxPerSec *= 0.4f
+                                }
+                                moved = moved || abs(distance) > viewConfiguration.touchSlop
+                                if (moved && trackHeightPx > 0) {
+                                    dragFraction = (initialFraction + distance / trackHeightPx).coerceIn(0f, 1f)
+                                    scrubTargetFraction = dragFraction
+                                }
+                                change.consume()
+                                if (!change.pressed) {
+                                    released = true
+                                    break
+                                }
+                            }
+                        } finally {
+                            val stalePauseMs = (android.os.SystemClock.uptimeMillis() - lastMoveMs)
+                            flingVelocityFractionPerSec = if (released && moved && trackHeightPx > 0f && stalePauseMs < 90L && abs(scrubVelPxPerSec) > 140f) {
+                                (scrubVelPxPerSec / trackHeightPx).coerceIn(-4.2f, 4.2f)
+                            } else {
+                                0f
+                            }
+                            pointerDown = false
+                        }
+                        if (released && !moved) {
+                            val within = down.position.y
+                            val clickEpoch = scrubEpoch
+                            coroutineScope.launch {
+                                snapshotFlow { isDragging }.first { !it }
+                                if (clickEpoch == scrubEpoch) {
+                                    if (within < arrowHeightPx) adapter.scrollToTop()
+                                    else adapter.scrollToBottom()
+                                }
+                            }
+                        }
+                    }
+                }
+        ) {
+            val edgeTuckPx = with(density) { 14.dp.toPx() }
+            val dragNudgePx = with(density) { 5.dp.toPx() }
+            val meniscusColor = Color.White
+            val baseOutlineColor = colors.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.60f)
+            val primaryRimColor = colors.primary.copy(alpha = if (isDark) 0.86f else 0.88f)
+            val baseChevronColor = colors.onSurfaceVariant.copy(alpha = 0.88f)
+            val primaryChevronColor = colors.primary
+            val upPainter = painterResource(id = R.drawable.ic_custom_chevron_up)
+            val downPainter = painterResource(id = R.drawable.ic_custom_chevron_down)
+            val upDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_top)
+            val downDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_bottom)
 
-                // Center tactile grip handle
-                Box(
-                    modifier = Modifier
-                        .width(12.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(1.5.dp))
-                        .background(
-                            if (isDragging) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                        )
-                )
-
-                // Bottom Chevron (Tap to jump to bottom)
-                IconButton(
-                    onClick = {
-                        coroutineScope.launch { adapter.scrollToBottom() }
-                    },
-                    modifier = Modifier
-                        .size(24.dp)
-                        .padding(bottom = 2.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                        contentDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_bottom),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(13.dp)
+            val blurSettings = LocalCobaltBlurSettings.current.copy(
+                enabled = useBlur
+            )
+            val surfaceModifier = if (useBlur && localHazeState != null) {
+                Modifier
+                    .size(width = pillWidth, height = pillHeight)
+                    .graphicsLayer {
+                        shape = dynamicShape
+                        clip = true
+                    }
+                    .cobaltHazeEffect(
+                        hazeState = localHazeState,
+                        surfaceColor = colors.surfaceContainerHigh,
+                        settings = blurSettings,
+                        tintAlphaOverride = blurSettings.tintStrength.coerceIn(0.28f, 0.80f),
+                        applyEdgeMask = false
                     )
+            } else {
+                Modifier
+                    .size(width = pillWidth, height = pillHeight)
+                    .graphicsLayer {
+                        shape = dynamicShape
+                        clip = true
+                    }
+                    .background(
+                        (if (isDark) colors.surfaceContainerHigh else colors.surfaceContainerLowest).copy(alpha = blurSettings.fallbackOpacity)
+                    )
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 8.dp)
+                    .graphicsLayer {
+                        // Volume-preserving droplet stretch/squash combined with touch cushion and edge glide.
+                        val vStretch = (1f + fluidState.stretchMode - 0.04f * fluidState.touchSquish).coerceIn(0.84f, 1.24f)
+                        val hScale = (1f / sqrt(vStretch)) * (1f + 0.11f * fluidState.touchSquish)
+                        val vis = visibilityAnim.value.coerceIn(0f, 1f)
+                        val visScale = if (animationsEnabled) 0.86f + 0.14f * vis else 1f
+                        scaleX = hScale * visScale
+                        scaleY = vStretch * visScale
+                        if (animationsEnabled) {
+                            translationX = (1f - vis) * edgeTuckPx - fluidState.touchSquish.coerceAtLeast(0f) * dragNudgePx
+                            translationY = fluidState.inertiaLagY
+                        }
+                    }
+                    .then(surfaceModifier)
+                    .drawWithContent {
+                        drawContent()
+                        buildWaterTeardropPath(rimPath, size.width, size.height, fluidState.teardropDeform)
+
+                        // Interactive water meniscus specular bloom following touch point.
+                        val touchGlowAlpha = (fluidState.touchSquish * 0.22f).coerceIn(0f, 0.28f)
+                        if (touchGlowAlpha > 0.01f) {
+                            val center = Offset(size.width * 0.5f, size.height * fluidState.touchLocalYFraction)
+                            drawPath(
+                                path = rimPath,
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        colors.primary.copy(alpha = touchGlowAlpha),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = size.height * 0.55f
+                                )
+                            )
+                        }
+
+                        // Glass droplet specular inner highlight.
+                        drawPath(
+                            path = rimPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    meniscusColor.copy(alpha = if (isDark) 0.16f else 0.45f),
+                                    Color.Transparent,
+                                    meniscusColor.copy(alpha = if (isDark) 0.06f else 0.18f)
+                                )
+                            ),
+                            style = Stroke(width = 1.dp.toPx())
+                        )
+
+                        // Outer fluid surface tension rim (draw-phase lerp, zero recomposition).
+                        val rimT = fluidState.rimAccent.coerceIn(0f, 1f)
+                        val liveRimColor = lerp(baseOutlineColor, primaryRimColor, rimT)
+                        drawPath(
+                            path = rimPath,
+                            color = liveRimColor,
+                            style = Stroke(width = (0.9f + 0.65f * rimT).dp.toPx())
+                        )
+                    }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .size(13.dp)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = upDescription
+                            }
+                            .graphicsLayer { translationY = fluidState.teardropDeform * chevronNudgeMaxPx }
+                    ) {
+                        val tint = lerp(baseChevronColor, primaryChevronColor, fluidState.chevronHighlight.coerceIn(0f, 1f))
+                        with(upPainter) {
+                            draw(size = size, colorFilter = ColorFilter.tint(tint))
+                        }
+                    }
+                    Canvas(
+                        modifier = Modifier
+                            .size(13.dp)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = downDescription
+                            }
+                            .graphicsLayer { translationY = fluidState.teardropDeform * chevronNudgeMaxPx }
+                    ) {
+                        val tint = lerp(baseChevronColor, primaryChevronColor, fluidState.chevronHighlight.coerceIn(0f, 1f))
+                        with(downPainter) {
+                            draw(size = size, colorFilter = ColorFilter.tint(tint))
+                        }
+                    }
                 }
             }
-        }
         }
     }
 }

@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -30,6 +31,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,11 +39,17 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -51,18 +59,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import com.example.utils.DevicePerformance
 import com.example.ui.viewmodel.CobaltViewModel
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import com.example.utils.DevicePerformance
+import dev.chrisbanes.haze.ExperimentalHazeApi
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.abs
 
 data class BottomBarItem(
@@ -72,35 +76,148 @@ data class BottomBarItem(
     val selectedIconResId: Int? = null
 )
 
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun CustomBottomBar(
     items: List<BottomBarItem>,
     currentRoute: String?,
     hazeState: HazeState,
     viewModel: CobaltViewModel,
+    useMaterialNavBar: Boolean = false,
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val blurRadius by viewModel.blurRadius.collectAsState()
-    val blurOpacity by viewModel.blurOpacity.collectAsState()
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+    val blurSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    AnimatedContent(
+        targetState = useMaterialNavBar,
+        transitionSpec = {
+            fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(140))
+        },
+        label = "bottomBarStyleTransition"
+    ) { materialStyle ->
+        if (materialStyle) {
+            CobaltMaterialNavigationBar(
+                items = items,
+                currentRoute = currentRoute,
+                hazeState = hazeState,
+                useBlur = useBlur,
+                blurSurfaceColor = blurSurfaceColor,
+                blurSettings = blurSettings,
+                onNavigate = onNavigate
+            )
+        } else {
+            CobaltFloatingPillBottomBar(
+                items = items,
+                currentRoute = currentRoute,
+                hazeState = hazeState,
+                useBlur = useBlur,
+                blurSurfaceColor = blurSurfaceColor,
+                blurSettings = blurSettings,
+                onNavigate = onNavigate
+            )
+        }
+    }
+}
+
+@Composable
+private fun CobaltMaterialNavigationBar(
+    items: List<BottomBarItem>,
+    currentRoute: String?,
+    hazeState: HazeState,
+    useBlur: Boolean,
+    blurSurfaceColor: Color,
+    blurSettings: CobaltBlurSettings,
+    onNavigate: (String) -> Unit
+) {
+    val barModifier = if (useBlur) {
+        Modifier
+            .fillMaxWidth()
+            .cobaltHazeEffect(
+                hazeState = hazeState,
+                surfaceColor = blurSurfaceColor,
+                settings = blurSettings
+            )
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Column(modifier = barModifier) {
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        )
+        NavigationBar(
+            containerColor = if (useBlur) Color.Transparent else blurSurfaceColor.copy(alpha = blurSettings.fallbackOpacity),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            windowInsets = NavigationBarDefaults.windowInsets
+        ) {
+            items.forEach { item ->
+                val isSelected = currentRoute == item.route
+                val currentIconRes = if (isSelected && item.selectedIconResId != null) item.selectedIconResId else item.iconResId
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = {
+                        if (!isSelected) {
+                            onNavigate(item.route)
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = currentIconRes),
+                            contentDescription = item.label,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    },
+                    alwaysShowLabel = true,
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CobaltFloatingPillBottomBar(
+    items: List<BottomBarItem>,
+    currentRoute: String?,
+    hazeState: HazeState,
+    useBlur: Boolean,
+    blurSurfaceColor: Color,
+    blurSettings: CobaltBlurSettings,
+    onNavigate: (String) -> Unit
+) {
     val rowModifier = if (useBlur) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(32.dp))
-            .hazeEffect(state = hazeState, style = HazeStyle(
-                backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
-                blurRadius = blurRadius.dp,
-                noiseFactor = 0.02f
-            ))
+            .cobaltHazeEffect(
+                hazeState = hazeState,
+                surfaceColor = blurSurfaceColor,
+                settings = blurSettings
+            )
             .padding(horizontal = 4.dp, vertical = 8.dp)
     } else {
         Modifier
             .fillMaxWidth()
             .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurSettings.fallbackOpacity),
                 shape = RoundedCornerShape(32.dp)
             )
             .padding(horizontal = 4.dp, vertical = 8.dp)

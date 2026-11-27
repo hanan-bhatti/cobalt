@@ -72,10 +72,9 @@ import androidx.compose.ui.layout.ContentScale
 import com.example.ui.components.bounceClick
 import com.example.ui.viewmodel.CobaltViewModel
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
 import com.example.utils.DevicePerformance
 import com.example.ui.theme.DefaultFolderColor
 import com.example.ui.theme.toThemeColor
@@ -511,18 +510,19 @@ fun FoldersScreen(
             }
         }
 
-                val useBlurGrid = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+                val blurSettings = LocalCobaltBlurSettings.current
+                val useBlurGrid = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+                val folderFabSurface = MaterialTheme.colorScheme.surfaceContainerHigh
                 val folderFabModifier = if (useBlurGrid) {
                     Modifier
                         .testTag("fab_create_folder")
                         .size(56.dp)
                         .clip(CircleShape)
-                        .hazeEffect(state = gridHazeState, style = HazeStyle(
-                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)),
-                            blurRadius = blurRadius.dp,
-                            noiseFactor = 0.02f
-                        ))
+                        .cobaltHazeEffect(
+                            hazeState = gridHazeState,
+                            surfaceColor = folderFabSurface,
+                            settings = blurSettings
+                        )
                 } else {
                     Modifier
                         .testTag("fab_create_folder")
@@ -918,17 +918,17 @@ fun FolderContentsBrowser(
                 SavedItemType.MEDIA -> CategoryMedia
             }
 
-            val useBlurDetail = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+            val blurSettings = LocalCobaltBlurSettings.current
+            val useBlurDetail = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
             val detailFabModifier = if (useBlurDetail) {
                 Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .hazeEffect(state = detailHazeState, style = HazeStyle(
-                        backgroundColor = fabColor,
-                        tint = HazeTint(fabColor.copy(alpha = blurOpacity)),
-                        blurRadius = blurRadius.dp,
-                        noiseFactor = 0.02f
-                    ))
+                    .cobaltHazeEffect(
+                        hazeState = detailHazeState,
+                        surfaceColor = fabColor,
+                        settings = blurSettings
+                    )
             } else {
                 Modifier
                     .size(56.dp)

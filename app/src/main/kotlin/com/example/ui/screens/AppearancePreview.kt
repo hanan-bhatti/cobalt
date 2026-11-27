@@ -38,11 +38,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
 import com.example.ui.dock.sideDockCardGeometry
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
 
@@ -256,10 +255,16 @@ private fun ArchiveGridSkeleton(index: Int) {
 
 @Composable
 private fun HomeNavigationSkeleton(hazeState: HazeState, useBlur: Boolean, blurRadius: Int, blurOpacity: Float, modifier: Modifier) {
-    val glass = if (useBlur) Modifier.hazeEffect(state = hazeState, style = HazeStyle(
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tint = HazeTint(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurOpacity)), blurRadius = blurRadius.dp, noiseFactor = 0.02f
-    )) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    val blurSettings = LocalCobaltBlurSettings.current.copy(
+        blurRadiusDp = blurRadius,
+        tintStrength = blurOpacity
+    )
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val glass = if (useBlur) Modifier.cobaltHazeEffect(
+        hazeState = hazeState,
+        surfaceColor = surfaceColor,
+        settings = blurSettings
+    ) else Modifier.background(surfaceColor.copy(alpha = blurSettings.fallbackOpacity))
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clip(RoundedCornerShape(32.dp)).then(glass).padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
