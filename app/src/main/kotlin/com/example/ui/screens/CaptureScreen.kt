@@ -863,7 +863,7 @@ fun TextCapturePage(
     ) {
         CapturePasteButton(
             accentColor = pageCategoryColor,
-            label = "Paste",
+            label = stringResource(R.string.editor_action_paste),
             onClick = {
                 if (fileEditing) viewModel.formatContinuousEditor("paste")
                 else {
@@ -1139,7 +1139,7 @@ fun AudioCapturePage(
         ) {
             CapturePasteButton(
                 accentColor = pageCategoryColor,
-                label = "Paste",
+                label = stringResource(R.string.editor_action_paste),
                 onClick = {
                     val selection = textContent.selection
                     val pasted = textContent.text.replaceRange(selection.min, selection.max, clipboardRawText)
@@ -3124,7 +3124,7 @@ fun CaptureScreen(
                 } else {
                     if (pageType == SavedItemType.LINK && item.content.isBlank() && clipboardUrl != null) {
                         ClipboardPasteChip(
-                            label = "Paste link: $clipboardDomain",
+                            label = stringResource(R.string.capture_paste_link_domain, clipboardDomain),
                             accentColor = CategoryLink,
                             onClick = {
                                 viewModel.updateActiveCaptureItem { it.copy(content = clipboardUrl) }

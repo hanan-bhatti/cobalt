@@ -1349,4 +1349,5 @@
     <string name="widget_copy_no_folders">Create a folder for your first Folio.</string>
     <string name="widget_copy_no_matching_folders">No matching folders.</string>
     <string name="widget_copy_screening_preview">Screening card preview</string>
+    <string name="capture_paste_link_domain">Paste link from %1$s</string>
 </resources>
