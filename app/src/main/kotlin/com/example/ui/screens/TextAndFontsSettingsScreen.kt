@@ -210,11 +210,11 @@ internal fun LazyListScope.textFontsSettingsItems(
         }
         val fontSample = stringResource(R.string.settings_font_sample)
         val textChoices = TextFontFamily.entries.map {
-            SettingsChoice(it.key, it.displayName, fontSample, fontFamily = resolveTextFontFamily(it, localPrefs.fontWeight))
+            SettingsChoice(it.key, textFontLabel(it), fontSample, fontFamily = resolveTextFontFamily(it, localPrefs.fontWeight))
         }
         val codeChoices = CodeFontFamily.entries.map {
             SettingsChoice(
-                it.key, it.displayName,
+                it.key, codeFontLabel(it),
                 if (it == CodeFontFamily.SYSTEM_MONOSPACE) stringResource(R.string.settings_system_monospace_description) else stringResource(R.string.settings_code_font_sample),
                 fontFamily = resolveCodeFontFamily(it)
             )
@@ -245,7 +245,7 @@ internal fun LazyListScope.textFontsSettingsItems(
             ExpressiveSettingsSelectorItem(
                 title = textTitle,
                 description = stringResource(R.string.settings_text_font_description),
-                options = TextFontFamily.entries.associate { it.key to it.displayName },
+                options = TextFontFamily.entries.associate { it.key to textFontLabel(it) },
                 selectedKey = localPrefs.textFont.key,
                 onSelectionChanged = selectTextFont,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_settings_font) },
@@ -261,7 +261,7 @@ internal fun LazyListScope.textFontsSettingsItems(
             ExpressiveSettingsSelectorItem(
                 title = codeTitle,
                 description = stringResource(R.string.settings_code_font_description),
-                options = CodeFontFamily.entries.associate { it.key to it.displayName },
+                options = CodeFontFamily.entries.associate { it.key to codeFontLabel(it) },
                 selectedKey = localPrefs.codeFont.key,
                 onSelectionChanged = selectCodeFont,
                 leadingIcon = { SettingsIconBadge(R.drawable.ic_settings_code) },
@@ -348,7 +348,7 @@ fun TextFontsPreviewCard(typography: CobaltTypography, modifier: Modifier = Modi
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.settings_reading_preview), style = typography.h2, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                 Text(
-                    stringResource(R.string.settings_font_preview_label, if (prefs.useCustomFont) prefs.textFont.displayName else TextFontFamily.SYSTEM.displayName, if (prefs.useCustomFont) prefs.fontSize else 16),
+                    stringResource(R.string.settings_font_preview_label, if (prefs.useCustomFont) textFontLabel(prefs.textFont) else textFontLabel(TextFontFamily.SYSTEM), if (prefs.useCustomFont) prefs.fontSize else 16),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.widthIn(max = 160.dp)
@@ -379,3 +379,11 @@ private fun typographyPresetLabel(preset: TypographyPreset): String = stringReso
     TypographyPreset.READING -> R.string.typography_preset_reading
     TypographyPreset.CUSTOM -> R.string.typography_preset_custom
 })
+
+@Composable
+private fun textFontLabel(font: TextFontFamily): String =
+    if (font == TextFontFamily.SYSTEM) stringResource(R.string.typography_system_font) else font.displayName
+
+@Composable
+private fun codeFontLabel(font: CodeFontFamily): String =
+    if (font == CodeFontFamily.SYSTEM_MONOSPACE) stringResource(R.string.typography_system_monospace) else font.displayName

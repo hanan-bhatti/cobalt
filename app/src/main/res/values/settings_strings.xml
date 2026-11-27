@@ -582,4 +582,6 @@
     <string name="typography_preset_comfortable">Comfortable</string>
     <string name="typography_preset_reading">Reading</string>
     <string name="typography_preset_custom">Custom</string>
+    <string name="typography_system_font">System</string>
+    <string name="typography_system_monospace">System monospace</string>
 </resources>
