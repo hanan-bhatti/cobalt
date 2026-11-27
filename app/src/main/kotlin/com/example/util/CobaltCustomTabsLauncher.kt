@@ -24,6 +24,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.util.TypedValue
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.browser.customtabs.CustomTabColorSchemeParams
@@ -83,7 +84,8 @@ object CobaltCustomTabsLauncher {
             val builder = CustomTabsIntent.Builder()
             builder.setShowTitle(true)
             builder.setUrlBarHidingEnabled(true)
-            builder.setShareState(CustomTabsIntent.SHARE_STATE_ON)
+            // Keep Share in the overflow menu so the top toolbar stays uncluttered with only Copy Link.
+            builder.setShareState(CustomTabsIntent.SHARE_STATE_OFF)
 
             // Setup Theme Color Schemes (Light, Dark, AMOLED)
             val lightToolbarColor = 0xFFFDFBF9.toInt() // CreamPaper
@@ -230,6 +232,19 @@ object CobaltCustomTabsLauncher {
     }
 
     /**
+     * Computes toolbar icon pixel size using the same rounding as Resources.getDimensionPixelSize()
+     * so Chromium's exact-size close button and minimum-height action button checks pass at any DPI.
+     */
+    internal fun resolveToolbarIconSizePx(context: Context, sizeDp: Int = 24): Int {
+        val rawPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            sizeDp.toFloat(),
+            context.resources.displayMetrics
+        )
+        return (rawPx + 0.5f).toInt().coerceAtLeast(1)
+    }
+
+    /**
      * Safely converts a vector drawable resource to a tinted Bitmap for CCT toolbar buttons.
      */
     private fun getBitmapFromVectorDrawable(
@@ -239,8 +254,7 @@ object CobaltCustomTabsLauncher {
     ): Bitmap? {
         return try {
             val drawable = ContextCompat.getDrawable(context, drawableId) ?: return null
-            val density = context.resources.displayMetrics.density
-            val px = (sizeDp * density).toInt().coerceAtLeast(1)
+            val px = resolveToolbarIconSizePx(context, sizeDp)
             val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             drawable.setBounds(0, 0, canvas.width, canvas.height)
