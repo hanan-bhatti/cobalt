@@ -18,6 +18,7 @@
 
 package com.example.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
 import androidx.compose.animation.core.spring
@@ -336,7 +337,11 @@ fun NoteOutlineBottomSheet(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (outline.size >= NoteTextNavigator.MAX_HEADINGS) "${NoteTextNavigator.MAX_HEADINGS}+ headings found" else "${outline.size} headings found",
+                            text = if (outline.size >= NoteTextNavigator.MAX_HEADINGS) {
+                                stringResource(R.string.note_outline_count_capped, NoteTextNavigator.MAX_HEADINGS)
+                            } else {
+                                pluralStringResource(R.plurals.note_outline_count, outline.size, outline.size)
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

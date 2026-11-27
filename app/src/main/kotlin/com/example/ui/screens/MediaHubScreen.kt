@@ -349,7 +349,8 @@ fun MediaHubContent(
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    val msg = (traktSyncStatus as? com.example.data.remote.trakt.TraktSyncStatus.Syncing)?.message ?: "Syncing with Trakt.tv..."
+                    val msg = (traktSyncStatus as? com.example.data.remote.trakt.TraktSyncStatus.Syncing)?.message
+                        ?: stringResource(R.string.notification_trakt_syncing)
                     Text(
                         text = msg,
                         style = MaterialTheme.typography.bodySmall,
@@ -389,10 +390,9 @@ fun MediaHubContent(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = if (hasActiveFilters)
-                            "No media items match your active filters."
-                        else
-                            "Your media collection is empty. Search to save movies, TV shows, anime and manga.",
+                        text = stringResource(
+                            if (hasActiveFilters) R.string.media_hub_no_filter_matches else R.string.media_hub_empty_help
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center

@@ -1378,4 +1378,12 @@
     <string name="capture_extracted_text">Extracted text</string>
     <string name="capture_notes_description">Notes / description</string>
     <string name="folder_no_transcription">No transcription available.</string>
+    <string name="about_offline_first_badge" formatted="false">100% Offline-First</string>
+    <string name="media_hub_no_filter_matches">No media items match your active filters.</string>
+    <string name="media_hub_empty_help">Your media collection is empty. Search to save movies, TV shows, anime and manga.</string>
+    <string name="note_outline_count_capped">%1$d+ headings found</string>
+    <plurals name="note_outline_count">
+        <item quantity="one">%1$d heading found</item>
+        <item quantity="other">%1$d headings found</item>
+    </plurals>
 </resources>
