@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.labelResource
 import com.example.backup.*
+import com.example.backup.descriptionResource
 import com.example.data.local.CustomFolderEntity
 import com.example.data.model.SavedItemType
 import com.example.ui.components.*
@@ -362,8 +363,8 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 items(issues.filter { it.title.contains(search, ignoreCase = true) }, key = { it.itemId + it.part + it.code }) { issue ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(issue.title, style = MaterialTheme.typography.titleMedium)
-                        BackupDescription(issue.description())
+                        Text(issue.title.ifBlank { stringResource(R.string.title_untitled_item) }, style = MaterialTheme.typography.titleMedium)
+                        BackupDescription(stringResource(issue.descriptionResource()))
                     }
                 }
             }

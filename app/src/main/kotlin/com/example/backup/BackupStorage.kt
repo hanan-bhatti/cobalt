@@ -32,7 +32,7 @@ internal fun InputStream.readLimited(limit: Int, sizeHint: Long = 0, progress: (
         }
         extra = read()
         if (extra < 0) return data
-        require(data.size < limit) { "This backup file exceeds the supported size." }
+        require(data.size < limit) { throw BackupFormatException(R.string.backup_storage_file_size_limit) }
         // Provider sizes and HTTP Content-Length are allocation hints, never integrity proofs.
         initial = data
     }
@@ -40,7 +40,7 @@ internal fun InputStream.readLimited(limit: Int, sizeHint: Long = 0, progress: (
     if (initial != null) { out.write(initial); out.write(extra); progress(out.size().toLong()) }
     val buffer = ByteArray(minOf(limit.toLong() + 1, 65536).toInt())
     while (true) { val n = read(buffer); if (n < 0) break; if (n == 0) continue
-        require(out.size().toLong() + n <= limit) { "This backup file exceeds the supported size." }; out.write(buffer, 0, n); progress(out.size().toLong()) }
+        require(out.size().toLong() + n <= limit) { throw BackupFormatException(R.string.backup_storage_file_size_limit) }; out.write(buffer, 0, n); progress(out.size().toLong()) }
     return out.toByteArray()
 }
 internal fun safeBackupPath(path: String): List<String> {
@@ -120,7 +120,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             while (cursor.moveToNext()) {
                 val entry = entry(cursor)
                 check(!result.containsKey(entry.name)) { "The folder contains duplicate backup files. Choose a separate folder." }
-                require(result.size < 100000) { "This backup folder has too many files. Choose a new folder." }
+                require(result.size < 100000) { throw BackupFormatException(R.string.backup_storage_folder_file_limit) }
                 val id = cursor.getString(0) ?: throw BackupStorageException("access", R.string.backup_storage_a_backup_file_could_not_be_read)
                 result[entry.name] = Document(DocumentsContract.buildDocumentUriUsingTree(dir.uri, id), entry)
             }
@@ -178,7 +178,7 @@ class DocumentBackupStorage(private val context: Context, uri: String) : BackupS
             val written = metadata(final!!)
             check(written.entry.name == parts.last() && !written.entry.directory) { "A backup file could not use its requested name. Check for duplicate files, then retry." }
             // Retain the updated inventory. Re-listing all files after every object makes a 500-item backup quadratic.
-            require(inventory.size < 100000) { "This backup folder has too many files. Choose a new folder." }
+            require(inventory.size < 100000) { throw BackupFormatException(R.string.backup_storage_folder_file_limit) }
             inventory[parts.last()] = written
         } catch (failure: Throwable) { runCatching { final?.let { DocumentsContract.deleteDocument(resolver, it) } }; listings.remove(parent.uri); throw failure }
         finally { if (!promoted) runCatching { DocumentsContract.deleteDocument(resolver, pending) } }
@@ -211,7 +211,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
     private val observeCall: (okhttp3.Call, Boolean) -> Unit = { _, _ -> }
 ) : BackupStorage {
     private val root = base.trimEnd('/').toHttpUrl().also {
-        require(it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.query == null && it.fragment == null) { "Use an HTTPS folder address without a password or query in the address." }
+        require(it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.query == null && it.fragment == null) { throw BackupFormatException(R.string.backup_storage_address_invalid) }
     }
     private val authentication = Credentials.basic(user, password, Charsets.UTF_8)
     private val knownDirectories = HashSet<String>()
@@ -346,12 +346,12 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
             val bytes = body.byteStream().use { stream -> stream.readLimited(32 * 1024 * 1024, length) { received ->
                 checkCancelled(); transfer(received, length, "Downloading")
             } }
-            require(!bytes.toString(Charsets.UTF_8).contains(Regex("<!DOCTYPE|<!ENTITY",RegexOption.IGNORE_CASE))) {"The cloud folder returned an unsupported XML response."}
+            require(!bytes.toString(Charsets.UTF_8).contains(Regex("<!DOCTYPE|<!ENTITY",RegexOption.IGNORE_CASE))) { throw BackupFormatException(R.string.backup_storage_xml_unsupported) }
             val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
             parser.setInput(bytes.inputStream(), "UTF-8")
             val result = ArrayList<BackupEntry>(); var href = ""; var size = 0L; var modified = 0L; var directory = false
             while (parser.eventType != XmlPullParser.END_DOCUMENT) {
-                require(parser.eventType != XmlPullParser.DOCDECL) { "The cloud folder returned an unsupported response." }
+                require(parser.eventType != XmlPullParser.DOCDECL) { throw BackupFormatException(R.string.backup_storage_response_unsupported) }
                 if (parser.eventType == XmlPullParser.START_TAG) when (parser.name) {
                     "response" -> { href = ""; size = 0; modified = 0; directory = false }
                     "href" -> href = parser.nextText()
@@ -369,7 +369,7 @@ class WebDavBackupStorage(base: String, user: String, password: String, private 
                             if (name.matches(Regex("[A-Za-z0-9_.-]+")) && name != "." && name != "..") result.add(BackupEntry(name, size, modified, directory))
                         }
                     }
-                    require(result.size <= 100000) { "This backup folder has too many files. Choose a new folder." }
+                    require(result.size <= 100000) { throw BackupFormatException(R.string.backup_storage_folder_file_limit) }
                 }
                 parser.next()
             }

@@ -111,7 +111,7 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
     }
 
     fun issue(sequence: Long, item: SavedItem, code: String, part: String, previousCopy: Boolean = false) =
-        BackupIssue(item.id, item.title.trim().take(160).ifBlank { "Untitled item" }, code, part, sequence, previousCopy)
+        BackupIssue(item.id, item.title.trim().take(160), code, part, sequence, previousCopy)
 
     fun export(repo: BackupRepository, sequence: Long, entity: SavedItemEntity, selection: BackupSelection,
         previous: BackupRecord? = null, hasHistory: Boolean = true): BackupRecord {

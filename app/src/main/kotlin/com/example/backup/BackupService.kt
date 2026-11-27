@@ -269,7 +269,7 @@ class BackupService private constructor(private val context:Context) {
         val available = progress.value.available
         val source = progress.value.restoreSource
         return (previous ?: BackupProgress(sessionId = UUID.randomUUID().toString())).copy(
-            running = true, paused = false, completed = false, error = false, warning = false, message = "", operation = operation,
+            running = true, paused = false, completed = false, upToDate = false, error = false, warning = false, message = "", operation = operation,
             transferRun = true, userInitiated = previous?.userInitiated == true || userInitiated,
             full = full, checkRun = check, restoreRun = restore, restoreReview = review,
             phase = if (previous == null) if (restore) "Preparing restore" else "Preparing backup" else "Resuming saved progress",
@@ -692,6 +692,7 @@ class BackupService private constructor(private val context:Context) {
                     message = context.resources.getQuantityString(R.plurals.backup_progress_skipped, skipped, skipped)) }
             } else if (allComplete && completed == active.size) {
                 mutable.update { it.copy(error = false, warning = false,
+                    upToDate = !check && allUnchanged && it.copiedBytes == 0L,
                     message = when {
                         check -> context.getString(R.string.backup_progress_check_complete)
                         allUnchanged && it.copiedBytes == 0L -> context.getString(R.string.backup_progress_up_to_date)

@@ -162,3 +162,13 @@ internal fun backupDestinationLabel(context: android.content.Context, destinatio
     "Cloud storage" -> context.getString(com.example.R.string.backup_destination_cloud)
     else -> destination
 }
+
+@androidx.annotation.StringRes
+internal fun BackupIssue.descriptionResource(): Int = when (code) {
+    "body_missing" -> if (previousCopy) com.example.R.string.backup_issue_text_kept else com.example.R.string.backup_issue_text_missing
+    "source_changed" -> com.example.R.string.backup_issue_source_changed
+    "attachment_missing" -> if (previousCopy) com.example.R.string.backup_issue_attachment_kept else com.example.R.string.backup_issue_attachment_missing
+    "history_missing" -> com.example.R.string.backup_issue_history_missing
+    "draft_missing" -> com.example.R.string.backup_issue_draft_missing
+    else -> com.example.R.string.backup_issue_source_unreadable
+}

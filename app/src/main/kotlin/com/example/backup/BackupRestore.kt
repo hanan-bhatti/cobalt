@@ -64,7 +64,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
             if (prior != null && database.savedItemDao().getItemById(prior)?.isDeleted == record.item.isDeleted) committed[record.item.id] = prior
         }
         val required=records.filterNot { it.item.id in committed }.flatMap(::payloads).fold(0L){total,payload->require(payload.bytes>=0);Math.addExact(total,payload.bytes)}
-        records.forEach {record->require(!NotePersistence.isNote(record.item) || record.body!=null){"A note in this backup has no body. Try an older backup."}}
+        records.forEach {record->require(!NotePersistence.isNote(record.item) || record.body!=null){context.getString(R.string.backup_restore_body_missing)}}
         val cached = directory.listFiles().orEmpty().filter { it.isFile }.sumOf { it.length() }.coerceAtMost(required)
         val workingSpace = Math.addExact(Math.multiplyExact(required, 2L) - cached, 16 * 1024 * 1024L)
         require(required>=0 && android.os.StatFs(context.filesDir.path).availableBytes>workingSpace) {context.getString(R.string.backup_restore_error_not_enough_storage)}
@@ -142,7 +142,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                             stagedFile.inputStream().use { input -> FileOutputStream(pending).use { output ->
                                 input.copyTo(output, 65536); output.fd.sync()
                             } }
-                            check(pending.renameTo(target)) { "A restored attachment could not be saved. Free device storage and resume." }
+                            check(pending.renameTo(target)) { context.getString(R.string.backup_restore_attachment_save_failed) }
                         } finally { pending.delete() }
                         publishedAssets.add(target)
                         item=if(field=="content" && item.type != SavedItemType.AUDIO)item.copy(content=target.path)else item.copy(thumbnailPath=target.path)
@@ -163,7 +163,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                         val persistence=NotePersistence(context,database,noteStore)
                         val note=NotePersistence.isNote(item)
                         if(note) {
-                            require(record.body!=null){"A note in this backup has no body. Try an older backup."}
+                            require(record.body!=null){context.getString(R.string.backup_restore_body_missing)}
                             // Stage shared roots first. The metadata, history and retry marker commit together below.
                             val ref=staged.getValue(name(record,"body")).inputStream().use {persistence.store.writeAtomic(id,it,allowOversize=true)}
                             require(ref.hash==record.body.sha256)

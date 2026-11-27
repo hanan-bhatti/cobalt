@@ -353,7 +353,7 @@ class BackupRepository(val storage: BackupStorage, val repositoryId: String, pri
         val data=if(blob.packed) InflaterInputStream(java.io.ByteArrayInputStream(plain, 1, plain.size - 1)).use {
             it.readLimited(blob.bytes, blob.bytes.toLong())
         } else plain.copyOfRange(1,plain.size)
-        require(data.size==blob.bytes && BackupCrypto.sha(data)==blob.sha256) { "A backup file failed its integrity check. Try another saved backup." }
+        require(data.size==blob.bytes && BackupCrypto.sha(data)==blob.sha256) { throw BackupFormatException(R.string.backup_blob_integrity_error) }
         rememberCheckData(path, data)
         if (checkedBlobs.size < 100_000) checkedBlobs.add(blob)
         if (cacheVerifiedPayloads && blob !in verifiedBlobs) verifiedChunk(blob)

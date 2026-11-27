@@ -38,12 +38,13 @@ object BackupNotifications {
             progress.paused && progress.restoreRun -> context.getString(R.string.notification_backup_restore_paused)
             progress.completed && progress.restoreRun -> if (progress.restoreReview) context.getString(R.string.notification_backup_unlocked) else context.getString(R.string.notification_backup_restore_complete)
             progress.paused -> if (progress.checkRun) context.getString(R.string.notification_backup_check_paused) else context.getString(R.string.notification_backup_paused)
-            progress.completed && progress.message.startsWith("Already up to date") -> context.getString(R.string.notification_backup_up_to_date)
+            progress.completed && progress.upToDate -> context.getString(R.string.notification_backup_up_to_date)
             progress.completed -> if (progress.checkRun) context.getString(R.string.notification_backup_check_complete) else context.getString(R.string.notification_backup_complete)
             else -> backupOperationLabel(context, progress.operation)
         }
         val title = if (progress.running && progress.destination.isNotBlank()) context.getString(R.string.notification_backup_destination, baseTitle, backupDestinationLabel(context, progress.destination)) else baseTitle
         val summary = when {
+            progress.completed && progress.upToDate -> context.getString(R.string.backup_progress_up_to_date)
             progress.completed && progress.message.isNotBlank() -> progress.message
             progress.paused -> context.getString(R.string.notification_backup_resume_ready)
             progress.running && progress.totalBytes > 0 -> {
@@ -99,7 +100,7 @@ object BackupNotifications {
             // A resumed user request is still the same activity. Scheduled maintenance is ordinary.
             builder.setRequestPromotedOngoing(progress.userInitiated && !dismissed)
             val shortText = when {
-                progress.completed -> "Done"
+                progress.completed -> context.getString(R.string.common_done)
                 progress.paused -> context.getString(R.string.notification_backup_short_paused)
                 known -> context.getString(R.string.notification_backup_percent, percent)
                 progress.restoreRun -> context.getString(R.string.notification_backup_short_restore)
@@ -107,7 +108,7 @@ object BackupNotifications {
             }
             builder.setShortCriticalText(shortText)
         } else if (progress.paused) {
-            val shortText = "Paused"
+            val shortText = context.getString(R.string.notification_backup_short_paused)
             builder.setShortCriticalText(shortText)
             val intent = Intent(context, BackupTransferService::class.java).setAction(BackupTransferService.RESUME)
                 .putExtra("session", progress.sessionId)

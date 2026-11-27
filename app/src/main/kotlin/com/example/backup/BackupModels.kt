@@ -50,16 +50,7 @@ data class BackupRecord(val sequence: Long, val item: SavedItem, val body: Backu
     val sourceFingerprint: String? = null)
 @JsonClass(generateAdapter = true)
 data class BackupIssue(val itemId: String, val title: String, val code: String, val part: String = "item",
-    val sequence: Long = 0, val previousCopy: Boolean = false) {
-    fun description(): String = when (code) {
-        "body_missing" -> if (previousCopy) "The saved text could not be read. An earlier copy was kept. Reopen this note and retry." else "The saved text could not be read. Recover this note in Storage, then retry."
-        "source_changed" -> "This file changed while copying. Its saved revision will be retried."
-        "attachment_missing" -> if (previousCopy) "An attachment is unavailable. An earlier copy was kept. Reconnect or replace the file and retry." else "An attachment is unavailable. Its item details were saved. Reconnect or replace the file and retry."
-        "history_missing" -> "The current note was saved. Some undo history is unavailable. Recover it or turn off history."
-        "draft_missing" -> "This draft needs recovery. Open Storage to recover it, then retry."
-        else -> "This item could not be read. Reopen it and retry. Other items were saved."
-    }
-}
+    val sequence: Long = 0, val previousCopy: Boolean = false)
 @JsonClass(generateAdapter = true)
 data class BackupCheckpoint(val version: Int = 1, val complete: Boolean = true, val repositoryId: String, val deviceId: String, val deviceName: String,
     val created: Long, val boundary: Long, val policyVersion: Long, val selection: BackupSelection,
@@ -85,7 +76,7 @@ data class BackupProgress(val running: Boolean = false, val operation: String = 
     val processedBytes: Long = 0, val totalBytes: Long = 0, val elapsedMillis: Long = 0,
     val sourceBoundary: Long = 0, val resumeFloor: Float = 0f, val full: Boolean = true,
     val checkRun: Boolean = false, val phaseStartBytes: Long = 0, val restoreRun: Boolean = false,
-    val restoreReview: Boolean = false, val notificationId: Int = 7421, val warning: Boolean = false)
+    val restoreReview: Boolean = false, val notificationId: Int = 7421, val warning: Boolean = false, val upToDate: Boolean = false)
 @JsonClass(generateAdapter = true)
 data class BackupPersistedProgress(val repositoryId: String, val policyVersion: Long, val progress: BackupProgress)
 @JsonClass(generateAdapter = true)

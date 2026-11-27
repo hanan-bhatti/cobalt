@@ -70,7 +70,7 @@ class BackupSettingsStore(private val context: Context) {
     /** The selected restore point is encrypted; its key and cloud credential use Android Keystore. */
     fun rememberRestore(request: BackupRestoreRequest, key: ByteArray, password: String) {
         val id = java.util.UUID.randomUUID().toString()
-        check(restoreDirectory.isDirectory || restoreDirectory.mkdirs()) { "Restore recovery could not be prepared. Free storage and retry." }
+        check(restoreDirectory.isDirectory || restoreDirectory.mkdirs()) { context.getString(R.string.backup_restore_recovery_prepare_failed) }
         val data = BackupRepository.moshi.adapter(BackupRestoreRequest::class.java).toJson(request).toByteArray()
         require(data.size <= BackupRepository.MAX_MANIFEST)
         val file = android.util.AtomicFile(java.io.File(restoreDirectory, "$id.bin"))
@@ -84,9 +84,9 @@ class BackupSettingsStore(private val context: Context) {
             .forEach { it.delete() }
     }
     fun savedRestore(): Pair<BackupRestoreRequest, ByteArray> {
-        val id = secrets.get("restore_session") ?: error("Open the backup folder and unlock it again to resume.")
+        val id = secrets.get("restore_session") ?: error(context.getString(R.string.backup_restore_resume_open_folder))
         require(id.matches(Regex("[a-f0-9-]{36}")))
-        val key = secrets.get("restore_key")?.let(BackupCrypto::decode) ?: error("Unlock the backup again to resume. Completed items are kept.")
+        val key = secrets.get("restore_key")?.let(BackupCrypto::decode) ?: error(context.getString(R.string.backup_restore_resume_unlock))
         try {
             val encrypted = android.util.AtomicFile(java.io.File(restoreDirectory, "$id.bin")).openRead().use { it.readLimited(BackupRepository.MAX_MANIFEST + 64) }
             val request = requireNotNull(BackupRepository.moshi.adapter(BackupRestoreRequest::class.java).fromJson(

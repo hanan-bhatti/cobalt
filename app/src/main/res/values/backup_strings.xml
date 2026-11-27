@@ -386,4 +386,25 @@ Keep this outside your backup folder and phone.
         <item quantity="one">%1$s item needs attention. Available content can still be restored.</item>
         <item quantity="other">%1$s items need attention. Available content can still be restored.</item>
     </plurals>
+    <string name="backup_issue_text_kept">The saved text could not be read. An earlier copy was kept. Reopen this note and retry.</string>
+    <string name="backup_issue_text_missing">The saved text could not be read. Recover this note in Storage, then retry.</string>
+    <string name="backup_issue_source_changed">This file changed while copying. Its saved revision will be retried.</string>
+    <string name="backup_issue_attachment_kept">An attachment is unavailable. An earlier copy was kept. Reconnect or replace the file and retry.</string>
+    <string name="backup_issue_attachment_missing">An attachment is unavailable. Its item details were saved. Reconnect or replace the file and retry.</string>
+    <string name="backup_issue_history_missing">The current note was saved. Some undo history is unavailable. Recover it or turn off history.</string>
+    <string name="backup_issue_draft_missing">This draft needs recovery. Open Storage to recover it, then retry.</string>
+    <string name="backup_issue_source_unreadable">This item could not be read. Reopen it and retry. Other items were saved.</string>
+    <string name="backup_restore_body_missing">A note in this backup has no body. Try an older backup.</string>
+    <string name="backup_restore_attachment_save_failed">A restored attachment could not be saved. Free device storage and resume.</string>
+    <string name="backup_restore_recovery_prepare_failed">Restore recovery could not be prepared. Free storage and retry.</string>
+    <string name="backup_restore_resume_open_folder">Open the backup folder and unlock it again to resume.</string>
+    <string name="backup_restore_resume_unlock">Unlock the backup again to resume. Completed items are kept.</string>
+    <string name="backup_pref_unsupported">A setting in this backup is unsupported.</string>
+    <string name="backup_pref_restore_failed">Settings could not be restored. Free device storage and try again.</string>
+    <string name="backup_storage_file_size_limit">This backup file exceeds the supported size.</string>
+    <string name="backup_storage_folder_file_limit">This backup folder has too many files. Choose a new folder.</string>
+    <string name="backup_storage_address_invalid">Use an HTTPS folder address without a password or query in the address.</string>
+    <string name="backup_storage_xml_unsupported">The cloud folder returned an unsupported XML response.</string>
+    <string name="backup_storage_response_unsupported">The cloud folder returned an unsupported response.</string>
+    <string name="backup_blob_integrity_error">A backup file failed its integrity check. Try another saved backup.</string>
 </resources>

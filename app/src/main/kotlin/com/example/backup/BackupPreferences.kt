@@ -1,5 +1,7 @@
 package com.example.backup
 
+import com.example.R
+
 import android.content.Context
 import org.json.JSONArray
 
@@ -38,9 +40,9 @@ object BackupPreferences {
                 when(value.type) { "string" -> editor.putString(key,value.value); "boolean" -> { require(value.value in setOf("true","false")); editor.putBoolean(key,value.value.toBoolean()) }
                     "int" -> editor.putInt(key,value.value.toInt()); "long" -> editor.putLong(key,value.value.toLong()); "float" -> editor.putFloat(key,value.value.toFloat().also { require(it.isFinite()) })
                     "set" -> { val array=JSONArray(value.value); require(array.length()<=1000); editor.putStringSet(key,(0 until array.length()).map { array.getString(it) }.toSet()) }
-                    else -> error("A setting in this backup is unsupported.") }
+                    else -> throw BackupStateException(R.string.backup_pref_unsupported) }
             }
-            check(editor.commit()) { "Settings could not be restored. Free device storage and try again." }
+            check(editor.commit()) { throw BackupStateException(R.string.backup_pref_restore_failed) }
         }
     }
     fun validate(input:Map<String,Map<String,BackupPreference>>,selected:Set<String>) {
@@ -52,7 +54,7 @@ object BackupPreferences {
             values.forEach {(key,value)->
                 require(key in permitted && value.value.length<=65536)
                 when(value.type){"string"->Unit;"boolean"->require(value.value in setOf("true","false"));"int"->value.value.toInt();"long"->value.value.toLong();"float"->require(value.value.toFloat().isFinite())
-                    "set"->{val array=JSONArray(value.value);require(array.length()<=1000);repeat(array.length()){array.getString(it)}};else->error("A setting in this backup is unsupported.")}
+                    "set"->{val array=JSONArray(value.value);require(array.length()<=1000);repeat(array.length()){array.getString(it)}};else->throw BackupStateException(R.string.backup_pref_unsupported)}
             }
         }
     }
