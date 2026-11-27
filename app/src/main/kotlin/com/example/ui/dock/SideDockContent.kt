@@ -566,6 +566,7 @@ fun SideDockContent(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 QuickActionItem(
+                                    actionIndex = 0,
                                     iconRes = R.drawable.ic_custom_ocr,
                                     label = stringResource(R.string.dock_action_ocr),
                                     isSelected = false,
@@ -575,6 +576,7 @@ fun SideDockContent(
                                     }
                                 )
                                 QuickActionItem(
+                                    actionIndex = 1,
                                     iconRes = R.drawable.ic_custom_text,
                                     label = stringResource(R.string.dock_action_note),
                                     isSelected = dockInputMode == DockInputMode.NOTE,
@@ -586,6 +588,7 @@ fun SideDockContent(
                                     }
                                 )
                                 QuickActionItem(
+                                    actionIndex = 2,
                                     iconRes = R.drawable.ic_custom_link,
                                     label = stringResource(R.string.dock_action_link),
                                     isSelected = dockInputMode == DockInputMode.LINK,
@@ -597,6 +600,7 @@ fun SideDockContent(
                                     }
                                 )
                                 QuickActionItem(
+                                    actionIndex = 3,
                                     iconRes = R.drawable.ic_custom_movie,
                                     label = stringResource(R.string.dock_action_hub),
                                     isSelected = currentMode == SideDockMode.HUB,
@@ -606,6 +610,7 @@ fun SideDockContent(
                                     }
                                 )
                                 QuickActionItem(
+                                    actionIndex = 4,
                                     iconRes = R.drawable.ic_nav_home_outline,
                                     label = stringResource(R.string.settings_home),
                                     isSelected = false,
@@ -913,12 +918,24 @@ fun SideDockContent(
 
 @Composable
 private fun QuickActionItem(
+    actionIndex: Int,
     iconRes: Int,
     label: String,
     isSelected: Boolean = false,
     useBlur: Boolean = false,
     onClick: () -> Unit
 ) {
+    val activeScale by animateFloatAsState(
+        targetValue = if (isSelected) 1.07f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f),
+        label = "quickActionScale"
+    )
+    val actionColors = com.example.ui.components.sideDockActionColors(
+        index = actionIndex,
+        isSelected = isSelected,
+        useBlur = useBlur
+    )
+    val actionShape = com.example.ui.components.sideDockActionShape(actionIndex)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -930,25 +947,24 @@ private fun QuickActionItem(
             .padding(horizontal = 2.dp, vertical = 2.dp)
     ) {
         Surface(
-            modifier = Modifier.size(38.dp),
-            shape = RoundedCornerShape(13.dp),
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.primary
-            } else if (useBlur) {
-                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHighest
-            },
+            modifier = Modifier
+                .size(40.dp)
+                .graphicsLayer {
+                    scaleX = activeScale
+                    scaleY = activeScale
+                },
+            shape = actionShape,
+            color = actionColors.container,
             border = BorderStroke(
-                width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                width = if (isSelected) 1.5.dp else 0.75.dp,
+                color = actionColors.border
             )
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(id = iconRes),
                     contentDescription = label,
-                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    tint = actionColors.content,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -958,7 +974,7 @@ private fun QuickActionItem(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                color = actionColors.label
             )
         )
     }
@@ -1735,9 +1751,9 @@ private fun MediaHubSubpageContent(
                 }
                 if (isLoading) {
                     Spacer(modifier = Modifier.width(6.dp))
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
+                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    LoadingIndicator(
+                        modifier = Modifier.size(18.dp),
                         color = MaterialTheme.colorScheme.primary
                     )
                 } else if (query.isNotEmpty()) {
@@ -1768,9 +1784,9 @@ private fun MediaHubSubpageContent(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
+                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                LoadingIndicator(
+                    modifier = Modifier.size(32.dp),
                     color = MaterialTheme.colorScheme.primary
                 )
             }

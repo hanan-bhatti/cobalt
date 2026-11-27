@@ -284,7 +284,7 @@ fun ScreeningTasteContent(snapshot: ScreeningInsights, error: String? = null, bu
                         Text(state.reason.text(LocalContext.current), style = MaterialTheme.typography.bodyLarge)
                         state.until?.let { TasteKeyValue(stringResource(R.string.screening_detail_skipped_until), tasteDate(it)) }
                         if (selectedSignal?.notInterested == true || (selectedSignal?.suppressedUntil ?: 0L) > profile.generatedAt)
-                            FilledTonalButton(onClick = { selectedTitle?.let { onRecommendAgain(it.key) } }, enabled = !busy,
+                            FilledTonalButton(onClick = { onRecommendAgain(selectedTitle.key) }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_taste_screen_recommend_again)) }
                     } }
                 }

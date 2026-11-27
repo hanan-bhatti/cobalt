@@ -66,7 +66,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SearchScreen(
     viewModel: CobaltViewModel,
@@ -367,11 +367,20 @@ fun SearchScreen(
                                     .padding(vertical = 48.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = stringResource(R.string.search_screen_no_items_saved_yet),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    com.example.ui.components.ExpressiveEmptyStateBadge(
+                                        iconRes = R.drawable.ic_custom_search,
+                                        polygon = MaterialShapes.SoftBurst,
+                                        badgeSize = 76.dp,
+                                        iconSize = 32.dp,
+                                    )
+                                    Spacer(modifier = Modifier.height(14.dp))
+                                    Text(
+                                        text = stringResource(R.string.search_screen_no_items_saved_yet),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -441,11 +450,9 @@ fun SearchScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_search),
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            com.example.ui.components.ExpressiveEmptyStateBadge(
+                                iconRes = R.drawable.ic_custom_search,
+                                polygon = MaterialShapes.SoftBurst,
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(

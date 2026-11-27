@@ -66,8 +66,8 @@ internal fun SideDockMorphSurface(
             }.then(interactionModifier),
         shape = shape,
         color = lerp(handleColor, baseSurface, morph.surfaceFraction),
-        border = BorderStroke(1.dp, lerp(
-            Color.Transparent, colors.outlineVariant.copy(alpha = if (useBlur) 0.50f else 0.65f), morph.progressFraction
+        border = BorderStroke(0.5.dp, lerp(
+            Color.Transparent, colors.outlineVariant.copy(alpha = if (useBlur) 0.45f else 0.55f), morph.progressFraction
         )),
         tonalElevation = if (useBlur) 0.dp else 4.dp,
         shadowElevation = ((if (useBlur) 12f else 6f) * morph.progressFraction).dp

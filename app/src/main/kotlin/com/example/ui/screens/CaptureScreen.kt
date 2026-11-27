@@ -907,8 +907,8 @@ fun AudioCapturePage(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                    CircularWavyProgressIndicator(
-                        modifier = Modifier.size(20.dp),
+                    LoadingIndicator(
+                        modifier = Modifier.size(28.dp),
                         color = pageCategoryColor
                     )
                     Text(
@@ -2471,8 +2471,8 @@ fun CaptureScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(24.dp),
+                            LoadingIndicator(
+                                modifier = Modifier.size(32.dp),
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -2985,8 +2985,8 @@ fun CaptureScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                                CircularWavyProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
+                                LoadingIndicator(
+                                    modifier = Modifier.size(32.dp),
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))

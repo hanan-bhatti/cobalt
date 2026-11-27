@@ -341,7 +341,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                     number(reviewed.issues.map { it.itemId }.distinct().size)
                 ))
                 if (preview.warnings.isNotEmpty()) BackupMessage(preview.warnings.joinToString("\n"), BackupNotice.Warning)
-                if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 if (reviewError.isNotBlank()) BackupError(reviewError)
             }, footer = {
                 val count = available.selected(chosen)

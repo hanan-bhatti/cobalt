@@ -299,7 +299,12 @@ private fun SettingsOverviewRow(
         title = stringResource(title),
         subtitle = stringResource(subtitle),
         leadingIcon = {
-            SettingsIconBadge(icon, containerColor = accent.container, iconColor = accent.icon)
+            val badgeShape = if (title == R.string.settings_storage_update) {
+                com.example.ui.components.settingsIconShape(R.drawable.ic_storage_database_optimize)
+            } else {
+                com.example.ui.components.settingsIconShape(icon)
+            }
+            SettingsIconBadge(icon, containerColor = accent.container, iconColor = accent.icon, shape = badgeShape)
         },
         trailingBadge = value,
         onClick = onClick,
@@ -411,7 +416,7 @@ fun ArchiveStatRow(
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .background(resolvedColor.copy(alpha = iconBgAlpha), CircleShape),
+                .background(resolvedColor.copy(alpha = iconBgAlpha), com.example.ui.components.settingsIconShape(iconResId)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

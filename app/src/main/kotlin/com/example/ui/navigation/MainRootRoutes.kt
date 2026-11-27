@@ -24,6 +24,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.unit.IntOffset
@@ -51,14 +52,32 @@ private enum class MainRootDirection {
     BACKWARD
 }
 
-private const val BOTTOM_NAV_TRANSITION_DURATION = 380
-private val BottomNavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private const val MAIN_ROOT_SLIDE_DURATION_MS = 220
+private const val MAIN_ROOT_FADE_IN_DURATION_MS = 180
+private const val MAIN_ROOT_FADE_IN_DELAY_MS = 40
+private const val MAIN_ROOT_FADE_OUT_DURATION_MS = 90
+private const val MAIN_ROOT_DRIFT_FRACTION = 0.06f
 
-private val MAIN_ROOT_TRANSITION_SPEC =
-    tween<IntOffset>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION, easing = BottomNavEasing)
+private val BottomNavDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+private val BottomNavAccelerateEasing = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
 
-private val MAIN_ROOT_FADE_SPEC =
-    tween<Float>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION / 2, easing = BottomNavEasing)
+private val MAIN_ROOT_ENTER_SLIDE_SPEC =
+    tween<IntOffset>(durationMillis = MAIN_ROOT_SLIDE_DURATION_MS, easing = BottomNavDecelerateEasing)
+
+private val MAIN_ROOT_EXIT_SLIDE_SPEC =
+    tween<IntOffset>(durationMillis = MAIN_ROOT_FADE_OUT_DURATION_MS, easing = BottomNavAccelerateEasing)
+
+private val MAIN_ROOT_ENTER_FADE_SPEC = tween<Float>(
+    durationMillis = MAIN_ROOT_FADE_IN_DURATION_MS,
+    delayMillis = MAIN_ROOT_FADE_IN_DELAY_MS,
+    easing = BottomNavDecelerateEasing
+)
+
+private val MAIN_ROOT_ENTER_SCALE_SPEC =
+    tween<Float>(durationMillis = MAIN_ROOT_SLIDE_DURATION_MS, easing = BottomNavDecelerateEasing)
+
+private val MAIN_ROOT_EXIT_FADE_SPEC =
+    tween<Float>(durationMillis = MAIN_ROOT_FADE_OUT_DURATION_MS, easing = BottomNavAccelerateEasing)
 
 private fun mainRootDirection(
     fromRoute: String?,
@@ -70,23 +89,28 @@ private fun mainRootDirection(
     return if (toIndex > fromIndex) MainRootDirection.FORWARD else MainRootDirection.BACKWARD
 }
 
+private fun rootTabEnter(directionSign: Int): EnterTransition =
+    slideInHorizontally(
+        animationSpec = MAIN_ROOT_ENTER_SLIDE_SPEC,
+        initialOffsetX = { (it * MAIN_ROOT_DRIFT_FRACTION * directionSign).toInt() }
+    ) + fadeIn(animationSpec = MAIN_ROOT_ENTER_FADE_SPEC) + scaleIn(
+        initialScale = 0.98f,
+        animationSpec = MAIN_ROOT_ENTER_SCALE_SPEC
+    )
+
+private fun rootTabExit(directionSign: Int): ExitTransition =
+    slideOutHorizontally(
+        animationSpec = MAIN_ROOT_EXIT_SLIDE_SPEC,
+        targetOffsetX = { (it * MAIN_ROOT_DRIFT_FRACTION * directionSign).toInt() }
+    ) + fadeOut(animationSpec = MAIN_ROOT_EXIT_FADE_SPEC)
+
 fun mainRootEnterTransition(
     fromRoute: String?,
     toRoute: String?,
     fallback: EnterTransition
 ): EnterTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> {
-        slideInHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { (it * 0.5f).toInt() }
-        ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
-    MainRootDirection.BACKWARD -> {
-        slideInHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { -(it * 0.5f).toInt() }
-        ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
+    MainRootDirection.FORWARD -> rootTabEnter(directionSign = 1)
+    MainRootDirection.BACKWARD -> rootTabEnter(directionSign = -1)
     null -> fallback
 }
 
@@ -95,17 +119,7 @@ fun mainRootExitTransition(
     toRoute: String?,
     fallback: ExitTransition
 ): ExitTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> {
-        slideOutHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { -(it * 0.5f).toInt() }
-        ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
-    MainRootDirection.BACKWARD -> {
-        slideOutHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { (it * 0.5f).toInt() }
-        ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
+    MainRootDirection.FORWARD -> rootTabExit(directionSign = -1)
+    MainRootDirection.BACKWARD -> rootTabExit(directionSign = 1)
     null -> fallback
 }

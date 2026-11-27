@@ -54,6 +54,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
@@ -187,7 +188,7 @@ class CobaltSideDockService : Service() {
                 "edge_panel_anim_preset",
                 "edge_panel_anim_stiffness", "edge_panel_anim_damping",
                 "force_disable_blur", "blur_radius", "blur_opacity"
-            ) || (key?.startsWith("pref_typography_") == true)
+            ) || (key?.startsWith("pref_") == true)
         ) {
             refreshThemeAndColors()
         }
@@ -259,6 +260,11 @@ class CobaltSideDockService : Service() {
             }
             stopSelf()
             return START_NOT_STICKY
+        }
+
+        if (intent?.action == ACTION_REFRESH_THEME) {
+            if (handleContainerView == null) createHandleOverlay() else refreshThemeAndColors()
+            return START_STICKY
         }
 
         if (intent?.action == "com.example.ACTION_TOGGLE_PANEL" || intent?.action == ACTION_OPEN_PANEL) {
@@ -484,15 +490,16 @@ class CobaltSideDockService : Service() {
             rawPrimary
         }
         val strokeLum = ColorUtils.calculateLuminance(fill)
-        val stroke = ColorUtils.setAlphaComponent(if (strokeLum > 0.45) Color.BLACK else Color.WHITE, 96)
+        val stroke = ColorUtils.setAlphaComponent(if (strokeLum > 0.45) Color.BLACK else Color.WHITE, 56)
         return fill to stroke
     }
 
     private fun createHandleDrawable(side: String): GradientDrawable {
         val (fillColor, strokeColor) = getHandleColors()
+        val strokeWidthPx = (0.5f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
         return GradientDrawable().apply {
             setColor(fillColor)
-            setStroke(dpToPx(1), strokeColor)
+            setStroke(strokeWidthPx, strokeColor)
             val radiusPx = dpToPx(8).toFloat()
             cornerRadii = if (side == "Right") {
                 floatArrayOf(radiusPx, radiusPx, 0f, 0f, 0f, 0f, radiusPx, radiusPx)
@@ -637,9 +644,18 @@ class CobaltSideDockService : Service() {
                 key(themeRevision.intValue) {
                     val isDark = isDarkTheme()
                     val useDynamic = prefs.getBoolean("dynamic_color", true)
-                    val colorTheme by settingsRepo.colorTheme.collectAsState()
-                    val dynamicColorVariant by settingsRepo.dynamicColorVariant.collectAsState()
-                    val typographyPrefs by settingsRepo.typographyPrefs.collectAsState()
+                    val flowColorTheme by settingsRepo.colorTheme.collectAsState()
+                    val flowDynamicVariant by settingsRepo.dynamicColorVariant.collectAsState()
+                    val flowTypography by settingsRepo.typographyPrefs.collectAsState()
+                    val colorTheme = remember(themeRevision.intValue, flowColorTheme) {
+                        SettingsRepository.readColorTheme(prefs)
+                    }
+                    val dynamicColorVariant = remember(themeRevision.intValue, flowDynamicVariant) {
+                        SettingsRepository.readDynamicColorVariant(prefs)
+                    }
+                    val typographyPrefs = remember(themeRevision.intValue, flowTypography) {
+                        SettingsRepository.readTypography(prefs)
+                    }
                     val customTabsUriHandler = androidx.compose.runtime.remember(this@CobaltSideDockService, isDark) {
                         object : androidx.compose.ui.platform.UriHandler {
                             override fun openUri(uri: String) {
@@ -881,6 +897,7 @@ class CobaltSideDockService : Service() {
 
     companion object {
         const val ACTION_OPEN_PANEL = "com.example.ACTION_OPEN_PANEL"
+        const val ACTION_REFRESH_THEME = "com.example.ACTION_REFRESH_THEME"
         private const val NOTIFICATION_ID = 9283
         private const val CHANNEL_ID = "cobalt_sidedock_service_channel"
     }

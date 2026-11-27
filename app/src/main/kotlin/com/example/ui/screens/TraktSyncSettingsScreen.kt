@@ -376,9 +376,9 @@ fun TraktSyncSettingsScreen(
                     when (authState) {
                         is TraktDeviceAuthState.RequestingCode -> {
                             Spacer(modifier = Modifier.height(12.dp))
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(40.dp)
+                            @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                            ContainedLoadingIndicator(
+                                modifier = Modifier.size(48.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -405,9 +405,9 @@ fun TraktSyncSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
+                                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                LoadingIndicator(
+                                    modifier = Modifier.size(20.dp),
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
@@ -442,9 +442,9 @@ fun TraktSyncSettingsScreen(
 
                         is TraktDeviceAuthState.ExchangingToken -> {
                             Spacer(modifier = Modifier.height(12.dp))
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(40.dp)
+                            @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                            ContainedLoadingIndicator(
+                                modifier = Modifier.size(48.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -521,9 +521,9 @@ fun TraktSyncSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp),
-                                    strokeWidth = 2.dp,
+                                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                LoadingIndicator(
+                                    modifier = Modifier.size(18.dp),
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
@@ -705,9 +705,9 @@ fun TraktSyncSettingsScreen(
                     }
                 ) {
                     if (isDisconnectingInProgress) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
+                        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                        LoadingIndicator(
+                            modifier = Modifier.size(20.dp),
                             color = MaterialTheme.colorScheme.error
                         )
                     } else {

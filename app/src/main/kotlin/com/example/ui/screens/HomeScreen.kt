@@ -683,11 +683,9 @@ fun HomeScreen(
                                 .padding(horizontal = 32.dp, vertical = 24.dp)
                                 .padding(bottom = 48.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_search),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(48.dp)
+                            com.example.ui.components.ExpressiveEmptyStateBadge(
+                                iconRes = R.drawable.ic_custom_search,
+                                polygon = MaterialShapes.SoftBurst,
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
@@ -744,11 +742,9 @@ fun HomeScreen(
                                 .padding(horizontal = 32.dp, vertical = 24.dp)
                                 .padding(bottom = 48.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(id = filterCategory.third),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(48.dp)
+                            com.example.ui.components.ExpressiveEmptyStateBadge(
+                                iconRes = filterCategory.third,
+                                polygon = MaterialShapes.Cookie9Sided,
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
@@ -799,23 +795,14 @@ fun HomeScreen(
                                 .padding(horizontal = 24.dp)
                                 .padding(bottom = 48.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.size(56.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-                            }
+                            com.example.ui.components.ExpressiveEmptyStateBadge(
+                                iconRes = R.drawable.ic_cobalt_logo,
+                                polygon = MaterialShapes.Clover4Leaf,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                badgeSize = 76.dp,
+                                iconSize = 32.dp,
+                            )
 
                             Spacer(modifier = Modifier.height(16.dp))
 

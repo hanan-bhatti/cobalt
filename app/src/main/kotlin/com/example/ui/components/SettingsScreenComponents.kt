@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,14 +56,16 @@ fun SettingsIconBadge(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     containerColor: Color? = null,
-    iconColor: Color? = null
+    iconColor: Color? = null,
+    shape: Shape? = null,
 ) {
     val accent = settingsIconColors(icon)
+    val badgeShape = shape ?: settingsIconShape(icon)
     Box(
-        modifier = modifier.size(40.dp).background(containerColor ?: accent.first, CircleShape),
+        modifier = modifier.size(40.dp).background(containerColor ?: accent.first, badgeShape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = iconColor ?: accent.second, modifier = Modifier.size(24.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = iconColor ?: accent.second, modifier = Modifier.size(21.dp))
     }
 }
 

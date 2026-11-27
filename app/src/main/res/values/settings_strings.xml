@@ -148,8 +148,8 @@
     <string name="settings_color_palette_sheet_description">Choose the color palette Cobalt uses when wallpaper colors are off.</string>
     <string name="settings_color_theme_classic_orange">Classic Orange</string>
     <string name="settings_color_theme_classic_orange_description">Warm cream paper and marker orange highlights.</string>
-    <string name="settings_color_theme_stone_cobalt">Stone &amp; Cobalt</string>
-    <string name="settings_color_theme_stone_cobalt_description">Warm stone and deep graphite paired with vivid cobalt accents.</string>
+    <string name="settings_color_theme_stone_cobalt">Lead &amp; Cobalt</string>
+    <string name="settings_color_theme_stone_cobalt_description">Deep lead dark surfaces with warm stone and cobalt accents.</string>
     <string name="settings_wallpaper_palette_system">Default</string>
     <string name="settings_wallpaper_palette_vibrant">Vibrant</string>
     <string name="settings_wallpaper_palette_expressive">Expressive</string>

@@ -192,7 +192,7 @@ object ScreeningTaste {
             val id = "rating:${title.key}"
             if (rating != null) {
                 val observed = title.aliases.mapNotNull { signals.ratings[it] }.firstOrNull { it.value == rating }
-                evidence += ScreeningEvidence(id, title.key, title.ratingItem?.id, title.item.title, title.genres,
+                evidence += ScreeningEvidence(id, title.key, title.ratingItem.id, title.item.title, title.genres,
                     ScreeningEvidenceKind.RATING, "Saved personal rating", observed?.at,
                     (rating - 5.5) / 4.5, 1.0, excluded(id, title), rating = rating)
             } else if (ScreeningRecommendationEngine.watchStatus(title.item) in setOf("completed", "watched")) {

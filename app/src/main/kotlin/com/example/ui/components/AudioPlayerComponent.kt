@@ -347,7 +347,8 @@ fun AudioPlayerComponent(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             if (isOcrLoading) {
-                                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = accentColor)
+                                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                LoadingIndicator(modifier = Modifier.size(16.dp), color = accentColor)
                                 Text(stringResource(R.string.audio_player_component_transcribing), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
                             } else {
                                 Icon(painterResource(R.drawable.ic_custom_sync), null, tint = accentColor, modifier = Modifier.size(12.dp))

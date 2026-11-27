@@ -16,7 +16,9 @@ import com.example.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UnavailableMediaPlaceholder(
     modifier: Modifier = Modifier,
@@ -64,12 +67,23 @@ fun UnavailableMediaPlaceholder(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_custom_media_unavailable),
-                contentDescription = stringResource(R.string.unavailable_media_placeholder_a11y_media_unavailable),
-                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                modifier = Modifier.size(iconSize)
-            )
+            if (!isCompact && !isUltraCompact) {
+                ExpressiveEmptyStateBadge(
+                    iconRes = R.drawable.ic_custom_media_unavailable,
+                    polygon = MaterialShapes.Cookie9Sided,
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                    iconTint = MaterialTheme.colorScheme.error,
+                    badgeSize = 68.dp,
+                    iconSize = 30.dp,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_custom_media_unavailable),
+                    contentDescription = stringResource(R.string.unavailable_media_placeholder_a11y_media_unavailable),
+                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                    modifier = Modifier.size(iconSize)
+                )
+            }
             Spacer(modifier = Modifier.height(spacerHeight))
             Text(
                 text = textToDisplay,

@@ -234,7 +234,7 @@ object ScreeningRecommendationEngine {
         if (signal.notInterested) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_hidden))
         if (signal.suppressedUntil > now) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_skipped), signal.suppressedUntil)
         if (includeCooldowns && signal.lastShownAt?.let { it in 1..now && now - it < 2 * SCREENING_DAY } == true)
-            return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_recent), signal.lastShownAt!! + 2 * SCREENING_DAY)
+            return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_recent), signal.lastShownAt + 2 * SCREENING_DAY)
         val p = progress(item, signal, now, zone)
         if (p.unreleased) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_unreleased))
         if (kind(item) == "tv" && p.caughtUp) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_caught_up))

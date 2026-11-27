@@ -18,11 +18,10 @@
 
 package com.example.ui.components
 
-import androidx.compose.animation.animateContentSize
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -42,13 +41,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,7 @@ import com.example.utils.DevicePerformance
 import com.example.ui.viewmodel.CobaltViewModel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlin.math.abs
 
 data class BottomBarItem(
     val route: String,
@@ -103,6 +106,25 @@ fun CustomBottomBar(
             .padding(horizontal = 4.dp, vertical = 8.dp)
     }
 
+    val selectedIndex = items.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    var lastSelectedIndex by remember { mutableIntStateOf(selectedIndex) }
+    val selectionImpulse = remember { Animatable(0f) }
+
+    val fluidColorEasing = remember { CubicBezierEasing(0.32f, 0.72f, 0f, 1f) }
+    LaunchedEffect(selectedIndex) {
+        if (lastSelectedIndex != selectedIndex) {
+            lastSelectedIndex = selectedIndex
+            selectionImpulse.snapTo(1f)
+            selectionImpulse.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.46f,
+                    stiffness = 260f
+                )
+            )
+        }
+    }
+
     Box(
         modifier = Modifier
             .padding(start = 16.dp, bottom = 16.dp, end = 92.dp),
@@ -113,44 +135,63 @@ fun CustomBottomBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { item ->
+            items.forEachIndexed { index, item ->
                 val isSelected = currentRoute == item.route
                 val interactionSource = remember { MutableInteractionSource() }
                 val isPressed by interactionSource.collectIsPressedAsState()
 
-                val scale by animateFloatAsState(
-                    targetValue = if (isPressed) 0.9f else 1f,
+                val pressScale by animateFloatAsState(
+                    targetValue = if (isPressed) 0.88f else 1f,
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
+                        dampingRatio = 0.50f,
+                        stiffness = 420f
                     ),
-                    label = "scale"
+                    label = "pressScale"
                 )
 
                 val backgroundColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    animationSpec = tween(300),
+                    animationSpec = tween(240, easing = fluidColorEasing),
                     label = "backgroundColor"
                 )
 
                 val iconColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = tween(300),
+                    animationSpec = tween(240, easing = fluidColorEasing),
                     label = "iconColor"
                 )
 
                 val horizontalPadding by animateDpAsState(
                     targetValue = if (isSelected) 12.dp else 8.dp,
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMedium
+                        dampingRatio = 0.60f,
+                        stiffness = 300f
                     ),
                     label = "horizontalPadding"
                 )
 
+                val distanceFromSelected = index - selectedIndex
+
                 Row(
                     modifier = Modifier
-                        .scale(scale)
+                        .graphicsLayer {
+                            val impulse = selectionImpulse.value
+                            if (distanceFromSelected == 0) {
+                                // Rubber-band stretch & squash on the active capsule
+                                scaleX = (1f + impulse * 0.10f) * pressScale
+                                scaleY = (1f - impulse * 0.07f) * pressScale
+                            } else {
+                                // Neighboring icons recoil outward and compress proportionally by distance
+                                val absDist = abs(distanceFromSelected)
+                                val falloff = 1f / (absDist * 0.85f + 0.15f)
+                                val direction = if (distanceFromSelected < 0) -1f else 1f
+                                val maxPushPx = 6.dp.toPx()
+                                translationX = maxPushPx * direction * falloff * impulse
+                                val neighborScale = (1f - 0.11f * falloff * impulse) * pressScale
+                                scaleX = neighborScale
+                                scaleY = neighborScale
+                            }
+                        }
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = interactionSource,
@@ -161,12 +202,6 @@ fun CustomBottomBar(
                             }
                         }
                         .background(backgroundColor)
-                        .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
-                        )
                         .padding(horizontal = horizontalPadding, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
@@ -176,18 +211,44 @@ fun CustomBottomBar(
                         painter = painterResource(id = currentIconRes),
                         contentDescription = item.label,
                         tint = iconColor,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer {
+                                if (isSelected) {
+                                    val pop = 1f + selectionImpulse.value * 0.14f
+                                    scaleX = pop
+                                    scaleY = pop
+                                }
+                            }
                     )
 
-                    if (isSelected) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = item.label,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1
+                    AnimatedVisibility(
+                        visible = isSelected,
+                        enter = fadeIn(animationSpec = tween(220, easing = fluidColorEasing)) + expandHorizontally(
+                            animationSpec = spring(
+                                dampingRatio = 0.58f,
+                                stiffness = 300f
+                            ),
+                            expandFrom = Alignment.Start
+                        ),
+                        exit = fadeOut(animationSpec = tween(150, easing = fluidColorEasing)) + shrinkHorizontally(
+                            animationSpec = spring(
+                                dampingRatio = 0.74f,
+                                stiffness = 340f
+                            ),
+                            shrinkTowards = Alignment.Start
                         )
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = item.label,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }

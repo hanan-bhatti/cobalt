@@ -54,17 +54,23 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
 
     NoteStorageNavHost(navController = navigation, startDestination = "main") {
         composable("main") {
+            // Observe store changes inside NavHost's composable scope so Navigation graph memoization never freezes subtitles
+            val liveRevision by AiProviderStore.changes.collectAsState()
+            val liveProvider = remember(liveRevision) { store.provider() }
+            val liveAudioProvider = remember(liveRevision) { store.provider(audio = true) }
+            val imageModel = remember(liveRevision, liveProvider) { store.model(liveProvider) }
+            val audioModel = remember(liveRevision, liveAudioProvider) { store.model(liveAudioProvider, true) }
             NoteStorageRoute(navigation, this) {
                 AiSettingsPage(stringResource(com.example.R.string.settings_page_ai_models_title), stringResource(com.example.R.string.settings_page_ai_models_subtitle), onBack) {
                     item {
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_provider))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = stringResource(provider.labelResource),
+                                title = stringResource(liveProvider.labelResource),
                                 leadingIcon = {
                                     SettingsIconBadge(
-                                        icon = providerIcon(provider),
-                                        iconColor = if (provider == AiProvider.CUSTOM) Color.Unspecified else null
+                                        icon = providerIcon(liveProvider),
+                                        iconColor = if (liveProvider == AiProvider.CUSTOM) Color.Unspecified else null
                                     )
                                 },
                                 onClick = { providerSheet = false },
@@ -73,17 +79,17 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        key(provider) { AiApiKeyCard(provider, store) }
+                        key(liveProvider) { AiApiKeyCard(liveProvider, store) }
                     }
                     item {
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_models))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = stringResource(R.string.ai_models_image_model), subtitle = stringResource(R.string.ai_models_provider_model, stringResource(provider.labelResource), store.model(provider).ifBlank { stringResource(R.string.ai_models_choose_model) }),
+                                title = stringResource(R.string.ai_models_image_model), subtitle = stringResource(R.string.ai_models_provider_model, stringResource(liveProvider.labelResource), imageModel.ifBlank { stringResource(R.string.ai_models_choose_model) }),
                                 onClick = { modelSheet = false }, shape = connectedPillShape(0, 2), compact = true
                             )
                             ExpressiveSettingsNavigationItem(
-                                title = stringResource(R.string.ai_models_audio_model), subtitle = stringResource(R.string.ai_models_provider_model, stringResource(audioProvider.labelResource), store.model(audioProvider, true).ifBlank { stringResource(R.string.ai_models_choose_model) }),
+                                title = stringResource(R.string.ai_models_audio_model), subtitle = stringResource(R.string.ai_models_provider_model, stringResource(liveAudioProvider.labelResource), audioModel.ifBlank { stringResource(R.string.ai_models_choose_model) }),
                                 onClick = { modelSheet = true }, shape = connectedPillShape(1, 2), compact = true
                             )
                         }
@@ -397,7 +403,8 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                             modifier = Modifier.size(32.dp)
                         ) {
                             if (loading) {
-                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                LoadingIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.primary)
                             } else {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_custom_sync),

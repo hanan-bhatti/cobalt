@@ -456,11 +456,11 @@ fun FoldersScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_folder),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(48.dp)
+                                        com.example.ui.components.ExpressiveEmptyStateBadge(
+                                            iconRes = R.drawable.ic_custom_folder,
+                                            polygon = MaterialShapes.Clover4Leaf,
+                                            badgeSize = 80.dp,
+                                            iconSize = 32.dp,
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
@@ -986,11 +986,9 @@ fun FolderContentsBrowser(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_folder),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(64.dp)
+                        com.example.ui.components.ExpressiveEmptyStateBadge(
+                            iconRes = R.drawable.ic_custom_folder,
+                            polygon = MaterialShapes.Clover4Leaf,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(

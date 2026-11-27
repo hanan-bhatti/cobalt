@@ -19,6 +19,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import com.example.data.model.CodeFontFamily
 import com.example.data.model.TextFontFamily
@@ -69,7 +70,7 @@ class SettingsRepository(private val context: Context) {
             .putString(KEY_TYPOGRAPHY_PRESET, validated.preset.key)
             .apply()
         _typographyPrefs.value = validated
-        com.example.widget.WidgetUpdater.update(context)
+        notifyAppearanceChanged()
     }
 
     fun resetTypographyToDefaults() {
@@ -357,19 +358,19 @@ class SettingsRepository(private val context: Context) {
     fun setDynamicColor(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
         _dynamicColor.value = enabled
-        com.example.widget.WidgetUpdater.update(context)
+        notifyAppearanceChanged()
     }
 
     fun setColorTheme(theme: com.example.ui.theme.AppColorTheme) {
         prefs.edit().putString(KEY_COLOR_THEME, theme.key).apply()
         _colorTheme.value = theme
-        com.example.widget.WidgetUpdater.update(context)
+        notifyAppearanceChanged()
     }
 
     fun setDynamicColorVariant(variant: com.example.ui.theme.DynamicColorVariant) {
         prefs.edit().putString(KEY_DYNAMIC_COLOR_VARIANT, variant.key).apply()
         _dynamicColorVariant.value = variant
-        com.example.widget.WidgetUpdater.update(context)
+        notifyAppearanceChanged()
     }
 
     fun setAutoUpdateCheckEnabled(enabled: Boolean) {

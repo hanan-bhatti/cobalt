@@ -348,9 +348,10 @@ private fun DockInputSkeleton() {
 private fun DockQuickActionsSkeleton() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf(R.drawable.ic_custom_ocr, R.drawable.ic_custom_text, R.drawable.ic_custom_link, R.drawable.ic_custom_movie, R.drawable.ic_nav_home_outline).forEachIndexed { index, icon ->
+            val colors = com.example.ui.components.sideDockActionColors(index = index, isSelected = index == 1, useBlur = false)
             Column(Modifier.padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Surface(color = if (index == 1) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, if (index == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = Modifier.size(38.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, tint = if (index == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) }
+                Surface(color = colors.container, shape = com.example.ui.components.sideDockActionShape(index), border = BorderStroke(if (index == 1) 1.5.dp else 0.75.dp, colors.border), modifier = Modifier.size(40.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, tint = colors.content, modifier = Modifier.size(18.dp)) }
                 }
                 SkeletonLine(Modifier.width(22.dp), height = 4.dp)
             }

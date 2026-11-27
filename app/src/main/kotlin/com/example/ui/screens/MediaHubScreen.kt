@@ -31,10 +31,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import com.example.ui.components.FloatingScrollPill
+import com.example.ui.components.LocalCobaltBlurSettings
 import com.example.ui.components.MediaHubFilterBottomSheet
+import com.example.ui.components.cobaltHazeEffect
+import com.example.ui.components.kineticScrollCard
+import com.example.ui.components.rememberKineticLazyGridScrollState
 import com.example.ui.components.rememberLazyGridScrollAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
 import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
@@ -63,9 +69,6 @@ import com.example.ui.theme.CategoryMedia
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.utils.DevicePerformance
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -181,17 +184,17 @@ fun MediaHubScreen(
             selectedSort != "Default"
 
     val fabColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
     val fabModifier = if (useBlur) {
         Modifier
             .size(56.dp)
             .clip(CircleShape)
-            .hazeEffect(state = hazeState, style = HazeStyle(
-                backgroundColor = fabColor,
-                tint = HazeTint(fabColor.copy(alpha = blurOpacity)),
-                blurRadius = blurRadius.dp,
-                noiseFactor = 0.02f
-            ))
+            .cobaltHazeEffect(
+                hazeState = hazeState,
+                surfaceColor = fabColor,
+                settings = blurSettings
+            )
     } else {
         Modifier
             .size(56.dp)
@@ -252,7 +255,7 @@ fun MediaHubScreen(
             FloatingActionButton(
                 onClick = { viewModel.openMediaSearchSheet() },
                 shape = CircleShape,
-                containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = 0.92f),
+                containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = blurSettings.fallbackOpacity),
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 elevation = FloatingActionButtonDefaults.elevation(
                     defaultElevation = 0.dp,
@@ -312,7 +315,7 @@ fun MediaHubScreen(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaHubContent(
     viewModel: CobaltViewModel,
@@ -344,9 +347,9 @@ fun MediaHubContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
+                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    LoadingIndicator(
+                        modifier = Modifier.size(20.dp),
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     val msg = (traktSyncStatus as? com.example.data.remote.trakt.TraktSyncStatus.Syncing)?.message
@@ -375,11 +378,11 @@ fun MediaHubContent(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier.padding(32.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_movie),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                        modifier = Modifier.size(64.dp)
+                    com.example.ui.components.ExpressiveEmptyStateBadge(
+                        iconRes = R.drawable.ic_custom_movie,
+                        polygon = MaterialShapes.Cookie9Sided,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                        iconTint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -406,6 +409,8 @@ fun MediaHubContent(
                 }
             }
         } else {
+            val animationsEnabled = rememberSystemAnimationsEnabled()
+            val kineticState = rememberKineticLazyGridScrollState(gridState, animationsEnabled)
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Adaptive(minSize = 150.dp),
@@ -414,12 +419,18 @@ fun MediaHubContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                items(mediaItems, key = { it.id }) { item ->
+                itemsIndexed(mediaItems, key = { _, item -> item.id }) { index, item ->
                     MediaItemCard(
                         item = item,
                         onClick = { onMediaClick(item) },
                         sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        modifier = Modifier.kineticScrollCard(
+                            key = item.id,
+                            kineticState = kineticState,
+                            lane = index % 2,
+                            animationsEnabled = animationsEnabled
+                        )
                     )
                 }
             }
@@ -524,8 +535,18 @@ fun MediaItemCard(
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (!imagePath.isNullOrBlank()) {
+                    val context = LocalContext.current
+                    val posterRequest = remember(context, imagePath) {
+                        ImageRequest.Builder(context)
+                            .data(imagePath)
+                            .size(420, 600)
+                            .precision(Precision.INEXACT)
+                            .allowRgb565(true)
+                            .crossfade(false)
+                            .build()
+                    }
                     AsyncImage(
-                        model = imagePath,
+                        model = posterRequest,
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

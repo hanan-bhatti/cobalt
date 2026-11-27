@@ -410,7 +410,6 @@ fun CardLayoutStyleSheet(
                     Surface(
                         onClick = {
                             onSelectionChanged(choice.key)
-                            onDismiss()
                         },
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                         shape = RoundedCornerShape(20.dp),

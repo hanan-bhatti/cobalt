@@ -69,14 +69,17 @@ import kotlinx.coroutines.delay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -204,9 +207,24 @@ fun getSettingsCategoryColors(category: SettingsCategory, isDark: Boolean): Pair
     return accent.colors(isDark).let { it.container to it.icon }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun SettingsCategory.badgePolygon() = when (this) {
+    SettingsCategory.APPEARANCE -> MaterialShapes.Flower
+    SettingsCategory.ORGANIZATION -> MaterialShapes.Cookie4Sided
+    SettingsCategory.REMINDERS -> MaterialShapes.Sunny
+    SettingsCategory.INTELLIGENCE -> MaterialShapes.SoftBurst
+    SettingsCategory.FLOATING_DOCK -> MaterialShapes.Pill
+    SettingsCategory.WIDGETS -> MaterialShapes.Cookie7Sided
+    SettingsCategory.STORAGE_RECOVERY -> MaterialShapes.Clover4Leaf
+    SettingsCategory.DATA_MIGRATION -> MaterialShapes.Slanted
+    SettingsCategory.WEB_COMPANION -> MaterialShapes.Gem
+    SettingsCategory.SYSTEM_HEALTH -> MaterialShapes.Cookie12Sided
+}
+
 /**
- * 88dp Category Card with 56dp dual-tone circular avatar, title, subtitle, and chevron.
+ * 88dp Category Card with 56dp dual-tone expressive shape avatar, title, subtitle, and chevron.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveCategoryItem(
     category: SettingsCategory,
@@ -216,6 +234,7 @@ fun ExpressiveCategoryItem(
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val colors = remember(category, isDark) { getSettingsCategoryColors(category, isDark) }
+    val badgeShape = category.badgePolygon().toShape()
 
     Surface(
         onClick = onClick,
@@ -235,7 +254,7 @@ fun ExpressiveCategoryItem(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(CircleShape)
+                    .clip(badgeShape)
                     .background(colors.first)
             ) {
                 Icon(
@@ -623,12 +642,29 @@ fun SettingsCategoryDetailScreen(
                                             )
                                         }
 
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_chevron_right),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.settings_action_open),
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1
+                                                )
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.ic_custom_link_external),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -292,9 +292,9 @@ fun ReleaseUpdatesScreen(
                                     .testTag("check_updates_screen_button")
                             ) {
                                 if (isCheckingUpdates) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
+                                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                    LoadingIndicator(
+                                        modifier = Modifier.size(20.dp),
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -383,9 +383,9 @@ fun ReleaseUpdatesScreen(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         if (isRefreshingChangelog) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(12.dp),
-                                strokeWidth = 1.8.dp,
+                            @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                            LoadingIndicator(
+                                modifier = Modifier.size(16.dp),
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(4.dp))

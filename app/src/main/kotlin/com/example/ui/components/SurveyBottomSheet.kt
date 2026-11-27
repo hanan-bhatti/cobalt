@@ -332,6 +332,7 @@ private fun SurveyChoices(options: List<SurveyChoice>, selected: (String) -> Boo
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OptionalSurveySlider(
     value: Int?, lowLabel: String, highLabel: String, tag: String, onChange: (Int?) -> Unit
@@ -339,7 +340,12 @@ private fun OptionalSurveySlider(
     val interaction = remember { MutableInteractionSource() }
     // The hidden starting position is geometry only. It never becomes an answer until interaction.
     var gestureValue by remember { mutableFloatStateOf(value?.toFloat() ?: 1f) }
-    LaunchedEffect(value) { gestureValue = value?.toFloat() ?: 1f }
+    val sliderState = rememberSliderState(gestureValue, 8, 1f..10f)
+    LaunchedEffect(value) {
+        val next = value?.toFloat() ?: 1f
+        gestureValue = next
+        sliderState.value = next
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(value?.let { stringResource(R.string.survey_rating_score, it) } ?: stringResource(R.string.survey_rating_unanswered), style = MaterialTheme.typography.titleSmall,
             color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
@@ -352,10 +358,14 @@ private fun OptionalSurveySlider(
     }
     val ratingDescription = value?.let { stringResource(R.string.survey_rating_description, it) }
         ?: stringResource(R.string.survey_rating_choose)
-    Slider(value = value?.toFloat() ?: 1f, onValueChange = {
-        gestureValue = it
-        onChange(it.roundToInt().coerceIn(1, 10))
-    }, valueRange = 1f..10f, steps = 8, interactionSource = interaction,
+    Slider(
+        state = sliderState,
+        onValueChange = {
+            sliderState.value = it
+            gestureValue = it
+            onChange(it.roundToInt().coerceIn(1, 10))
+        },
+        interactionSource = interaction,
         onValueChangeFinished = { onChange(gestureValue.roundToInt().coerceIn(1, 10)) },
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
             sliderTestTag = tag

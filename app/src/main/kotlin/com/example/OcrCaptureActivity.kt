@@ -1105,18 +1105,10 @@ private fun OcrProgressOverlay(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Modern Expressive Progress Indicator
-            Box(contentAlignment = Alignment.Center) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    modifier = Modifier.size(62.dp)
-                ) {}
-                CircularWavyProgressIndicator(
-                    modifier = Modifier.size(46.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                )
-            }
+            LoadingIndicator(
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(56.dp)
+            )
 
             // Headline (Clean, no mention of Gemini!)
             Text(
