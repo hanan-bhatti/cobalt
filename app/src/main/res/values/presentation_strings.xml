@@ -447,8 +447,17 @@
     <string name="capture_screen_a11y_shared_visual_asset">Shared visual asset</string>
     <string name="capture_screen_title">Title</string>
     <string name="capture_screen_title_cannot_exceed_200_characters">Title cannot exceed 200 characters</string>
+    <string name="capture_screen_unsaved_edit_title">Unsaved edit found</string>
+    <string name="capture_screen_unsaved_edit_message">You have an unfinished edit for this item.</string>
+    <string name="capture_screen_unsaved_edit_warning">Starting with the saved copy deletes this draft.</string>
+    <string name="capture_screen_unsaved_edit_version_changed">This saved item changed after the draft was saved. Start with the saved copy to clear the old draft.</string>
+    <string name="capture_screen_unsaved_edit_corrupt">This draft could not be opened. Start with the saved copy to clear it.</string>
+    <string name="capture_screen_restore_draft">Restore draft</string>
+    <string name="capture_screen_use_saved">Use saved</string>
 
     <!-- ContinuousNoteEditor -->
+    <string name="continuous_note_editor_error_title">Couldn’t open note</string>
+    <string name="continuous_note_editor_ok">OK</string>
     <string name="continuous_note_editor_export_unsaved_edits">Export unsaved edits</string>
     <string name="continuous_note_editor_read_plain_text">Read plain text</string>
     <string name="continuous_note_editor_export">Export</string>
@@ -1323,4 +1332,9 @@
     <string name="search_yesterday">Yesterday</string>
     <string name="search_sort_best_match">Best match</string>
     <string name="search_sort_alphabetical">A–Z</string>
+    <string name="home_folder_item_total">%1$d in %2$s</string>
+    <plurals name="home_capture_total">
+        <item quantity="one">%1$d saved item</item>
+        <item quantity="other">%1$d saved items</item>
+    </plurals>
 </resources>

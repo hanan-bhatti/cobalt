@@ -18,6 +18,7 @@
 
 package com.example.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.BackHandler
@@ -543,7 +544,7 @@ fun HomeScreen(
                                 )
                             }
                             Text(
-                                text = if (selectedFolder != "All") "${items.size} in $selectedFolder" else "${items.size} items captured",
+                                text = if (selectedFolder != "All") stringResource(R.string.home_folder_item_total, items.size, selectedFolder) else pluralStringResource(R.plurals.home_capture_total, items.size, items.size),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Normal,
                                 color = MaterialTheme.colorScheme.secondary,
