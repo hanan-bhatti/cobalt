@@ -1346,7 +1346,7 @@ fun FolderBrowseItemRow(
                                         Text(text = year, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                     }
                                     item.rating?.let { rating ->
-                                        Text(text = "★ $rating", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                                        Text(text = stringResource(R.string.media_rating_star, rating), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 if (item.genres.isNotEmpty()) {

@@ -31,7 +31,7 @@ class BookmarkTransferController(private val context: Context, private val scope
         val mapping: Map<List<String>, String> = emptyMap(),
         val existingFolders: List<String> = emptyList(),
         val singleFolder: Boolean = false,
-        val destination: String = "Imported bookmarks",
+        val destination: String = "",
         val existingLinks: Int = 0,
         val trashLinks: Int = 0,
         val duplicates: Int = 0,
@@ -117,7 +117,7 @@ class BookmarkTransferController(private val context: Context, private val scope
                 val used = existing.toMutableSet()
                 val mapping = parsed.folders.associateWith { path -> uniqueName(path.joinToString(" / ").take(190), used).also { used.add(it) } }
                 mutable.update { it.copy(phase = Phase.REVIEW, parsed = parsed, mapping = mapping, existingFolders = existing,
-                    destination = uniqueName("Imported bookmarks", existing.toSet()),
+                    destination = uniqueName(context.getString(R.string.bookmark_import_folder), existing.toSet()),
                     existingLinks = unique.count { key -> key in active }, trashLinks = unique.count { key -> key in trash },
                     duplicates = parsed.entries.size - unique.size) }
             } catch (_: CancellationException) {

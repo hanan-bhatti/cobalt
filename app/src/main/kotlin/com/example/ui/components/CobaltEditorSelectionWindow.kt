@@ -31,17 +31,17 @@ internal class CobaltEditorSelectionWindow(
             location[0] + source.width.toFloat(), location[1] + bottom)
         controller.show(this, { bounds.translate(-it.positionInWindow()) }, {
             buildList {
-                fun action(label: String, icon: Int, run: () -> Unit) {
-                    add(SelectionAction(label, icon, formatting = label == "Undo" || label == "Redo") { run(); dismiss() })
+                fun action(label: Int, icon: Int, formatting: Boolean = false, run: () -> Unit) {
+                    add(SelectionAction(label, icon, formatting = formatting) { run(); dismiss() })
                 }
-                if (source.isEditable && source.cursor.isSelected) action("Cut", R.drawable.ic_custom_cut, source::cutText)
-                if (source.cursor.isSelected) action("Copy", R.drawable.ic_custom_copy, source::copyText)
-                if (source.isEditable) action("Paste", R.drawable.ic_custom_paste, source::pasteText)
-                add(SelectionAction("Select all", R.drawable.ic_custom_select_all, run = source::selectAll))
+                if (source.isEditable && source.cursor.isSelected) action(R.string.editor_action_cut, R.drawable.ic_custom_cut, run = source::cutText)
+                if (source.cursor.isSelected) action(R.string.editor_action_copy, R.drawable.ic_custom_copy, run = source::copyText)
+                if (source.isEditable) action(R.string.editor_action_paste, R.drawable.ic_custom_paste, run = source::pasteText)
+                add(SelectionAction(R.string.editor_action_select_all, R.drawable.ic_custom_select_all, run = source::selectAll))
                 if (source.isEditable) {
                     addAll(noteFormattingActions(controller) { format(it); dismiss() })
-                    if (source.canUndo()) action("Undo", R.drawable.ic_custom_undo) { format("undo") }
-                    if (source.canRedo()) action("Redo", R.drawable.ic_custom_redo) { format("redo") }
+                    if (source.canUndo()) action(R.string.editor_action_undo, R.drawable.ic_custom_undo, formatting = true) { format("undo") }
+                    if (source.canRedo()) action(R.string.editor_action_redo, R.drawable.ic_custom_redo, formatting = true) { format("redo") }
                 }
             }
         })

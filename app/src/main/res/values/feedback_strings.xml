@@ -436,4 +436,9 @@
     <string name="editor_capacity_limit">This note needs more memory than the continuous editor can safely use on this device. Read it as plain text or export it; the complete note is retained.</string>
     <string name="editor_link_placeholder">link text</string>
     <string name="editor_table_column_title">Column %1$d</string>
+    <string name="bookmark_import_folder">Imported bookmarks</string>
+    <!-- Keep the .html extension in translated filenames. -->
+    <string name="bookmark_export_file_name">cobalt-bookmarks-%1$s.html</string>
+    <string name="note_migration_verify_failed">Note %1$s: verification or conversion failed. The original was kept.</string>
+    <string name="note_migration_incomplete">Migration could not finish. Existing notes were kept.</string>
 </resources>

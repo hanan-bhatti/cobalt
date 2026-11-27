@@ -1,6 +1,7 @@
 package com.example.notes
 
 import android.content.Context
+import com.example.R
 import com.example.data.local.AppDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +120,7 @@ object NoteMigrationManager {
                     } catch (_: Exception) {
                         if (note.bodyLocation == "FILE") dao.markBodyMissing(note.id, true)
                         result = result.copy(failed = result.failed + 1,
-                            errors = (result.errors + "Note ${note.id.take(16)}: verification/conversion failed; original retained").take(20))
+                            errors = (result.errors + context.getString(R.string.note_migration_verify_failed, note.id.take(16))).take(20))
                     }
                     mutableStatus.value = result
                     persist(context, result) // Each committed note can be skipped safely on a retry.
@@ -134,7 +135,7 @@ object NoteMigrationManager {
                 throw cancel
             } catch (_: Exception) {
                 result = result.copy(phase = Phase.ATTENTION,
-                    errors = (result.errors + "Migration could not complete. Existing note data has not been discarded.").take(20))
+                    errors = (result.errors + context.getString(R.string.note_migration_incomplete)).take(20))
                 runCatching { persist(context, result) }
                 mutableStatus.value = result
             }

@@ -84,7 +84,7 @@ class CobaltSelectionMenusTest {
     @Test fun holdingAnIconShowsLabelWithoutRunningAction() {
         var calls = 0
         compose.setContent { MaterialTheme {
-            SelectionMenuContent(listOf(SelectionAction("Copy", com.example.R.drawable.ic_custom_copy) { calls++ }))
+            SelectionMenuContent(listOf(SelectionAction(com.example.R.string.editor_action_copy, com.example.R.drawable.ic_custom_copy) { calls++ }))
         } }
         compose.onNodeWithContentDescription("Copy").performTouchInput { longClick() }
         compose.onNodeWithText("Copy").assertIsDisplayed()
@@ -168,11 +168,11 @@ class CobaltSelectionMenusTest {
             val window = editor.getComponent(io.github.rosemoe.sora.widget.component.EditorTextActionWindow::class.java)
             window.displayWindow()
             assertTrue(window.isShowing)
-            requireNotNull(controller.menu).actions().first { it.label == "Bold" }.run()
+            requireNotNull(controller.menu).actions().first { it.labelRes == com.example.R.string.editor_action_bold }.run()
             assertEquals("Bold", formatted)
             assertFalse(window.isShowing)
             window.displayWindow()
-            requireNotNull(controller.menu).actions().first { it.label == "Cut" }.run()
+            requireNotNull(controller.menu).actions().first { it.labelRes == com.example.R.string.editor_action_cut }.run()
             assertEquals(" world", editor.text.toString())
             assertFalse(window.isShowing)
         } finally {

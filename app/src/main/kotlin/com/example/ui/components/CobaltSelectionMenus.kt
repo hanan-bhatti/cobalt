@@ -31,7 +31,12 @@ import com.example.notes.EditorEditFailure
 import com.example.notes.MarkdownTableEdits
 import com.example.notes.editorEditMessage
 
-internal data class SelectionAction(val label: String, val icon: Int?, val formatting: Boolean = false, val run: () -> Unit)
+internal data class SelectionAction(
+    @param:androidx.annotation.StringRes val labelRes: Int,
+    val icon: Int?,
+    val formatting: Boolean = false,
+    val run: () -> Unit
+)
 
 /** Stores callbacks and a small selection rectangle, never the selected document. */
 internal class CobaltSelectionController {
@@ -55,11 +60,11 @@ internal class CobaltSelectionController {
 }
 internal val LocalCobaltSelectionController = staticCompositionLocalOf<CobaltSelectionController?> { null }
 
-private fun iconFor(key: Any): Int? = when (key) {
-    TextContextMenuKeys.CopyKey -> R.drawable.ic_custom_copy
-    TextContextMenuKeys.CutKey -> R.drawable.ic_custom_cut
-    TextContextMenuKeys.PasteKey -> R.drawable.ic_custom_paste
-    TextContextMenuKeys.SelectAllKey -> R.drawable.ic_custom_select_all
+private fun textActionFor(key: Any): Pair<Int, Int>? = when (key) {
+    TextContextMenuKeys.CopyKey -> R.string.editor_action_copy to R.drawable.ic_custom_copy
+    TextContextMenuKeys.CutKey -> R.string.editor_action_cut to R.drawable.ic_custom_cut
+    TextContextMenuKeys.PasteKey -> R.string.editor_action_paste to R.drawable.ic_custom_paste
+    TextContextMenuKeys.SelectAllKey -> R.string.editor_action_select_all to R.drawable.ic_custom_select_all
     else -> null
 }
 
@@ -71,10 +76,10 @@ private class CobaltTextToolbar(private val controller: CobaltSelectionControlle
     override fun showMenu(rect: Rect, onCopyRequested: (() -> Unit)?, onPasteRequested: (() -> Unit)?,
         onCutRequested: (() -> Unit)?, onSelectAllRequested: (() -> Unit)?) {
         val actions = listOfNotNull(
-            onCutRequested?.let { SelectionAction("Cut", R.drawable.ic_custom_cut) { it(); hide() } },
-            onCopyRequested?.let { SelectionAction("Copy", R.drawable.ic_custom_copy) { it(); hide() } },
-            onPasteRequested?.let { SelectionAction("Paste", R.drawable.ic_custom_paste) { it(); hide() } },
-            onSelectAllRequested?.let { SelectionAction("Select all", R.drawable.ic_custom_select_all, run = it) })
+            onCutRequested?.let { SelectionAction(R.string.editor_action_cut, R.drawable.ic_custom_cut) { it(); hide() } },
+            onCopyRequested?.let { SelectionAction(R.string.editor_action_copy, R.drawable.ic_custom_copy) { it(); hide() } },
+            onPasteRequested?.let { SelectionAction(R.string.editor_action_paste, R.drawable.ic_custom_paste) { it(); hide() } },
+            onSelectAllRequested?.let { SelectionAction(R.string.editor_action_select_all, R.drawable.ic_custom_select_all, run = it) })
         controller.show(this, { rect.translate(-it.positionInRoot()) }, { actions + extra() })
     }
 }
@@ -88,9 +93,10 @@ private class CobaltContextProvider(private val controller: CobaltSelectionContr
         val session = MenuSession()
         controller.show(session, dataProvider::contentBounds, {
             dataProvider.data().components.filterIsInstance<TextContextMenuItem>()
-                .filter { iconFor(it.key) != null }.map { item ->
-                SelectionAction(item.label, iconFor(item.key)) { item.onClick(session) }
-            } + extra()
+                .mapNotNull { item ->
+                    val (label, icon) = textActionFor(item.key) ?: return@mapNotNull null
+                    SelectionAction(label, icon) { item.onClick(session) }
+                } + extra()
         }, session::close)
         try { session.closed.await() } finally { controller.hide(session) }
     }
@@ -170,30 +176,30 @@ internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (Tex
 
 internal fun noteFormattingActions(controller: CobaltSelectionController, apply: (String) -> Unit): List<SelectionAction> {
     val formats = listOf(
-        Triple("Bold", R.drawable.ic_format_bold, FormatType.Bold),
-        Triple("Italic", R.drawable.ic_format_italic, FormatType.Italic),
-        Triple("Strikethrough", R.drawable.ic_format_strikethrough, FormatType.Strikethrough),
-        Triple("Heading 1", R.drawable.ic_format_h1, FormatType.Heading1),
-        Triple("Heading 2", R.drawable.ic_format_h2, FormatType.Heading2),
-        Triple("Heading 3", R.drawable.ic_format_h3, FormatType.Heading3),
-        Triple("Bulleted list", R.drawable.ic_format_list_bullet, FormatType.BulletList),
-        Triple("Numbered list", R.drawable.ic_format_list_numbered, FormatType.NumberedList),
-        Triple("Checklist", R.drawable.ic_format_checklist, FormatType.Checklist),
-        Triple("Quote", R.drawable.ic_format_quote, FormatType.Quote),
-        Triple("Inline code", R.drawable.ic_format_code_inline, FormatType.CodeInline),
-        Triple("Code block", R.drawable.ic_format_code_block, FormatType.CodeBlock),
-        Triple("Link", R.drawable.ic_format_link, FormatType.Link)
+        Triple(R.string.editor_action_bold, R.drawable.ic_format_bold, FormatType.Bold),
+        Triple(R.string.editor_action_italic, R.drawable.ic_format_italic, FormatType.Italic),
+        Triple(R.string.editor_action_strikethrough, R.drawable.ic_format_strikethrough, FormatType.Strikethrough),
+        Triple(R.string.editor_action_heading_1, R.drawable.ic_format_h1, FormatType.Heading1),
+        Triple(R.string.editor_action_heading_2, R.drawable.ic_format_h2, FormatType.Heading2),
+        Triple(R.string.editor_action_heading_3, R.drawable.ic_format_h3, FormatType.Heading3),
+        Triple(R.string.editor_action_bulleted_list, R.drawable.ic_format_list_bullet, FormatType.BulletList),
+        Triple(R.string.editor_action_numbered_list, R.drawable.ic_format_list_numbered, FormatType.NumberedList),
+        Triple(R.string.editor_action_checklist, R.drawable.ic_format_checklist, FormatType.Checklist),
+        Triple(R.string.editor_action_quote, R.drawable.ic_format_quote, FormatType.Quote),
+        Triple(R.string.editor_action_inline_code, R.drawable.ic_format_code_inline, FormatType.CodeInline),
+        Triple(R.string.editor_action_code_block, R.drawable.ic_format_code_block, FormatType.CodeBlock),
+        Triple(R.string.editor_action_link, R.drawable.ic_format_link, FormatType.Link)
     ).map { (label, icon, format) -> SelectionAction(label, icon, formatting = true) { apply(format.name) } }
     return formats + listOf(
-        SelectionAction("Insert table", R.drawable.ic_format_table, formatting = true) { controller.tableCreator(apply) },
-        SelectionAction("Add row below", R.drawable.ic_format_table_row, formatting = true) { apply("table:row") },
-        SelectionAction("Add column right", R.drawable.ic_format_table_column, formatting = true) { apply("table:column") },
-        SelectionAction("Next cell", null, formatting = true) { apply("table:next-cell") },
-        SelectionAction("Align column left", null, formatting = true) { apply("table:left") },
-        SelectionAction("Align column center", null, formatting = true) { apply("table:center") },
-        SelectionAction("Align column right", null, formatting = true) { apply("table:right") },
-        SelectionAction("Remove row", R.drawable.ic_format_table_row, formatting = true) { apply("table:remove-row") },
-        SelectionAction("Remove column", R.drawable.ic_format_table_column, formatting = true) { apply("table:remove-column") }
+        SelectionAction(R.string.editor_action_insert_table, R.drawable.ic_format_table, formatting = true) { controller.tableCreator(apply) },
+        SelectionAction(R.string.editor_action_add_row_below, R.drawable.ic_format_table_row, formatting = true) { apply("table:row") },
+        SelectionAction(R.string.editor_action_add_column_right, R.drawable.ic_format_table_column, formatting = true) { apply("table:column") },
+        SelectionAction(R.string.editor_action_next_cell, null, formatting = true) { apply("table:next-cell") },
+        SelectionAction(R.string.editor_action_align_column_left, null, formatting = true) { apply("table:left") },
+        SelectionAction(R.string.editor_action_align_column_center, null, formatting = true) { apply("table:center") },
+        SelectionAction(R.string.editor_action_align_column_right, null, formatting = true) { apply("table:right") },
+        SelectionAction(R.string.editor_action_remove_row, R.drawable.ic_format_table_row, formatting = true) { apply("table:remove-row") },
+        SelectionAction(R.string.editor_action_remove_column, R.drawable.ic_format_table_column, formatting = true) { apply("table:remove-column") }
     )
 }
 
@@ -274,13 +280,13 @@ private fun SelectionActionIcon(action: SelectionAction) {
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shadowElevation = 4.dp
             ) {
-                Text(selectionActionLabel(action.label), style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(action.labelRes), style = MaterialTheme.typography.labelSmall)
             }
         },
         state = rememberTooltipState()
     ) {
         IconButton(onClick = action.run, modifier = Modifier.size(48.dp)) {
-            Icon(painterResource(requireNotNull(action.icon)), contentDescription = selectionActionLabel(action.label), modifier = Modifier.size(21.dp))
+            Icon(painterResource(requireNotNull(action.icon)), contentDescription = stringResource(action.labelRes), modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -299,7 +305,7 @@ private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shadowElevation = 4.dp
             ) {
-                Text(selectionActionLabel(action.label), style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(action.labelRes), style = MaterialTheme.typography.labelSmall)
             }
         },
         state = rememberTooltipState()
@@ -307,7 +313,7 @@ private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
         Surface(onClick = action.run, enabled = enabled, shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(32.dp)) {
             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                Icon(painterResource(requireNotNull(action.icon)), selectionActionLabel(action.label),
+                Icon(painterResource(requireNotNull(action.icon)), stringResource(action.labelRes),
                     Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -323,9 +329,9 @@ internal fun CobaltTableToolbarActions(value: TextFieldValue, onChange: (TextFie
     val apply = onNativeCommand ?: composeCommand
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(
-            SelectionAction("Insert table", R.drawable.ic_format_table) { controller.tableCreator(apply) },
-            SelectionAction("Add row below", R.drawable.ic_format_table_row) { apply("table:row") },
-            SelectionAction("Add column right", R.drawable.ic_format_table_column) { apply("table:column") }
+            SelectionAction(R.string.editor_action_insert_table, R.drawable.ic_format_table) { controller.tableCreator(apply) },
+            SelectionAction(R.string.editor_action_add_row_below, R.drawable.ic_format_table_row) { apply("table:row") },
+            SelectionAction(R.string.editor_action_add_column_right, R.drawable.ic_format_table_column) { apply("table:column") }
         ).forEach { action -> CompactTableAction(action, enabled) }
     }
 }
@@ -334,7 +340,7 @@ internal fun CobaltTableToolbarActions(value: TextFieldValue, onChange: (TextFie
 internal fun SelectionMenuContent(actions: List<SelectionAction>) {
     val maximumWidth = (LocalConfiguration.current.screenWidthDp - 24).coerceIn(120, 400)
     val slots = ((maximumWidth - 8) / 48).coerceAtLeast(2)
-    val preferred = actions.filter { !it.formatting || it.label == "Bold" || it.label == "Italic" }
+    val preferred = actions.filter { !it.formatting || it.labelRes == R.string.editor_action_bold || it.labelRes == R.string.editor_action_italic }
     val needsMore = actions.size > slots || actions.any { it !in preferred }
     val primary = preferred.take(if (needsMore) slots - 1 else slots)
     val additional = actions.filter { it !in primary }
@@ -344,13 +350,13 @@ internal fun SelectionMenuContent(actions: List<SelectionAction>) {
         Row(Modifier.padding(4.dp)) {
             primary.forEach { action -> SelectionActionIcon(action) }
             if (additional.isNotEmpty()) Box {
-                SelectionActionIcon(SelectionAction("More", R.drawable.ic_custom_more_vert) { expanded = !expanded })
+                SelectionActionIcon(SelectionAction(R.string.editor_action_more, R.drawable.ic_custom_more_vert) { expanded = !expanded })
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
                     properties = PopupProperties(focusable = false),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.heightIn(max = 360.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     additional.forEach { action ->
-                        DropdownMenuItem(text = { Text(selectionActionLabel(action.label)) },
+                        DropdownMenuItem(text = { Text(stringResource(action.labelRes)) },
                             leadingIcon = action.icon?.let { icon -> { Icon(painterResource(icon), null, Modifier.size(21.dp)) } },
                             onClick = { expanded = false; action.run() })
                     }
@@ -358,40 +364,4 @@ internal fun SelectionMenuContent(actions: List<SelectionAction>) {
             }
         }
     }
-}
-
-
-@Composable
-private fun selectionActionLabel(label: String): String {
-    val resource = when (label) {
-        "Add column right" -> R.string.editor_action_add_column_right
-        "Add row below" -> R.string.editor_action_add_row_below
-        "Align column center" -> R.string.editor_action_align_column_center
-        "Align column left" -> R.string.editor_action_align_column_left
-        "Align column right" -> R.string.editor_action_align_column_right
-        "Bold" -> R.string.editor_action_bold
-        "Bulleted list" -> R.string.editor_action_bulleted_list
-        "Checklist" -> R.string.editor_action_checklist
-        "Code block" -> R.string.editor_action_code_block
-        "Copy" -> R.string.editor_action_copy
-        "Cut" -> R.string.editor_action_cut
-        "Heading 1" -> R.string.editor_action_heading_1
-        "Heading 2" -> R.string.editor_action_heading_2
-        "Heading 3" -> R.string.editor_action_heading_3
-        "Inline code" -> R.string.editor_action_inline_code
-        "Insert table" -> R.string.editor_action_insert_table
-        "Italic" -> R.string.editor_action_italic
-        "Link" -> R.string.editor_action_link
-        "More" -> R.string.editor_action_more
-        "Next cell" -> R.string.editor_action_next_cell
-        "Numbered list" -> R.string.editor_action_numbered_list
-        "Paste" -> R.string.editor_action_paste
-        "Quote" -> R.string.editor_action_quote
-        "Remove column" -> R.string.editor_action_remove_column
-        "Remove row" -> R.string.editor_action_remove_row
-        "Select all" -> R.string.editor_action_select_all
-        "Strikethrough" -> R.string.editor_action_strikethrough
-        else -> return label
-    }
-    return stringResource(resource)
 }

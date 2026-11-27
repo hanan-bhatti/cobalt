@@ -105,6 +105,7 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
     val state by transfer.state.collectAsState()
     val folders by transfer.folders.collectAsState(initial = emptyList())
     val importMarkdown = rememberMarkdownImportAction(viewModel)
+    val exportFileName = stringResource(R.string.bookmark_export_file_name, LocalDate.now().toString())
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) transfer.pickerCancelled() else transfer.read(uri)
     }
@@ -119,7 +120,7 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
             }
             Phase.EXPORT_PICKER -> {
                 transfer.pickerLaunched()
-                export.launch("cobalt-bookmarks-${LocalDate.now()}.html")
+                export.launch(exportFileName)
             }
             else -> Unit
         }
@@ -300,7 +301,7 @@ private fun BookmarkExportReview(state: BookmarkTransferController.State, transf
     TransferReviewSheet(stringResource(R.string.nav_bookmark_transfer_screen_export_bookmarks), transfer::dismiss, footer = {
         Button(onClick = transfer::chooseExportFile, enabled = state.exportCount > 0,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape) { Text(stringResource(R.string.bookmark_transfer_screen_save_html_file)) }
-        Text("cobalt-bookmarks-${LocalDate.now()}.html", style = MaterialTheme.typography.bodySmall,
+        Text(stringResource(R.string.bookmark_export_file_name, LocalDate.now().toString()), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.bookmark_transfer_screen_choose_where_to_save_in_the_next_step), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
