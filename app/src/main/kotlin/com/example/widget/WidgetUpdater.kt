@@ -45,5 +45,8 @@ object WidgetUpdater {
             }
         }
     }
-    fun update(context: Context) { requests.trySend(context.applicationContext) }
+    fun update(context: Context) {
+        val localized = com.example.util.AppLanguageManager.wrapContext(context.applicationContext ?: context)
+        requests.trySend(localized)
+    }
 }

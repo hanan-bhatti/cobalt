@@ -24,6 +24,11 @@ import com.example.ui.viewmodel.CobaltViewModel
 /** Used by the launcher picker and its reconfigure action; cancellation never commits edits. */
 class FolioConfigurationActivity : ComponentActivity() {
     private val viewModel: CobaltViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setResult(Activity.RESULT_CANCELED)

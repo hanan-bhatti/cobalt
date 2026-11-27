@@ -118,8 +118,13 @@ class MainActivity : ComponentActivity() {
     private val viewModel: CobaltViewModel by viewModels()
     private val pendingNavDestination = androidx.compose.runtime.mutableStateOf<String?>(null)
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(newBase))
+    }
+
     override fun onResume() {
         super.onResume()
+        viewModel.settingsRepository.syncAppLanguageFromSystem()
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             if (com.example.notes.StartupCrashGuard.shouldPause(this@MainActivity) || com.example.notes.NoteMigrationManager.shouldPauseBackground(this@MainActivity)) return@launch
             val auth = com.example.data.remote.trakt.TraktAuthManager.getInstance(this@MainActivity)
@@ -1007,11 +1012,11 @@ class MainActivity : ComponentActivity() {
                         val routesWithBottomBar = listOf("home", "search", "folders", "profile", "media_hub")
                         if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItem == null) {
                             val items = listOfNotNull(
-                                BottomBarItem("home", R.drawable.ic_nav_home_outline, "Home", selectedIconResId = R.drawable.ic_nav_home_bold),
-                                if (!hideSearchInBottomBar) BottomBarItem("search", R.drawable.ic_nav_search_outline, "Search", selectedIconResId = R.drawable.ic_nav_search_bold) else null,
-                                BottomBarItem("media_hub", R.drawable.ic_nav_media_outline, "Media", selectedIconResId = R.drawable.ic_nav_media_bold),
-                                BottomBarItem("folders", R.drawable.ic_nav_folders_outline, "Folders", selectedIconResId = R.drawable.ic_nav_folders_bold),
-                                BottomBarItem("profile", R.drawable.ic_nav_settings_outline, "Settings", selectedIconResId = R.drawable.ic_nav_settings_bold)
+                                BottomBarItem("home", R.drawable.ic_nav_home_outline, stringResource(R.string.nav_tab_home), selectedIconResId = R.drawable.ic_nav_home_bold),
+                                if (!hideSearchInBottomBar) BottomBarItem("search", R.drawable.ic_nav_search_outline, stringResource(R.string.nav_tab_search), selectedIconResId = R.drawable.ic_nav_search_bold) else null,
+                                BottomBarItem("media_hub", R.drawable.ic_nav_media_outline, stringResource(R.string.nav_tab_media), selectedIconResId = R.drawable.ic_nav_media_bold),
+                                BottomBarItem("folders", R.drawable.ic_nav_folders_outline, stringResource(R.string.nav_tab_folders), selectedIconResId = R.drawable.ic_nav_folders_bold),
+                                BottomBarItem("profile", R.drawable.ic_nav_settings_outline, stringResource(R.string.nav_tab_settings), selectedIconResId = R.drawable.ic_nav_settings_bold)
                             )
                             val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
                             val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()

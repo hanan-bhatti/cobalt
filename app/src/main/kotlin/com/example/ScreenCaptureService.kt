@@ -49,6 +49,10 @@ class ScreenCaptureService : Service() {
     private val timeoutHandler = Handler(android.os.Looper.getMainLooper())
     private var timeoutRunnable: Runnable? = null
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(newBase))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {

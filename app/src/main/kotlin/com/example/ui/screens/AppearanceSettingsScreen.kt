@@ -79,6 +79,7 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
     val hiddenRecents by repository.hideRecents.collectAsState()
     val hideSearchInBottomBar by repository.hideSearchInBottomBar.collectAsState()
     val useMaterialNavBar by repository.useMaterialNavBar.collectAsState()
+    val appLanguage by repository.appLanguage.collectAsState()
     val typography by viewModel.typographyPrefs.collectAsState()
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
     val blurRadius by viewModel.blurRadius.collectAsState()
@@ -101,6 +102,53 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
         SettingsChoice("Light", stringResource(R.string.settings_theme_light), stringResource(R.string.settings_theme_light_description), R.drawable.ic_settings_sun),
         SettingsChoice("Dark", stringResource(R.string.settings_theme_dark), stringResource(R.string.settings_theme_dark_description), R.drawable.ic_settings_moon)
     )
+    val languageStatus = remember(appLanguage, context) {
+        com.example.util.AppLanguageManager.getStatus(context)
+    }
+    val languageTitle = stringResource(R.string.settings_language)
+    val languageSheetDescription = stringResource(R.string.settings_language_sheet_description)
+    val systemLanguageOptionLabel = stringResource(R.string.settings_language_system)
+    val systemLanguageOptionDescription = if (languageStatus.systemLanguageSupported) {
+        stringResource(R.string.settings_language_system_matched, languageStatus.systemLanguageName)
+    } else {
+        stringResource(R.string.settings_language_system_fallback, languageStatus.systemLanguageName, languageStatus.effectiveNativeName)
+    }
+    val explicitLanguageDescription = stringResource(R.string.settings_language_explicit_description)
+    val languageChoices = remember(languageStatus, systemLanguageOptionLabel, systemLanguageOptionDescription, explicitLanguageDescription) {
+        buildList {
+            add(
+                SettingsChoice(
+                    key = com.example.util.AppLanguageManager.SYSTEM_LANGUAGE_KEY,
+                    label = systemLanguageOptionLabel,
+                    description = systemLanguageOptionDescription,
+                    icon = R.drawable.ic_settings_system
+                )
+            )
+            languageStatus.supportedLanguages.forEach { lang ->
+                add(
+                    SettingsChoice(
+                        key = lang.tag,
+                        label = lang.nativeName,
+                        description = if (lang.nativeName.equals(lang.displayName, ignoreCase = true)) {
+                            explicitLanguageDescription
+                        } else {
+                            lang.displayName
+                        },
+                        icon = R.drawable.ic_custom_globe
+                    )
+                )
+            }
+        }
+    }
+    val languageSummary = if (languageStatus.selectedKey == com.example.util.AppLanguageManager.SYSTEM_LANGUAGE_KEY) {
+        if (languageStatus.systemLanguageSupported) {
+            stringResource(R.string.settings_language_summary_system, languageStatus.effectiveNativeName)
+        } else {
+            stringResource(R.string.settings_language_summary_fallback, languageStatus.systemLanguageName, languageStatus.effectiveNativeName)
+        }
+    } else {
+        stringResource(R.string.settings_language_summary_explicit)
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).nestedScroll(topBarState.nestedScrollConnection)) {
         LazyColumn(
@@ -164,6 +212,41 @@ fun AppearanceSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> U
                             shape = bottomShape,
                         )
                     }
+                }
+            }
+            item(key = "app_language") {
+                SettingsGroupLabel(languageTitle)
+                ExpressiveSettingsGroup {
+                    ExpressiveSettingsSelectorItem(
+                        title = languageTitle,
+                        description = languageSummary,
+                        options = languageChoices.associate { it.key to it.label },
+                        selectedKey = languageStatus.selectedKey,
+                        onSelectionChanged = { chosen ->
+                            if (chosen != appLanguage) {
+                                repository.setAppLanguage(chosen)
+                                context.findHostActivity()?.recreate()
+                            }
+                        },
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_globe) },
+                        shape = RoundedCornerShape(24.dp),
+                        compact = true,
+                        sheetContent = { dismiss ->
+                            SettingsChoiceSheet(
+                                title = languageTitle,
+                                description = languageSheetDescription,
+                                choices = languageChoices,
+                                selectedKey = languageStatus.selectedKey,
+                                onSelectionChanged = { chosen ->
+                                    if (chosen != appLanguage) {
+                                        repository.setAppLanguage(chosen)
+                                        context.findHostActivity()?.recreate()
+                                    }
+                                },
+                                onDismiss = dismiss
+                            )
+                        }
+                    )
                 }
             }
             item(key = "card_layout") {
@@ -1261,4 +1344,10 @@ fun ColorPaletteBottomSheet(
             }
         }
     }
+}
+
+private tailrec fun android.content.Context.findHostActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findHostActivity()
+    else -> null
 }

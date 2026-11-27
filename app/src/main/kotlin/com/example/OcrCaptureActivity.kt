@@ -95,6 +95,10 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
     private val viewModel: CobaltViewModel by viewModels()
     private lateinit var mediaProjectionManager: MediaProjectionManager
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(newBase))
+    }
+
     // Activity state
     private var capturedBitmapState = mutableStateOf<Bitmap?>(null)
     private var errorMessageState = mutableStateOf<String?>(null)

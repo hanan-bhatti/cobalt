@@ -198,6 +198,7 @@ class CobaltSideDockService : Service() {
                 "edge_panel_height", "edge_panel_thickness", "edge_panel_opacity",
                 "edge_panel_side", "edge_panel_y_percent", "floating_ocr_enabled",
                 "dynamic_color", "theme_mode", "color_theme", "dynamic_color_variant",
+                "app_language",
                 "edge_panel_anim_preset",
                 "edge_panel_anim_stiffness", "edge_panel_anim_damping",
                 "force_disable_blur", "blur_radius", "blur_opacity",
@@ -207,6 +208,10 @@ class CobaltSideDockService : Service() {
         ) {
             refreshThemeAndColors()
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(newBase))
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -714,7 +719,18 @@ class CobaltSideDockService : Service() {
                             }
                         }
                     }
+                    val localizedServiceContext = remember(themeRevision.intValue) {
+                        com.example.util.AppLanguageManager.wrapContext(this@CobaltSideDockService)
+                    }
+                    val localizedLayoutDir = if (localizedServiceContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+                        androidx.compose.ui.unit.LayoutDirection.Rtl
+                    } else {
+                        androidx.compose.ui.unit.LayoutDirection.Ltr
+                    }
                     CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalContext provides localizedServiceContext,
+                        androidx.compose.ui.platform.LocalConfiguration provides localizedServiceContext.resources.configuration,
+                        androidx.compose.ui.platform.LocalLayoutDirection provides localizedLayoutDir,
                         LocalOnBackPressedDispatcherOwner provides lifecycleOwner,
                         androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
                         com.example.ui.components.LocalCobaltBlurSettings provides blurSettings

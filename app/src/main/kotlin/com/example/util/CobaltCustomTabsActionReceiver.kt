@@ -110,9 +110,11 @@ class CobaltCustomTabsActionReceiver : BroadcastReceiver() {
                                 )
 
                                 withContext(Dispatchers.Main) {
+                                    val localizedContext = AppLanguageManager.wrapContext(context)
                                     Toast.makeText(
-                                        context,
-                                        if (wasFavorited) "Removed from Favorites" else "Starred & added to Favorites",
+                                        localizedContext,
+                                        if (wasFavorited) com.example.R.string.toast_cobalt_custom_tabs_removed_from_favorites
+                                        else com.example.R.string.toast_cobalt_custom_tabs_added_to_favorites,
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }

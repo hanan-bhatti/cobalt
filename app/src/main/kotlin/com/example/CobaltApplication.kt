@@ -21,6 +21,10 @@ class CobaltApplication : Application(), ImageLoaderFactory {
             private set
     }
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
@@ -109,7 +113,7 @@ class CobaltApplication : Application(), ImageLoaderFactory {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        com.example.widget.WidgetUpdater.update(this)
+        com.example.widget.WidgetUpdater.update(com.example.util.AppLanguageManager.wrapContext(this))
     }
 
     override fun newImageLoader(): ImageLoader {

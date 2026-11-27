@@ -40,6 +40,8 @@ class SettingsRepository(private val context: Context) {
     val hideSearchInBottomBar = _hideSearchInBottomBar.asStateFlow()
     private val _useMaterialNavBar = MutableStateFlow(prefs.getBoolean(KEY_USE_MATERIAL_NAV_BAR, false))
     val useMaterialNavBar = _useMaterialNavBar.asStateFlow()
+    private val _appLanguage = MutableStateFlow(com.example.util.AppLanguageManager.readSelectedKey(context))
+    val appLanguage = _appLanguage.asStateFlow()
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "hide_recents") {
@@ -50,6 +52,9 @@ class SettingsRepository(private val context: Context) {
         }
         if (key == KEY_USE_MATERIAL_NAV_BAR) {
             _useMaterialNavBar.value = prefs.getBoolean(KEY_USE_MATERIAL_NAV_BAR, false)
+        }
+        if (key == com.example.util.AppLanguageManager.KEY_APP_LANGUAGE) {
+            _appLanguage.value = com.example.util.AppLanguageManager.readSelectedKey(context)
         }
         if (key == KEY_ARCHIVE_CARD_STYLE) {
             _archiveCardStyle.value = prefs.getString(KEY_ARCHIVE_CARD_STYLE, CARD_STYLE_EDITORIAL) ?: CARD_STYLE_EDITORIAL
@@ -100,6 +105,14 @@ class SettingsRepository(private val context: Context) {
     fun setUseMaterialNavBar(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_USE_MATERIAL_NAV_BAR, enabled).apply()
         _useMaterialNavBar.value = enabled
+    }
+
+    fun setAppLanguage(languageKey: String) {
+        _appLanguage.value = com.example.util.AppLanguageManager.applySelection(context, languageKey)
+    }
+
+    fun syncAppLanguageFromSystem() {
+        _appLanguage.value = com.example.util.AppLanguageManager.readSelectedKey(context)
     }
     private val _geminiApiKey = MutableStateFlow(secrets.get(KEY_GEMINI_API_KEY) ?: "")
     val geminiApiKey: StateFlow<String> = _geminiApiKey.asStateFlow()
