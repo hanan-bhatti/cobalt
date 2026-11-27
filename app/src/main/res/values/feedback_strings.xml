@@ -218,7 +218,7 @@
     <string name="editor_viewport_unavailable">The editor could not load this position. Saved text and pending edits are retained.</string>
     <string name="editor_actions_pending">Editor actions are still finishing. Wait before trying again.</string>
     <string name="editor_action_unchanged">This action did not finish. Original text and recoverable edits are retained.</string>
-    <string name="editor_disk_clipboard_selection_large">This selection is too large for Android&#x27;s clipboard. Export the note to keep all its text.</string>
+    <string name="editor_disk_clipboard_selection_large">This selection is too large for Android\'s clipboard. Export the note to keep all its text.</string>
     <string name="editor_cut_selection_large">Export large selections before removing them.</string>
     <plurals name="editor_matches_replaced">
         <item quantity="one">%1$d match replaced</item>
