@@ -503,7 +503,13 @@ fun MediaDetailSection(
                     val url = provider.url?.takeIf { Uri.parse(it).scheme == "https" } ?: getStreamingWatchUrl(provider.name, item.title)
                     AssistChip(onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, url) },
                         leadingIcon = provider.logoUrl?.let { logo -> { AsyncImage(logo, null, Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))) } },
-                        label = { Text(listOfNotNull(provider.name, provider.price?.takeIf { it.isNotBlank() } ?: provider.type.takeIf { it != "Stream" }).joinToString(" · ")) })
+                        label = { Text(listOfNotNull(provider.name, provider.price?.takeIf { it.isNotBlank() } ?: when (provider.type) {
+                            "Stream" -> null
+                            "Buy" -> stringResource(R.string.media_provider_buy)
+                            "Rent" -> stringResource(R.string.media_provider_rent)
+                            "ADS Stream" -> stringResource(R.string.media_provider_ads)
+                            else -> provider.type
+                        }).joinToString(" · ")) })
                 }
             }
         }
