@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.remote.ai.AiProvider
 import com.example.data.remote.ai.AiUsageStore
 import com.example.ui.components.SettingsGroupLabel
 import java.text.NumberFormat
@@ -117,7 +118,9 @@ internal fun AiUsageSettingsScreen(onBack: () -> Unit) {
             SettingsGroupLabel(stringResource(com.example.R.string.ai_usage_settings_screen_section_by_provider_reported_tokens))
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    week.groupBy { it.optString("provider") }.forEach { (provider, entries) ->
+                    week.groupBy { it.optString("provider") }.forEach { (providerKey, entries) ->
+                        val provider = AiProvider.fromUsageKey(providerKey)?.let { stringResource(it.labelResource) }
+                            ?: providerKey
                         val known = entries.filterNot { it.isNull("tokens") }
                         if (known.isEmpty()) {
                             Row(Modifier.fillMaxWidth()) {

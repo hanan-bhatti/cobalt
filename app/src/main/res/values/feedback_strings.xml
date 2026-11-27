@@ -395,4 +395,11 @@
     <string name="screening_origin_review_screen">Review screen</string>
     <string name="screening_origin_your_taste">Your taste</string>
     <string name="screening_origin_response_unknown">Screening response · source not recorded</string>
+    <string name="ai_provider_gemini_name">Google Gemini</string>
+    <string name="ai_provider_openai_name">OpenAI</string>
+    <string name="ai_provider_openrouter_name">OpenRouter</string>
+    <string name="ai_provider_groq_name">Groq</string>
+    <string name="ai_provider_custom_name">OpenAI-compatible</string>
+    <string name="ai_models_endpoint_example" translatable="false">https://your-provider.example/v1/</string>
+    <string name="ai_models_key_page_example" translatable="false">https://your-provider.example/settings/keys</string>
 </resources>

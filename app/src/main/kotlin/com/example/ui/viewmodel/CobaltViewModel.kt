@@ -759,7 +759,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 _availableModels.value = com.example.data.remote.ai.AiGateway(context).discover(store.connection()).map { it.id }
                 _availableAudioModels.value = store.cachedModels(store.provider(audio = true)).map { it.id }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
-            } catch (e: Exception) { if (isUserTriggered) showToast(e.message ?: context.getString(com.example.R.string.feedback_models_failed)) }
+            } catch (e: Exception) {
+                if (isUserTriggered) {
+                    val detail = when (e) {
+                        is com.example.data.remote.ai.AiFailure, is com.example.data.remote.ai.AiUrlValidationFailure -> e.message
+                        else -> null
+                    }
+                    showToast(detail ?: context.getString(com.example.R.string.feedback_models_failed))
+                }
+            }
         }
     }
 

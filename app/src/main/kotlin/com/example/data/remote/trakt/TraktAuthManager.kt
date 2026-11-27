@@ -491,7 +491,7 @@ class TraktAuthManager(
             } catch (e: Exception) {
                 if (!isSessionInvalid(currentEpoch)) {
                     Log.e(TAG, "Failed device authorization flow: ${e.message}", e)
-                    _deviceAuthState.value = TraktDeviceAuthState.Error(e.localizedMessage ?: context.getString(com.example.R.string.trakt_auth_connection_failed))
+                    _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_connection_failed))
                 }
             }
         }
@@ -695,7 +695,7 @@ class TraktAuthManager(
             } catch (e: Exception) {
                 if (!isSessionInvalid(currentEpoch)) {
                     Log.e(TAG, "PKCE token exchange exception: ${e.message}", e)
-                    _deviceAuthState.value = TraktDeviceAuthState.Error(e.localizedMessage ?: context.getString(com.example.R.string.trakt_auth_connection_incomplete))
+                    _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_connection_incomplete))
                 }
             }
         }

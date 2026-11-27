@@ -60,7 +60,7 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_provider))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = provider.label,
+                                title = stringResource(provider.labelResource),
                                 leadingIcon = {
                                     SettingsIconBadge(
                                         icon = providerIcon(provider),
@@ -79,11 +79,11 @@ fun AiModelsSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit, onUsa
                         SettingsGroupLabel(stringResource(com.example.R.string.ai_models_settings_screen_section_models))
                         ExpressiveSettingsGroup {
                             ExpressiveSettingsNavigationItem(
-                                title = stringResource(R.string.ai_models_image_model), subtitle = stringResource(R.string.ai_models_provider_model, provider.label, store.model(provider).ifBlank { stringResource(R.string.ai_models_choose_model) }),
+                                title = stringResource(R.string.ai_models_image_model), subtitle = stringResource(R.string.ai_models_provider_model, stringResource(provider.labelResource), store.model(provider).ifBlank { stringResource(R.string.ai_models_choose_model) }),
                                 onClick = { modelSheet = false }, shape = connectedPillShape(0, 2), compact = true
                             )
                             ExpressiveSettingsNavigationItem(
-                                title = stringResource(R.string.ai_models_audio_model), subtitle = stringResource(R.string.ai_models_provider_model, audioProvider.label, store.model(audioProvider, true).ifBlank { stringResource(R.string.ai_models_choose_model) }),
+                                title = stringResource(R.string.ai_models_audio_model), subtitle = stringResource(R.string.ai_models_provider_model, stringResource(audioProvider.labelResource), store.model(audioProvider, true).ifBlank { stringResource(R.string.ai_models_choose_model) }),
                                 onClick = { modelSheet = true }, shape = connectedPillShape(1, 2), compact = true
                             )
                         }
@@ -158,7 +158,7 @@ internal fun AiSettingsPage(title: String, subtitle: String, onBack: () -> Unit,
 @Composable
 private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
     val context = LocalContext.current
-    val apiKeyLabel = stringResource(R.string.ai_provider_api_key, provider.label)
+    val apiKeyLabel = stringResource(R.string.ai_provider_api_key, stringResource(provider.labelResource))
     var keyText by remember(provider) { mutableStateOf(store.key(provider)) }
     var endpoint by remember(provider) { mutableStateOf(store.endpoint(provider)) }
     var keyPage by remember(provider) { mutableStateOf(store.keyPage(provider).orEmpty()) }
@@ -195,14 +195,14 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                     value = endpoint,
                     onValueChange = { endpoint = it; saved = false },
                     label = stringResource(R.string.ai_models_endpoint),
-                    placeholder = "https://your-provider.example/v1/",
+                    placeholder = stringResource(R.string.ai_models_endpoint_example),
                     keyboardType = KeyboardType.Uri
                 )
                 AiFilledField(
                     value = keyPage,
                     onValueChange = { keyPage = it; saved = false },
                     label = stringResource(R.string.ai_models_key_page),
-                    placeholder = "https://your-provider.example/settings/keys",
+                    placeholder = stringResource(R.string.ai_models_key_page_example),
                     keyboardType = KeyboardType.Uri
                 )
             }
@@ -215,7 +215,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                         store.saveConnection(provider, keyText, endpoint, keyPage)
                         saved = true
                         error = null
-                    } catch (e: IllegalArgumentException) {
+                    } catch (e: AiUrlValidationFailure) {
                         error = e.message ?: context.getString(R.string.ai_model_picker_url_error)
                     } catch (_: Exception) {
                         error = context.getString(R.string.ai_models_key_failed)
@@ -238,7 +238,7 @@ private fun AiApiKeyCard(provider: AiProvider, store: AiProviderStore) {
                         onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, link) }
                     ) {
                         Text(
-                            text = if (provider == AiProvider.GEMINI) stringResource(R.string.ai_get_gemini_key) else stringResource(R.string.ai_get_provider_key, provider.label),
+                            text = if (provider == AiProvider.GEMINI) stringResource(R.string.ai_get_gemini_key) else stringResource(R.string.ai_get_provider_key, stringResource(provider.labelResource)),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -283,9 +283,9 @@ private fun AiProviderSheet(selected: AiProvider, onDismiss: () -> Unit, onSelec
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Text(provider.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = foreground)
+                            Text(stringResource(provider.labelResource), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = foreground)
                             Text(
-                                if (provider == AiProvider.CUSTOM) stringResource(R.string.ai_custom_endpoint) else stringResource(R.string.ai_use_provider_key, provider.label),
+                                if (provider == AiProvider.CUSTOM) stringResource(R.string.ai_custom_endpoint) else stringResource(R.string.ai_use_provider_key, stringResource(provider.labelResource)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isSelected) foreground.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -321,7 +321,10 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (e: Exception) {
-            error = e.message ?: context.getString(R.string.ai_model_picker_load_error)
+            error = when (e) {
+                is AiFailure, is AiUrlValidationFailure -> e.message
+                else -> null
+            } ?: context.getString(R.string.ai_model_picker_load_error)
         } finally {
             loading = false
         }
@@ -348,7 +351,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
 
     SettingsBottomSheet(
         title = if (audio) stringResource(R.string.ai_models_audio_model) else stringResource(R.string.ai_models_image_model),
-        description = stringResource(R.string.ai_model_picker_provider_models, provider.label),
+        description = stringResource(R.string.ai_model_picker_provider_models, stringResource(provider.labelResource)),
         onDismiss = onDismiss
     ) {
         Column(
@@ -435,7 +438,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = provider.label,
+                            text = stringResource(provider.labelResource),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -486,7 +489,7 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
 
                 items(filtered, key = { it.id }) { model ->
                     val isSelected = selected == model.id
-                    val isSupported = audio || model.support != "No image input advertised"
+                    val isSupported = audio || model.support != AiImageSupport.NOT_ADVERTISED
                     val foreground = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
 
                     Surface(
@@ -514,10 +517,9 @@ private fun AiModelSheet(store: AiProviderStore, audio: Boolean, onDismiss: () -
                                 color = foreground
                             )
                             val support = when (model.support) {
-                                "No image input advertised" -> stringResource(R.string.ai_model_picker_no_image)
-                                "Image input advertised · not checked" -> stringResource(R.string.ai_model_picker_image_unchecked)
-                                "Not checked" -> ""
-                                else -> model.support
+                                AiImageSupport.NOT_ADVERTISED -> stringResource(R.string.ai_model_picker_no_image)
+                                AiImageSupport.ADVERTISED -> stringResource(R.string.ai_model_picker_image_unchecked)
+                                AiImageSupport.UNKNOWN -> ""
                             }
                             val subtext = if (support.isBlank()) model.id else
                                 stringResource(R.string.ai_model_picker_model_support, model.id, support)

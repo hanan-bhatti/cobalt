@@ -86,13 +86,13 @@ class AiGateway(private val context: Context) {
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(AiFailure(context.getString(R.string.ai_gateway_could_not_reach_connection_provider_label_check_the, connection.provider.label)))
+                    if (continuation.isActive) continuation.resumeWithException(AiFailure(context.getString(R.string.ai_gateway_could_not_reach_connection_provider_label_check_the, context.getString(connection.provider.labelResource))))
                 }
                 override fun onResponse(call: Call, response: Response) {
                     try {
                         val result = response.use {
                             if (!it.isSuccessful) throw AiFailure(when (it.code) {
-                                401, 403 -> context.getString(R.string.ai_gateway_connection_provider_label_rejected_this_request_check_the, connection.provider.label)
+                                401, 403 -> context.getString(R.string.ai_gateway_connection_provider_label_rejected_this_request_check_the, context.getString(connection.provider.labelResource))
                                 404 -> context.getString(R.string.ai_gateway_api_endpoint_or_model_not_found_check_the)
                                 429 -> context.getString(R.string.ai_gateway_provider_limit_reached_check_your_quota_or_try)
                                 400, 422 -> context.getString(R.string.ai_gateway_the_provider_rejected_the_request_check_that_this)
@@ -110,7 +110,7 @@ class AiGateway(private val context: Context) {
     private fun JSONObject.body() = toString().toRequestBody("application/json".toMediaType())
 
     suspend fun discover(connection: AiConnection): List<AiModel> {
-        require(connection.baseUrl.isNotBlank()) { "Save an API base URL first." }
+        if (connection.baseUrl.isBlank()) throw AiFailure(context.getString(R.string.ai_setup_base_url))
         val result = mutableListOf<AiModel>()
         val seenPages = mutableSetOf<String>()
         var token = ""
@@ -130,9 +130,9 @@ class AiGateway(private val context: Context) {
                 if (id.isBlank()) continue
                 val modalities = entry.optJSONObject("architecture")?.optJSONArray("input_modalities")
                 val support = when {
-                    modalities != null && (0 until modalities.length()).none { modalities.optString(it) == "image" } -> "No image input advertised"
-                    modalities != null -> "Image input advertised · not checked"
-                    else -> "Not checked"
+                    modalities != null && (0 until modalities.length()).none { modalities.optString(it) == "image" } -> AiImageSupport.NOT_ADVERTISED
+                    modalities != null -> AiImageSupport.ADVERTISED
+                    else -> AiImageSupport.UNKNOWN
                 }
                 result += AiModel(id, entry.optString(if (native) "displayName" else "name", id), support)
             }
@@ -253,7 +253,7 @@ class AiGateway(private val context: Context) {
         return output.trim().takeIf { it.isNotEmpty() } ?: throw AiFailure(context.getString(R.string.ai_gateway_the_model_returned_no_text_try_another_capture))
     }
     private fun record(connection: AiConnection, task: String, usage: JSONObject?, native: Boolean) {
-        AiUsageStore(context).record(connection.provider.label, connection.model, task,
+        AiUsageStore(context).record(connection.provider.usageKey, connection.model, task,
             usage?.opt(if (native) "totalTokenCount" else "total_tokens")?.let { (it as? Number)?.toLong() })
     }
 }
