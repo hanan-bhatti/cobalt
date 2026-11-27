@@ -314,9 +314,10 @@ fun MarkdownAccessoryToolbar(
             )
 
             toolbarActions.forEach { action ->
+                val linkPlaceholder = stringResource(R.string.editor_link_placeholder)
                 Surface(
                     onClick = {
-                        applyMarkdownFormat(textFieldValue, action.type) { updated ->
+                        applyMarkdownFormat(textFieldValue, action.type, linkPlaceholder) { updated ->
                             onApplyFormat(updated)
                         }
                     },
@@ -371,6 +372,7 @@ enum class FormatType {
 fun applyMarkdownFormat(
     value: TextFieldValue,
     formatType: FormatType,
+    linkPlaceholder: String,
     onValueChange: (TextFieldValue) -> Unit
 ) {
     val text = value.text
@@ -464,7 +466,7 @@ fun applyMarkdownFormat(
             updated to TextRange(start, end)
         }
         FormatType.Link -> {
-            val linkText = if (selectedText.isEmpty()) "link text" else selectedText
+            val linkText = selectedText.ifEmpty { linkPlaceholder }
             val updated = text.substring(0, selection.start) + "[" + linkText + "](https://example.com)" + text.substring(selection.end)
             val start = selection.start + 1
             val end = start + linkText.length

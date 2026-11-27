@@ -314,10 +314,11 @@ fun MarkdownAccessoryToolbar(
 
             @Composable
             fun ToolbarActionItem(action: MarkdownToolbarAction) {
+                val linkPlaceholder = stringResource(R.string.editor_link_placeholder)
                 Surface(
                     onClick = {
                         if (onNativeCommand != null) onNativeCommand(action.type.name)
-                        else applyMarkdownFormat(textFieldValue, action.type) { updated ->
+                        else applyMarkdownFormat(textFieldValue, action.type, linkPlaceholder) { updated ->
                             onApplyFormat(updated)
                         }
                     },

@@ -30,6 +30,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.media.toSavedMedia
 import com.example.data.model.SavedItem
+import com.example.notes.EditorEditFailure
+import com.example.notes.editorEditMessage
 import com.example.data.model.SavedItemType
 import com.example.data.model.calculateSizeBytes
 import com.example.data.repository.CobaltRepository
@@ -2081,7 +2083,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     com.example.notes.NoteTextReplacement(source.content, start, end, replacement) { cancellation.ensureActive() }
                 }
                 if (!com.example.notes.NoteSizePolicy.acceptsEdit(plan.byteLength, source.byteLength)) {
-                    throw java.io.IOException(context.getString(com.example.R.string.capture_note_paste_limit))
+                    throw EditorEditFailure(com.example.R.string.capture_note_paste_limit)
                 }
                 if (com.example.notes.NotePersistence.isNote(source)) {
                     captureDraftWrites.awaitInFlight(id)
@@ -2100,7 +2102,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (error: Exception) { showToast(error.message ?: context.getString(com.example.R.string.feedback_paste_failed)) }
+            catch (error: Exception) { showToast(error.editorEditMessage(context, com.example.R.string.feedback_paste_failed)) }
             finally {
                 if (revision == noteTextRevision) {
                     captureStagingId = null

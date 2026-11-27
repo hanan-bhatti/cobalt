@@ -12,6 +12,8 @@ import com.example.notes.ContinuousNoteDocument
 import com.example.notes.ContinuousTextSearch
 import com.example.notes.ContinuousEditorCapacity
 import com.example.notes.EditorCapacityException
+import com.example.notes.EditorEditFailure
+import com.example.notes.editorEditMessage
 import com.example.notes.TextUtf8InputStream
 import com.example.notes.NoteEditorWindows
 import com.example.notes.NoteSizePolicy
@@ -228,8 +230,10 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         val known = document?.byteLength
         if (known == null) { message(context.getString(R.string.editor_format_size_pending)); return }
         // Formatting inserts only a few Markdown delimiters, without duplicating the selection.
+        val linkPlaceholder = if (from == until && type == FormatType.Link)
+            context.getString(R.string.editor_link_placeholder) else ""
         val overhead = if (pair != null) pair.first.length + pair.second.length +
-            (if (from == until && type == FormatType.Link) 9 else 0) else when (type) {
+            NoteEditorWindows.utf8Bytes(linkPlaceholder).toInt() else when (type) {
             FormatType.Heading1, FormatType.Quote, FormatType.BulletList -> 2
             FormatType.Heading2, FormatType.NumberedList -> 3
             FormatType.Heading3 -> 4
@@ -243,8 +247,8 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         try {
             if (pair != null) {
                 if (from == until && type == FormatType.Link) {
-                    commitText("[link text](https://example.com)", false, false)
-                    select(from + 1, from + 10)
+                    commitText("${pair.first}$linkPlaceholder${pair.second}", false, false)
+                    select(from + 1, from + 1 + linkPlaceholder.length)
                 } else {
                     insertAt(until, pair.second)
                     insertAt(from, pair.first)
@@ -284,22 +288,23 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         val cancellation = currentCoroutineContext()
                         val proposed = com.example.notes.MarkdownTableEdits.plan(frozen.length, position, command,
                             { start, count -> NoteTextSlice(frozen, start, start + count).toString() },
+                            { context.getString(R.string.editor_table_column_title, it) },
                             { cancellation.ensureActive() })
                         val removed = NoteEditorWindows.utf8Bytes(NoteTextSlice(frozen, proposed.start, proposed.end))
                         val added = NoteEditorWindows.utf8Bytes(proposed.text)
-                        val known = requireNotNull(doc.byteLength) { context.getString(R.string.editor_table_size_pending) }
-                        check(known - removed + added <= doc.permittedBytes) { context.getString(R.string.editor_table_size_limit) }
+                        val known = doc.byteLength ?: throw EditorEditFailure(R.string.editor_table_size_pending)
+                        if (known - removed + added > doc.permittedBytes) throw EditorEditFailure(R.string.editor_table_size_limit)
                         proposed
                     }
                 } finally { frozen.release() }
-                check(document === doc && doc.revision == revision && !doc.frozen) { context.getString(R.string.editor_table_changed) }
+                if (!(document === doc && doc.revision == revision && !doc.frozen)) throw EditorEditFailure(R.string.editor_table_changed)
                 if (edit.selectionOnly) { select(edit.caret, edit.caret); return@launch }
                 beginStandaloneEdit()
                 try { text.replace(edit.start, edit.end, edit.text); select(edit.caret, edit.caret) }
                 finally { text.endBatchEdit() }
                 requestFocus()
             } catch (cancel: CancellationException) { throw cancel }
-            catch (failure: Exception) { message(failure.message ?: context.getString(R.string.editor_table_unchanged)) }
+            catch (failure: Exception) { message(failure.editorEditMessage(context, R.string.editor_table_unchanged)) }
             finally { if (document === doc) freeze(doc.frozen) }
         }
     }
@@ -355,7 +360,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         val selected = NoteEditorWindows.utf8Bytes(NoteTextSlice(frozen, left, right)) { cancellation.ensureActive() }
                         originalBytes = original
                         resultingBytes = original - selected + inserted
-                        check(resultingBytes!! <= doc.permittedBytes) { context.getString(R.string.editor_paste_size_limit) }
+                        if (resultingBytes > doc.permittedBytes) throw EditorEditFailure(R.string.editor_paste_size_limit)
                         val runtime = Runtime.getRuntime()
                         val modelBudget = ContinuousEditorCapacity.replacementBudget(
                             ContinuousEditorCapacity.estimate(original, frozen.lineCount.toLong()),
@@ -371,11 +376,11 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         } else {
                             val proposedLines = frozen.lineCount.toLong() + ContinuousEditorCapacity.lineBreaks(incoming) -
                                 ContinuousEditorCapacity.lineBreaks(NoteTextSlice(frozen, left, right))
-                            if (ContinuousEditorCapacity.estimate(resultingBytes!!, proposedLines.coerceAtLeast(1)) > modelBudget) throw EditorCapacityException()
+                            if (ContinuousEditorCapacity.estimate(resultingBytes, proposedLines.coerceAtLeast(1)) > modelBudget) throw EditorCapacityException()
                         }
                     } finally { frozen.release() }
                 }
-                check(doc.revision == version) { context.getString(R.string.editor_paste_changed) }
+                if (doc.revision != version) throw EditorEditFailure(R.string.editor_paste_changed)
                 beginStandaloneEdit(); batch = true
                 if (right > left) { text.delete(left, right); modified = true }
                 var offset = 0
@@ -401,7 +406,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                 if (batch) { text.endBatchEdit(); batch = false }
                 if (modified) text.undo()
                 if (originalBytes != null) doc.byteLength = originalBytes
-                message(error.message ?: context.getString(R.string.editor_paste_unchanged))
+                message(error.editorEditMessage(context, R.string.editor_paste_unchanged))
             } finally {
                 if (batch) text.endBatchEdit()
                 setEditingAvailable(!doc.frozen)
@@ -489,7 +494,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                             }
                             val delta = NoteEditorWindows.utf8Bytes(replacement) - NoteEditorWindows.utf8Bytes(query)
                             val proposedBytes = original + delta * positions.size
-                            check(proposedBytes <= doc.permittedBytes) { context.getString(R.string.editor_replace_size_limit) }
+                            if (proposedBytes > doc.permittedBytes) throw EditorEditFailure(R.string.editor_replace_size_limit)
                             val runtime = Runtime.getRuntime()
                             val lines = frozen.lineCount.toLong() + positions.size *
                                 (ContinuousEditorCapacity.lineBreaks(replacement) - ContinuousEditorCapacity.lineBreaks(query))
@@ -526,7 +531,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             } catch (error: Exception) {
                 if (batch) { text.endBatchEdit(); batch = false }
                 if (modified) text.undo()
-                message(error.message ?: context.getString(R.string.editor_search_unchanged))
+                message(error.editorEditMessage(context, R.string.editor_search_unchanged))
             } finally {
                 if (batch) text.endBatchEdit()
                 if (applying) { setEditingAvailable(!doc.frozen); pasteProgress(null) }
@@ -600,17 +605,17 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                         else com.example.notes.MarkdownListEditing.enter(line, position - lineStart, lineStart, fenced))
                         ?: com.example.notes.MarkdownListEditing.Edit(if (backspace) position - 1 else position, position,
                             if (backspace) "" else "\n", if (backspace) position - 1 else position + 1)
-                    val known = requireNotNull(doc.byteLength) { context.getString(R.string.editor_list_size_pending) }
+                    val known = doc.byteLength ?: throw EditorEditFailure(R.string.editor_list_size_pending)
                     val bytes = known - NoteEditorWindows.utf8Bytes(NoteTextSlice(frozen, proposed.start, proposed.end)) + NoteEditorWindows.utf8Bytes(proposed.text)
-                    check(bytes <= doc.permittedBytes) { context.getString(R.string.editor_list_size_limit) }
+                    if (bytes > doc.permittedBytes) throw EditorEditFailure(R.string.editor_list_size_limit)
                     proposed
                 } } finally { frozen.release() }
-                check(document === doc && doc.revision == version && !doc.frozen) { context.getString(R.string.editor_list_changed) }
+                if (!(document === doc && doc.revision == version && !doc.frozen)) throw EditorEditFailure(R.string.editor_list_changed)
                 beginStandaloneEdit()
                 try { text.replace(edit.start, edit.end, edit.text); select(edit.caret, edit.caret) }
                 finally { text.endBatchEdit() }
             } catch (cancel: CancellationException) { throw cancel }
-            catch (failure: Exception) { message(failure.message ?: context.getString(R.string.editor_list_unchanged)) }
+            catch (failure: Exception) { message(failure.editorEditMessage(context, R.string.editor_list_unchanged)) }
             finally { if (document === doc) freeze(doc.frozen) }
         }
         return true

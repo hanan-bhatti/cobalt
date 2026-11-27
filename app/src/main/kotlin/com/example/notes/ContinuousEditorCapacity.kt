@@ -3,7 +3,7 @@ package com.example.notes
 import java.io.InputStream
 import java.io.IOException
 
-class EditorCapacityException : IOException("This note needs more memory than the continuous editor can safely use on this device. Read it as plain text or export it; the complete note is retained.")
+class EditorCapacityException : IOException()
 
 /** Admission guard for the resident native document, including pathological millions-of-empty-lines files. */
 object ContinuousEditorCapacity {

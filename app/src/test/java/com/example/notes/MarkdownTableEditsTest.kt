@@ -6,7 +6,7 @@ import org.junit.Test
 class MarkdownTableEditsTest {
     private val table = "| Name | Value |\n| :--- | ---: |\n| Alpha | 42 |\n| Beta | 7 |"
     private fun plan(source: String, cursor: Int, command: String) = MarkdownTableEdits.plan(source.length, cursor, command,
-        { start, count -> assertTrue(count <= 8192); source.substring(start, start + count) })
+        { start, count -> assertTrue(count <= 8192); source.substring(start, start + count) }, { "Column $it" })
     private fun apply(source: String, cursor: Int, command: String): String {
         val edit = plan(source, cursor, command)
         val result = source.replaceRange(edit.start, edit.end, edit.text)

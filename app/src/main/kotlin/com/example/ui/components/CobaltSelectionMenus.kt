@@ -27,7 +27,9 @@ import com.example.ui.screens.applyMarkdownFormat
 import kotlinx.coroutines.*
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.example.notes.EditorEditFailure
 import com.example.notes.MarkdownTableEdits
+import com.example.notes.editorEditMessage
 
 internal data class SelectionAction(val label: String, val icon: Int?, val formatting: Boolean = false, val run: () -> Unit)
 
@@ -146,19 +148,20 @@ internal fun rememberNoteFormattingCommand(value: TextFieldValue, onChange: (Tex
                         try {
                             val edit = withContext(Dispatchers.Default) {
                                 MarkdownTableEdits.plan(original.text.length, original.selection.min, command,
-                                    { start, count -> original.text.substring(start, start + count) })
+                                    { start, count -> original.text.substring(start, start + count) },
+                                    { context.getString(R.string.editor_table_column_title, it) })
                             }
-                            check(latestValue.text == original.text) { context.getString(R.string.editor_table_note_changed) }
+                            if (latestValue.text != original.text) throw EditorEditFailure(R.string.editor_table_note_changed)
                             latestChange(TextFieldValue(original.text.replaceRange(edit.start, edit.end, edit.text), TextRange(edit.caret)))
                         } catch (cancel: CancellationException) { throw cancel }
-                        catch (failure: Exception) { controller?.error = failure.message ?: context.getString(R.string.editor_table_failed) }
+                        catch (failure: Exception) { controller?.error = failure.editorEditMessage(context, R.string.editor_table_failed) }
                         finally { busy = false }
                     }
                 }
             } else {
                 val normalized = original.copy(selection = TextRange(original.selection.min, original.selection.max))
                 val format = FormatType.entries.firstOrNull { it.name == command }
-                if (format != null) applyMarkdownFormat(normalized, format, latestChange)
+                if (format != null) applyMarkdownFormat(normalized, format, context.getString(R.string.editor_link_placeholder), latestChange)
                 else controller?.error = context.getString(R.string.editor_action_unavailable)
             }
             controller?.dismiss()
@@ -236,7 +239,7 @@ internal fun CobaltSelectionMenuHost(content: @Composable () -> Unit) {
             title = { Text(stringResource(R.string.cobalt_selection_menus_insert_table)) },
             text = { Column {
                 Text(stringResource(R.string.cobalt_selection_menus_choose_the_number_of_body_rows_and_columns_you_can_add))
-                TableDimension(stringResource(R.string.editor_table_rows), rows, 20) { rows = it }
+                TableDimension(stringResource(R.string.editor_table_rows), rows, MarkdownTableEdits.MAX_INSERT_ROWS) { rows = it }
                 TableDimension(stringResource(R.string.editor_table_columns), columns, MarkdownTableEdits.MAX_COLUMNS) { columns = it }
             } },
             confirmButton = { TextButton(onClick = { controller.createTable = null; create(rows, columns) }) { Text(stringResource(R.string.cobalt_selection_menus_insert)) } },

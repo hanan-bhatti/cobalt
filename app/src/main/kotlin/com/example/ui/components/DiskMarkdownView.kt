@@ -511,13 +511,14 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 try {
                     val selectionOnly = session.execute { model ->
                         val edit = com.example.notes.MarkdownTableEdits.plan(model.status.characters, position, command,
-                            model::text, { cancellation.ensureActive() })
+                            model::text, { context.getString(R.string.editor_table_column_title, it) },
+                            { cancellation.ensureActive() })
                         if (edit.selectionOnly) model.select(edit.caret, edit.caret)
                         else model.replace(edit.start, edit.end, edit.text, DiskTextModel.Position(edit.caret, edit.caret))
                         edit.selectionOnly
                     }
                     restoreModelSelection(reload = !selectionOnly)
-                } catch (failure: IllegalArgumentException) { message(failure.message ?: context.getString(R.string.editor_table_unchanged)) }
+                } catch (failure: IllegalArgumentException) { message(failure.editorEditMessage(context, R.string.editor_table_unchanged)) }
             }
             return
         }
@@ -526,7 +527,11 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         if (pair != null) action {
             val (from, until) = globalSelection()
             session.execute { model ->
-                if (command == "Link" && from == until) model.replace(from, until, "[link text](https://example.com)", DiskTextModel.Position(from + 1, from + 10))
+                if (command == "Link" && from == until) {
+                    val placeholder = context.getString(R.string.editor_link_placeholder)
+                    model.replace(from, until, "${pair.first}$placeholder${pair.second}",
+                        DiskTextModel.Position(from + 1, from + 1 + placeholder.length))
+                }
                 else model.replaceBatch(listOf(DiskTextModel.Replacement(until, until, pair.second), DiskTextModel.Replacement(from, from, pair.first)),
                     after = DiskTextModel.Position(from + pair.first.length, until + pair.first.length))
             }

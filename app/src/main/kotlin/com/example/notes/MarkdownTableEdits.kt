@@ -1,23 +1,26 @@
 package com.example.notes
 
+import com.example.R
+
 /** Bounded GFM table transactions. Readers may serve disk ranges; no whole-document String required. */
 object MarkdownTableEdits {
     const val MAX_TABLE_CHARACTERS = 131_072
     const val MAX_COLUMNS = 32
     const val MAX_ROWS = 2_000
+    const val MAX_INSERT_ROWS = 20
     data class Edit(val start: Int, val end: Int, val text: String, val caret: Int, val selectionOnly: Boolean = false)
     private data class Line(val start: Int, val end: Int, val text: String, val oversized: Boolean = false)
     private val delimiter = Regex(":?-{2,}:?")
     private val fence = Regex("^\\s*(?:[-+*] |\\d+[.)] )?(`{3,}|~{3,})(.*)$")
 
     fun plan(length: Int, caret: Int, command: String, read: (Int, Int) -> String,
-        checkCancelled: () -> Unit = {}): Edit {
+        columnTitle: (Int) -> String, checkCancelled: () -> Unit = {}): Edit {
         require(caret in 0..length)
         var cache = ""; var cacheStart = -1
         fun charAt(index: Int): Char {
             if (index !in cacheStart until cacheStart + cache.length) {
                 cacheStart = index; cache = read(index, minOf(8192, length - index))
-                check(cache.isNotEmpty()) { "The note changed. Try again." }
+                if (cache.isEmpty()) throw EditorEditFailure(R.string.editor_table_changed)
             }
             return cache[index - cacheStart]
         }
@@ -50,14 +53,14 @@ object MarkdownTableEdits {
             if (current.end >= caret || current.end == length) break
             position = current.end + 1
         }
-        require(marker == null) { "Move the cursor outside the code block to edit a table." }
+        if (marker != null) throw EditorEditFailure(R.string.editor_table_code_block)
         val newline = if (current.end > current.start && charAt(current.end - 1) == '\r') "\r\n" else "\n"
         if (command.startsWith("table:new:")) {
             val dimensions = command.split(':')
             val rows = dimensions.getOrNull(2)?.toIntOrNull() ?: 3
             val columns = dimensions.getOrNull(3)?.toIntOrNull() ?: 3
-            require(rows in 1..20 && columns in 1..MAX_COLUMNS) { "Choose 1–20 rows and 1–32 columns." }
-            val lines = mutableListOf(render(List(columns) { "Column ${it + 1}" }), render(List(columns) { "---" }))
+            if (!(rows in 1..MAX_INSERT_ROWS && columns in 1..MAX_COLUMNS)) throw EditorEditFailure(R.string.editor_table_dimensions_invalid, MAX_INSERT_ROWS, MAX_COLUMNS)
+            val lines = mutableListOf(render(List(columns) { columnTitle(it + 1).replace("\\", "\\\\").replace("|", "\\|") }), render(List(columns) { "---" }))
             repeat(rows) { lines += render(List(columns) { "" }) }
             var insertion = caret
             if (candidate.isNotEmpty() || candidateOversized) {
@@ -73,27 +76,23 @@ object MarkdownTableEdits {
             val value = prefix + lines.joinToString(newline) + newline + newline
             return Edit(insertion, insertion, value, insertion + prefix.length + 2)
         }
-        require(!current.oversized && !candidateOversized) { "This table or line is too large for table tools. Edit its Markdown directly." }
-        require(candidate.isNotEmpty()) { "Tap inside the table you want to change, then choose a table action." }
+        if (current.oversized || candidateOversized) throw EditorEditFailure(R.string.editor_table_large_line)
+        if (candidate.isEmpty()) throw EditorEditFailure(R.string.editor_table_select_first)
         // Include following rows, but stop before a second table or surrounding prose.
         var following = current.end + 1
         while (following < length) {
             checkCancelled(); val row = lineAt(following)
             if (cells(row.text) == null) break
-            require(!row.oversized) { "This table is too large for table tools. Edit its Markdown directly." }
+            if (row.oversized) throw EditorEditFailure(R.string.editor_table_large)
             candidate += row; candidateChars += row.text.length
-            require(candidateChars <= MAX_TABLE_CHARACTERS && candidate.size <= MAX_ROWS) {
-                "This table is too large for table tools. Edit its Markdown directly."
-            }
+            if (!(candidateChars <= MAX_TABLE_CHARACTERS && candidate.size <= MAX_ROWS)) throw EditorEditFailure(R.string.editor_table_large)
             following = row.end + 1
         }
-        require(candidate.size >= 2) { "A table needs both a header and a separator row." }
+        if (candidate.size < 2) throw EditorEditFailure(R.string.editor_table_missing_header)
         val rows = candidate.map { requireNotNull(cells(it.text)).toMutableList() }.toMutableList()
         val columns = rows[0].size
-        require(columns in 1..MAX_COLUMNS && rows[1].size == columns && rows[1].all { delimiter.matches(it) }) {
-            "A table needs a header and a separator row, such as | --- | --- |."
-        }
-        require(rows.all { it.size <= columns }) { "Some rows have extra cells. Fix them before using table tools; no data was changed." }
+        if (!(columns in 1..MAX_COLUMNS && rows[1].size == columns && rows[1].all { delimiter.matches(it) })) throw EditorEditFailure(R.string.editor_table_invalid_header)
+        if (!(rows.all { it.size <= columns })) throw EditorEditFailure(R.string.editor_table_extra_cells)
         rows.forEach { while (it.size < columns) it += "" }
         val rowIndex = candidate.indexOfLast { it.start <= caret }.coerceAtLeast(0)
         val column = columnAt(current.text, caret - current.start).coerceIn(0, columns - 1)
@@ -105,16 +104,16 @@ object MarkdownTableEdits {
                 targetColumn = 0
             }
             "table:column" -> {
-                require(columns < MAX_COLUMNS) { "Table tools support up to $MAX_COLUMNS columns." }
+                if (columns >= MAX_COLUMNS) throw EditorEditFailure(R.string.editor_table_columns_limit, MAX_COLUMNS)
                 targetColumn = column + 1
                 rows.forEachIndexed { index, row -> row.add(targetColumn, if (index == 1) "---" else "") }
             }
             "table:remove-row" -> {
-                require(rowIndex >= 2) { "Select a body row. The table header is retained." }
+                if (rowIndex < 2) throw EditorEditFailure(R.string.editor_table_body_row_only)
                 rows.removeAt(rowIndex); targetRow = rowIndex.coerceAtMost(rows.lastIndex)
             }
             "table:remove-column" -> {
-                require(columns > 1) { "The last column is retained. Select the table text to delete the whole table." }
+                if (columns <= 1) throw EditorEditFailure(R.string.editor_table_last_column)
                 rows.forEach { it.removeAt(column) }; targetColumn = column.coerceAtMost(columns - 2)
             }
             "table:left", "table:center", "table:right" -> rows[1][column] = when (command) {
@@ -128,18 +127,18 @@ object MarkdownTableEdits {
                     val target = candidate[targetRow]
                     return Edit(caret, caret, "", target.start + cellStart(target.text, targetColumn), selectionOnly = true)
                 }
-                require(rows.size < MAX_ROWS) { "Table tools support up to $MAX_ROWS rows." }
+                if (rows.size >= MAX_ROWS) throw EditorEditFailure(R.string.editor_table_rows_limit, MAX_ROWS)
                 val end = candidate.last().end - if (candidate.last().end > 0 && charAt(candidate.last().end - 1) == '\r') 1 else 0
                 val addition = newline + render(List(columns) { "" })
-                require(candidateChars + addition.length <= MAX_TABLE_CHARACTERS) { "The table is too large for table tools." }
+                if (candidateChars + addition.length > MAX_TABLE_CHARACTERS) throw EditorEditFailure(R.string.editor_table_too_large)
                 return Edit(end, end, addition, end + newline.length + 2)
             }
             else -> error("Unknown table action")
         }
-        require(rows.size <= MAX_ROWS) { "Table tools support up to $MAX_ROWS rows." }
+        if (rows.size > MAX_ROWS) throw EditorEditFailure(R.string.editor_table_rows_limit, MAX_ROWS)
         val rendered = rows.map(::render)
         val replacement = rendered.joinToString(newline)
-        require(replacement.length <= MAX_TABLE_CHARACTERS) { "The table is too large for table tools. No data was changed." }
+        if (replacement.length > MAX_TABLE_CHARACTERS) throw EditorEditFailure(R.string.editor_table_too_large_unchanged)
         val beforeCell = rows[targetRow].take(targetColumn).sumOf { it.length + 3 }
         val nextCaret = candidate.first().start + rendered.take(targetRow).sumOf { it.length + newline.length } + 2 + beforeCell
         return Edit(candidate.first().start, candidate.last().end -

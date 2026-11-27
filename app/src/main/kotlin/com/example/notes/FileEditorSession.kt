@@ -1,6 +1,7 @@
 package com.example.notes
 
 import android.content.Context
+import com.example.R
 import com.example.data.model.SavedItem
 import java.io.InputStream
 import kotlinx.coroutines.*
@@ -73,7 +74,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     document.freeze(true)
                     document.pendingEdit?.cancel()
                     mutable.value = mutable.value.copy(error =
-                        "Recovery could not keep up. Editing is paused; use Save to keep the complete document. The original is retained.")
+                        context.getString(R.string.editor_session_journal_backlog))
                 }
             }
         }
@@ -142,9 +143,9 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     catch (error: Throwable) { withContext(NonCancellable + Dispatchers.IO) { loaded.closeSession() }; throw error }
                 } else withContext(Dispatchers.IO) { loaded.closeSession() }
             } catch (cancel: CancellationException) { throw cancel }
-            catch (error: EditorCapacityException) { continuousFailure(opening, error.message.orEmpty()) }
-            catch (_: OutOfMemoryError) { continuousFailure(opening, "There is not enough memory to edit this note. Read it as plain text or export it. Original and draft files are retained.") }
-            catch (_: Exception) { continuousFailure(opening, "Could not open the continuous editor. The saved note and draft are retained.") }
+            catch (_: EditorCapacityException) { continuousFailure(opening, context.getString(R.string.editor_capacity_limit)) }
+            catch (_: OutOfMemoryError) { continuousFailure(opening, context.getString(R.string.editor_session_open_out_of_memory)) }
+            catch (_: Exception) { continuousFailure(opening, context.getString(R.string.editor_session_open_failed)) }
         }
     }
 
@@ -160,7 +161,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
         if (current.document !== document) return
         document.changed()
         val recoveryError = if (document.disk?.state?.value?.error == null && document.disk != null || editWriter?.healthy == true) null else current.error ?:
-            "Recovery is paused. Use Save before closing; the original is retained."
+            context.getString(R.string.editor_session_recovery_paused)
         mutable.value = current.copy(dirty = true, error = recoveryError)
         journal?.cancel()
         journal = if (current.busy) null else scope.launch {
@@ -202,7 +203,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     try { ContinuousTextSearch.utf16Range(content, start, end) { cancellation.ensureActive() } }
                     finally { content.release() }
                 }
-                check(document.revision == revision && mutable.value.document === document) { "The preview changed. Retry this edit." }
+                check(document.revision == revision && mutable.value.document === document) { context.getString(R.string.editor_session_preview_changed) }
                 if (document.disk != null) {
                     document.disk.replace(range.first, range.second, java.io.StringReader(replacement))
                 } else {
@@ -217,7 +218,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     dirty = document.revision != savedRevision, error = null)
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { mutable.value = mutable.value.copy(busy = false,
-                error = "Preview edit could not be saved. Original and draft retained; retry Save.") }
+                error = context.getString(R.string.editor_session_preview_failed)) }
             finally { document.freeze(wasFrozen || mutable.value.error != null || if (document.disk != null) document.disk.state.value.error != null else editWriter?.healthy != true) }
         }
     }
@@ -234,7 +235,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
         }
         catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) {
-            mutable.value = mutable.value.copy(error = "Recovery journal failed. Use Save before closing; the original is retained.")
+            mutable.value = mutable.value.copy(error = context.getString(R.string.editor_session_journal_failed))
         }
     }
 
@@ -293,7 +294,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     }
                 } finally { frozenContent.release() }
             }
-            check(ref.bytes <= document.permittedBytes) { "Note exceeds 55 MB. Draft and original retained." }
+            check(ref.bytes <= document.permittedBytes) { context.getString(R.string.editor_session_draft_limit) }
             val previousToken = withContext(Dispatchers.IO) {
                 prefs.getString(current.id, null)?.let { JSONObject(it).optString("editToken") }
                     ?.takeUnless { it == "null" || it.isBlank() }
@@ -347,7 +348,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
         failedPaste = null
         failedClosings.remove(item.id)?.let { retained ->
             mutable.value = retained.copy(busy = false,
-                error = "Recovery could not be written when closing. This unsaved editor is retained in memory; retry Save before leaving the app.")
+                error = context.getString(R.string.editor_session_close_failed))
             retained.document?.let { it.recoveryReady = false; it.freeze(true) }
             return
         }
@@ -363,7 +364,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                 if (saved != null) {
                     val original = saved.optString("original").takeUnless { it == "null" || it.isBlank() }
                     check(original == hash || (saved.getString("hash") == hash && saved.isNull("patch"))) {
-                        "A draft belongs to another saved version. Recover it from Data Migration before editing."
+                        context.getString(R.string.editor_session_draft_other_version)
                     }
                     ref = NoteBodyRef(saved.getString("hash"), saved.getLong("bytes"), saved.getString("preview"))
                     check(store.verify(item.id, ref.hash, ref.bytes)) { "Draft body unavailable; reference retained" }
@@ -384,13 +385,13 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             }
             if (mutable.value.id == item.id) mutable.value = loaded
         } catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { mutable.value = mutable.value.copy(busy = false, error = "Could not open the editable body. Original and recovery files are retained.") }
+        catch (_: Exception) { mutable.value = mutable.value.copy(busy = false, error = context.getString(R.string.editor_session_body_open_failed)) }
     }
 
     /** A large paste is staged privately; it does not save over the original note. */
     suspend fun stage(item: SavedItem, input: InputStream, caretStart: Int = 0, caretEnd: Int = caretStart) = withContext(Dispatchers.IO) {
         closing?.join(); journal?.cancelAndJoin()
-        check(!failedClosings.containsKey(item.id)) { "Unsaved edits are retained. Reopen this note and retry Save or export them before staging another body." }
+        if (failedClosings.containsKey(item.id)) throw EditorEditFailure(R.string.editor_session_unsaved_stage_blocked)
         failedPaste = null
         val cancellation = currentCoroutineContext()
         val ref = NoteWriteLock.mutex.withLock { store.writeAtomic(item.id, input) { cancellation.ensureActive() } }
@@ -419,7 +420,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             operation = scope.launch {
                 try { journal?.join(); mutable.value = replace(current, text); failedPaste = null }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { mutable.value = current.copy(error = "Paste could not be staged. Retry Save before closing; the saved note is unchanged.") }
+                catch (_: Exception) { mutable.value = current.copy(error = context.getString(R.string.editor_session_paste_stage_failed)) }
             }
         }
     }
@@ -439,7 +440,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                         dirty = current.document.revision != revision, error = null)
                 }
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { mutable.value = mutable.value.copy(error = "Could not checkpoint edits. Keep this note open and retry Save; the original is retained.") }
+            catch (_: Exception) { mutable.value = mutable.value.copy(error = context.getString(R.string.editor_session_checkpoint_failed)) }
             return
         }
         try { withContext(Dispatchers.IO) {
@@ -449,7 +450,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             } else null
             cancellation.ensureActive(); if (mutable.value === current) snapshot(current, patch)
         } } catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { mutable.value = mutable.value.copy(error = "Could not journal edits. Keep the editor open and retry Save.") }
+        catch (_: Exception) { mutable.value = mutable.value.copy(error = context.getString(R.string.editor_session_journal_retry)) }
     }
 
     private suspend fun replace(current: State, text: String): State = withContext(Dispatchers.IO) {
@@ -492,7 +493,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                 withContext(Dispatchers.IO) { snapshot(next) }
                 mutable.value = next
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { mutable.value = current.copy(error = "Could not focus this part. Draft retained; retry Save.") }
+            catch (_: Exception) { mutable.value = current.copy(error = context.getString(R.string.editor_session_focus_failed)) }
         }
     }
 
@@ -526,7 +527,7 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
             } catch (error: Exception) {
                 document.freeze(editWriter?.healthy != true)
                 mutable.value = mutable.value.copy(busy = false,
-                    error = "Save failed. Original and draft retained; retry before closing.")
+                    error = context.getString(R.string.editor_session_save_failed))
                 throw error
             }
         }

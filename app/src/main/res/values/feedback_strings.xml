@@ -402,4 +402,38 @@
     <string name="ai_provider_custom_name">OpenAI-compatible</string>
     <string name="ai_models_endpoint_example" translatable="false">https://your-provider.example/v1/</string>
     <string name="ai_models_key_page_example" translatable="false">https://your-provider.example/settings/keys</string>
+    <string name="editor_table_code_block">Move the cursor outside the code block to edit a table.</string>
+    <string name="editor_table_dimensions_invalid">Choose 1–%1$d rows and 1–%2$d columns.</string>
+    <string name="editor_table_large_line">This table or line is too large for table tools. Edit its Markdown directly.</string>
+    <string name="editor_table_select_first">Tap inside the table you want to change, then choose a table action.</string>
+    <string name="editor_table_large">This table is too large for table tools. Edit its Markdown directly.</string>
+    <string name="editor_table_missing_header">A table needs both a header and a separator row.</string>
+    <string name="editor_table_invalid_header">A table needs a header and a separator row, such as | --- | --- |.</string>
+    <string name="editor_table_extra_cells">Some rows have extra cells. Fix them before using table tools; no data was changed.</string>
+    <string name="editor_table_columns_limit">Table tools support up to %1$d columns.</string>
+    <string name="editor_table_body_row_only">Select a body row. The table header is retained.</string>
+    <string name="editor_table_last_column">The last column is retained. Select the table text to delete the whole table.</string>
+    <string name="editor_table_rows_limit">Table tools support up to %1$d rows.</string>
+    <string name="editor_table_too_large">The table is too large for table tools.</string>
+    <string name="editor_table_too_large_unchanged">The table is too large for table tools. No data was changed.</string>
+    <string name="editor_session_journal_backlog">Recovery could not keep up. Editing is paused; use Save to keep the complete document. The original is retained.</string>
+    <string name="editor_session_open_out_of_memory">There is not enough memory to edit this note. Read it as plain text or export it. Original and draft files are retained.</string>
+    <string name="editor_session_open_failed">Could not open the continuous editor. The saved note and draft are retained.</string>
+    <string name="editor_session_recovery_paused">Recovery is paused. Use Save before closing; the original is retained.</string>
+    <string name="editor_session_preview_changed">The preview changed. Retry this edit.</string>
+    <string name="editor_session_preview_failed">Preview edit could not be saved. Original and draft retained; retry Save.</string>
+    <string name="editor_session_journal_failed">Recovery journal failed. Use Save before closing; the original is retained.</string>
+    <string name="editor_session_draft_limit">Note exceeds 55 MB. Draft and original retained.</string>
+    <string name="editor_session_close_failed">Recovery could not be written when closing. This unsaved editor is retained in memory; retry Save before leaving the app.</string>
+    <string name="editor_session_draft_other_version">A draft belongs to another saved version. Recover it from Data Migration before editing.</string>
+    <string name="editor_session_body_open_failed">Could not open the editable body. Original and recovery files are retained.</string>
+    <string name="editor_session_unsaved_stage_blocked">Unsaved edits are retained. Reopen this note and retry Save or export them before staging another body.</string>
+    <string name="editor_session_paste_stage_failed">Paste could not be staged. Retry Save before closing; the saved note is unchanged.</string>
+    <string name="editor_session_checkpoint_failed">Could not checkpoint edits. Keep this note open and retry Save; the original is retained.</string>
+    <string name="editor_session_journal_retry">Could not journal edits. Keep the editor open and retry Save.</string>
+    <string name="editor_session_focus_failed">Could not focus this part. Draft retained; retry Save.</string>
+    <string name="editor_session_save_failed">Save failed. Original and draft retained; retry before closing.</string>
+    <string name="editor_capacity_limit">This note needs more memory than the continuous editor can safely use on this device. Read it as plain text or export it; the complete note is retained.</string>
+    <string name="editor_link_placeholder">link text</string>
+    <string name="editor_table_column_title">Column %1$d</string>
 </resources>
