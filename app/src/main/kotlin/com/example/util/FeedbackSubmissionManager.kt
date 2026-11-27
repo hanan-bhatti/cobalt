@@ -8,6 +8,7 @@ import android.net.Uri
 import com.example.util.SafeLogger as Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.example.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -138,9 +139,16 @@ object FeedbackSubmissionManager {
     fun getFileSizeFormatted(context: Context, uri: Uri): String {
         val bytes = getFileSize(context, uri)
         if (bytes <= 0L) return ""
-        val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1.0) String.format(Locale.US, "%.1f MB", mb)
-        else String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+        return android.text.format.Formatter.formatFileSize(context, bytes)
+    }
+
+    fun formatAttachment(context: Context, uri: Uri, includeGitHubHint: Boolean): String {
+        val type = context.getString(if (isMediaVideo(context, uri)) R.string.feedback_attachment_video else R.string.feedback_attachment_screenshot)
+        val name = getFileDisplayName(context, uri)
+        val size = getFileSizeFormatted(context, uri)
+        val description = if (size.isBlank()) context.getString(R.string.feedback_attachment_line, type, name)
+            else context.getString(R.string.feedback_attachment_line_size, type, name, size)
+        return if (includeGitHubHint) context.getString(R.string.feedback_attachment_line_github, description) else description
     }
 
     fun isMediaVideo(context: Context, uri: Uri): Boolean {
@@ -201,6 +209,7 @@ object FeedbackSubmissionManager {
      * Formats a bug report into clean, highly readable GitHub / Email markdown.
      */
     fun formatBugReportMarkdown(
+        context: Context,
         title: String,
         description: String,
         steps: List<String>,
@@ -212,42 +221,26 @@ object FeedbackSubmissionManager {
     ): String {
         val nonBlankSteps = steps.filter { it.isNotBlank() }
         val stepsText = if (nonBlankSteps.isNotEmpty()) {
-            nonBlankSteps.mapIndexed { idx, s -> "${idx + 1}. $s" }.joinToString("\n")
+            nonBlankSteps.mapIndexed { index, step -> context.getString(R.string.feedback_report_step, index + 1, step) }.joinToString("\n")
         } else {
-            "_No specific steps provided_"
+            context.getString(R.string.feedback_report_no_steps)
         }
 
         val attachmentSection = if (!attachmentInfo.isNullOrBlank()) {
-            "\n\n### 📎 Attached Media\n$attachmentInfo"
+            context.getString(R.string.feedback_report_attachment_section, attachmentInfo)
         } else ""
 
-        return """
-            ## 🐛 Cobalt Bug Report: $title
-
-            ### 📝 Description
-            $description
-
-            ### 🔄 Steps to Reproduce
-            $stepsText$attachmentSection
-
-            ### 📱 Environment & Device Info
-            | Parameter | Value |
-            | :--- | :--- |
-            | **App Version** | v$appVersion |
-            | **Device Model** | $deviceModel |
-            | **Android OS** | $osVersion |
-            | **Reporter Email** | ${if (userEmail.isNotBlank()) userEmail else "_Not specified_"} |
-            | **Submission Time** | ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())} |
-
-            ---
-            _Generated automatically by Cobalt Knowledge Archive_
-        """.trimIndent()
+        return context.getString(R.string.feedback_bug_report_template,
+            title, description, stepsText, attachmentSection, appVersion, deviceModel, osVersion,
+            userEmail.ifBlank { context.getString(R.string.feedback_report_email_missing) },
+            java.text.DateFormat.getDateTimeInstance().format(Date()))
     }
 
     /**
      * Formats a feature request into clean, highly readable GitHub / Email markdown.
      */
     fun formatFeatureRequestMarkdown(
+        context: Context,
         title: String,
         problemStatement: String,
         proposedSolution: String,
@@ -257,58 +250,38 @@ object FeedbackSubmissionManager {
         osVersion: String,
         appVersion: String
     ): String {
-        return """
-            ## 💡 Cobalt Feature Request: $title
-
-            ### 🎯 Motivation & Problem Statement
-            $problemStatement
-
-            ### 🚀 Proposed Solution
-            $proposedSolution
-
-            ### ⚡ Priority Level
-            **$priority**
-
-            ### 📱 Environment & Submitter Info
-            | Parameter | Value |
-            | :--- | :--- |
-            | **App Version** | v$appVersion |
-            | **Device Model** | $deviceModel |
-            | **Android OS** | $osVersion |
-            | **Requester Email** | ${if (userEmail.isNotBlank()) userEmail else "_Not specified_"} |
-            | **Submission Time** | ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())} |
-
-            ---
-            _Generated automatically by Cobalt Knowledge Archive_
-        """.trimIndent()
+        return context.getString(R.string.feedback_feature_report_template,
+            title, problemStatement, proposedSolution, priority, appVersion, deviceModel, osVersion,
+            userEmail.ifBlank { context.getString(R.string.feedback_report_email_missing) },
+            java.text.DateFormat.getDateTimeInstance().format(Date()))
     }
 
     /** Plain text for email clients: no Markdown headings, tables or emphasis markers. */
-    fun formatSurveyEmail(response: SurveyResponse, deviceModel: String, osVersion: String, appVersion: String): String = buildString {
-        fun answer(value: String?) = value?.takeIf { it.isNotBlank() } ?: "Not answered"
-        appendLine("Cobalt v$appVersion — experience survey")
+    fun formatSurveyEmail(context: Context, response: SurveyResponse, deviceModel: String, osVersion: String, appVersion: String): String = buildString {
+        fun answer(value: String?) = value?.takeIf { it.isNotBlank() } ?: context.getString(R.string.survey_rating_unanswered)
+        appendLine(context.getString(R.string.feedback_survey_email_title, appVersion))
         appendLine()
-        appendLine("1. Overall experience")
-        appendLine(response.reactionScore?.let { "$it out of 10 — ${answer(response.overall)}" } ?: answer(response.overall))
+        appendLine(context.getString(R.string.feedback_survey_email_q1))
+        appendLine(response.reactionScore?.let { context.getString(R.string.feedback_survey_email_score_answer, it, answer(response.overall)) } ?: answer(response.overall))
         appendLine()
-        appendLine("2. Parts used in this version")
-        appendLine(if (response.areasUsed.isEmpty()) "Not answered" else response.areasUsed.joinToString(", "))
+        appendLine(context.getString(R.string.feedback_survey_email_q2))
+        appendLine(if (response.areasUsed.isEmpty()) context.getString(R.string.survey_rating_unanswered) else response.areasUsed.joinToString(", "))
         appendLine()
-        appendLine("3. Update experience")
+        appendLine(context.getString(R.string.feedback_survey_email_q3))
         appendLine(answer(response.updateExperience))
         appendLine()
-        appendLine("4. Existing area to improve first")
+        appendLine(context.getString(R.string.feedback_survey_email_q4))
         appendLine(answer(response.improvementArea))
         appendLine()
-        appendLine("5. What happened, and what was expected")
+        appendLine(context.getString(R.string.feedback_survey_email_q5))
         appendLine(answer(response.details))
         appendLine()
-        appendLine("6. Likelihood of recommending Cobalt")
-        appendLine(response.recommendation?.let { "$it out of 10" } ?: "Not answered")
+        appendLine(context.getString(R.string.feedback_survey_email_q6))
+        appendLine(response.recommendation?.let { context.getString(R.string.feedback_survey_email_score, it) } ?: context.getString(R.string.survey_rating_unanswered))
         appendLine()
-        appendLine("App version: $appVersion")
-        appendLine("Device: $deviceModel")
-        appendLine("Android: $osVersion")
+        appendLine(context.getString(R.string.feedback_survey_email_app, appVersion))
+        appendLine(context.getString(R.string.feedback_survey_email_device, deviceModel))
+        appendLine(context.getString(R.string.feedback_survey_email_android, osVersion))
     }
 
     const val FEEDBACK_EMAIL = "hannanbhatti2006@gmail.com"
@@ -335,38 +308,39 @@ object FeedbackSubmissionManager {
      * Formats a survey into clean, highly readable GitHub / Email markdown.
      */
     fun formatSurveyMarkdown(
+        context: Context,
         response: SurveyResponse,
         deviceModel: String,
         osVersion: String,
         appVersion: String
     ): String = buildString {
-        fun answer(value: String?) = value?.takeIf { it.isNotBlank() } ?: "_Not answered_"
-        appendLine("## Cobalt v$appVersion experience survey")
+        fun answer(value: String?) = value?.takeIf { it.isNotBlank() } ?: context.getString(R.string.feedback_survey_markdown_unanswered)
+        appendLine(context.getString(R.string.feedback_survey_markdown_title, appVersion))
         appendLine()
-        appendLine("### 1. How has this version worked for you?")
+        appendLine(context.getString(R.string.feedback_survey_markdown_q1))
         appendLine(answer(response.overall))
         appendLine()
-        appendLine("### 2. Which parts have you used?")
-        if (response.areasUsed.isEmpty()) appendLine("_Not answered_")
+        appendLine(context.getString(R.string.feedback_survey_markdown_q2))
+        if (response.areasUsed.isEmpty()) appendLine(context.getString(R.string.feedback_survey_markdown_unanswered))
         else response.areasUsed.forEach { appendLine("- $it") }
         appendLine()
-        appendLine("### 3. Did you notice problems after updating?")
+        appendLine(context.getString(R.string.feedback_survey_markdown_q3))
         appendLine(answer(response.updateExperience))
         appendLine()
-        appendLine("### 4. Which existing area should we improve first?")
+        appendLine(context.getString(R.string.feedback_survey_markdown_q4))
         appendLine(answer(response.improvementArea))
         appendLine()
-        appendLine("### 5. What happened, and what did you expect instead?")
+        appendLine(context.getString(R.string.feedback_survey_markdown_q5))
         appendLine(answer(response.details))
         appendLine()
-        appendLine("### 6. How likely are you to recommend Cobalt?")
-        appendLine(response.recommendation?.let { "$it / 10" } ?: "_Not answered_")
+        appendLine(context.getString(R.string.feedback_survey_markdown_q6))
+        appendLine(response.recommendation?.let { context.getString(R.string.survey_rating_score, it) } ?: context.getString(R.string.feedback_survey_markdown_unanswered))
         appendLine()
-        appendLine("### Environment")
-        appendLine("- App: v$appVersion")
-        appendLine("- Device: $deviceModel")
-        appendLine("- OS: $osVersion")
-        appendLine("- Contact (optional): ${answer(response.contact)}")
+        appendLine(context.getString(R.string.feedback_survey_markdown_environment))
+        appendLine(context.getString(R.string.feedback_survey_markdown_app, appVersion))
+        appendLine(context.getString(R.string.feedback_survey_markdown_device, deviceModel))
+        appendLine(context.getString(R.string.feedback_survey_markdown_os, osVersion))
+        appendLine(context.getString(R.string.feedback_survey_markdown_contact, answer(response.contact)))
     }
 
     /**
@@ -380,12 +354,9 @@ object FeedbackSubmissionManager {
         labels: String = "bug",
         hasMediaAttachment: Boolean = false
     ) {
-        copyToClipboard(context, "Cobalt Issue", body)
-        val toastNotice = if (hasMediaAttachment) {
-            "Issue details copied! In GitHub, tap 'Attach files' below to upload your recording/screenshot."
-        } else {
-            "Issue details copied to clipboard!"
-        }
+        copyToClipboard(context, context.getString(R.string.feedback_clipboard_issue), body)
+        val toastNotice = if (hasMediaAttachment) R.string.feedback_issue_copied_with_attachment
+            else R.string.feedback_issue_copied
         Toast.makeText(context, toastNotice, Toast.LENGTH_LONG).show()
         try {
             val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
@@ -407,7 +378,7 @@ object FeedbackSubmissionManager {
         title: String,
         body: String
     ): Boolean {
-        copyToClipboard(context, "Cobalt Survey", body)
+        copyToClipboard(context, context.getString(R.string.survey_ui_clipboard_label), body)
         Toast.makeText(context, com.example.R.string.toast_feedback_submission_manager_survey_details_copied_to_clipboard, Toast.LENGTH_SHORT).show()
         try {
             val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
@@ -432,7 +403,7 @@ object FeedbackSubmissionManager {
         recipient: String = FEEDBACK_EMAIL,
         attachmentUri: Uri? = null
     ): Boolean {
-        copyToClipboard(context, "Cobalt Feedback", body)
+        copyToClipboard(context, context.getString(R.string.feedback_clipboard_report), body)
         try {
             if (attachmentUri != null) {
                 val mime = try { context.contentResolver.getType(attachmentUri) } catch (_: Exception) { null } ?: "*/*"

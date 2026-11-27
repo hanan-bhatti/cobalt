@@ -37,7 +37,7 @@ class SurveySheetContentTest {
             MyApplicationTheme(darkTheme = dark, dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 SurveySheetContent(response, { response = it; answer = it }, "2.2.3",
-                    FeedbackSubmissionManager.formatSurveyEmail(response, "Pixel", "17", "2.2.3"),
+                    FeedbackSubmissionManager.formatSurveyEmail(androidx.compose.ui.platform.LocalContext.current, response, "Pixel", "17", "2.2.3"),
                     onDismissRequest = {}, onSendEmail = { emailRequests++ }, onCopy = { true }, initialStep = step)
                 }
             }

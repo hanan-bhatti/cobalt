@@ -77,6 +77,14 @@ private val surveyUpdateChoices = listOf(
     SurveyChoice("I haven’t upgraded", R.string.survey_choice_i_haven_t_upgraded, R.drawable.ic_custom_history)
 )
 
+private fun surveyReactionResource(score: Int): Int = when (score) {
+    in 1..2 -> R.string.survey_ui_very_poorly
+    in 3..4 -> R.string.survey_reaction_poorly
+    in 5..6 -> R.string.survey_reaction_mixed
+    in 7..8 -> R.string.survey_reaction_well
+    else -> R.string.survey_ui_very_well
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -95,10 +103,16 @@ fun SurveyBottomSheet(
     val response = remember(responseJson) { SurveyResponse.fromJson(JSONObject(responseJson)) }
     var status by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf(false) }
-    val emailBody = remember(response, environment) {
-        FeedbackSubmissionManager.formatSurveyEmail(response, environment.deviceModel,
-            environment.osVersion, environment.appVersion)
-    }
+    fun displayChoice(answer: String?, choices: List<SurveyChoice>): String? =
+        choices.firstOrNull { it.answer == answer }?.let { context.getString(it.labelResource) } ?: answer
+    val displayResponse = response.copy(
+        overall = response.reactionScore?.let { context.getString(surveyReactionResource(it)) } ?: response.overall,
+        areasUsed = response.areasUsed.map { displayChoice(it, surveyAreas) ?: it },
+        updateExperience = displayChoice(response.updateExperience, surveyUpdateChoices),
+        improvementArea = displayChoice(response.improvementArea, surveyImprovements)
+    )
+    val emailBody = FeedbackSubmissionManager.formatSurveyEmail(context, displayResponse, environment.deviceModel,
+        environment.osVersion, environment.appVersion)
     ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -170,7 +184,7 @@ internal fun SurveySheetContent(
                         response.reactionScore?.let { score ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(surveyReactionEmoji(score), style = MaterialTheme.typography.headlineMedium)
-                                Text(surveyReactionLabel(score), style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(surveyReactionResource(score)), style = MaterialTheme.typography.titleSmall)
                             }
                         }
                         OptionalSurveySlider(response.reactionScore, stringResource(R.string.survey_ui_very_poorly), stringResource(R.string.survey_ui_very_well), "survey_reaction_slider") { score ->

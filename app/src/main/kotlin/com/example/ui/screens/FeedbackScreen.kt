@@ -688,12 +688,10 @@ private fun ExpressiveBugReportContent(
                             coroutineScope.launch {
                                 try {
                                     val attachmentInfo = attachmentUri?.let { uri ->
-                                        val name = com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, uri)
-                                        val size = com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, uri)
-                                        val type = if (com.example.util.FeedbackSubmissionManager.isMediaVideo(context, uri)) "Video Recording" else "Screenshot"
-                                        "- **$type**: `$name`${if (size.isNotBlank()) " ($size)" else ""}\n- _Note: Please tap GitHub's 'Attach files' button below to upload this file._"
+                                        com.example.util.FeedbackSubmissionManager.formatAttachment(context, uri, includeGitHubHint = true)
                                     }
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatBugReportMarkdown(
+                                        context = context,
                                         title = bugTitle,
                                         description = bugDescription,
                                         steps = stepsToReproduce.toList(),
@@ -717,7 +715,7 @@ private fun ExpressiveBugReportContent(
                                     )
                                     com.example.util.FeedbackSubmissionManager.launchGitHubIssue(
                                         context = context,
-                                        title = "[Bug]: $bugTitle",
+                                        title = context.getString(R.string.feedback_issue_bug_title, bugTitle),
                                         body = markdown,
                                         labels = "bug",
                                         hasMediaAttachment = attachmentUri != null
@@ -759,12 +757,10 @@ private fun ExpressiveBugReportContent(
                             coroutineScope.launch {
                                 try {
                                     val attachmentInfo = attachmentUri?.let { uri ->
-                                        val name = com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, uri)
-                                        val size = com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, uri)
-                                        val type = if (com.example.util.FeedbackSubmissionManager.isMediaVideo(context, uri)) "Video Recording" else "Screenshot"
-                                        "- **$type**: `$name`${if (size.isNotBlank()) " ($size)" else ""}"
+                                        com.example.util.FeedbackSubmissionManager.formatAttachment(context, uri, includeGitHubHint = false)
                                     }
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatBugReportMarkdown(
+                                        context = context,
                                         title = bugTitle,
                                         description = bugDescription,
                                         steps = stepsToReproduce.toList(),
@@ -788,7 +784,7 @@ private fun ExpressiveBugReportContent(
                                     )
                                     com.example.util.FeedbackSubmissionManager.launchEmailClient(
                                         context = context,
-                                        subject = "[Cobalt Bug Report] $bugTitle",
+                                        subject = context.getString(R.string.feedback_export_bug_title, bugTitle),
                                         body = markdown,
                                         attachmentUri = attachmentUri
                                     )
@@ -822,12 +818,10 @@ private fun ExpressiveBugReportContent(
                             coroutineScope.launch {
                                 try {
                                     val attachmentInfo = attachmentUri?.let { uri ->
-                                        val name = com.example.util.FeedbackSubmissionManager.getFileDisplayName(context, uri)
-                                        val size = com.example.util.FeedbackSubmissionManager.getFileSizeFormatted(context, uri)
-                                        val type = if (com.example.util.FeedbackSubmissionManager.isMediaVideo(context, uri)) "Video Recording" else "Screenshot"
-                                        "- **$type**: `$name`${if (size.isNotBlank()) " ($size)" else ""}"
+                                        com.example.util.FeedbackSubmissionManager.formatAttachment(context, uri, includeGitHubHint = false)
                                     }
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatBugReportMarkdown(
+                                        context = context,
                                         title = bugTitle,
                                         description = bugDescription,
                                         steps = stepsToReproduce.toList(),
@@ -851,7 +845,7 @@ private fun ExpressiveBugReportContent(
                                     )
                                     com.example.util.FeedbackSubmissionManager.shareOrExportFeedback(
                                         context = context,
-                                        title = "[Cobalt Bug Report] $bugTitle",
+                                        title = context.getString(R.string.feedback_export_bug_title, bugTitle),
                                         content = markdown,
                                         fileName = "cobalt_bug_report.md",
                                         attachmentUri = attachmentUri
@@ -896,7 +890,7 @@ private fun ExpressiveFeatureRequestContent(
     var problemStatement by remember { mutableStateOf("") }
     var proposedSolution by remember { mutableStateOf("") }
     var alternativesConsidered by remember { mutableStateOf("") }
-    var selectedPriority by remember { mutableStateOf("Important") }
+    var selectedPriority by remember { mutableStateOf(FeedbackPriority.Important) }
     var userConsent by remember { mutableStateOf(true) }
 
     var isSubmitting by remember { mutableStateOf(false) }
@@ -1072,16 +1066,15 @@ private fun ExpressiveFeatureRequestContent(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                val priorityList = remember { listOf("Nice to Have", "Important", "Critical") }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    priorityList.forEach { priority ->
+                    FeedbackPriority.entries.forEach { priority ->
                         val isSelected = selectedPriority == priority
                         val chipColor = when (priority) {
-                            "Critical" -> MaterialTheme.colorScheme.error
-                            "Important" -> MaterialTheme.colorScheme.primary
+                            FeedbackPriority.Critical -> MaterialTheme.colorScheme.error
+                            FeedbackPriority.Important -> MaterialTheme.colorScheme.primary
                             else -> com.example.ui.theme.SuccessGreen
                         }
 
@@ -1090,11 +1083,7 @@ private fun ExpressiveFeatureRequestContent(
                             onClick = { selectedPriority = priority },
                             label = {
                                 Text(
-                                    text = stringResource(when (priority) {
-                                        "Critical" -> R.string.feedback_ui_priority_critical
-                                        "Important" -> R.string.feedback_ui_priority_important
-                                        else -> R.string.feedback_ui_priority_optional
-                                    }),
+                                    text = stringResource(priority.label),
                                     style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -1225,10 +1214,11 @@ private fun ExpressiveFeatureRequestContent(
                             coroutineScope.launch {
                                 try {
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatFeatureRequestMarkdown(
+                                        context = context,
                                         title = featureTitle,
                                         problemStatement = problemStatement,
                                         proposedSolution = proposedSolution,
-                                        priority = selectedPriority,
+                                        priority = context.getString(selectedPriority.label),
                                         userEmail = envReport.userEmail,
                                         deviceModel = envReport.deviceModel,
                                         osVersion = envReport.osVersion,
@@ -1239,7 +1229,7 @@ private fun ExpressiveFeatureRequestContent(
                                         title = featureTitle,
                                         problemStatement = problemStatement,
                                         proposedSolution = proposedSolution,
-                                        priority = selectedPriority,
+                                        priority = selectedPriority.storedValue,
                                         userConsent = userConsent,
                                         userEmail = envReport.userEmail,
                                         userId = envReport.userId,
@@ -1249,7 +1239,7 @@ private fun ExpressiveFeatureRequestContent(
                                     )
                                     com.example.util.FeedbackSubmissionManager.launchGitHubIssue(
                                         context = context,
-                                        title = "[Feature]: $featureTitle",
+                                        title = context.getString(R.string.feedback_issue_feature_title, featureTitle),
                                         body = markdown,
                                         labels = "enhancement"
                                     )
@@ -1290,10 +1280,11 @@ private fun ExpressiveFeatureRequestContent(
                             coroutineScope.launch {
                                 try {
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatFeatureRequestMarkdown(
+                                        context = context,
                                         title = featureTitle,
                                         problemStatement = problemStatement,
                                         proposedSolution = proposedSolution,
-                                        priority = selectedPriority,
+                                        priority = context.getString(selectedPriority.label),
                                         userEmail = envReport.userEmail,
                                         deviceModel = envReport.deviceModel,
                                         osVersion = envReport.osVersion,
@@ -1304,7 +1295,7 @@ private fun ExpressiveFeatureRequestContent(
                                         title = featureTitle,
                                         problemStatement = problemStatement,
                                         proposedSolution = proposedSolution,
-                                        priority = selectedPriority,
+                                        priority = selectedPriority.storedValue,
                                         userConsent = userConsent,
                                         userEmail = envReport.userEmail,
                                         userId = envReport.userId,
@@ -1314,7 +1305,7 @@ private fun ExpressiveFeatureRequestContent(
                                     )
                                     com.example.util.FeedbackSubmissionManager.launchEmailClient(
                                         context = context,
-                                        subject = "[Cobalt Feature Request] $featureTitle",
+                                        subject = context.getString(R.string.feedback_export_feature_title, featureTitle),
                                         body = markdown
                                     )
                                     submitSuccess = true
@@ -1347,10 +1338,11 @@ private fun ExpressiveFeatureRequestContent(
                             coroutineScope.launch {
                                 try {
                                     val markdown = com.example.util.FeedbackSubmissionManager.formatFeatureRequestMarkdown(
+                                        context = context,
                                         title = featureTitle,
                                         problemStatement = problemStatement,
                                         proposedSolution = proposedSolution,
-                                        priority = selectedPriority,
+                                        priority = context.getString(selectedPriority.label),
                                         userEmail = envReport.userEmail,
                                         deviceModel = envReport.deviceModel,
                                         osVersion = envReport.osVersion,
@@ -1361,7 +1353,7 @@ private fun ExpressiveFeatureRequestContent(
                                         title = featureTitle,
                                         problemStatement = problemStatement,
                                         proposedSolution = proposedSolution,
-                                        priority = selectedPriority,
+                                        priority = selectedPriority.storedValue,
                                         userConsent = userConsent,
                                         userEmail = envReport.userEmail,
                                         userId = envReport.userId,
@@ -1371,7 +1363,7 @@ private fun ExpressiveFeatureRequestContent(
                                     )
                                     com.example.util.FeedbackSubmissionManager.shareOrExportFeedback(
                                         context = context,
-                                        title = "[Cobalt Feature Request] $featureTitle",
+                                        title = context.getString(R.string.feedback_export_feature_title, featureTitle),
                                         content = markdown,
                                         fileName = "cobalt_feature_request.md"
                                     )
@@ -1397,4 +1389,10 @@ private fun ExpressiveFeatureRequestContent(
 
         }
     }
+}
+
+private enum class FeedbackPriority(val storedValue: String, @param:androidx.annotation.StringRes val label: Int) {
+    Optional("Nice to Have", R.string.feedback_ui_priority_optional),
+    Important("Important", R.string.feedback_ui_priority_important),
+    Critical("Critical", R.string.feedback_ui_priority_critical)
 }

@@ -19,7 +19,7 @@ class SurveyResponseTest {
         val response = SurveyResponse.fromJson(SurveyResponse().toJson())
         assertNull(response.overall)
         assertNull(response.recommendation)
-        val text = FeedbackSubmissionManager.formatSurveyEmail(response, "device", "OS", "2.2.3")
+        val text = FeedbackSubmissionManager.formatSurveyEmail(context, response, "device", "OS", "2.2.3")
         assertEquals(6, Regex("^[1-6]\\.", RegexOption.MULTILINE).findAll(text).count())
         assertFalse(text.contains("Loving It"))
         assertFalse(text.contains("10 out of 10"))
@@ -35,7 +35,7 @@ class SurveyResponseTest {
         val response = SurveyResponse("Mixed", listOf("Notes / Markdown", "Links"),
             "Update / migration trouble", "Storage / migration", "Expected my note to open", 1, reactionScore = 1)
         assertEquals(response, SurveyResponse.fromJson(response.toJson()))
-        val text = FeedbackSubmissionManager.formatSurveyEmail(response, "device", "OS", "2.2.3")
+        val text = FeedbackSubmissionManager.formatSurveyEmail(context, response, "device", "OS", "2.2.3")
         assertTrue(text.contains("1 out of 10"))
         assertTrue(text.contains("Notes / Markdown, Links"))
         assertTrue(text.contains("Expected my note to open"))
@@ -46,7 +46,7 @@ class SurveyResponseTest {
         val capture = object : android.content.ContextWrapper(context) {
             override fun startActivity(intent: Intent) { launched = intent }
         }
-        val text = FeedbackSubmissionManager.formatSurveyEmail(
+        val text = FeedbackSubmissionManager.formatSurveyEmail(context,
             SurveyResponse(details = "Unicode 😀 & symbols +, plus a second line\nSecond line"), "Pixel", "17", "2.2.3")
         assertTrue(FeedbackSubmissionManager.launchSurveyEmail(capture, "2.2.3", text))
         val intent = requireNotNull(launched)
