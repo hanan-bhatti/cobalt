@@ -1,6 +1,7 @@
 package com.example.backup
 
 import android.content.Context
+import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
@@ -27,9 +28,19 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
         type = if (type == SavedItemType.CODE) SavedItemType.CODE else SavedItemType.TEXT,
         content = "", folders = folders, timestamp = 0, updatedAt = System.currentTimeMillis())
 
+    private fun draftTitle(title: String) = context.getString(R.string.backup_draft_title, title)
+
+    private fun quickDraftTitle(title: String) = draftTitle(title.ifBlank {
+        context.getString(R.string.backup_draft_quick_note)
+    })
+
+    private fun sectionDraftTitle(title: String) = context.getString(R.string.backup_section_draft_title,
+        title.ifBlank { context.getString(R.string.backup_draft_note) })
+
     /** Immutable body references plus live journal revisions; cursor movement is not a content change. */
     suspend fun fingerprint(selection: BackupSelection): String? = try {
         NoteWriteLock.mutex.withLock {
+            // Keep the existing hash input stable across releases and app locales.
             val parts = sortedMapOf<String, String>()
             for (entry in CaptureDraftRecovery(context, database).list()) {
                 val item = draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type)
@@ -64,15 +75,15 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
     suspend fun inventoryItems(): List<SavedItem> = NoteWriteLock.mutex.withLock {
         buildList {
             for (entry in CaptureDraftRecovery(context, database).list()) {
-                add(draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type))
+                add(draftItem("capture:${entry.id}", draftTitle(entry.title), entry.folders, entry.type))
             }
             val quick = context.getSharedPreferences("quick_note_reference", Context.MODE_PRIVATE)
-            if (quick.getString("hash", null) != null) add(draftItem("quick", "Quick Note (draft)", emptyList()))
+            if (quick.getString("hash", null) != null) add(draftItem("quick", quickDraftTitle(""), emptyList()))
             for ((id, value) in context.getSharedPreferences("note_section_drafts", Context.MODE_PRIVATE).all) {
                 if (value !is String) continue
                 val original = database.savedItemDao().getItemById(id)?.toDomainModel()
                 if (original?.isDeleted == true) continue
-                add(draftItem("section:$id", original?.title.orEmpty().ifBlank { "Note" } + " (section draft)", original?.folders.orEmpty()))
+                add(draftItem("section:$id", sectionDraftTitle(original?.title.orEmpty()), original?.folders.orEmpty()))
             }
         }
     }
@@ -107,7 +118,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
             NoteWriteLock.mutex.withLock {
                 val recovery = CaptureDraftRecovery(context, database)
                 for (entry in recovery.list()) {
-                    val draft = draftItem("capture:${entry.id}", entry.title + " (draft)", entry.folders, entry.type)
+                    val draft = draftItem("capture:${entry.id}", draftTitle(entry.title), entry.folders, entry.type)
                     if (!selection.includes(draft)) continue
                     if (entry.problem) { recordFailure(draft); continue }
                     try { recovery.copyForBackup(entry) { source -> capture(draft, BackupSourceInputStream(source, "draft")) } }
@@ -120,7 +131,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
                 val store = PrivateMarkdownStore(context, database = database)
                 val quick = context.getSharedPreferences("quick_note_reference", Context.MODE_PRIVATE)
                 quick.getString("hash", null)?.let { hash ->
-                    val draft = draftItem("quick", quick.getString("title", "").orEmpty().ifBlank { "Quick Note" } + " (draft)", emptyList())
+                    val draft = draftItem("quick", quickDraftTitle(quick.getString("title", null).orEmpty()), emptyList())
                     if (selection.includes(draft)) try { capture(draft, open { store.open("quick-note-draft", hash) }) }
                     catch (failure: BackupSourceException) { recordFailure(draft) }
                 }
@@ -128,7 +139,7 @@ class BackupDrafts(private val context: Context, private val database: AppDataba
                 for ((id, value) in sections.all) if (value is String) {
                     val original = database.savedItemDao().getItemById(id)?.toDomainModel()
                     if (original?.isDeleted == true) continue
-                    val draft = draftItem("section:$id", original?.title.orEmpty().ifBlank { "Note" } + " (section draft)", original?.folders.orEmpty())
+                    val draft = draftItem("section:$id", sectionDraftTitle(original?.title.orEmpty()), original?.folders.orEmpty())
                     if (selection.includes(draft)) try { capture(draft, open { store.open("section-draft:$id", JSONObject(value).getString("hash")) }) }
                     catch (failure: BackupSourceException) { recordFailure(draft) }
                 }

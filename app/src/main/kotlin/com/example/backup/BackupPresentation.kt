@@ -97,7 +97,7 @@ internal fun backupOperationLabel(context: android.content.Context, operation: S
         "Saving backup protection" -> com.example.R.string.backup_operation_saving_backup_protection
         "Unlocking automatic backup" -> com.example.R.string.backup_operation_unlocking_automatic_backup
         "Unlocking backup" -> com.example.R.string.backup_operation_unlocking_backup
-        else -> return operation
+        else -> com.example.R.string.notification_backup_running
     }
     return context.getString(label)
 }
@@ -152,7 +152,7 @@ internal fun backupPhaseLabel(context: android.content.Context, phase: String): 
         "Verifying saved files" -> com.example.R.string.backup_phase_verifying_saved_files
         "Waiting for Wi-Fi" -> com.example.R.string.backup_phase_waiting_for_wi_fi
         "Waiting for a connection" -> com.example.R.string.backup_phase_waiting_for_a_connection
-        else -> return phase
+        else -> com.example.R.string.backup_preparing
     }
     return context.getString(label)
 }
@@ -160,7 +160,7 @@ internal fun backupPhaseLabel(context: android.content.Context, phase: String): 
 internal fun backupDestinationLabel(context: android.content.Context, destination: String): String = when (destination) {
     "Device folder" -> context.getString(com.example.R.string.backup_destination_device)
     "Cloud storage" -> context.getString(com.example.R.string.backup_destination_cloud)
-    else -> destination
+    else -> context.getString(com.example.R.string.backup_destination_generic)
 }
 
 @androidx.annotation.StringRes

@@ -426,4 +426,9 @@ Keep this outside your backup folder and phone.
     <string name="backup_section_folders">Folders</string>
     <string name="backup_section_extras">Extras</string>
     <string name="backup_section_preferences">Preferences</string>
+    <string name="backup_draft_title">%1$s (draft)</string>
+    <string name="backup_section_draft_title">%1$s (section draft)</string>
+    <string name="backup_draft_quick_note">Quick Note</string>
+    <string name="backup_draft_note">Note</string>
+    <string name="backup_destination_generic">Save location</string>
 </resources>

@@ -40,8 +40,8 @@ class BackupStorageException private constructor(
 
     internal val isCloudFailure: Boolean get() = httpStatus != null
 
-    internal fun displayMessage(context: Context): String {
-        val text = messageResource?.let { context.getString(it) } ?: message.orEmpty()
+    internal fun displayMessage(context: Context): String? {
+        val text = messageResource?.let { context.getString(it) } ?: return null
         return if (httpStatus != null) {
             context.getString(R.string.backup_storage_http_details, text, httpStatus, httpMethod.orEmpty())
         } else text
@@ -72,8 +72,9 @@ internal fun isBackupStorageFull(failure: Throwable): Boolean =
 
 internal fun backupFailureMessage(context: Context, failure: Throwable, restoring: Boolean = false): String {
     if (isBackupStorageFull(failure)) return if (restoring) context.getString(R.string.backup_error_device_full) else context.getString(R.string.backup_error_destination_full)
+    val fallback = if (restoring) R.string.backup_error_restore_fallback else R.string.backup_error_fallback
     return when (failure) {
-        is BackupStorageException -> failure.displayMessage(context)
+        is BackupStorageException -> failure.displayMessage(context) ?: context.getString(fallback)
         is BackupFormatException -> context.getString(failure.messageResource)
         is BackupStateException -> context.getString(failure.messageResource)
         is GeneralSecurityException -> context.getString(R.string.backup_error_verify_backup)
@@ -83,10 +84,7 @@ internal fun backupFailureMessage(context: Context, failure: Throwable, restorin
         is javax.net.ssl.SSLException -> context.getString(R.string.backup_error_certificate)
         is java.io.InterruptedIOException -> if (restoring) context.getString(R.string.backup_error_restore_interrupted) else context.getString(R.string.backup_error_interrupted)
         is SecurityException -> context.getString(R.string.backup_error_access)
-        else -> failure.message?.takeIf {
-            it.length <= 240 && it !in setOf("Failed requirement.", "Check failed.") &&
-                !it.contains(Regex("https?://|content://|file://|/data/|/cache/|/storage/|/sdcard/"))
-        } ?: if (restoring) context.getString(R.string.backup_error_restore_fallback) else context.getString(R.string.backup_error_fallback)
+        else -> context.getString(fallback)
     }
 }
 
