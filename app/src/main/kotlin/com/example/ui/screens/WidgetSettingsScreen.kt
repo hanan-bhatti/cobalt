@@ -287,10 +287,10 @@ fun WidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
                             }
                         }
                     }, enabled = !saving && !pendingPin && (folder != null || configurationId == null && !creating), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (configurationId != null) "Save widget" else if (!creating) "Add another Folio" else "Add to home screen")
+                        Text(if (configurationId != null) stringResource(R.string.widget_copy_save) else if (!creating) stringResource(R.string.widget_copy_add_another) else stringResource(R.string.widget_copy_add_home))
                     }
                     if (configurationId != null || creating) Text(
-                        if (configurationId != null) "Save to apply your choices. Back keeps the current widget settings." else "Confirm placement in your launcher’s dialog.",
+                        if (configurationId != null) stringResource(R.string.widget_copy_save_hint) else stringResource(R.string.widget_copy_placement_hint),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text(stringResource(R.string.widget_settings_screen_cancel_new_widget)) }
                 } else {
@@ -388,7 +388,7 @@ private fun FolioFolderPicker(folders: List<CustomFolderEntity>, items: List<Sav
                         }
                     }
                 }
-                if (filtered.isEmpty()) item { Text(if (folders.isEmpty()) "Create a folder for your first Folio." else "No matching folders.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+                if (filtered.isEmpty()) item { Text(if (folders.isEmpty()) stringResource(R.string.widget_copy_no_folders) else stringResource(R.string.widget_copy_no_matching_folders), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
             }
             if (awaiting != null) LinearProgressIndicator(Modifier.fillMaxWidth())
             else if (creating) InlineNewFolderCreator(onAddFolder = { name, icon -> awaiting = name; createError = false; onCreate(name, icon) }, onCancel = { creating = false }, existingFolders = folders.map { it.name })
@@ -412,7 +412,7 @@ private fun ScreeningGalleryPreview(entry: ScreeningWidgetEntry) {
         }
     }
     Box(Modifier.widthIn(max = 336.dp).fillMaxWidth().aspectRatio(336f / 264f), contentAlignment = Alignment.Center) {
-        bitmap?.let { Image(it, "Screening Card preview", Modifier.fillMaxSize()) }
+        bitmap?.let { Image(it, stringResource(R.string.widget_copy_screening_preview), Modifier.fillMaxSize()) }
             ?: SkeletonBox(Modifier.fillMaxSize(), RoundedCornerShape(28.dp))
     }
 }

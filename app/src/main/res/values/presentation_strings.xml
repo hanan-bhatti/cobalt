@@ -1341,4 +1341,12 @@
     <string name="media_rating_out_of_ten">%1$.1f / 10</string>
     <string name="media_rating_star">★ %1$.1f</string>
     <string name="media_rating_search_star">⭐ %1$.1f</string>
+    <string name="widget_copy_save">Save widget</string>
+    <string name="widget_copy_add_another">Add another Folio</string>
+    <string name="widget_copy_add_home">Add to home screen</string>
+    <string name="widget_copy_save_hint">Save to apply your choices.</string>
+    <string name="widget_copy_placement_hint">Confirm placement in your launcher.</string>
+    <string name="widget_copy_no_folders">Create a folder for your first Folio.</string>
+    <string name="widget_copy_no_matching_folders">No matching folders.</string>
+    <string name="widget_copy_screening_preview">Screening card preview</string>
 </resources>
