@@ -291,7 +291,7 @@ fun AudioRecorderComponent(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(id = if (isRecording) R.drawable.ic_custom_stop else R.drawable.ic_custom_voice),
-                        contentDescription = if (isRecording) "Stop recording" else "Start recording",
+                        contentDescription = if (isRecording) stringResource(R.string.audio_record_stop) else stringResource(R.string.audio_record_start),
                         modifier = Modifier.size(19.dp)
                     )
                 }

@@ -1353,4 +1353,6 @@
     <string name="media_provider_buy">Buy</string>
     <string name="media_provider_rent">Rent</string>
     <string name="media_provider_ads">Stream with ads</string>
+    <string name="audio_record_stop">Stop recording</string>
+    <string name="audio_record_start">Start recording</string>
 </resources>
