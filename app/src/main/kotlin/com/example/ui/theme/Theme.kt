@@ -34,7 +34,8 @@
  import androidx.compose.ui.graphics.Color
  import androidx.compose.ui.platform.LocalContext
  import com.materialkolor.PaletteStyle
- import com.materialkolor.dynamicColorScheme
+ import com.materialkolor.dynamiccolor.ColorSpec
+ import com.materialkolor.material3.dynamicColorScheme
 
  val LocalIsDarkTheme = staticCompositionLocalOf { false }
  val LocalColorTheme = staticCompositionLocalOf { AppColorTheme.CLASSIC_ORANGE }
@@ -230,6 +231,7 @@
                  seedColor = extractWallpaperSeed(context),
                  isDark = darkTheme,
                  style = style,
+                 specVersion = ColorSpec.SpecVersion.SPEC_2026,
              )
          }
      }

@@ -905,23 +905,12 @@ private fun ColorPaletteSelectorRow(
         compact = true,
         modifier = Modifier.testTag("color_palette_row"),
         trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SplitCircleColorSwatch(
-                    topColor = activeScheme.primary,
-                    bottomLeftColor = activeScheme.primaryContainer,
-                    bottomRightColor = activeScheme.secondary,
-                    modifier = Modifier.size(32.dp),
-                )
-                Icon(
-                    painter = painterResource(R.drawable.ic_custom_chevron_right),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            SplitCircleColorSwatch(
+                topColor = activeScheme.primary,
+                bottomLeftColor = activeScheme.primaryContainer,
+                bottomRightColor = activeScheme.secondary,
+                modifier = Modifier.size(32.dp),
+            )
         },
     )
 }
@@ -967,9 +956,9 @@ fun ColorPaletteBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -995,7 +984,7 @@ fun ColorPaletteBottomSheet(
                                                 .fillMaxWidth()
                                                 .height(5.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)),
+                                                .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)),
                                         )
                                     }
                                     Box(
@@ -1010,10 +999,10 @@ fun ColorPaletteBottomSheet(
                                         .fillMaxWidth(0.76f)
                                         .height(10.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)),
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)),
                                 )
                                 WireframeCurlyLine(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                     modifier = Modifier
                                         .fillMaxWidth(0.9f)
                                         .height(6.dp),
@@ -1024,14 +1013,14 @@ fun ColorPaletteBottomSheet(
                                             .width(48.dp)
                                             .height(16.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                            .background(MaterialTheme.colorScheme.secondary),
                                     )
                                     Box(
                                         modifier = Modifier
                                             .width(38.dp)
                                             .height(16.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.tertiaryContainer),
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
                                     )
                                 }
                             }
