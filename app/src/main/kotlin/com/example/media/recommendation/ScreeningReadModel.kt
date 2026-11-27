@@ -62,7 +62,7 @@ class ScreeningReadModel private constructor(context: Context) {
                 }
                 requests.flatMapLatest {
                     combine(media, store.changes) { items, _ -> items }
-                        .catch { mutableState.update { state -> state.copy(error = "Couldn't refresh Screening. Your saved view is still available.") } }
+                        .catch { mutableState.update { state -> state.copy(error = app.getString(com.example.R.string.screening_refresh_failed)) } }
                 }.collectLatest { items ->
                     try {
                         val now = System.currentTimeMillis()
@@ -75,10 +75,10 @@ class ScreeningReadModel private constructor(context: Context) {
                                 .forEach { com.example.widget.ScreeningArtworkCache.cached(app, it) }
                         }
                     } catch (cancel: CancellationException) { throw cancel }
-                    catch (_: Exception) { mutableState.update { it.copy(error = "Couldn't refresh Screening. Your saved view is still available.") } }
+                    catch (_: Exception) { mutableState.update { it.copy(error = app.getString(com.example.R.string.screening_refresh_failed)) } }
                 }
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { mutableState.update { it.copy(error = "Couldn't refresh Screening. Your saved view is still available.") } }
+            catch (_: Exception) { mutableState.update { it.copy(error = app.getString(com.example.R.string.screening_refresh_failed)) } }
             finally { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         }
         scope.launch {

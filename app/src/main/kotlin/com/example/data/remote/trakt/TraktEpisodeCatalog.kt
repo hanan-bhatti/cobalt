@@ -21,11 +21,11 @@ internal object TraktEpisodeCatalog {
         val cached = dao.season(item.id, season)
         val id = item.traktId?.takeIf { it > 0 }
         val tmdb = item.tmdbId?.takeIf { it > 0 }
-        require(id != null || tmdb != null) { "This show has no catalogue identity" }
+        require(id != null || tmdb != null) { context.getString(com.example.R.string.trakt_episodes_catalogue_missing) }
         val auth = TraktAuthManager.getInstance(context)
         if (auth.hasValidToken()) try { auth.refreshAccessTokenIfNeeded() }
         catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-        catch (error: Exception) { if (cached.isEmpty()) throw error else return@withContext "Showing saved episodes. Refresh when connected." }
+        catch (error: Exception) { if (cached.isEmpty()) throw error else return@withContext context.getString(com.example.R.string.trakt_episodes_saved) }
         // Saved rows display immediately; each active season refreshes silently.
         run {
             val key = com.example.util.SecretPreferences(context.getSharedPreferences("cobalt_prefs", 0), "cobalt_prefs").get("tmdb_api_key").orEmpty()
@@ -40,8 +40,8 @@ internal object TraktEpisodeCatalog {
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (_: Exception) { null } else null
             if (traktRows == null && tmdbRows == null) {
-                if (cached.isEmpty()) throw java.io.IOException("Episode providers are unavailable")
-                return@withContext "Showing saved episodes. Refresh when connected."
+                if (cached.isEmpty()) throw java.io.IOException(context.getString(com.example.R.string.trakt_episodes_providers_unavailable))
+                return@withContext context.getString(com.example.R.string.trakt_episodes_saved)
             }
             val episodes = (traktRows.orEmpty().map { it.number } + tmdbRows.orEmpty().map { it.episodeNumber }).distinct().sorted().map { number ->
                 val t = traktRows?.firstOrNull { it.number == number }
@@ -67,6 +67,6 @@ internal object TraktEpisodeCatalog {
             }
             null
         } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-        catch (_: Exception) { "Couldn’t refresh playback progress. Saved episode details are available." }
+        catch (_: Exception) { context.getString(com.example.R.string.trakt_episodes_progress_unavailable) }
     }
 }

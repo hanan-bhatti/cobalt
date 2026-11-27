@@ -1247,9 +1247,9 @@ fun LinkCapturePage(
 
             if (linkEvaluation != null && linkEvaluation.type != com.example.links.LinkRulesConfig.LinkHierarchyType.NONE) {
                 val bannerNotice = when (linkEvaluation.type) {
-                    com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> "This link is already saved in your library"
-                    com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> "You already have an inner page saved from this site"
-                    com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> "The main website for this link is already in your library"
+                    com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_exact_duplicate)
+                    com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_child)
+                    com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_parent)
                     else -> ""
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -3109,9 +3109,9 @@ fun CaptureScreen(
 
                     if (linkEvaluation != null && linkEvaluation.type != com.example.links.LinkRulesConfig.LinkHierarchyType.NONE) {
                         val bannerNotice = when (linkEvaluation.type) {
-                            com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> "This link is already saved in your library"
-                            com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> "You already have an inner page saved from this site"
-                            com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> "The main website for this link is already in your library"
+                            com.example.links.LinkRulesConfig.LinkHierarchyType.EXACT_MATCH -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_exact_duplicate)
+                            com.example.links.LinkRulesConfig.LinkHierarchyType.CHILD_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_child)
+                            com.example.links.LinkRulesConfig.LinkHierarchyType.PARENT_EXISTS -> androidx.compose.ui.res.stringResource(com.example.R.string.link_capture_existing_parent)
                             else -> ""
                         }
                         if (bannerNotice.isNotEmpty()) {

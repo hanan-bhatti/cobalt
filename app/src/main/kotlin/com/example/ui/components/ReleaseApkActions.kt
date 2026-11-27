@@ -40,7 +40,7 @@ fun ReleaseApkActions(
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (failure: Exception) {
                         error = (failure as? IllegalStateException)?.message
-                            ?: "Could not confirm this APK. Refresh the release and try again."
+                            ?: context.getString(com.example.R.string.release_apk_confirm_failed)
                     }
                     finally { busy = false }
                 }

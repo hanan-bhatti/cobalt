@@ -61,7 +61,7 @@ internal fun rememberFabImageAction(viewModel: CobaltViewModel): () -> Unit {
         override fun createIntent(context: android.content.Context, input: android.net.Uri): android.content.Intent =
             super.createIntent(context, input).apply {
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                clipData = android.content.ClipData.newRawUri("Camera capture", input)
+                clipData = android.content.ClipData.newRawUri(context.getString(com.example.R.string.clipboard_camera_capture), input)
             }
     } }
     val camera = rememberLauncherForActivityResult(cameraContract) { success ->
@@ -75,12 +75,12 @@ internal fun rememberFabImageAction(viewModel: CobaltViewModel): () -> Unit {
             } else scope.launch(Dispatchers.IO) { File(path).delete() }
         }
     }
-    if (visible) FabActionSheet("Add image", listOf(
-        RadialMenuItem(R.drawable.ic_custom_image, "Choose from gallery", MaterialTheme.colorScheme.primary) {
+    if (visible) FabActionSheet(context.getString(com.example.R.string.capture_sheet_add_image), listOf(
+        RadialMenuItem(R.drawable.ic_custom_image, context.getString(com.example.R.string.capture_sheet_choose_gallery), MaterialTheme.colorScheme.primary) {
             try { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             catch (_: Exception) { Toast.makeText(context, com.example.R.string.toast_fab_capture_sheets_the_image_picker_is_unavailable_try_sharing_an, Toast.LENGTH_LONG).show() }
         },
-        RadialMenuItem(R.drawable.ic_capture_camera, "Take photo", MaterialTheme.colorScheme.primary) {
+        RadialMenuItem(R.drawable.ic_capture_camera, context.getString(com.example.R.string.capture_sheet_take_photo), MaterialTheme.colorScheme.primary) {
             scope.launch {
                 try {
                     val uri = withContext(Dispatchers.IO) {

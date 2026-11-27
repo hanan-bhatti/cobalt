@@ -426,7 +426,7 @@ class TraktAuthManager(
                                 } else {
                                     val errStr = response.errorBody()?.string() ?: "Empty body"
                                     Log.e(TAG, "Device token returned 200 OK but token body is empty or invalid: $errStr")
-                                    _deviceAuthState.value = TraktDeviceAuthState.Error("Failed to parse Trakt token response.")
+                                    _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_parse_failed))
                                     return@launch
                                 }
                             }
@@ -442,7 +442,7 @@ class TraktAuthManager(
                             }
                             404 -> {
                                 Log.e(TAG, "Device token poll #$pollCount: 404 (Not Found). Device code invalid or not recognized.")
-                                _deviceAuthState.value = TraktDeviceAuthState.Error("Device activation code was not found. Please try again.")
+                                _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_activation_not_found))
                                 return@launch
                             }
                             409 -> {
@@ -453,18 +453,18 @@ class TraktAuthManager(
                                     _deviceAuthState.value = TraktDeviceAuthState.Idle
                                     return@launch
                                 } else {
-                                    _deviceAuthState.value = TraktDeviceAuthState.Error("Activation code has already been used. Please try again.")
+                                    _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_activation_used))
                                     return@launch
                                 }
                             }
                             410 -> {
                                 Log.e(TAG, "Device token poll #$pollCount: 410 (Gone). Activation code expired.")
-                                _deviceAuthState.value = TraktDeviceAuthState.Error("Activation code expired. Please try again.")
+                                _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_activation_expired))
                                 return@launch
                             }
                             418 -> {
                                 Log.e(TAG, "Device token poll #$pollCount: 418 (Denied). User denied authorization.")
-                                _deviceAuthState.value = TraktDeviceAuthState.Error("Authorization was denied on Trakt.")
+                                _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_denied))
                                 return@launch
                             }
                             429 -> {
@@ -483,7 +483,7 @@ class TraktAuthManager(
                 }
 
                 if (!isSessionInvalid(currentEpoch)) {
-                    _deviceAuthState.value = TraktDeviceAuthState.Error("Verification timed out. Please try again.")
+                    _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_verification_timeout))
                 }
             } catch (e: CancellationException) {
                 Log.d(TAG, "Device auth job cancelled normally.")
@@ -491,7 +491,7 @@ class TraktAuthManager(
             } catch (e: Exception) {
                 if (!isSessionInvalid(currentEpoch)) {
                     Log.e(TAG, "Failed device authorization flow: ${e.message}", e)
-                    _deviceAuthState.value = TraktDeviceAuthState.Error(e.localizedMessage ?: "Failed to connect to Trakt.")
+                    _deviceAuthState.value = TraktDeviceAuthState.Error(e.localizedMessage ?: context.getString(com.example.R.string.trakt_auth_connection_failed))
                 }
             }
         }
@@ -600,31 +600,31 @@ class TraktAuthManager(
 
         if (error != null) {
             val userMsg = if (error == "access_denied") {
-                "Authorization was cancelled or denied on Trakt."
+                context.getString(com.example.R.string.trakt_auth_canceled)
             } else {
-                errorDescription ?: "Trakt authorization error: $error"
+                errorDescription ?: context.getString(com.example.R.string.trakt_auth_provider_error, error)
             }
             _deviceAuthState.value = TraktDeviceAuthState.Error(userMsg)
             return false
         }
 
         if (savedVerifier.isNullOrBlank() || savedState.isNullOrBlank()) {
-            _deviceAuthState.value = TraktDeviceAuthState.Error("No pending Trakt authorization request found.")
+            _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_no_pending_request))
             return false
         }
 
         if (System.currentTimeMillis() - savedTimestamp > PKCE_EXPIRATION_MS) {
-            _deviceAuthState.value = TraktDeviceAuthState.Error("Trakt authorization session expired. Please try again.")
+            _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_session_expired))
             return false
         }
 
         if (savedState != state) {
-            _deviceAuthState.value = TraktDeviceAuthState.Error("Invalid authorization state (possible CSRF). Authorization rejected.")
+            _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_invalid_state))
             return false
         }
 
         if (code.isNullOrBlank()) {
-            _deviceAuthState.value = TraktDeviceAuthState.Error("No authorization code received from Trakt.")
+            _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_no_code))
             return false
         }
 
@@ -683,19 +683,19 @@ class TraktAuthManager(
                     } else {
                         val errStr = response.errorBody()?.string() ?: "Empty body"
                         Log.e(TAG, "exchangeToken returned 200 OK but token body is empty: $errStr")
-                        _deviceAuthState.value = TraktDeviceAuthState.Error("Failed to parse Trakt token response.")
+                        _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_parse_failed))
                     }
                 } else {
                     val errStr = response.errorBody()?.string() ?: "HTTP ${response.code()}"
                     Log.e(TAG, "exchangeToken failed with HTTP ${response.code()}: $errStr")
-                    _deviceAuthState.value = TraktDeviceAuthState.Error("Trakt sign-in failed (${response.code()}). Please try again.")
+                    _deviceAuthState.value = TraktDeviceAuthState.Error(context.getString(com.example.R.string.trakt_auth_signin_http, response.code()))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (!isSessionInvalid(currentEpoch)) {
                     Log.e(TAG, "PKCE token exchange exception: ${e.message}", e)
-                    _deviceAuthState.value = TraktDeviceAuthState.Error(e.localizedMessage ?: "Failed to complete Trakt connection.")
+                    _deviceAuthState.value = TraktDeviceAuthState.Error(e.localizedMessage ?: context.getString(com.example.R.string.trakt_auth_connection_incomplete))
                 }
             }
         }

@@ -366,7 +366,7 @@ fun MovieShareBottomSheet(
                                 ShareActionRowItem(
                                     icon = painterResource(id = if (isDetailsCopied) R.drawable.ic_custom_copy_success else R.drawable.ic_custom_text),
                                     title = if (isDetailsCopied) stringResource(R.string.share_details_copied) else stringResource(R.string.share_copy_movie_details),
-                                    subtitle = "${item.title} synopsis & metadata",
+                                    subtitle = context.getString(com.example.R.string.share_movie_synopsis_metadata, item.title),
                                     trailing = if (isDetailsCopied) {
                                         {
                                             Icon(

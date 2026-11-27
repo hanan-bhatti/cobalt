@@ -67,7 +67,7 @@ internal fun HomePullSearchBar(
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     // Crossfade inside a fixed envelope: no AnimatedContent size transform can move the list.
                     if (editProgress < 1f) Text(
-                        if (ready) "Release to search" else "Pull to search",
+                        if (ready) androidx.compose.ui.res.stringResource(com.example.R.string.home_pull_search_release) else androidx.compose.ui.res.stringResource(com.example.R.string.home_pull_search_pull),
                         modifier = Modifier.graphicsLayer { alpha = 1f - editProgress },
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1
@@ -100,10 +100,10 @@ internal fun HomePullSearchBar(
                         .graphicsLayer { alpha = editProgress }, verticalAlignment = Alignment.CenterVertically) {
                         if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }, enabled = active,
                             modifier = Modifier.requiredSize(48.dp)) {
-                            Icon(painterResource(R.drawable.ic_custom_close), "Clear search", Modifier.size(20.dp))
+                            Icon(painterResource(R.drawable.ic_custom_close), androidx.compose.ui.res.stringResource(com.example.R.string.home_pull_search_clear), Modifier.size(20.dp))
                         }
                         IconButton(onClick = onClose, enabled = active, modifier = Modifier.requiredSize(48.dp)) {
-                            Icon(painterResource(R.drawable.ic_custom_chevron_up), "Close search", Modifier.size(24.dp))
+                            Icon(painterResource(R.drawable.ic_custom_chevron_up), androidx.compose.ui.res.stringResource(com.example.R.string.home_pull_search_close), Modifier.size(24.dp))
                         }
                     }
                 }
@@ -119,7 +119,7 @@ internal fun HomeRecentCapturesHeader(expanded: Boolean, onToggle: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.home_pull_search_bar_recent_captures), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
             Icon(painterResource(if (expanded) R.drawable.ic_custom_chevron_up else R.drawable.ic_custom_chevron_down),
-                if (expanded) "Collapse recent captures" else "Expand recent captures", Modifier.size(20.dp),
+                if (expanded) androidx.compose.ui.res.stringResource(com.example.R.string.home_recent_captures_collapse) else androidx.compose.ui.res.stringResource(com.example.R.string.home_recent_captures_expand), Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.secondary)
         }
     }

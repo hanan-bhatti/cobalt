@@ -274,7 +274,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                 LaunchedEffect(session, block.start) {
                     if (ready == null) try { ready = session.prepare(block) }
                     catch (cancel: CancellationException) { throw cancel }
-                    catch (_: Exception) { ready = PreparedNoteBlock("This part could not be read. The saved note is retained.", null) }
+                    catch (_: Exception) { ready = PreparedNoteBlock(context.getString(com.example.R.string.note_block_read_failed), null) }
                 }
                 val loaded = ready
                 val blockModifier = Modifier

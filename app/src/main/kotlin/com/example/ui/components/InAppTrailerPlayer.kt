@@ -120,7 +120,7 @@ private fun EmbeddedYouTubePlayer(videoId: String, onRetry: () -> Unit) {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = !YouTubeEmbed.allowNavigation(request.url, request.isForMainFrame)
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    if (request.isForMainFrame) failure = "Couldn’t load the trailer. Check your connection and retry."
+                    if (request.isForMainFrame) failure = context.getString(com.example.R.string.trailer_connection_failed)
                 }
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     rendererGone = true

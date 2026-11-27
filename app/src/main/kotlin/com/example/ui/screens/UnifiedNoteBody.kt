@@ -52,7 +52,7 @@ fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean,
                             failure = null
                         } catch (cancel: CancellationException) { throw cancel }
                         catch (error: Exception) {
-                            failure = "Could not save this change. The note and recovery draft are retained."
+                            failure = context.getString(com.example.R.string.note_write_preserved)
                             throw error
                         }
                 },
@@ -106,7 +106,7 @@ fun NoteDetailActions(
                         NoteExport.write(current, persistence.store, it) { cancellation.ensureActive() }
                     } ?: error("Destination unavailable")
                 } } catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { failureMessage = "Export failed. The selected file may be incomplete; the original note is retained." }
+                catch (_: Exception) { failureMessage = context.getString(com.example.R.string.note_export_preserved) }
                 finally { busy = false }
             }
         }
@@ -120,7 +120,7 @@ fun NoteDetailActions(
                     if (undo) change.before else change.after, historyDirection = if (undo) -1 else 1)
                 viewModel.showDetailItem(saved)
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { failureMessage = "Could not restore this saved version. Current note retained." }
+            catch (_: Exception) { failureMessage = context.getString(com.example.R.string.note_restore_preserved) }
             finally { busy = false }
         }
     }
@@ -167,7 +167,7 @@ fun NoteDetailActions(
                             }
                         }
                     } catch (cancel: CancellationException) { throw cancel }
-                    catch (_: Exception) { failureMessage = "Could not read the outline." }
+                    catch (_: Exception) { failureMessage = context.getString(com.example.R.string.note_outline_read_failed) }
                     finally { busy = false }
                 }
             },

@@ -336,13 +336,13 @@ fun VideoPlayer(
                     val errorMessage = when (playbackError?.errorCode) {
                         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
-                            "Network connection failed. Please verify your internet connection."
+                            androidx.compose.ui.res.stringResource(com.example.R.string.video_network_failed)
                         PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
-                            "Access denied or the saved media link has expired."
+                            androidx.compose.ui.res.stringResource(com.example.R.string.video_link_expired)
                         PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
-                            "Video file could not be found locally."
+                            androidx.compose.ui.res.stringResource(com.example.R.string.video_file_missing)
                         else ->
-                            "Unable to play video (${playbackError?.errorCodeName ?: "format error"}). Tap below to retry."
+                            androidx.compose.ui.res.stringResource(com.example.R.string.video_playback_retry_detail, playbackError?.errorCodeName ?: stringResource(R.string.video_format_error))
                     }
                     Text(
                         text = errorMessage,
