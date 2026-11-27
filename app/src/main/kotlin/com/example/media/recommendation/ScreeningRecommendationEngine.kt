@@ -59,7 +59,11 @@ data class ScreeningRecommendationReason(
     val quantity: Int? = null
 ) {
     fun text(context: Context): String {
-        val args = arguments.toTypedArray()
+        val args = arguments.mapIndexed { index, argument ->
+            if (label == R.string.screening_reason_genre && index == 0 && argument is String) {
+                ScreeningGenres.labelResource(argument)?.let { context.getString(it) } ?: argument
+            } else argument
+        }.toTypedArray()
         return if (quantity == null) context.getString(label, *args)
         else context.resources.getQuantityString(label, quantity, *args)
     }
@@ -198,7 +202,7 @@ object ScreeningRecommendationEngine {
             if (kind(item) == "movie" && item.runtime?.let { it in 1..100 } == true && !watching) features["short_pick"] = 3.0
             if (!watching && features.getValue("preference") >= 1.0) {
                 val leading = profile.genres.filter { it.key in item.genres && (it.weight ?: 0.0) > 0.0 }.maxByOrNull { it.weight ?: 0.0 }
-                if (leading != null) reason = ScreeningRecommendationReason(R.string.screening_reason_genre, listOf(leading.label.lowercase()))
+                if (leading != null) reason = ScreeningRecommendationReason(R.string.screening_reason_genre, listOf(leading.key))
             }
             val dueAfter = progress.paceDaysPerEpisode?.let { pace -> (pace * (progress.remaining ?: 1) + 2).coerceIn(5.0, 21.0) } ?: 7.0
             val question = when {

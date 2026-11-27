@@ -187,7 +187,9 @@ fun NoteUnlinkedFilesScreen(manager: NoteStorageManager, onBack: () -> Unit) {
                     },
                     onExport = {
                         exporting = copy
-                        val safeTitle = copy.title.filter { it.isLetterOrDigit() || it in " -_" }.take(60).ifBlank { "Recovered note" }
+                        val safeTitle = copy.title.filter { it.isLetterOrDigit() || it in " -_" }.take(60).ifBlank {
+                            context.getString(if (copy.media == null) R.string.unlinked_note_export_title else R.string.unlinked_file_export_title)
+                        }
                         val mime = if (copy.media == null) {
                             "text/markdown"
                         } else {

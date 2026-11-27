@@ -1,5 +1,7 @@
 package com.example.media.recommendation
 
+import androidx.annotation.StringRes
+import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import java.util.Locale
@@ -32,6 +34,40 @@ object ScreeningGenres {
 
     fun normalize(values: List<String>): List<String> = values.map(::key).filter(String::isNotBlank).distinct()
     fun label(key: String): String = key.replaceFirstChar { it.titlecase(Locale.ROOT) }
+
+    @StringRes
+    fun labelResource(genre: String): Int? = when (key(genre)) {
+        "action" -> R.string.screening_genre_action
+        "action & adventure" -> R.string.screening_genre_action_adventure
+        "adventure" -> R.string.screening_genre_adventure
+        "animation" -> R.string.screening_genre_animation
+        "comedy" -> R.string.screening_genre_comedy
+        "crime" -> R.string.screening_genre_crime
+        "documentary" -> R.string.screening_genre_documentary
+        "drama" -> R.string.screening_genre_drama
+        "family" -> R.string.screening_genre_family
+        "fantasy" -> R.string.screening_genre_fantasy
+        "history" -> R.string.screening_genre_history
+        "horror" -> R.string.screening_genre_horror
+        "kids" -> R.string.screening_genre_kids
+        "music" -> R.string.screening_genre_music
+        "mystery" -> R.string.screening_genre_mystery
+        "news" -> R.string.screening_genre_news
+        "reality" -> R.string.screening_genre_reality
+        "romance" -> R.string.screening_genre_romance
+        "science fiction" -> R.string.screening_genre_science_fiction
+        "sci-fi & fantasy" -> R.string.screening_genre_sci_fi_fantasy
+        "soap" -> R.string.screening_genre_soap
+        "sports" -> R.string.screening_genre_sports
+        "supernatural" -> R.string.screening_genre_supernatural
+        "talk" -> R.string.screening_genre_talk
+        "thriller" -> R.string.screening_genre_thriller
+        "tv movie" -> R.string.screening_genre_tv_movie
+        "war" -> R.string.screening_genre_war
+        "war & politics" -> R.string.screening_genre_war_politics
+        "western" -> R.string.screening_genre_western
+        else -> null
+    }
 
     fun overview(genres: List<ScreeningGenreTaste>, limit: Int = 5): ScreeningGenreOverview {
         val ordered = genres.sortedWith(compareByDescending<ScreeningGenreTaste> { it.weight != null }

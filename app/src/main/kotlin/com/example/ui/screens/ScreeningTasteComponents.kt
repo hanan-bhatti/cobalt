@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -41,9 +42,8 @@ import com.example.R
 import com.example.data.model.SavedItem
 import com.example.media.recommendation.*
 import com.example.widget.ScreeningSource
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
@@ -152,7 +152,7 @@ internal fun TasteGenreGroup(genres: List<ScreeningGenreTaste>, onGenre: (String
                 .padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(genre.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(tasteGenreLabel(genre.key), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(screeningDirectionLabel(genre.direction), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
                     Text(if (genre.titleCount == 0) stringResource(R.string.screening_genre_no_evidence) else pluralStringResource(R.plurals.screening_genre_title_count, genre.titleCount, genre.titleCount),
@@ -160,7 +160,7 @@ internal fun TasteGenreGroup(genres: List<ScreeningGenreTaste>, onGenre: (String
                     Icon(painterResource(R.drawable.ic_custom_chevron_right), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                 }
                 val evidenceDescription = pluralStringResource(
-                    R.plurals.screening_genre_evidence, genre.titleCount, genre.label, screeningDirectionLabel(genre.direction), genre.titleCount
+                    R.plurals.screening_genre_evidence, genre.titleCount, tasteGenreLabel(genre.key), screeningDirectionLabel(genre.direction), genre.titleCount
                 )
                 Canvas(Modifier.fillMaxWidth().height(8.dp).semantics {
                     contentDescription = evidenceDescription
@@ -447,8 +447,11 @@ internal fun tasteHistoryLabel(c: ScreeningHistoryChange): String = when (c.acti
 internal fun tastePoints(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)
 internal fun tasteSigned(value: Double): String = String.format(Locale.getDefault(), "%+.2f", if (value == 0.0) 0.0 else value)
 @Composable
-internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) stringResource(R.string.screening_date_unknown) else
-    Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+internal fun tasteDate(at: Long?): String = if (at == null || at <= 0) {
+    stringResource(R.string.screening_date_unknown)
+} else {
+    DateFormat.getDateInstance(DateFormat.MEDIUM, LocalConfiguration.current.locales[0]).format(Date(at))
+}
 @Composable
 internal fun tasteSurface(value: String): String = when (value) {
     "Saved personal rating" -> stringResource(R.string.screening_origin_rating)
@@ -463,9 +466,13 @@ internal fun tasteSurface(value: String): String = when (value) {
     else -> if (value.startsWith("Widget ")) stringResource(R.string.screening_history_widget_surface) else value
 }
 @Composable
+internal fun tasteGenreLabel(key: String): String =
+    ScreeningGenres.labelResource(key)?.let { stringResource(it) } ?: ScreeningGenres.label(key)
+
+@Composable
 internal fun tasteGenreSummary(values: List<String>): String {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val names = android.icu.text.ListFormatter.getInstance(locale).format(values.take(3).map(ScreeningGenres::label))
+    val locale = LocalConfiguration.current.locales[0]
+    val names = android.icu.text.ListFormatter.getInstance(locale).format(values.take(3).map { tasteGenreLabel(it) })
     val remaining = values.size - 3
     return if (remaining > 0) {
         pluralStringResource(R.plurals.screening_genre_summary_remaining, remaining, names, remaining)

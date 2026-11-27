@@ -441,4 +441,6 @@
     <string name="bookmark_export_file_name">cobalt-bookmarks-%1$s.html</string>
     <string name="note_migration_verify_failed">Note %1$s: verification or conversion failed. The original was kept.</string>
     <string name="note_migration_incomplete">Migration could not finish. Existing notes were kept.</string>
+    <string name="unlinked_note_export_title">Recovered note</string>
+    <string name="unlinked_file_export_title">Recovered file</string>
 </resources>
