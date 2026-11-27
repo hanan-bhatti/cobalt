@@ -28,6 +28,9 @@ import com.example.util.displayTitle
 import com.example.utils.DevicePerformance
 import com.example.ui.components.FloatingScrollPill
 import com.example.ui.components.HomeFilterBottomSheet
+import com.example.ui.components.kineticScrollCard
+import com.example.ui.components.rememberKineticGridScrollState
+import com.example.ui.components.rememberKineticListScrollState
 import com.example.ui.components.rememberLazyListScrollAdapter
 import com.example.ui.components.rememberLazyStaggeredGridScrollAdapter
 import dev.chrisbanes.haze.HazeState
@@ -245,9 +248,9 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val pullThreshold = with(density) { 72.dp.toPx() }
-    val maxPullOffset = with(density) { 140.dp.toPx() }
-    val searchSpace = 80.dp
+    val pullThreshold = with(density) { 58.dp.toPx() }
+    val maxPullOffset = with(density) { 108.dp.toPx() }
+    val searchSpace = 64.dp
     val searchSpacePx = with(density) { searchSpace.toPx() }
     var hasTriggeredThresholdHaptic by remember { mutableStateOf(false) }
     val searchVisible by remember { derivedStateOf { isPullSearchActive || pullOffset > 0f } }
@@ -259,12 +262,17 @@ fun HomeScreen(
             pullOffset = target
             return
         }
+        val spec = if (target > 0f) {
+            spring<Float>(dampingRatio = 0.76f, stiffness = 420f)
+        } else {
+            spring<Float>(dampingRatio = 0.86f, stiffness = 460f)
+        }
         pullSettleJob = coroutineScope.launch {
             animate(
                 initialValue = pullOffset,
                 targetValue = target,
                 initialVelocity = velocity,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                animationSpec = spec
             ) { value, _ -> pullOffset = value.coerceIn(0f, maxPullOffset) }
             pullOffset = target
         }
@@ -274,7 +282,7 @@ fun HomeScreen(
         settlePull(if (isPullSearchActive) searchSpacePx else 0f, pullReleaseVelocity)
         pullReleaseVelocity = 0f
         if (isPullSearchActive) {
-            delay(if (searchAnimationsEnabled) 180L else 0L)
+            delay(if (searchAnimationsEnabled) 90L else 0L)
             try {
                 focusRequester.requestFocus()
                 keyboardController?.show()
@@ -312,7 +320,9 @@ fun HomeScreen(
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val gridState = rememberLazyStaggeredGridState()
-    val hazeState = remember { HazeState() }
+    // Sibling HazeState scoped strictly to the Home scroll container so FloatingScrollPill
+    // sits outside the hazeSource subtree (Haze ignores ancestor sources inside the same hierarchy).
+    val pillHazeState = remember { HazeState() }
     val floatingScrollbarEnabled by viewModel.floatingScrollbarEnabled.collectAsState()
     val floatingScrollbarHome by viewModel.floatingScrollbarHome.collectAsState()
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
@@ -320,19 +330,9 @@ fun HomeScreen(
     val blurOpacity by viewModel.blurOpacity.collectAsState()
     val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
 
-    LaunchedEffect(listState, gridState, isListView) {
-        snapshotFlow {
+    DisposableEffect(listState, gridState, isListView) {
+        TransitionCoordinator.homeVisibleItemIdsProvider = {
             if (isListView) {
-                val layout = listState.layoutInfo
-                layout.visibleItemsInfo.firstOrNull()?.index to layout.visibleItemsInfo.lastOrNull()?.index
-            } else {
-                val layout = gridState.layoutInfo
-                layout.visibleItemsInfo.firstOrNull()?.index to layout.visibleItemsInfo.lastOrNull()?.index
-            }
-        }
-        .distinctUntilChanged()
-        .collect {
-            val ids = if (isListView) {
                 val layout = listState.layoutInfo
                 val vStart = layout.viewportStartOffset
                 val vEnd = layout.viewportEndOffset
@@ -347,7 +347,9 @@ fun HomeScreen(
                     if (info.offset.y >= vStart && (info.offset.y + info.size.height) <= vEnd) info.key as? String else null
                 }.toSet()
             }
-            TransitionCoordinator.homeVisibleItemIds = ids
+        }
+        onDispose {
+            TransitionCoordinator.homeVisibleItemIdsProvider = null
         }
     }
 
@@ -391,14 +393,19 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pullToSearchConnection = remember(pullThreshold, maxPullOffset) {
         object : NestedScrollConnection {
+            fun dragDamping(): Float {
+                val fraction = (pullOffset / maxPullOffset).coerceIn(0f, 1f)
+                return 0.56f * (1f - fraction * 0.68f)
+            }
+
             fun track(delta: Float) {
                 // Pointer updates are synchronous. Only release uses a coroutine/spring.
                 pullSettleJob?.cancel()
                 pullOffset = (pullOffset + delta).coerceIn(0f, maxPullOffset)
                 if (pullOffset >= pullThreshold && !hasTriggeredThresholdHaptic) {
                     hasTriggeredThresholdHaptic = true
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                } else if (pullOffset < pullThreshold * 0.85f) {
+                    com.example.util.HapticManager.performSwipeTick(context, hapticFeedback)
+                } else if (pullOffset < pullThreshold * 0.8f) {
                     hasTriggeredThresholdHaptic = false
                 }
             }
@@ -412,8 +419,7 @@ fun HomeScreen(
                         return Offset(0f, consumed)
                     }
                     if (available.y > 0f) {
-                        val resistance = (1f - pullOffset / maxPullOffset * 0.65f) * 0.5f
-                        track(available.y * resistance)
+                        track(available.y * dragDamping())
                         return Offset(0f, available.y)
                     }
                 }
@@ -422,7 +428,7 @@ fun HomeScreen(
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (available.y > 0f && source == NestedScrollSource.UserInput && canStartPull) {
-                    track(available.y * 0.5f)
+                    track(available.y * dragDamping())
                     return Offset(0f, available.y)
                 }
                 return Offset.Zero
@@ -430,8 +436,7 @@ fun HomeScreen(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (isPullSearchActive || pullOffset <= 0f) return Velocity.Zero
-                val resistance = (1f - pullOffset / maxPullOffset * 0.65f) * 0.5f
-                val velocity = (available.y * resistance).coerceIn(-maxPullOffset * 8f, maxPullOffset * 8f)
+                val velocity = (available.y * dragDamping()).coerceIn(-maxPullOffset * 8f, maxPullOffset * 8f)
                 hasTriggeredThresholdHaptic = false
                 if (pullOffset >= pullThreshold) {
                     pullReleaseVelocity = velocity
@@ -596,6 +601,7 @@ fun HomeScreen(
                 if (searchVisible) {
                     HomePullSearchBar(
                         revealFraction = { pullOffset / searchSpacePx },
+                        thresholdFraction = pullThreshold / searchSpacePx,
                         ready = searchReady,
                         active = isPullSearchActive,
                         query = searchQuery,
@@ -654,18 +660,7 @@ fun HomeScreen(
             // Items Grid list or Empty States
             when (emptyState) {
                 HomeEmptyState.LOADING -> {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(36.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 3.dp
-                        )
-                    }
+                    Spacer(modifier = Modifier.weight(1f))
                 }
                 HomeEmptyState.SEARCH_EMPTY -> {
                     // State D: User searches and no items match
@@ -976,6 +971,8 @@ fun HomeScreen(
                         val dayLabels = remember(items, showEditorialDayHeaders) {
                             if (!showEditorialDayHeaders) emptyList() else items.map { formatEditorialDayHeader(it.timestamp) }
                         }
+                        val kineticListState = rememberKineticListScrollState(listState, searchAnimationsEnabled)
+                        val kineticGridState = rememberKineticGridScrollState(gridState, searchAnimationsEnabled)
                         AnimatedContent(
                             targetState = isListView,
                             transitionSpec = {
@@ -992,7 +989,7 @@ fun HomeScreen(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
+                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = pillHazeState) else Modifier),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {
@@ -1016,7 +1013,16 @@ fun HomeScreen(
                                             index == items.lastIndex
                                         }
 
-                                        Column(modifier = Modifier.animateItem()) {
+                                        Column(
+                                            modifier = Modifier
+                                                .kineticScrollCard(
+                                                    key = item.id,
+                                                    kineticState = kineticListState,
+                                                    lane = 0,
+                                                    animationsEnabled = searchAnimationsEnabled
+                                                )
+                                                .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                        ) {
                                             if (isNewDaySection) {
                                                 EditorialDaySectionHeader(
                                                     label = dayLabels[index],
@@ -1026,7 +1032,6 @@ fun HomeScreen(
                                             SwipeToDismissWrapper(
                                                 item = item,
                                                 enable = !isSelectionMode,
-                                                isScrolling = listState.isScrollInProgress,
                                                 isDark = isDark,
                                                 backgroundShape = if (isEditorialStyle) RectangleShape else RoundedCornerShape(20.dp),
                                                 onDismissToDelete = {
@@ -1088,7 +1093,7 @@ fun HomeScreen(
                                     state = gridState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = hazeState) else Modifier),
+                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = pillHazeState) else Modifier),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {
@@ -1166,7 +1171,14 @@ fun HomeScreen(
                                                 sharedTransitionScope = sharedTransitionScope,
                                                 animatedVisibilityScope = animatedVisibilityScope,
                                                 showDateOnlyTime = showEditorialDayHeaders,
-                                                modifier = Modifier.animateItem()
+                                                modifier = Modifier
+                                                    .kineticScrollCard(
+                                                        key = item.id,
+                                                        kineticState = kineticGridState,
+                                                        lane = index % 2,
+                                                        animationsEnabled = searchAnimationsEnabled
+                                                    )
+                                                    .animateItem(fadeInSpec = null, fadeOutSpec = null)
                                             )
                                         }
                                     }
@@ -1187,7 +1199,7 @@ fun HomeScreen(
 
         FloatingScrollPill(
             adapter = homeScrollAdapter,
-            localHazeState = hazeState,
+            localHazeState = pillHazeState,
             enabled = floatingScrollbarEnabled && floatingScrollbarHome,
             useBlur = useBlur,
             blurRadius = blurRadius,
@@ -1364,30 +1376,37 @@ fun SwipeToDismissWrapper(
     content: @Composable () -> Unit
 ) {
     val isArchived = remember(item.folders) { item.isArchived }
-    val offsetX = remember { Animatable(0f) }
-    var cardWidth by remember { mutableFloatStateOf(1f) }
-    val scope = rememberCoroutineScope()
+    var offsetPx by remember { mutableFloatStateOf(0f) }
+    var cardWidthPx by remember { mutableFloatStateOf(1f) }
+    var settleTrigger by remember { mutableIntStateOf(0) }
     val enableState = rememberUpdatedState(enable)
+    val deleteState = rememberUpdatedState(onDismissToDelete)
+    val archiveState = rememberUpdatedState(onDismissToArchive)
+
+    LaunchedEffect(settleTrigger) {
+        if (settleTrigger > 0 && offsetPx != 0f) {
+            androidx.compose.animation.core.animate(
+                initialValue = offsetPx,
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+            ) { value, _ ->
+                offsetPx = value
+            }
+            offsetPx = 0f
+        }
+    }
 
     // Calculate how far swipe has progressed (-1..1 range)
-    val swipeProgress = if (cardWidth > 0f) (offsetX.value / cardWidth).coerceIn(-1f, 1f) else 0f
+    val swipeProgress = if (cardWidthPx > 0f) (offsetPx / cardWidthPx).coerceIn(-1f, 1f) else 0f
     val absProgress = kotlin.math.abs(swipeProgress)
     val isPastThreshold = absProgress >= 0.5f
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                cardWidth = placeable.width.toFloat()
-                layout(placeable.width, placeable.height) {
-                    placeable.placeRelative(0, 0)
-                }
-            }
+        modifier = modifier.fillMaxWidth()
     ) {
         // Background layer — only visible while dragging
         if (absProgress > 0.02f) {
-            val isArchiveDirection = offsetX.value > 0
+            val isArchiveDirection = offsetPx > 0f
             val bgColor by animateColorAsState(
                 targetValue = if (isArchiveDirection) {
                     if (isPastThreshold) {
@@ -1485,48 +1504,34 @@ fun SwipeToDismissWrapper(
             }
         }
 
-        // Foreground content with horizontal drag
+        // Foreground content with GPU-translated horizontal drag (zero relayout)
         Box(
             modifier = Modifier
-                .offset { androidx.compose.ui.unit.IntOffset(offsetX.value.toInt(), 0) }
+                .graphicsLayer { translationX = offsetPx }
                 .pointerInput(Unit) {
-                    if (!enableState.value) return@pointerInput
                     detectHorizontalDragGestures(
-                        onDragStart = { /* nothing */ },
-                        onDragCancel = {
-                            scope.launch {
-                                offsetX.animateTo(
-                                    0f,
-                                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-                                )
-                            }
-                        },
+                        onDragStart = { cardWidthPx = size.width.toFloat().coerceAtLeast(1f) },
+                        onDragCancel = { settleTrigger++ },
                         onDragEnd = {
-                            val progress = if (cardWidth > 0f) kotlin.math.abs(offsetX.value / cardWidth) else 0f
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            cardWidthPx = w
+                            val progress = kotlin.math.abs(offsetPx / w)
                             if (progress >= 0.5f) {
                                 // Only trigger action if dragged past 50%
-                                if (offsetX.value > 0) {
-                                    onDismissToArchive()
+                                if (offsetPx > 0f) {
+                                    archiveState.value()
                                 } else {
-                                    onDismissToDelete()
+                                    deleteState.value()
                                 }
                             }
-                            // Always snap back
-                            scope.launch {
-                                offsetX.animateTo(
-                                    0f,
-                                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-                                )
-                            }
+                            settleTrigger++
                         },
                         onHorizontalDrag = { change, dragAmount ->
                             if (!enableState.value) return@detectHorizontalDragGestures
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            cardWidthPx = w
                             change.consume()
-                            scope.launch {
-                                val newValue = (offsetX.value + dragAmount)
-                                    .coerceIn(-cardWidth, cardWidth)
-                                offsetX.snapTo(newValue)
-                            }
+                            offsetPx = (offsetPx + dragAmount).coerceIn(-w, w)
                         }
                     )
                 }

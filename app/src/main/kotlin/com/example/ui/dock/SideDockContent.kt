@@ -110,6 +110,7 @@ import com.example.links.LinkFeedbackMessages
 import com.example.links.LinkRulesConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -140,6 +141,10 @@ fun SideDockContent(
     blurRadius: Int = 25,
     blurOpacity: Float = 0.30f,
     repository: CobaltRepository,
+    recentItemsFlow: StateFlow<List<SavedItem>>? = null,
+    allFolderEntitiesFlow: StateFlow<List<CustomFolderEntity>>? = null,
+    allItemsFlow: StateFlow<List<SavedItem>>? = null,
+    dataReadyFlow: StateFlow<Boolean>? = null,
     onRegisterDismiss: ((() -> Unit) -> Unit)? = null,
     onProgressChanged: (Float) -> Unit = {},
     onClose: () -> Unit,
@@ -248,10 +253,34 @@ fun SideDockContent(
     }
     val hasClipboardUrl = clipboardUrl != null
 
-    // Room limits both result count and note preview length; no full-note IO or client sorting.
-    val recentItems by repository.getRecentDockItemsFlow().collectAsState(initial = emptyList())
-    val allFolderEntities by repository.getAllFolderEntitiesFlow().collectAsState(initial = emptyList())
-    val allItems by repository.getAllItemsFlow().collectAsState(initial = emptyList())
+    // Pre-warmed service StateFlows avoid flashing "No recent items yet" on dock open.
+    val recentInitial = remember {
+        CobaltRepository.cachedRecentDockItems
+            ?: CobaltRepository.cachedItems
+                ?.sortedByDescending { it.timestamp }
+                ?.take(com.example.notes.NoteSizePolicy.DOCK_RECENT_ITEMS)
+            ?: emptyList()
+    }
+    var dockFlowLoaded by remember {
+        mutableStateOf(CobaltRepository.cachedRecentDockItems != null || CobaltRepository.cachedItems != null)
+    }
+    val serviceDataReady by dataReadyFlow?.collectAsState() ?: remember { mutableStateOf(dockFlowLoaded) }
+    val recentItems by (recentItemsFlow?.collectAsState()
+        ?: remember(repository) { repository.getRecentDockItemsFlow() }.collectAsState(initial = recentInitial))
+    val allFolderEntities by (allFolderEntitiesFlow?.collectAsState()
+        ?: remember(repository) { repository.getAllFolderEntitiesFlow() }.collectAsState(
+            initial = CobaltRepository.cachedFolderEntities ?: emptyList()
+        ))
+    val allItems by (allItemsFlow?.collectAsState()
+        ?: remember(repository) { repository.getAllItemsFlow() }.collectAsState(
+            initial = CobaltRepository.cachedItems ?: emptyList()
+        ))
+    LaunchedEffect(recentItemsFlow, repository) {
+        if (recentItemsFlow == null && !dockFlowLoaded) {
+            repository.getRecentDockItemsFlow().collect { dockFlowLoaded = true }
+        }
+    }
+    val isDockDataReady = serviceDataReady || dockFlowLoaded || recentItems.isNotEmpty()
 
     // Geometry & Dynamic Morphing Bounds
     val screenWidth = configuration.screenWidthDp.dp
@@ -811,7 +840,7 @@ fun SideDockContent(
                                 modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
                             )
 
-                            if (recentItems.isEmpty()) {
+                            if (recentItems.isEmpty() && isDockDataReady) {
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -825,6 +854,8 @@ fun SideDockContent(
                                         )
                                     )
                                 }
+                            } else if (recentItems.isEmpty()) {
+                                Spacer(modifier = Modifier.weight(1f))
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.weight(1f),

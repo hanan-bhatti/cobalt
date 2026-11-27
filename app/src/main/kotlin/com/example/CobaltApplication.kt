@@ -63,12 +63,19 @@ class CobaltApplication : Application(), ImageLoaderFactory {
         // Defer expiry if WorkManager is temporarily unavailable; opening Trash also retries.
         runCatching { com.example.notes.TrashCleanupWorker.schedule(this) }
 
-        // Pre-warm local items cache off main thread so home screen renders instantly without a spinner
+        // Pre-warm local items & folders cache off main thread so home & side dock render instantly
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            if (com.example.data.repository.CobaltRepository.cachedItems == null) {
-                runCatching {
-                    val db = com.example.data.local.AppDatabase.getDatabase(this@CobaltApplication)
-                    com.example.data.repository.CobaltRepository.cachedItems = db.savedItemDao().getAllItems().map { it.toDomainModel() }
+            runCatching {
+                val db = com.example.data.local.AppDatabase.getDatabase(this@CobaltApplication)
+                if (com.example.data.repository.CobaltRepository.cachedItems == null) {
+                    val loadedItems = db.savedItemDao().getAllItems().map { it.toDomainModel() }
+                    com.example.data.repository.CobaltRepository.cachedItems = loadedItems
+                    com.example.data.repository.CobaltRepository.cachedRecentDockItems = loadedItems
+                        .sortedByDescending { it.timestamp }
+                        .take(com.example.notes.NoteSizePolicy.DOCK_RECENT_ITEMS)
+                }
+                if (com.example.data.repository.CobaltRepository.cachedFolderEntities == null) {
+                    com.example.data.repository.CobaltRepository.cachedFolderEntities = db.customFolderDao().getAllFolders()
                 }
             }
         }

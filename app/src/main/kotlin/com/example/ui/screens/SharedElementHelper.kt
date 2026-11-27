@@ -42,6 +42,9 @@ object TransitionCoordinator {
     // The set of item IDs that are fully visible in the Home viewport
     var homeVisibleItemIds by mutableStateOf<Set<String>>(emptySet())
 
+    // Lazy provider evaluated only on navigation transitions so scrolling never allocates Sets
+    var homeVisibleItemIdsProvider: (() -> Set<String>)? = null
+
     // Callback to scroll a half-visible item on Home into full view
     var requestScrollHalfVisibleHomeItem: (() -> Unit)? = null
 

@@ -86,12 +86,19 @@ class CobaltRepository(
     fun getAllItemsFlow(): Flow<List<SavedItem>> {
         return savedItemDao.getAllItemsFlow()
             .map { list -> list.map { it.toDomain() } }
-            .onEach { cachedItems = it }
+            .onEach { items ->
+                cachedItems = items
+                cachedRecentDockItems = items
+                    .sortedByDescending { it.timestamp }
+                    .take(com.example.notes.NoteSizePolicy.DOCK_RECENT_ITEMS)
+            }
             .flowOn(Dispatchers.IO)
     }
 
     fun getRecentDockItemsFlow(): Flow<List<SavedItem>> = savedItemDao.getRecentDockItemsFlow()
-        .map { items -> items.map { it.toDomainModel() } }.flowOn(Dispatchers.IO)
+        .map { items -> items.map { it.toDomainModel() } }
+        .onEach { cachedRecentDockItems = it }
+        .flowOn(Dispatchers.IO)
 
     suspend fun getAllItems(): List<SavedItem> = withContext(Dispatchers.IO) {
         try {
@@ -118,6 +125,7 @@ class CobaltRepository(
 
     fun getAllFolderEntitiesFlow(): Flow<List<CustomFolderEntity>> {
         return customFolderDao.getAllFoldersFlow()
+            .onEach { cachedFolderEntities = it }
             .flowOn(Dispatchers.IO)
     }
 
@@ -186,7 +194,35 @@ class CobaltRepository(
     companion object {
         @Volatile
         var cachedItems: List<SavedItem>? = null
+        @Volatile
+        var cachedRecentDockItems: List<SavedItem>? = null
+        @Volatile
+        var cachedFolderEntities: List<CustomFolderEntity>? = null
         const val DEFAULT_TMDB_API_KEY = ""
+
+        fun filterAndSortHomeItems(
+            items: List<SavedItem>,
+            folder: String,
+            sortOrder: String
+        ): List<SavedItem> {
+            val filtered = if (folder != "All") {
+                val systemCategory = SavedItemType.entries.find { it.displayName == folder }
+                when {
+                    systemCategory != null -> items.filter { it.type == systemCategory && !it.isArchived }
+                    folder == "Archive" -> items.filter { it.isArchived }
+                    else -> items.filter { it.folders.contains(folder) && !it.isArchived }
+                }
+            } else {
+                items.filter { !it.isArchived }
+            }
+
+            return when (sortOrder) {
+                "Oldest" -> filtered.sortedBy { it.timestamp }
+                "Title A-Z" -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title.ifBlank { it.content } })
+                "Size" -> filtered.sortedWith(compareByDescending<SavedItem> { it.calculateSizeBytes() }.thenByDescending { it.timestamp })
+                else -> filtered.sortedByDescending { it.timestamp }
+            }
+        }
     }
 
     fun getTmdbApiKey(): String {
