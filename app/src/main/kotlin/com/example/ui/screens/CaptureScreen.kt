@@ -411,12 +411,12 @@ fun MarkdownAccessoryToolbar(
             ) {
                 Icon(
                     painter = painterResource(id = if (isPreviewMode) R.drawable.ic_custom_edit else R.drawable.ic_custom_eye),
-                    contentDescription = if (isPreviewMode) "Edit Mode" else "Preview Mode",
+                    contentDescription = if (isPreviewMode) stringResource(R.string.editor_mode_edit) else stringResource(R.string.editor_mode_preview),
                     tint = if (isPreviewMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = if (isPreviewMode) "Edit" else "Preview",
+                    text = if (isPreviewMode) stringResource(R.string.editor_toggle_edit) else stringResource(R.string.editor_toggle_preview),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isPreviewMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
@@ -2446,7 +2446,7 @@ fun CaptureScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (pageType == SavedItemType.IMAGE) "Select Image File" else "Select Video File",
+                            text = if (pageType == SavedItemType.IMAGE) stringResource(R.string.capture_select_image) else stringResource(R.string.capture_select_video),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -2583,7 +2583,7 @@ fun CaptureScreen(
                         .bringIntoViewRequester(descriptionBringIntoViewRequester)
                 ) {
                     Text(
-                        text = if (item.extractedText != null && capturedBitmap != null) "Extracted OCR Result" else "Notes / Description",
+                        text = if (item.extractedText != null && capturedBitmap != null) stringResource(R.string.capture_extracted_text) else stringResource(R.string.capture_notes_description),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,

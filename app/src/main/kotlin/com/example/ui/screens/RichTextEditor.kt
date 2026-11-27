@@ -287,7 +287,7 @@ fun MarkdownAccessoryToolbar(
                     modifier = Modifier.padding(horizontal = 8.dp)
                 ) {
                     Text(
-                        text = if (isPreviewMode) "Edit" else "Preview",
+                        text = if (isPreviewMode) stringResource(R.string.editor_toggle_edit) else stringResource(R.string.editor_toggle_preview),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isPreviewMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
