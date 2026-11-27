@@ -71,7 +71,7 @@ fun LinkShareCard(
     item: SavedItem,
     style: LinkShareStyle = LinkShareStyle.CARD,
     showAttribution: Boolean = true,
-    tagline: String = remember { CobaltTaglines.getRandom() },
+    tagline: String = rememberShareTagline(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current

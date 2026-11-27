@@ -123,7 +123,7 @@ fun ImageShareCard(
     item: SavedItem,
     style: ImageShareStyle = ImageShareStyle.POLAROID,
     showAttribution: Boolean = true,
-    tagline: String = remember { CobaltTaglines.getRandom() },
+    tagline: String = rememberShareTagline(),
     customCaption: String? = null,
     modifier: Modifier = Modifier
 ) {

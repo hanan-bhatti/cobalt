@@ -61,4 +61,61 @@
     <string name="share_control_tagline_off">Tagline: Off</string>
     <string name="share_control_dark">Dark</string>
     <string name="share_control_light">Light</string>
+    <string-array name="share_card_taglines">
+        <item>Saved with Cobalt before the tab was closed forever</item>
+        <item>Archived in Cobalt. Probably won\'t read it, but at least it\'s safe</item>
+        <item>Hoarded with love in Cobalt</item>
+        <item>Tucked away in Cobalt for a rainy day</item>
+        <item>Saved with Cobalt (future me says thanks)</item>
+        <item>Safely forgotten in Cobalt</item>
+        <item>Rescued from 93 open browser tabs by Cobalt</item>
+        <item>Cobalt: Where good links go to rest</item>
+        <item>Preserved in Cobalt. Offline &amp; peaceful</item>
+        <item>Cobalt caught this one</item>
+        <item>Sent to Cobalt\'s offline vault</item>
+        <item>Stored in Cobalt, safe from 404 errors</item>
+        <item>Cobalt saved this. Brain can relax now</item>
+        <item>Captured with Cobalt</item>
+        <item>Tucked into the second brain via Cobalt</item>
+        <item>Saved with Cobalt because memory is a finite resource</item>
+        <item>Kept safe by Cobalt</item>
+        <item>Filed away in Cobalt</item>
+        <item>Cobalt: Because bookmarks are where links go to die</item>
+        <item>Saved with Cobalt. Zero cloud, zero nonsense</item>
+        <item>Archived offline in Cobalt</item>
+        <item>Saved with Cobalt before the internet forgot it</item>
+        <item>Secured in Cobalt\'s local sanctuary</item>
+        <item>Cobalt: One less tab to worry about</item>
+        <item>Saved with Cobalt. You\'ll thank yourself later</item>
+        <item>Saved with Cobalt • Read whenever (or never)</item>
+        <item>Rescued by Cobalt</item>
+        <item>Cobalt: A quiet corner for curious minds</item>
+        <item>Pocketed with Cobalt</item>
+        <item>Another gem saved in Cobalt</item>
+        <item>Captured with Cobalt for later contemplation</item>
+        <item>Saved with Cobalt. No algorithm attached</item>
+        <item>Preserved locally with Cobalt</item>
+        <item>Cobalt: Digital hoarding, but make it aesthetic</item>
+        <item>Saved with Cobalt. Just in case</item>
+        <item>Saved with Cobalt (definitely reading this later)</item>
+        <item>Stashed away in Cobalt</item>
+        <item>Cobalt saved this from the infinite scroll</item>
+        <item>Offline-first memory by Cobalt</item>
+        <item>Kept in Cobalt\'s pocket</item>
+        <item>Saved with Cobalt so you can close that tab</item>
+        <item>Secured locally in Cobalt</item>
+        <item>Added to the knowledge pile via Cobalt</item>
+        <item>Cobalt: For things too good to lose</item>
+        <item>Captured cleanly with Cobalt</item>
+        <item>Saved with Cobalt • Peace of mind delivered</item>
+        <item>Safely vaulted in Cobalt</item>
+        <item>Cobalt made a copy just for you</item>
+        <item>Hoarded offline in Cobalt</item>
+        <item>Saved with Cobalt before battery hit 1%</item>
+        <item>Cobalt: Your offline intellectual hoard</item>
+        <item>Caught in Cobalt\'s net</item>
+        <item>Saved with Cobalt. No trackers, just bytes</item>
+        <item>Archived in Cobalt with zero regrets</item>
+        <item>Saved with Cobalt • Second brain satisfied</item>
+    </string-array>
 </resources>

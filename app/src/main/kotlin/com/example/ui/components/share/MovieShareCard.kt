@@ -63,7 +63,7 @@ fun MovieShareCard(
     item: SavedItem,
     style: MovieShareStyle = MovieShareStyle.THEATRICAL,
     showAttribution: Boolean = true,
-    tagline: String = remember { CobaltTaglines.getRandom() },
+    tagline: String = rememberShareTagline(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current

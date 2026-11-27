@@ -164,7 +164,7 @@ fun NoteShareCard(
     noteBody: String,
     style: NoteShareStyle = NoteShareStyle.DOCUMENT,
     showAttribution: Boolean = true,
-    tagline: String = remember { CobaltTaglines.getRandom() },
+    tagline: String = rememberShareTagline(),
     modifier: Modifier = Modifier
 ) {
     val currentTypography = LocalCobaltTypography.current

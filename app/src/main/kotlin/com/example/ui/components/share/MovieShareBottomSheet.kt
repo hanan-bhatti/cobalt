@@ -19,6 +19,7 @@
 package com.example.ui.components.share
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.*
@@ -87,7 +88,9 @@ fun MovieShareBottomSheet(
     val dynamicColorVariant = com.example.ui.theme.LocalDynamicColorVariant.current
     val typographyPrefs = LocalCobaltTypography.current.prefs
 
-    var currentTagline by remember { mutableStateOf(CobaltTaglines.getRandom()) }
+    val taglines = stringArrayResource(R.array.share_card_taglines)
+    var taglineIndex by remember(taglines.size) { mutableStateOf(taglines.indices.random()) }
+    val currentTagline = taglines[taglineIndex]
     var isPreviewDark by remember { mutableStateOf(appInDark) }
     var isExporting by remember { mutableStateOf(false) }
     var isCardCopied by remember { mutableStateOf(false) }
@@ -211,7 +214,7 @@ fun MovieShareBottomSheet(
                                 showAttribution = updated
                                 SharePreferencesManager.setAttributionEnabled(context, updated)
                             },
-                            onShuffleTagline = { currentTagline = CobaltTaglines.getRandom() },
+                            onShuffleTagline = { taglineIndex = taglines.indices.random() },
                             isDark = isPreviewDark,
                             onToggleTheme = { isPreviewDark = !isPreviewDark }
                         )
