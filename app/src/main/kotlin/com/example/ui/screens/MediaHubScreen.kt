@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -186,6 +187,11 @@ fun MediaHubScreen(
     val fabColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val blurSettings = LocalCobaltBlurSettings.current
     val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val fabBottomOffset by animateDpAsState(
+        targetValue = if (useMaterialNavBar) 80.dp else 0.dp,
+        label = "mediaHubFabBottomOffset"
+    )
     val fabModifier = if (useBlur) {
         Modifier
             .size(56.dp)
@@ -252,28 +258,31 @@ fun MediaHubScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { viewModel.openMediaSearchSheet() },
-                shape = CircleShape,
-                containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = blurSettings.fallbackOpacity),
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp,
-                    focusedElevation = 0.dp,
-                    hoveredElevation = 0.dp
-                ),
-                modifier = fabModifier
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_search),
-                    contentDescription = stringResource(R.string.media_hub_screen_a11y_search_media),
-                    modifier = Modifier.size(24.dp)
-                )
+            Box(modifier = Modifier.padding(bottom = fabBottomOffset)) {
+                FloatingActionButton(
+                    onClick = { viewModel.openMediaSearchSheet() },
+                    shape = CircleShape,
+                    containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = blurSettings.fallbackOpacity),
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                        focusedElevation = 0.dp,
+                        hoveredElevation = 0.dp
+                    ),
+                    modifier = fabModifier
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_search),
+                        contentDescription = stringResource(R.string.media_hub_screen_a11y_search_media),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
+        val contentBottomPadding = if (useMaterialNavBar) 168.dp else 120.dp
         Box(modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()) {
@@ -285,6 +294,7 @@ fun MediaHubScreen(
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 gridState = gridState,
+                bottomContentPadding = contentBottomPadding,
                 modifier = Modifier
                     .fillMaxSize()
                     .hazeSource(state = hazeState)
@@ -299,7 +309,7 @@ fun MediaHubScreen(
                 blurOpacity = blurOpacity,
                 // This box is already below the Scaffold's header and insets.
                 topPadding = 8.dp,
-                bottomPadding = 120.dp
+                bottomPadding = contentBottomPadding
             )
         }
     }
@@ -325,6 +335,7 @@ fun MediaHubContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     gridState: LazyGridState = rememberLazyGridState(),
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 120.dp,
     modifier: Modifier = Modifier
 ) {
     val traktSyncStatus by com.example.data.remote.trakt.TraktSyncEngine.syncStatus.collectAsState()
@@ -415,7 +426,7 @@ fun MediaHubContent(
                 state = gridState,
                 columns = GridCells.Adaptive(minSize = 150.dp),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomContentPadding),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {

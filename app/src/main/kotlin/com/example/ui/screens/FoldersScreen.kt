@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import com.example.util.ItemTitleResolver
 import com.example.util.displayTitle
@@ -242,6 +243,11 @@ fun FoldersScreen(
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
     val blurRadius by viewModel.blurRadius.collectAsState()
     val blurOpacity by viewModel.blurOpacity.collectAsState()
+    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val fabBottomMargin by animateDpAsState(
+        targetValue = if (useMaterialNavBar) 96.dp else 16.dp,
+        label = "foldersFabBottomMargin"
+    )
 
     val shareDownloadProgress by viewModel.shareDownloadProgress.collectAsState()
     if (shareDownloadProgress != null) {
@@ -284,7 +290,8 @@ fun FoldersScreen(
                 hazeState = hazeState,
                 onItemClick = onItemClick,
                 sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope
+                animatedVisibilityScope = animatedVisibilityScope,
+                hasBottomBar = (onOpenFolder == null)
             )
         } else {
             // MAIN FOLDERS DIRECTORY LIST VIEW
@@ -369,7 +376,7 @@ fun FoldersScreen(
                                 .fillMaxSize()
                                 .hazeSource(state = gridHazeState)
                                 .padding(horizontal = 16.dp),
-                            contentPadding = PaddingValues(bottom = 100.dp),
+                            contentPadding = PaddingValues(bottom = if (useMaterialNavBar) 168.dp else 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -537,7 +544,7 @@ fun FoldersScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(bottom = bottomPadding)
-                        .padding(bottom = 16.dp, end = 16.dp)
+                        .padding(bottom = fabBottomMargin, end = 16.dp)
                 ) {
                     FloatingActionButton(
                         onClick = { showAddFolderDialog = true },
@@ -837,10 +844,16 @@ fun FolderContentsBrowser(
     hazeState: HazeState,
     onItemClick: ((SavedItem) -> Unit)? = null,
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
-    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null
+    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
+    hasBottomBar: Boolean = false
 ) {
     val items by viewModel.allItems.collectAsState()
     val context = LocalContext.current
+    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val detailFabBottomOffset by animateDpAsState(
+        targetValue = if (hasBottomBar && useMaterialNavBar) 80.dp else 0.dp,
+        label = "folderDetailFabBottomOffset"
+    )
 
     val detailHazeState = remember { HazeState() }
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
@@ -936,42 +949,44 @@ fun FolderContentsBrowser(
             }
 
             val detailInteractionSource = remember { MutableInteractionSource() }
-            FloatingActionButton(
-                onClick = {
-                    if (systemCategory != null) {
-                        viewModel.startManualCapture(systemCategory, listOf(folderName))
-                    } else {
-                        viewModel.startManualCapture(SavedItemType.TEXT, listOf(folderName))
+            Box(modifier = Modifier.padding(bottom = detailFabBottomOffset)) {
+                FloatingActionButton(
+                    onClick = {
+                        if (systemCategory != null) {
+                            viewModel.startManualCapture(systemCategory, listOf(folderName))
+                        } else {
+                            viewModel.startManualCapture(SavedItemType.TEXT, listOf(folderName))
+                        }
+                    },
+                    shape = CircleShape,
+                    interactionSource = detailInteractionSource,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                        focusedElevation = 0.dp,
+                        hoveredElevation = 0.dp
+                    ),
+                    containerColor = if (useBlurDetail) Color.Transparent else fabColor.copy(alpha = 0.92f),
+                    contentColor = MaterialTheme.colorScheme.background,
+                    modifier = detailFabModifier
+                        .bounceClick(detailInteractionSource)
+                        .clip(CircleShape)
+                ) {
+                    val iconRes = when (targetType) {
+                        SavedItemType.LINK -> R.drawable.ic_custom_link
+                        SavedItemType.IMAGE -> R.drawable.ic_custom_image
+                        SavedItemType.VIDEO -> R.drawable.ic_custom_video
+                        SavedItemType.TEXT -> R.drawable.ic_custom_text
+                        SavedItemType.CODE -> R.drawable.ic_custom_code
+                        SavedItemType.AUDIO -> R.drawable.ic_custom_voice
+                        SavedItemType.MEDIA -> R.drawable.ic_custom_movie
                     }
-                },
-                shape = CircleShape,
-                interactionSource = detailInteractionSource,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp,
-                    focusedElevation = 0.dp,
-                    hoveredElevation = 0.dp
-                ),
-                containerColor = if (useBlurDetail) Color.Transparent else fabColor.copy(alpha = 0.92f),
-                contentColor = MaterialTheme.colorScheme.background,
-                modifier = detailFabModifier
-                    .bounceClick(detailInteractionSource)
-                    .clip(CircleShape)
-            ) {
-                val iconRes = when (targetType) {
-                    SavedItemType.LINK -> R.drawable.ic_custom_link
-                    SavedItemType.IMAGE -> R.drawable.ic_custom_image
-                    SavedItemType.VIDEO -> R.drawable.ic_custom_video
-                    SavedItemType.TEXT -> R.drawable.ic_custom_text
-                    SavedItemType.CODE -> R.drawable.ic_custom_code
-                    SavedItemType.AUDIO -> R.drawable.ic_custom_voice
-                    SavedItemType.MEDIA -> R.drawable.ic_custom_movie
+                    Icon(
+                        painter = painterResource(id = iconRes),
+                        contentDescription = stringResource(R.string.folders_screen_a11y_capture),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = stringResource(R.string.folders_screen_a11y_capture),
-                    modifier = Modifier.size(24.dp)
-                )
             }
         },
         containerColor = MaterialTheme.colorScheme.background

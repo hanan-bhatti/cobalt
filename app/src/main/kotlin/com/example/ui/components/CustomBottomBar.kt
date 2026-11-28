@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -194,7 +195,7 @@ private fun CobaltMaterialNavigationBar(
 }
 
 @Composable
-private fun CobaltFloatingPillBottomBar(
+internal fun CobaltFloatingPillBottomBar(
     items: List<BottomBarItem>,
     currentRoute: String?,
     hazeState: HazeState,
@@ -203,25 +204,28 @@ private fun CobaltFloatingPillBottomBar(
     blurSettings: CobaltBlurSettings,
     onNavigate: (String) -> Unit
 ) {
-    val rowModifier = if (useBlur) {
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
-            .cobaltHazeEffect(
-                hazeState = hazeState,
-                surfaceColor = blurSurfaceColor,
-                settings = blurSettings
-            )
-            .padding(horizontal = 4.dp, vertical = 8.dp)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurSettings.fallbackOpacity),
-                shape = RoundedCornerShape(32.dp)
-            )
-            .padding(horizontal = 4.dp, vertical = 8.dp)
-    }
+    val pillShape = RoundedCornerShape(32.dp)
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .clip(pillShape)
+        .then(
+            if (useBlur) {
+                Modifier.cobaltHazeEffect(
+                    hazeState = hazeState,
+                    surfaceColor = blurSurfaceColor,
+                    settings = blurSettings
+                )
+            } else {
+                Modifier.background(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurSettings.fallbackOpacity),
+                    shape = pillShape
+                )
+            }
+        )
+        // Absorb pointer hit-testing across the pill surface (including gaps between icons)
+        // so taps/drags do not pass through to content beneath the floating bar.
+        .pointerInput(Unit) {}
+        .padding(horizontal = 4.dp, vertical = 8.dp)
 
     val selectedIndex = items.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
     var lastSelectedIndex by remember { mutableIntStateOf(selectedIndex) }
