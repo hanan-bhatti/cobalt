@@ -50,6 +50,7 @@
             android:label="${appName}"
             android:theme="@style/Theme.MyApplication"
             android:launchMode="singleTop"
+            android:configChanges="locale|layoutDirection"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

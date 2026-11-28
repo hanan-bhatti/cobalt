@@ -20,7 +20,9 @@ package com.example.util
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
@@ -208,6 +210,50 @@ object AppLanguageManager {
             updatedConfig.setLocales(LocaleList(targetLocale))
         }
         return base.createConfigurationContext(updatedConfig)
+    }
+
+    /**
+     * Wraps a Context (preserving its baseContext / Activity chain) with localized [Resources]
+     * so live Jetpack Compose UI updates immediately without recreating the Activity window.
+     */
+    fun wrapContextPreservingBase(base: Context, keyOverride: String? = null): Context {
+        val selected = keyOverride ?: readSelectedKey(base)
+        val supported = supportedLanguageTags(base)
+        val resolved = resolveLanguageSelection(selected, deviceSystemLocaleTags(), supported)
+        val targetLocale = Locale.forLanguageTag(resolved.effectiveTag)
+        Locale.setDefault(targetLocale)
+
+        val updatedConfig = Configuration(base.resources.configuration).apply {
+            setLocale(targetLocale)
+            setLayoutDirection(targetLocale)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                setLocales(LocaleList(targetLocale))
+            }
+        }
+        val configContext = base.createConfigurationContext(updatedConfig)
+        return LocalizedResourcesContextWrapper(base, configContext.resources)
+    }
+
+    fun previewTarget(context: Context, key: String): Pair<String, String> {
+        val supported = supportedLanguageTags(context)
+        val resolved = resolveLanguageSelection(key, deviceSystemLocaleTags(), supported)
+        val locale = Locale.forLanguageTag(resolved.effectiveTag)
+        return badgeCodeForTag(resolved.effectiveTag) to formatDisplayName(locale, locale)
+    }
+
+    fun badgeCodeForTag(tag: String): String = when {
+        tag.equals("pt-BR", ignoreCase = true) -> "PT-BR"
+        else -> tag.substringBefore('-').uppercase(Locale.ROOT)
+    }
+
+    private class LocalizedResourcesContextWrapper(
+        base: Context,
+        private val localizedResources: Resources,
+    ) : ContextWrapper(base) {
+        override fun getResources(): Resources = localizedResources
+        override fun getAssets(): AssetManager = localizedResources.assets
+        override fun createConfigurationContext(overrideConfiguration: Configuration): Context =
+            baseContext.createConfigurationContext(overrideConfiguration)
     }
 
     internal fun resolveLanguageSelection(

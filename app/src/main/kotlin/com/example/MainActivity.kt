@@ -117,9 +117,15 @@ import androidx.compose.material3.MaterialTheme
 class MainActivity : ComponentActivity() {
     private val viewModel: CobaltViewModel by viewModels()
     private val pendingNavDestination = androidx.compose.runtime.mutableStateOf<String?>(null)
+    private val systemLocaleRevision = androidx.compose.runtime.mutableIntStateOf(0)
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.example.util.AppLanguageManager.wrapContext(newBase))
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        systemLocaleRevision.intValue++
     }
 
     override fun onResume() {
@@ -266,7 +272,36 @@ class MainActivity : ComponentActivity() {
                 dynamicColorVariant = dynamicColorVariant,
                 typographyPrefs = typographyPrefs
             ) {
-                val context = androidx.compose.ui.platform.LocalContext.current
+                val baseContext = androidx.compose.ui.platform.LocalContext.current
+                val appLanguage by viewModel.settingsRepository.appLanguage.collectAsState()
+                val localizedContext = remember(appLanguage, systemLocaleRevision.intValue, baseContext) {
+                    com.example.util.AppLanguageManager.wrapContextPreservingBase(baseContext, appLanguage)
+                }
+                val localizedConfiguration = localizedContext.resources.configuration
+                val localizedLayoutDirection = if (localizedConfiguration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) {
+                    androidx.compose.ui.unit.LayoutDirection.Rtl
+                } else {
+                    androidx.compose.ui.unit.LayoutDirection.Ltr
+                }
+                var languageTransition by remember {
+                    mutableStateOf<com.example.ui.components.LanguageSwitchTransition?>(null)
+                }
+                var languageVeilTarget by remember { mutableStateOf(0f) }
+                val triggerLanguageSwitch: (String) -> Unit = remember(appLanguage, baseContext) {
+                    handler@{ targetKey ->
+                        if (languageTransition != null || targetKey == appLanguage) return@handler
+                        val (fromCode, _) = com.example.util.AppLanguageManager.previewTarget(baseContext, appLanguage)
+                        val (toCode, toNativeName) = com.example.util.AppLanguageManager.previewTarget(baseContext, targetKey)
+                        languageTransition = com.example.ui.components.LanguageSwitchTransition(
+                            requestId = android.os.SystemClock.elapsedRealtime(),
+                            targetKey = targetKey,
+                            fromCode = fromCode,
+                            toCode = toCode,
+                            toNativeName = toNativeName,
+                        )
+                    }
+                }
+                val context = localizedContext
                 val customTabsUriHandler = remember(context, isDarkTheme) {
                     object : androidx.compose.ui.platform.UriHandler {
                         override fun openUri(uri: String) {
@@ -279,6 +314,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalContext provides localizedContext,
+                    androidx.compose.ui.platform.LocalConfiguration provides localizedConfiguration,
+                    androidx.compose.ui.platform.LocalLayoutDirection provides localizedLayoutDirection,
+                    com.example.ui.components.LocalLanguageSwitchHandler provides triggerLanguageSwitch,
                     androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
                     com.example.ui.components.LocalCobaltBlurSettings provides blurSettings
                 ) {
@@ -390,6 +429,11 @@ class MainActivity : ComponentActivity() {
                     animationSpec = tween(durationMillis = 350, easing = M3EmphasizedEasing),
                     label = "captureBlurFraction"
                 )
+                val languageVeilFraction by animateFloatAsState(
+                    targetValue = languageVeilTarget,
+                    animationSpec = tween(durationMillis = 300, easing = M3EmphasizedEasing),
+                    label = "languageVeilFraction"
+                )
 
                 Scaffold(
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -402,14 +446,15 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
-                                        if (captureBlurFraction > 0.001f) {
-                                            val scale = 1f - (captureBlurFraction * 0.05f)
+                                        val activeFraction = maxOf(captureBlurFraction, languageVeilFraction)
+                                        if (activeFraction > 0.001f) {
+                                            val scale = 1f - (activeFraction * 0.05f)
                                             scaleX = scale
                                             scaleY = scale
                                             clip = true
-                                            shape = RoundedCornerShape((captureBlurFraction * 28f).dp)
+                                            shape = RoundedCornerShape((activeFraction * 28f).dp)
                                             if (useBlur) {
-                                                val radiusPx = captureBlurFraction * 24f * density
+                                                val radiusPx = activeFraction * 24f * density
                                                 if (radiusPx > 0.5f) {
                                                     renderEffect = blurEffectCache.get(radiusPx)
                                                 }
@@ -639,13 +684,22 @@ class MainActivity : ComponentActivity() {
                                                 onNavigateToGeminiUsage = { navController.navigate("gemini_usage") },
                                                 onNavigateToArchiveSettings = { navController.navigate("archive_organization_settings") },
                                                 onNavigateToRemindersSettings = { navController.navigate("adaptive_reminders_settings") },
-                                                onNavigateToTextFontsSettings = { navController.navigate("text_fonts_settings") }
+                                                onNavigateToTextFontsSettings = { navController.navigate("text_fonts_settings") },
+                                                onNavigateToBlurSettings = { navController.navigate("blur_settings") }
                                             )
                                         }
                                     }
                                     composable("text_fonts_settings") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.TextAndFontsSettingsScreen(
+                                                viewModel = viewModel,
+                                                onNavigateBack = { navController.popBackStack() }
+                                            )
+                                        }
+                                    }
+                                    composable("blur_settings") {
+                                        ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
+                                            com.example.ui.screens.BlurSettingsScreen(
                                                 viewModel = viewModel,
                                                 onNavigateBack = { navController.popBackStack() }
                                             )
@@ -1080,6 +1134,20 @@ class MainActivity : ComponentActivity() {
                                     .statusBarsPadding()
                             )
                         }
+
+                        com.example.ui.components.LanguageSwitchOverlay(
+                            transition = languageTransition,
+                            useBlur = useBlur,
+                            hazeState = hazeState,
+                            onVeilProgressChanged = { languageVeilTarget = it },
+                            onCommitLocale = { targetKey ->
+                                viewModel.settingsRepository.setAppLanguage(targetKey)
+                            },
+                            onFinished = {
+                                languageTransition = null
+                                languageVeilTarget = 0f
+                            }
+                        )
                     }
                 }
             }

@@ -77,6 +77,7 @@ import dev.chrisbanes.haze.hazeSource
 import com.example.ui.components.LocalCobaltBlurSettings
 import com.example.ui.components.cobaltHazeEffect
 import com.example.utils.DevicePerformance
+import com.example.ui.categoryColor
 import com.example.ui.theme.DefaultFolderColor
 import com.example.ui.theme.toThemeColor
 import com.example.ui.theme.CategoryLink
@@ -409,6 +410,7 @@ fun FoldersScreen(
                                 name = stringResource(type.labelResource),
                                 count = count,
                                 iconResId = iconResId,
+                                accentColor = type.categoryColor,
                                 onClick = { onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -611,20 +613,21 @@ fun SystemCategoryCard(
     count: Int,
     iconResId: Int,
     modifier: Modifier = Modifier,
+    accentColor: Color? = null,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
-    val baseColor = when (name) {
+    val baseColor = (accentColor ?: when (name) {
         "Links" -> CategoryLink
         "Images" -> CategoryImage
         "Videos" -> CategoryVideo
-        "Text" -> CategoryText
+        "Text", "Notes" -> CategoryText
         "Code" -> CategoryCode
         "Audio" -> CategoryAudio
         "Movies & Anime" -> CategoryMedia
         else -> MaterialTheme.colorScheme.primary
-    }.toThemeColor(isDark)
+    }).toThemeColor(isDark)
     val cardAlpha = if (isDark) 0.16f else 0.08f
     val borderAlpha = if (isDark) 0.35f else 0.20f
     Surface(
@@ -921,15 +924,7 @@ fun FolderContentsBrowser(
         },
         floatingActionButton = {
             val targetType = systemCategory ?: SavedItemType.TEXT
-            val fabColor = when (targetType) {
-                SavedItemType.LINK -> CategoryLink
-                SavedItemType.IMAGE -> CategoryImage
-                SavedItemType.VIDEO -> CategoryVideo
-                SavedItemType.TEXT -> CategoryText
-                SavedItemType.CODE -> CategoryCode
-                SavedItemType.AUDIO -> CategoryAudio
-                SavedItemType.MEDIA -> CategoryMedia
-            }
+            val fabColor = targetType.categoryColor
 
             val blurSettings = LocalCobaltBlurSettings.current
             val useBlurDetail = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
@@ -1061,15 +1056,7 @@ fun FolderBrowseItemRow(
     var showMoveDialog by remember { mutableStateOf(false) }
     var isExpanded by remember { mutableStateOf(false) }
 
-    val typeColor = when (item.type) {
-        SavedItemType.LINK -> CategoryLink
-        SavedItemType.IMAGE -> CategoryImage
-        SavedItemType.VIDEO -> CategoryVideo
-        SavedItemType.CODE -> CategoryCode
-        SavedItemType.TEXT -> CategoryText
-        SavedItemType.AUDIO -> CategoryAudio
-        SavedItemType.MEDIA -> CategoryMedia
-    }
+    val typeColor = item.type.categoryColor
     val displayImage = item.getBestImagePath()
     val hasImage = !displayImage.isNullOrBlank() && item.type != SavedItemType.AUDIO
 
