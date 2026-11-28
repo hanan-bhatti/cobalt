@@ -198,9 +198,6 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     val blurEdgeFade = settingsRepository.blurEdgeFade
     fun setBlurEdgeFade(edgeFade: Float) = settingsRepository.setBlurEdgeFade(edgeFade)
 
-    val blurFallbackOpacity = settingsRepository.blurFallbackOpacity
-    fun setBlurFallbackOpacity(opacity: Float) = settingsRepository.setBlurFallbackOpacity(opacity)
-
     fun resetBlurSettings() = settingsRepository.resetBlurSettings()
 
     val floatingScrollbarEnabled = settingsRepository.floatingScrollbarEnabled

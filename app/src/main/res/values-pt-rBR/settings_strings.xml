@@ -177,8 +177,11 @@
     <string name="settings_blur_opacity">Opacidade do vidro</string>
     <string name="settings_blur_vibrancy">Vivacidade das cores</string>
     <string name="settings_blur_edge_fade">Esmaecimento das bordas</string>
-    <string name="settings_blur_fallback_opacity">Opacidade alternativa</string>
     <string name="settings_blur_reset">Redefinir</string>
+    <string name="settings_blur_preview_label">Prévia ao vivo</string>
+    <string name="settings_blur_preview_hint">Arraste os cartões para testar o desfoque</string>
+    <string name="settings_blur_preview_light_a11y">Visualizar tema claro</string>
+    <string name="settings_blur_preview_dark_a11y">Visualizar tema escuro</string>
     <string name="settings_blur_light_tint_light">Um desfoque leve e uma tonalidade sutil deixam mais detalhes do fundo visíveis.</string>
     <string name="settings_blur_light_tint_medium">Um desfoque leve suaviza levemente o fundo, com uma tonalidade de superfície moderada.</string>
     <string name="settings_blur_light_tint_strong">Um desfoque leve com uma tonalidade mais forte destaca mais a cor da superfície sobre o fundo.</string>

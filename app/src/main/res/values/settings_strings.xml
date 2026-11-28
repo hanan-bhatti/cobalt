@@ -177,8 +177,11 @@
     <string name="settings_blur_opacity">Glass opacity</string>
     <string name="settings_blur_vibrancy">Color vibrancy</string>
     <string name="settings_blur_edge_fade">Edge fade</string>
-    <string name="settings_blur_fallback_opacity">Fallback opacity</string>
     <string name="settings_blur_reset">Reset</string>
+    <string name="settings_blur_preview_label">Live preview</string>
+    <string name="settings_blur_preview_hint">Drag cards to test glass blur</string>
+    <string name="settings_blur_preview_light_a11y">Preview light theme</string>
+    <string name="settings_blur_preview_dark_a11y">Preview dark theme</string>
     <string name="settings_blur_light_tint_light">A light blur and subtle tint leave more background detail visible.</string>
     <string name="settings_blur_light_tint_medium">A light blur softens the background slightly, with a moderate surface tint.</string>
     <string name="settings_blur_light_tint_strong">A light blur with a stronger tint shows more surface color over the background.</string>

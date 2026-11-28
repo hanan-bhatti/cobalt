@@ -314,7 +314,8 @@ fun SettingsScreen(
     onNavigateToGeminiUsage: (() -> Unit)? = null,
     onNavigateToArchiveSettings: (() -> Unit)? = null,
     onNavigateToRemindersSettings: (() -> Unit)? = null,
-    onNavigateToTextFontsSettings: (() -> Unit)? = null
+    onNavigateToTextFontsSettings: (() -> Unit)? = null,
+    onNavigateToBlurSettings: (() -> Unit)? = null
     , onNavigateToScreeningWidgetSettings: (() -> Unit)? = null
 ) {
     var selectedCategory by remember { mutableStateOf<SettingsCategory?>(null) }
@@ -323,16 +324,23 @@ fun SettingsScreen(
     var showScreeningWidgetSettings by remember { mutableStateOf(false) }
     var showEdgeAnimSettings by remember { mutableStateOf(false) }
     var showTextFontsSettings by remember { mutableStateOf(false) }
+    var showBlurSettings by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = (onNavigateToCategory == null && selectedCategory != null) || (onNavigateToEdgePanelSettings == null && showEdgePanelSettings) || (onNavigateToWidgetSettings == null && showWidgetSettings) || (onNavigateToScreeningWidgetSettings == null && showScreeningWidgetSettings) || (onNavigateToEdgeAnimSettings == null && showEdgeAnimSettings) || (onNavigateToTextFontsSettings == null && showTextFontsSettings)) {
+    BackHandler(enabled = (onNavigateToCategory == null && selectedCategory != null) || (onNavigateToEdgePanelSettings == null && showEdgePanelSettings) || (onNavigateToWidgetSettings == null && showWidgetSettings) || (onNavigateToScreeningWidgetSettings == null && showScreeningWidgetSettings) || (onNavigateToEdgeAnimSettings == null && showEdgeAnimSettings) || (onNavigateToTextFontsSettings == null && showTextFontsSettings) || (onNavigateToBlurSettings == null && showBlurSettings)) {
         when {
             showScreeningWidgetSettings -> showScreeningWidgetSettings = false
+            showBlurSettings -> showBlurSettings = false
             showTextFontsSettings -> showTextFontsSettings = false
             showEdgeAnimSettings -> showEdgeAnimSettings = false
             showWidgetSettings -> showWidgetSettings = false
             showEdgePanelSettings -> showEdgePanelSettings = false
             selectedCategory != null -> selectedCategory = null
         }
+    }
+
+    if (showBlurSettings && onNavigateToBlurSettings == null) {
+        BlurSettingsScreen(viewModel = viewModel, onNavigateBack = { showBlurSettings = false })
+        return
     }
 
     if (showTextFontsSettings && onNavigateToTextFontsSettings == null) {
@@ -371,7 +379,8 @@ fun SettingsScreen(
             onNavigateToEdgeAnimSettings = onNavigateToEdgeAnimSettings ?: { showEdgeAnimSettings = true },
             onNavigateToGeminiUsage = onNavigateToGeminiUsage ?: {},
             onNavigateToArchiveSettings = onNavigateToArchiveSettings ?: {},
-            onNavigateToTextFontsSettings = onNavigateToTextFontsSettings ?: { showTextFontsSettings = true }
+            onNavigateToTextFontsSettings = onNavigateToTextFontsSettings ?: { showTextFontsSettings = true },
+            onNavigateToBlurSettings = onNavigateToBlurSettings ?: { showBlurSettings = true }
         )
         return
     }
@@ -473,7 +482,8 @@ fun SettingsCategoryDetailScreen(
     onNavigateToGeminiUsage: () -> Unit = {},
     onNavigateToArchiveSettings: () -> Unit = {},
     onNavigateToRemindersSettings: () -> Unit = {},
-    onNavigateToTextFontsSettings: () -> Unit = {}
+    onNavigateToTextFontsSettings: () -> Unit = {},
+    onNavigateToBlurSettings: () -> Unit = {}
     , onNavigateToScreeningWidgetSettings: () -> Unit = {}
 ) {
     if (category == SettingsCategory.SYSTEM_HEALTH) {
@@ -485,7 +495,7 @@ fun SettingsCategoryDetailScreen(
         return
     }
     if (category == SettingsCategory.APPEARANCE) {
-        AppearanceSettingsScreen(viewModel, onNavigateBack, onNavigateToTextFontsSettings)
+        AppearanceSettingsScreen(viewModel, onNavigateBack, onNavigateToTextFontsSettings, onNavigateToBlurSettings)
         return
     }
     if (category == SettingsCategory.ORGANIZATION) {

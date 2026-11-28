@@ -205,7 +205,7 @@ class CobaltSideDockService : Service() {
                 "edge_panel_anim_stiffness", "edge_panel_anim_damping",
                 "force_disable_blur", "blur_radius", "blur_opacity",
                 "blur_noise_factor", "blur_input_scale", "blur_effect_alpha",
-                "blur_vibrancy", "blur_edge_fade", "blur_fallback_opacity"
+                "blur_vibrancy", "blur_edge_fade"
             ) || (key?.startsWith("pref_") == true)
         ) {
             refreshThemeAndColors()

@@ -283,7 +283,7 @@ internal fun LazyListScope.textFontsSettingsItems(
                 valueRange = 12f..24f,
                 steps = 11,
                 onValueChange = { onUpdatePrefs(localPrefs.copy(fontSize = it.toInt()).validated()) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_size), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_size), null, tint = MaterialTheme.colorScheme.primary) },
                 shape = connectedPillShape(0, 5), compact = true, enabled = localPrefs.useCustomFont
             )
             ExpressiveTypographySliderItem(
@@ -293,7 +293,7 @@ internal fun LazyListScope.textFontsSettingsItems(
                 valueRange = if (localPrefs.textFont.isVariable) 300f..700f else 400f..700f,
                 steps = if (localPrefs.textFont.isVariable) 7 else 0,
                 onValueChange = { onUpdatePrefs(localPrefs.copy(fontWeight = it.toInt()).validated()) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_weight), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_weight), null, tint = MaterialTheme.colorScheme.primary) },
                 shape = connectedPillShape(1, 5), compact = true, enabled = localPrefs.useCustomFont
             )
             ExpressiveTypographySliderItem(
@@ -303,7 +303,7 @@ internal fun LazyListScope.textFontsSettingsItems(
                 valueRange = 1.2f..2f,
                 steps = 15,
                 onValueChange = { onUpdatePrefs(localPrefs.copy(lineHeight = it).validated()) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_line), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_line), null, tint = MaterialTheme.colorScheme.primary) },
                 shape = connectedPillShape(2, 5), compact = true, enabled = localPrefs.useCustomFont
             )
             ExpressiveTypographySliderItem(
@@ -313,7 +313,7 @@ internal fun LazyListScope.textFontsSettingsItems(
                 valueRange = -0.02f..0.1f,
                 steps = 11,
                 onValueChange = { onUpdatePrefs(localPrefs.copy(letterSpacing = it).validated()) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_letters), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_letters), null, tint = MaterialTheme.colorScheme.primary) },
                 shape = connectedPillShape(3, 5), compact = true, enabled = localPrefs.useCustomFont
             )
             ExpressiveTypographySliderItem(
@@ -323,7 +323,7 @@ internal fun LazyListScope.textFontsSettingsItems(
                 valueRange = 0f..16f,
                 steps = 7,
                 onValueChange = { onUpdatePrefs(localPrefs.copy(paragraphSpacing = it.toInt()).validated()) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_paragraph), null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings_paragraph), null, tint = MaterialTheme.colorScheme.primary) },
                 shape = connectedPillShape(4, 5), compact = true, enabled = localPrefs.useCustomFont
             )
         }

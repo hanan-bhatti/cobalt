@@ -1,0 +1,1030 @@
+/*
+ * Cobalt - A universal capture and personal knowledge archive
+ * Copyright (C) 2026 Hanan Bhatti
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.ui.components.CobaltBlurSettings
+import com.example.ui.components.CollapsibleCommonTopBar
+import com.example.ui.components.ExpressiveSettingsGroup
+import com.example.ui.components.ExpressiveSettingsSwitchItem
+import com.example.ui.components.ExpressiveTypographySliderItem
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
+import com.example.ui.components.connectedPillShape
+import com.example.ui.components.rememberCollapsibleTopBarState
+import com.example.ui.theme.CategoryCode
+import com.example.ui.theme.CategoryImage
+import com.example.ui.theme.CategoryLink
+import com.example.ui.theme.CategoryMedia
+import com.example.ui.theme.CategoryText
+import com.example.ui.theme.LocalColorTheme
+import com.example.ui.theme.LocalDynamicColorVariant
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.viewmodel.CobaltViewModel
+import com.example.util.HapticManager
+import com.example.utils.DevicePerformance
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import kotlin.math.roundToInt
+
+/**
+ * Dedicated Blur Settings screen featuring a pinned interactive Light/Dark glass preview
+ * and all Haze controls organized below.
+ */
+@Composable
+fun BlurSettingsScreen(
+    viewModel: CobaltViewModel,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val repository = viewModel.settingsRepository
+    val dynamicColor by repository.dynamicColor.collectAsState()
+    val colorTheme = LocalColorTheme.current
+    val dynamicColorVariant = LocalDynamicColorVariant.current
+    val typography by viewModel.typographyPrefs.collectAsState()
+    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
+    val blurRadius by viewModel.blurRadius.collectAsState()
+    val blurOpacity by viewModel.blurOpacity.collectAsState()
+    val blurSettings by viewModel.blurSettings.collectAsState()
+    val context = LocalContext.current
+    val appIsDark = LocalIsDarkTheme.current
+    val canUseBlur = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
+
+    var previewDark by rememberSaveable(appIsDark) { mutableStateOf(appIsDark) }
+    var showAdvancedBlur by rememberSaveable { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+    val topBarState = rememberCollapsibleTopBarState(listState, maxHeight = 148.dp)
+    val topBarHeightDp = with(LocalDensity.current) { topBarState.heightPx.toDp() }
+    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        if (maxWidth >= 640.dp) {
+            Column(Modifier.fillMaxSize()) {
+                CollapsibleCommonTopBar(
+                    title = stringResource(R.string.settings_blur),
+                    subtitle = stringResource(R.string.settings_blur_sheet_description),
+                    collapseFraction = 1f,
+                    headerHeight = 64.dp + statusTop,
+                    onBackClick = onNavigateBack
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 8.dp, bottom = bottomPadding + 24.dp)
+                    ) {
+                        BlurLivePreviewSection(
+                            previewDark = previewDark,
+                            onPreviewDarkChanged = { previewDark = it },
+                            useBlur = canUseBlur && !forceDisableBlur,
+                            blurSettings = blurSettings,
+                            dynamicColor = dynamicColor,
+                            colorTheme = colorTheme,
+                            dynamicColorVariant = dynamicColorVariant,
+                            typography = typography
+                        )
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1.2f),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding + 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        blurSettingsItems(
+                            viewModel = viewModel,
+                            canUseBlur = canUseBlur,
+                            forceDisableBlur = forceDisableBlur,
+                            blurRadius = blurRadius,
+                            blurOpacity = blurOpacity,
+                            blurSettings = blurSettings,
+                            showAdvancedBlur = showAdvancedBlur,
+                            onToggleAdvanced = { showAdvancedBlur = !showAdvancedBlur }
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(topBarState.nestedScrollConnection)
+            ) {
+                CollapsibleCommonTopBar(
+                    title = stringResource(R.string.settings_blur),
+                    subtitle = stringResource(R.string.settings_blur_sheet_description),
+                    collapseFraction = topBarState.collapseFraction,
+                    headerHeight = topBarHeightDp,
+                    onBackClick = onNavigateBack
+                )
+                BlurLivePreviewSection(
+                    previewDark = previewDark,
+                    onPreviewDarkChanged = { previewDark = it },
+                    useBlur = canUseBlur && !forceDisableBlur,
+                    blurSettings = blurSettings,
+                    dynamicColor = dynamicColor,
+                    colorTheme = colorTheme,
+                    dynamicColorVariant = dynamicColorVariant,
+                    typography = typography,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 6.dp,
+                        bottom = bottomPadding + 28.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    blurSettingsItems(
+                        viewModel = viewModel,
+                        canUseBlur = canUseBlur,
+                        forceDisableBlur = forceDisableBlur,
+                        blurRadius = blurRadius,
+                        blurOpacity = blurOpacity,
+                        blurSettings = blurSettings,
+                        showAdvancedBlur = showAdvancedBlur,
+                        onToggleAdvanced = { showAdvancedBlur = !showAdvancedBlur }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.blurSettingsItems(
+    viewModel: CobaltViewModel,
+    canUseBlur: Boolean,
+    forceDisableBlur: Boolean,
+    blurRadius: Int,
+    blurOpacity: Float,
+    blurSettings: CobaltBlurSettings,
+    showAdvancedBlur: Boolean,
+    onToggleAdvanced: () -> Unit
+) {
+    item(key = "blur_master_toggle") {
+        ExpressiveSettingsGroup {
+            ExpressiveSettingsSwitchItem(
+                title = stringResource(R.string.settings_enable_blur),
+                subtitle = stringResource(
+                    if (canUseBlur) R.string.settings_enable_blur_description else R.string.settings_blur_unavailable
+                ),
+                checked = canUseBlur && !forceDisableBlur,
+                enabled = canUseBlur,
+                onCheckedChange = { viewModel.setForceDisableBlur(!it) },
+                compact = true
+            )
+        }
+    }
+
+    if (canUseBlur && !forceDisableBlur) {
+        item(key = "blur_core_sliders") {
+            ExpressiveSettingsGroup {
+                ExpressiveTypographySliderItem(
+                    title = stringResource(R.string.settings_blur_softness),
+                    value = blurRadius.toFloat(),
+                    valueDisplay = stringResource(R.string.settings_dp_value, blurRadius),
+                    valueRange = 5f..50f,
+                    onValueChange = { viewModel.setBlurRadius(it.roundToInt()) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings_blur),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    shape = connectedPillShape(0, 4),
+                    compact = true
+                )
+                ExpressiveTypographySliderItem(
+                    title = stringResource(R.string.settings_tint_strength),
+                    value = blurOpacity,
+                    valueDisplay = stringResource(R.string.settings_code_percent_value, (blurOpacity * 100).roundToInt()),
+                    valueRange = 0.05f..0.80f,
+                    onValueChange = viewModel::setBlurOpacity,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_blur_tint),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    shape = connectedPillShape(1, 4),
+                    compact = true
+                )
+                ExpressiveTypographySliderItem(
+                    title = stringResource(R.string.settings_blur_grain),
+                    value = blurSettings.noiseFactor,
+                    valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.noiseFactor * 100).roundToInt()),
+                    valueRange = 0f..0.15f,
+                    onValueChange = viewModel::setBlurNoiseFactor,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_blur_grain),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    shape = connectedPillShape(2, 4),
+                    compact = true
+                )
+                ExpressiveTypographySliderItem(
+                    title = stringResource(R.string.settings_blur_quality),
+                    value = blurSettings.inputScale,
+                    valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.inputScale * 100).roundToInt()),
+                    valueRange = 0.25f..1.0f,
+                    onValueChange = viewModel::setBlurInputScale,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_blur_quality),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    shape = connectedPillShape(3, 4),
+                    compact = true
+                )
+            }
+        }
+
+        item(key = "blur_advanced_section") {
+            val context = LocalContext.current
+            val chevronRotation by animateFloatAsState(
+                targetValue = if (showAdvancedBlur) 180f else 0f,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+                label = "blurAdvancedChevron"
+            )
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = 0.88f,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable {
+                                HapticManager.performClick(context)
+                                onToggleAdvanced()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_blur_advanced),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (showAdvancedBlur) {
+                                TextButton(
+                                    onClick = {
+                                        HapticManager.performClick(context)
+                                        viewModel.resetBlurSettings()
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_blur_reset),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            Icon(
+                                painter = painterResource(R.drawable.ic_custom_chevron_down),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .graphicsLayer { rotationZ = chevronRotation }
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showAdvancedBlur,
+                        enter = expandVertically(
+                            animationSpec = spring(
+                                dampingRatio = 0.88f,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                        exit = shrinkVertically(
+                            animationSpec = spring(
+                                dampingRatio = 0.92f,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) + fadeOut(animationSpec = tween(durationMillis = 120))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            ExpressiveTypographySliderItem(
+                                title = stringResource(R.string.settings_blur_opacity),
+                                value = blurSettings.effectAlpha,
+                                valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.effectAlpha * 100).roundToInt()),
+                                valueRange = 0.25f..1.0f,
+                                onValueChange = viewModel::setBlurEffectAlpha,
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_blur_opacity),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                shape = connectedPillShape(0, 3),
+                                compact = true
+                            )
+                            ExpressiveTypographySliderItem(
+                                title = stringResource(R.string.settings_blur_vibrancy),
+                                value = blurSettings.vibrancy,
+                                valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.vibrancy * 100).roundToInt()),
+                                valueRange = 0f..1.0f,
+                                onValueChange = viewModel::setBlurVibrancy,
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_blur_vibrancy),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                shape = connectedPillShape(1, 3),
+                                compact = true
+                            )
+                            ExpressiveTypographySliderItem(
+                                title = stringResource(R.string.settings_blur_edge_fade),
+                                value = blurSettings.edgeFade,
+                                valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.edgeFade * 100).roundToInt()),
+                                valueRange = 0f..0.75f,
+                                onValueChange = viewModel::setBlurEdgeFade,
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_blur_edge_fade),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                shape = connectedPillShape(2, 3),
+                                compact = true
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlurLivePreviewSection(
+    previewDark: Boolean,
+    onPreviewDarkChanged: (Boolean) -> Unit,
+    useBlur: Boolean,
+    blurSettings: CobaltBlurSettings,
+    dynamicColor: Boolean,
+    colorTheme: com.example.ui.theme.AppColorTheme,
+    dynamicColorVariant: com.example.ui.theme.DynamicColorVariant,
+    typography: com.example.data.model.TypographyPrefs,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_blur_preview_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_blur_preview_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                PreviewLightDarkSwitch(
+                    isDark = previewDark,
+                    onToggle = onPreviewDarkChanged
+                )
+            }
+
+            MyApplicationTheme(
+                darkTheme = previewDark,
+                dynamicColor = dynamicColor,
+                colorTheme = colorTheme,
+                dynamicColorVariant = dynamicColorVariant,
+                typographyPrefs = typography
+            ) {
+                CompositionLocalProvider(LocalCobaltBlurSettings provides blurSettings) {
+                    BlurInteractiveViewport(
+                        isDark = previewDark,
+                        useBlur = useBlur,
+                        blurSettings = blurSettings
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewLightDarkSwitch(
+    isDark: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lightA11y = stringResource(R.string.settings_blur_preview_light_a11y)
+    val darkA11y = stringResource(R.string.settings_blur_preview_dark_a11y)
+
+    val thumbOffset by animateDpAsState(
+        targetValue = if (isDark) 38.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "previewThemeThumb"
+    )
+    val sunScale by animateFloatAsState(
+        targetValue = if (!isDark) 1.08f else 0.90f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 440f),
+        label = "previewSunScale"
+    )
+    val moonScale by animateFloatAsState(
+        targetValue = if (isDark) 1.08f else 0.90f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 440f),
+        label = "previewMoonScale"
+    )
+    val sunTint by animateColorAsState(
+        targetValue = if (!isDark) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(180),
+        label = "previewSunTint"
+    )
+    val moonTint by animateColorAsState(
+        targetValue = if (isDark) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(180),
+        label = "previewMoonTint"
+    )
+
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        modifier = modifier
+            .width(80.dp)
+            .height(38.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(3.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(width = 36.dp, height = 32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = !isDark
+                            contentDescription = lightA11y
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            if (isDark) {
+                                HapticManager.performClick(context)
+                                onToggle(false)
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_settings_sun),
+                        contentDescription = lightA11y,
+                        tint = sunTint,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .graphicsLayer {
+                                scaleX = sunScale
+                                scaleY = sunScale
+                            }
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = isDark
+                            contentDescription = darkA11y
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            if (!isDark) {
+                                HapticManager.performClick(context)
+                                onToggle(true)
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_settings_moon),
+                        contentDescription = darkA11y,
+                        tint = moonTint,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .graphicsLayer {
+                                scaleX = moonScale
+                                scaleY = moonScale
+                            }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class BlurPreviewSampleCard(
+    val iconRes: Int,
+    val accent: Color,
+    val title: String,
+    val subtitle: String,
+    val tag: String
+)
+
+@Composable
+private fun BlurInteractiveViewport(
+    isDark: Boolean,
+    useBlur: Boolean,
+    blurSettings: CobaltBlurSettings
+) {
+    val hazeState = remember { HazeState() }
+    val scrollState = rememberScrollState(initial = 40)
+    val surfaceBg = MaterialTheme.colorScheme.background
+    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant
+
+    val cards = remember {
+        listOf(
+            BlurPreviewSampleCard(
+                iconRes = R.drawable.ic_custom_link,
+                accent = CategoryLink,
+                title = "Design Systems & Glass",
+                subtitle = "https://cobalt.notes/blur-spec",
+                tag = "LINK"
+            ),
+            BlurPreviewSampleCard(
+                iconRes = R.drawable.ic_custom_movie,
+                accent = CategoryMedia,
+                title = "Atmospheric Cinema",
+                subtitle = "4K HDR · Watchlist Collection",
+                tag = "MEDIA"
+            ),
+            BlurPreviewSampleCard(
+                iconRes = R.drawable.ic_custom_code,
+                accent = CategoryCode,
+                title = "RenderPipeline.kt",
+                subtitle = "HazeInputScale.Fixed(0.25f)",
+                tag = "CODE"
+            ),
+            BlurPreviewSampleCard(
+                iconRes = R.drawable.ic_custom_image,
+                accent = CategoryImage,
+                title = "Wallpaper References",
+                subtitle = "Chromatic gradients & grain",
+                tag = "IMAGE"
+            ),
+            BlurPreviewSampleCard(
+                iconRes = R.drawable.ic_custom_text,
+                accent = CategoryText,
+                title = "Typography Notes",
+                subtitle = "Optical contrast & hierarchy",
+                tag = "NOTE"
+            )
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(194.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(surfaceBg)
+    ) {
+        // Backdrop marked as hazeSource: rich color blobs + crisp lines + draggable cards
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState)
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val blobAlpha = if (isDark) 0.56f else 0.44f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CategoryLink.copy(alpha = blobAlpha), Color.Transparent),
+                        center = Offset(size.width * 0.16f, size.height * 0.28f),
+                        radius = size.width * 0.42f
+                    ),
+                    center = Offset(size.width * 0.16f, size.height * 0.28f),
+                    radius = size.width * 0.42f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CategoryMedia.copy(alpha = blobAlpha), Color.Transparent),
+                        center = Offset(size.width * 0.52f, size.height * 0.62f),
+                        radius = size.width * 0.44f
+                    ),
+                    center = Offset(size.width * 0.52f, size.height * 0.62f),
+                    radius = size.width * 0.44f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CategoryText.copy(alpha = blobAlpha * 0.9f), Color.Transparent),
+                        center = Offset(size.width * 0.86f, size.height * 0.26f),
+                        radius = size.width * 0.36f
+                    ),
+                    center = Offset(size.width * 0.86f, size.height * 0.26f),
+                    radius = size.width * 0.36f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CategoryCode.copy(alpha = blobAlpha * 0.85f), Color.Transparent),
+                        center = Offset(size.width * 0.82f, size.height * 0.84f),
+                        radius = size.width * 0.32f
+                    ),
+                    center = Offset(size.width * 0.82f, size.height * 0.84f),
+                    radius = size.width * 0.32f
+                )
+                // Crisp subtle grid lines so Blur amount and Render quality are easy to judge
+                val stepY = size.height / 5f
+                val gridTint = outlineColor.copy(alpha = if (isDark) 0.28f else 0.42f)
+                for (i in 1..4) {
+                    drawLine(
+                        color = gridTint,
+                        start = Offset(0f, stepY * i),
+                        end = Offset(size.width, stepY * i),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .horizontalScroll(scrollState)
+                    .padding(horizontal = 12.dp, vertical = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                cards.forEach { sample ->
+                    Surface(
+                        color = cardBg.copy(alpha = if (isDark) 0.88f else 0.92f),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, sample.accent.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .width(154.dp)
+                            .height(142.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .background(sample.accent.copy(alpha = 0.22f), RoundedCornerShape(9.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(sample.iconRes),
+                                        contentDescription = null,
+                                        tint = sample.accent,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                                Text(
+                                    text = sample.tag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = sample.accent
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                sample.accent.copy(alpha = 0.85f),
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                                            )
+                                        )
+                                    )
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = sample.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = sample.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Foreground Glass #1: Top floating status/search bar pill
+        val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        val glassModifier: (Modifier) -> Modifier = { base ->
+            if (useBlur) {
+                base.cobaltHazeEffect(
+                    hazeState = hazeState,
+                    surfaceColor = surfaceColor,
+                    settings = blurSettings
+                )
+            } else {
+                base.background(surfaceColor.copy(alpha = blurSettings.fallbackOpacity))
+            }
+        }
+
+        Row(
+            modifier = glassModifier(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+            )
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_custom_search),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = stringResource(R.string.settings_blur),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "${blurSettings.blurRadiusDp} dp",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        // Foreground Glass #2: Mini Cobalt floating bottom bar + action button
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = glassModifier(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(28.dp))
+                )
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_nav_home_bold),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_home),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1
+                    )
+                }
+                listOf(
+                    R.drawable.ic_nav_search_outline,
+                    R.drawable.ic_nav_media_outline,
+                    R.drawable.ic_nav_folders_outline,
+                    R.drawable.ic_nav_settings_outline
+                ).forEach { navIcon ->
+                    Icon(
+                        painter = painterResource(navIcon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(horizontal = 5.dp, vertical = 6.dp)
+                            .size(16.dp)
+                    )
+                }
+            }
+
+            Box(
+                modifier = glassModifier(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_custom_plus),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}

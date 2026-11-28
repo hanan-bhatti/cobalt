@@ -177,8 +177,11 @@
     <string name="settings_blur_opacity">Cam opaklığı</string>
     <string name="settings_blur_vibrancy">Renk canlılığı</string>
     <string name="settings_blur_edge_fade">Kenar yumuşatma</string>
-    <string name="settings_blur_fallback_opacity">Yedek opaklık</string>
     <string name="settings_blur_reset">Sıfırla</string>
+    <string name="settings_blur_preview_label">Canlı önizleme</string>
+    <string name="settings_blur_preview_hint">Bulanıklığı test etmek için kartları kaydırın</string>
+    <string name="settings_blur_preview_light_a11y">Açık tema önizlemesi</string>
+    <string name="settings_blur_preview_dark_a11y">Koyu tema önizlemesi</string>
     <string name="settings_blur_light_tint_light">Hafif bulanıklık ve ince bir renk tonu, arka plan ayrıntılarının daha fazla görünür kalmasını sağlar.</string>
     <string name="settings_blur_light_tint_medium">Hafif bulanıklık, orta düzeyde bir yüzey tonuyla arka planı hafifçe yumuşatır.</string>
     <string name="settings_blur_light_tint_strong">Daha güçlü bir renk tonuyla hafif bulanıklık, arka plan üzerinde daha fazla yüzey rengi gösterir.</string>

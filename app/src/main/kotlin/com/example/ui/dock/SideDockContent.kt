@@ -144,7 +144,7 @@ private fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
     val blur = com.example.ui.components.LocalCobaltBlurSettings.current
     val cardAlpha = if (useBlur) ((0.22f + blur.tintStrength * 0.46f) * blur.effectAlpha).coerceIn(0.20f, 0.72f) else blur.fallbackOpacity
     val inputAlpha = if (useBlur) ((0.28f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.24f, 0.78f) else blur.fallbackOpacity
-    val badgeAlpha = if (useBlur) ((0.32f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.28f, 0.82f) else blur.fallbackOpacity
+    val badgeAlpha = if (useBlur) ((0.68f + blur.tintStrength * 0.24f) * (0.5f + 0.5f * blur.effectAlpha)).coerceIn(0.60f, 0.94f) else blur.fallbackOpacity
     val pillAlpha = if (useBlur) ((0.44f + blur.tintStrength * 0.44f) * blur.effectAlpha).coerceIn(0.38f, 0.88f) else blur.fallbackOpacity
     val borderMix = if (useBlur) (0.26f + blur.vibrancy * 0.45f).coerceIn(0.20f, 0.75f) else 0f
     val borderColor = lerp(scheme.outlineVariant, Color.White, borderMix).copy(alpha = if (useBlur) 0.36f else 0.45f)

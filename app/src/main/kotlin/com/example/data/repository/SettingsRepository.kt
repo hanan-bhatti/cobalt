@@ -189,9 +189,6 @@ class SettingsRepository(private val context: Context) {
     private val _blurEdgeFade = MutableStateFlow(prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE))
     val blurEdgeFade: StateFlow<Float> = _blurEdgeFade.asStateFlow()
 
-    private val _blurFallbackOpacity = MutableStateFlow(prefs.getFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY))
-    val blurFallbackOpacity: StateFlow<Float> = _blurFallbackOpacity.asStateFlow()
-
     private val _blurSettings = MutableStateFlow(readBlurSettings(prefs))
     val blurSettings: StateFlow<CobaltBlurSettings> = _blurSettings.asStateFlow()
 
@@ -408,7 +405,7 @@ class SettingsRepository(private val context: Context) {
             effectAlpha = _blurEffectAlpha.value,
             vibrancy = _blurVibrancy.value,
             edgeFade = _blurEdgeFade.value,
-            fallbackOpacity = _blurFallbackOpacity.value
+            fallbackOpacity = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY
         )
     }
 
@@ -467,13 +464,6 @@ class SettingsRepository(private val context: Context) {
         syncBlurSettings()
     }
 
-    fun setBlurFallbackOpacity(opacity: Float) {
-        val clamped = opacity.coerceIn(0.40f, 0.95f)
-        prefs.edit().putFloat(KEY_BLUR_FALLBACK_OPACITY, clamped).apply()
-        _blurFallbackOpacity.value = clamped
-        syncBlurSettings()
-    }
-
     fun resetBlurSettings() {
         prefs.edit()
             .putInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP)
@@ -483,7 +473,6 @@ class SettingsRepository(private val context: Context) {
             .putFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA)
             .putFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY)
             .putFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE)
-            .putFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY)
             .apply()
         _blurRadius.value = CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP
         _blurOpacity.value = CobaltBlurSettings.DEFAULT_TINT_STRENGTH
@@ -492,7 +481,6 @@ class SettingsRepository(private val context: Context) {
         _blurEffectAlpha.value = CobaltBlurSettings.DEFAULT_EFFECT_ALPHA
         _blurVibrancy.value = CobaltBlurSettings.DEFAULT_VIBRANCY
         _blurEdgeFade.value = CobaltBlurSettings.DEFAULT_EDGE_FADE
-        _blurFallbackOpacity.value = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY
         syncBlurSettings()
     }
 
@@ -627,10 +615,6 @@ class SettingsRepository(private val context: Context) {
                 _blurEdgeFade.value = prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE)
                 syncBlurSettings()
             }
-            KEY_BLUR_FALLBACK_OPACITY -> {
-                _blurFallbackOpacity.value = prefs.getFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY)
-                syncBlurSettings()
-            }
             KEY_DYNAMIC_COLOR -> _dynamicColor.value = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
             KEY_COLOR_THEME -> _colorTheme.value = readColorTheme(prefs)
             KEY_DYNAMIC_COLOR_VARIANT -> _dynamicColorVariant.value = readDynamicColorVariant(prefs)
@@ -706,7 +690,6 @@ URL EXTRACTION RULES for urls:
         const val KEY_BLUR_EFFECT_ALPHA = "blur_effect_alpha"
         const val KEY_BLUR_VIBRANCY = "blur_vibrancy"
         const val KEY_BLUR_EDGE_FADE = "blur_edge_fade"
-        const val KEY_BLUR_FALLBACK_OPACITY = "blur_fallback_opacity"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         private const val KEY_USE_MATERIAL_NAV_BAR = "use_material_nav_bar"
         const val KEY_COLOR_THEME = "color_theme"
@@ -762,7 +745,7 @@ URL EXTRACTION RULES for urls:
                 effectAlpha = prefs.getFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA).coerceIn(0.25f, 1.0f),
                 vibrancy = prefs.getFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY).coerceIn(0f, 1.0f),
                 edgeFade = prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE).coerceIn(0f, 0.75f),
-                fallbackOpacity = prefs.getFloat(KEY_BLUR_FALLBACK_OPACITY, CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY).coerceIn(0.40f, 0.95f)
+                fallbackOpacity = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY
             )
         }
 
