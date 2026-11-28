@@ -22,13 +22,24 @@ import com.example.ui.labelResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,8 +53,10 @@ import com.example.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -60,6 +73,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import com.example.data.model.getBestImagePath
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.viewmodel.CobaltViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,6 +94,8 @@ fun SearchScreen(
     var historyList by remember { mutableStateOf(getSearchHistory(prefs)) }
     var selectedFilter by remember { mutableStateOf<SavedItemType?>(null) }
     var sortOrder by remember { mutableStateOf(SearchSortOrder.RELEVANCE) }
+    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val listBottomPadding = if (useMaterialNavBar) 168.dp else 100.dp
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
@@ -99,110 +115,33 @@ fun SearchScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                    .statusBarsPadding(),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                IconButton(
-                    onClick = {
-                        viewModel.setSearchQuery("")
-                        onNavigateBack()
-                    },
-                    modifier = Modifier.size(36.dp).testTag("back_button_search")
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_back),
-                        contentDescription = stringResource(R.string.common_back),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                // Search Input Field
-                BasicTextField(
-                    value = searchQuery,
-                    onValueChange = { viewModel.setSearchQuery(it) },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
+                SearchScreenOutlinedBar(
+                    query = searchQuery,
+                    focusRequester = focusRequester,
+                    onQueryChange = { viewModel.setSearchQuery(it) },
+                    onSubmit = {
                         if (searchQuery.isNotBlank()) {
                             addQueryToHistory(prefs, searchQuery)
                             historyList = getSearchHistory(prefs)
                         }
                         focusManager.clearFocus()
-                    }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester)
-                        .testTag("search_input_overlay"),
-                    decorationBox = { innerTextField ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
-                                    .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_search),
-                                contentDescription = stringResource(R.string.search_screen_a11y_search),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.search_screen_search),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                                    innerTextField()
-                                }
-                            }
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { viewModel.setSearchQuery("") },
-                                    modifier = Modifier.size(20.dp).padding(0.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_custom_close),
-                                        contentDescription = stringResource(R.string.search_screen_a11y_clear_search),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
+                    },
+                    onClearOrDismiss = {
+                        if (searchQuery.isNotEmpty()) {
+                            viewModel.setSearchQuery("")
+                        } else {
+                            focusManager.clearFocus()
                         }
                     }
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Text(
-                    text = stringResource(R.string.common_cancel),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .clickable {
-                            viewModel.setSearchQuery("")
-                            onNavigateBack()
-                        }
-                        .padding(vertical = 8.dp)
                 )
             }
         }
@@ -254,7 +193,7 @@ fun SearchScreen(
 
             if (searchQuery.isEmpty()) {
                 LazyColumn(
-                    contentPadding = PaddingValues(bottom = 100.dp),
+                    contentPadding = PaddingValues(bottom = listBottomPadding),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     if (historyList.isNotEmpty()) {
@@ -470,7 +409,7 @@ fun SearchScreen(
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 100.dp), // For bottom nav spacing
+                        contentPadding = PaddingValues(bottom = listBottomPadding), // For bottom nav spacing
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(displayItems, key = { it.id }) { item ->
@@ -488,6 +427,130 @@ fun SearchScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Full-width outlined pill search bar matching the Home pull-to-search surface,
+ * with a trailing cross action to clear text or dismiss focus.
+ */
+@Composable
+private fun SearchScreenOutlinedBar(
+    query: String,
+    focusRequester: FocusRequester,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onClearOrDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
+    var isFocused by remember { mutableStateOf(false) }
+    val isHighlighted = isFocused || query.isNotEmpty()
+
+    val activeProgress by animateFloatAsState(
+        targetValue = if (isHighlighted) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+        label = "search_screen_bar_active"
+    )
+    val baseSurface = if (isDark) colors.surfaceContainerLow else colors.surfaceContainerLowest
+    val containerColor = lerp(baseSurface, colors.surface, activeProgress)
+    val borderColor by animateColorAsState(
+        targetValue = if (isHighlighted) {
+            colors.primary.copy(alpha = 0.9f)
+        } else {
+            colors.outlineVariant.copy(alpha = if (isDark) 0.72f else 0.9f)
+        },
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+        label = "search_screen_border_color"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isHighlighted) 1.5.dp else 1.dp,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 500f),
+        label = "search_screen_border_width"
+    )
+    val accentTint = lerp(colors.onSurfaceVariant, colors.primary, activeProgress)
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(46.dp),
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = colors.onSurface,
+        border = BorderStroke(borderWidth, borderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 15.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_custom_search),
+                contentDescription = stringResource(R.string.search_screen_a11y_search),
+                tint = accentTint,
+                modifier = Modifier.size(18.dp)
+            )
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = colors.onSurface
+                    ),
+                    cursorBrush = SolidColor(colors.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 36.dp)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .testTag("search_input_overlay"),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.home_pull_search_bar_search_saved_items),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+            }
+
+            AnimatedVisibility(
+                visible = query.isNotEmpty() || isFocused,
+                enter = fadeIn() + scaleIn(initialScale = 0.85f),
+                exit = fadeOut() + scaleOut(targetScale = 0.85f)
+            ) {
+                IconButton(
+                    onClick = onClearOrDismiss,
+                    modifier = Modifier
+                        .requiredSize(36.dp)
+                        .testTag("clear_search_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_close),
+                        contentDescription = stringResource(R.string.search_screen_a11y_clear_search),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
