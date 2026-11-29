@@ -92,14 +92,21 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.CobaltBlurSettings
+import com.example.ui.components.CobaltBlurSurfaceStyle
+import com.example.ui.components.CobaltGlassSurfaceProfile
 import com.example.ui.components.CollapsibleCommonTopBar
+import com.example.ui.components.ExpressiveSegmentedChoiceItem
+import com.example.ui.components.ExpressiveSettingsActionItem
 import com.example.ui.components.ExpressiveSettingsGroup
+import com.example.ui.components.ExpressiveSettingsSectionHeader
 import com.example.ui.components.ExpressiveSettingsSwitchItem
 import com.example.ui.components.ExpressiveTypographySliderItem
 import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltGlassContainer
 import com.example.ui.components.cobaltHazeEffect
 import com.example.ui.components.connectedPillShape
 import com.example.ui.components.rememberCollapsibleTopBarState
@@ -143,7 +150,7 @@ fun BlurSettingsScreen(
     val canUseBlur = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
 
     var previewDark by rememberSaveable(appIsDark) { mutableStateOf(appIsDark) }
-    var showAdvancedBlur by rememberSaveable { mutableStateOf(false) }
+    var isPreviewCollapsed by rememberSaveable { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val topBarState = rememberCollapsibleTopBarState(listState, maxHeight = 148.dp)
@@ -184,7 +191,8 @@ fun BlurSettingsScreen(
                             dynamicColor = dynamicColor,
                             colorTheme = colorTheme,
                             dynamicColorVariant = dynamicColorVariant,
-                            typography = typography
+                            typography = typography,
+                            isCompact = false
                         )
                     }
                     LazyColumn(
@@ -199,14 +207,13 @@ fun BlurSettingsScreen(
                             forceDisableBlur = forceDisableBlur,
                             blurRadius = blurRadius,
                             blurOpacity = blurOpacity,
-                            blurSettings = blurSettings,
-                            showAdvancedBlur = showAdvancedBlur,
-                            onToggleAdvanced = { showAdvancedBlur = !showAdvancedBlur }
+                            blurSettings = blurSettings
                         )
                     }
                 }
             }
         } else {
+            val isShortScreen = maxHeight < 760.dp
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -228,6 +235,9 @@ fun BlurSettingsScreen(
                     colorTheme = colorTheme,
                     dynamicColorVariant = dynamicColorVariant,
                     typography = typography,
+                    isCompact = isShortScreen,
+                    isCollapsed = isPreviewCollapsed,
+                    onToggleCollapse = { isPreviewCollapsed = !isPreviewCollapsed },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
                 LazyColumn(
@@ -249,9 +259,7 @@ fun BlurSettingsScreen(
                         forceDisableBlur = forceDisableBlur,
                         blurRadius = blurRadius,
                         blurOpacity = blurOpacity,
-                        blurSettings = blurSettings,
-                        showAdvancedBlur = showAdvancedBlur,
-                        onToggleAdvanced = { showAdvancedBlur = !showAdvancedBlur }
+                        blurSettings = blurSettings
                     )
                 }
             }
@@ -265,9 +273,7 @@ private fun LazyListScope.blurSettingsItems(
     forceDisableBlur: Boolean,
     blurRadius: Int,
     blurOpacity: Float,
-    blurSettings: CobaltBlurSettings,
-    showAdvancedBlur: Boolean,
-    onToggleAdvanced: () -> Unit
+    blurSettings: CobaltBlurSettings
 ) {
     item(key = "blur_master_toggle") {
         ExpressiveSettingsGroup {
@@ -285,215 +291,289 @@ private fun LazyListScope.blurSettingsItems(
     }
 
     if (canUseBlur && !forceDisableBlur) {
-        item(key = "blur_core_sliders") {
+        val isLiquidGlass = blurSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS
+
+        item(key = "blur_header_style") {
+            ExpressiveSettingsSectionHeader(
+                title = stringResource(R.string.settings_blur_section_style)
+            )
+        }
+
+        item(key = "blur_surface_style") {
+            val frostedLabel = stringResource(R.string.settings_blur_surface_frosted)
+            val liquidGlassLabel = stringResource(R.string.settings_blur_surface_liquid_glass)
+            val squircleLabel = stringResource(R.string.settings_blur_profile_squircle)
+            val circleLabel = stringResource(R.string.settings_blur_profile_circle)
+            val concaveLabel = stringResource(R.string.settings_blur_profile_concave)
+            val lipLabel = stringResource(R.string.settings_blur_profile_lip)
+            val styleRows = if (isLiquidGlass) 2 else 1
             ExpressiveSettingsGroup {
-                ExpressiveTypographySliderItem(
-                    title = stringResource(R.string.settings_blur_softness),
-                    value = blurRadius.toFloat(),
-                    valueDisplay = stringResource(R.string.settings_dp_value, blurRadius),
-                    valueRange = 5f..50f,
-                    onValueChange = { viewModel.setBlurRadius(it.roundToInt()) },
+                ExpressiveSegmentedChoiceItem(
+                    title = stringResource(R.string.settings_blur_surface_style),
+                    options = listOf(frostedLabel, liquidGlassLabel),
+                    selectedOption = if (isLiquidGlass) liquidGlassLabel else frostedLabel,
+                    onOptionSelected = { selected ->
+                        viewModel.setBlurSurfaceStyle(
+                            if (selected == liquidGlassLabel) CobaltBlurSurfaceStyle.LIQUID_GLASS
+                            else CobaltBlurSurfaceStyle.FROSTED
+                        )
+                    },
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_settings_blur),
+                            painter = painterResource(R.drawable.ic_blur_surface_style),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
                     },
-                    shape = connectedPillShape(0, 4),
-                    compact = true
+                    shape = connectedPillShape(0, styleRows)
                 )
-                ExpressiveTypographySliderItem(
-                    title = stringResource(R.string.settings_tint_strength),
-                    value = blurOpacity,
-                    valueDisplay = stringResource(R.string.settings_code_percent_value, (blurOpacity * 100).roundToInt()),
-                    valueRange = 0.05f..0.80f,
-                    onValueChange = viewModel::setBlurOpacity,
+                if (isLiquidGlass) {
+                    ExpressiveSegmentedChoiceItem(
+                        title = stringResource(R.string.settings_blur_glass_profile),
+                        options = listOf(squircleLabel, circleLabel, concaveLabel, lipLabel),
+                        selectedOption = when (blurSettings.glassSurfaceProfile) {
+                            CobaltGlassSurfaceProfile.SQUIRCLE -> squircleLabel
+                            CobaltGlassSurfaceProfile.CIRCLE -> circleLabel
+                            CobaltGlassSurfaceProfile.CONCAVE -> concaveLabel
+                            CobaltGlassSurfaceProfile.LIP -> lipLabel
+                        },
+                        onOptionSelected = { selected ->
+                            val profile = when (selected) {
+                                circleLabel -> CobaltGlassSurfaceProfile.CIRCLE
+                                concaveLabel -> CobaltGlassSurfaceProfile.CONCAVE
+                                lipLabel -> CobaltGlassSurfaceProfile.LIP
+                                else -> CobaltGlassSurfaceProfile.SQUIRCLE
+                            }
+                            viewModel.setBlurGlassSurfaceProfile(profile)
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_refraction),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(1, styleRows)
+                    )
+                }
+            }
+        }
+
+        item(key = "blur_header_tuning") {
+            ExpressiveSettingsSectionHeader(
+                title = stringResource(R.string.settings_blur_section_tuning)
+            )
+        }
+
+        item(key = "blur_tuning_sliders") {
+            val totalRows = if (isLiquidGlass) 5 else 4
+            ExpressiveSettingsGroup {
+                if (isLiquidGlass) {
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_glass_refraction),
+                        value = blurSettings.glassRefraction,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.glassRefraction * 100).roundToInt()),
+                        valueRange = 0f..1.0f,
+                        onValueChange = viewModel::setBlurGlassRefraction,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_refraction),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(0, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_glass_frost),
+                        value = blurSettings.glassBlurRadiusDp.toFloat(),
+                        valueDisplay = stringResource(R.string.settings_dp_value, blurSettings.glassBlurRadiusDp),
+                        valueRange = 0f..28f,
+                        onValueChange = { viewModel.setBlurGlassRadius(it.roundToInt()) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings_blur),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(1, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_tint_strength),
+                        value = blurOpacity.coerceIn(0f, 0.60f),
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurOpacity.coerceIn(0f, 0.60f) * 100).roundToInt()),
+                        valueRange = 0f..0.60f,
+                        onValueChange = viewModel::setBlurOpacity,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_tint),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(2, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_specular_shine),
+                        value = blurSettings.glassSpecular,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.glassSpecular * 100).roundToInt()),
+                        valueRange = 0f..1.0f,
+                        onValueChange = viewModel::setBlurGlassSpecular,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_vibrancy),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(3, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_glass_chromatic),
+                        value = blurSettings.glassChromatic,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.glassChromatic * 100).roundToInt()),
+                        valueRange = 0f..1.0f,
+                        onValueChange = viewModel::setBlurGlassChromatic,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_chromatic),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(4, totalRows),
+                        compact = true
+                    )
+                } else {
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_softness),
+                        value = blurRadius.toFloat().coerceIn(4f, 50f),
+                        valueDisplay = stringResource(R.string.settings_dp_value, blurRadius),
+                        valueRange = 4f..50f,
+                        onValueChange = { viewModel.setBlurRadius(it.roundToInt()) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings_blur),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(0, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_tint_strength),
+                        value = blurOpacity.coerceIn(0.05f, 0.80f),
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurOpacity.coerceIn(0.05f, 0.80f) * 100).roundToInt()),
+                        valueRange = 0.05f..0.80f,
+                        onValueChange = viewModel::setBlurOpacity,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_tint),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(1, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_vibrancy),
+                        value = blurSettings.vibrancy,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.vibrancy * 100).roundToInt()),
+                        valueRange = 0f..1.0f,
+                        onValueChange = viewModel::setBlurVibrancy,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_vibrancy),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(2, totalRows),
+                        compact = true
+                    )
+                    ExpressiveTypographySliderItem(
+                        title = stringResource(R.string.settings_blur_grain),
+                        value = blurSettings.noiseFactor,
+                        valueDisplay = stringResource(R.string.settings_code_percent_value, ((blurSettings.noiseFactor / 0.45f) * 100).roundToInt()),
+                        valueRange = 0f..0.45f,
+                        onValueChange = viewModel::setBlurNoiseFactor,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_grain),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(3, totalRows),
+                        compact = true
+                    )
+                }
+            }
+        }
+
+        item(key = "blur_header_performance") {
+            ExpressiveSettingsSectionHeader(
+                title = stringResource(R.string.settings_blur_section_performance)
+            )
+        }
+
+        item(key = "blur_performance_and_backdrop") {
+            val totalBackdropRows = if (isLiquidGlass) 2 else 1
+            ExpressiveSettingsGroup {
+                if (isLiquidGlass) {
+                    ExpressiveSettingsSwitchItem(
+                        title = stringResource(R.string.settings_blur_liquid_morph),
+                        subtitle = stringResource(R.string.settings_blur_liquid_morph_desc),
+                        checked = blurSettings.liquidMorphEnabled,
+                        onCheckedChange = viewModel::setBlurLiquidMorphEnabled,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_blur_liquid_morph),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = connectedPillShape(0, totalBackdropRows),
+                        compact = true
+                    )
+                }
+                ExpressiveSettingsSwitchItem(
+                    title = stringResource(R.string.settings_blur_dialog_backdrop),
+                    subtitle = stringResource(R.string.settings_blur_dialog_backdrop_desc),
+                    checked = blurSettings.dialogBackdropBlurEnabled,
+                    onCheckedChange = viewModel::setBlurDialogBackdropEnabled,
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_blur_tint),
+                            painter = painterResource(R.drawable.ic_blur_backdrop),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
                     },
-                    shape = connectedPillShape(1, 4),
-                    compact = true
-                )
-                ExpressiveTypographySliderItem(
-                    title = stringResource(R.string.settings_blur_grain),
-                    value = blurSettings.noiseFactor,
-                    valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.noiseFactor * 100).roundToInt()),
-                    valueRange = 0f..0.15f,
-                    onValueChange = viewModel::setBlurNoiseFactor,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_blur_grain),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    shape = connectedPillShape(2, 4),
-                    compact = true
-                )
-                ExpressiveTypographySliderItem(
-                    title = stringResource(R.string.settings_blur_quality),
-                    value = blurSettings.inputScale,
-                    valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.inputScale * 100).roundToInt()),
-                    valueRange = 0.25f..1.0f,
-                    onValueChange = viewModel::setBlurInputScale,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_blur_quality),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    shape = connectedPillShape(3, 4),
+                    shape = connectedPillShape(if (isLiquidGlass) 1 else 0, totalBackdropRows),
                     compact = true
                 )
             }
         }
 
-        item(key = "blur_advanced_section") {
+        item(key = "blur_reset_action") {
             val context = LocalContext.current
-            val chevronRotation by animateFloatAsState(
-                targetValue = if (showAdvancedBlur) 180f else 0f,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
-                label = "blurAdvancedChevron"
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = 0.88f,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .clickable {
-                                HapticManager.performClick(context)
-                                onToggleAdvanced()
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_blur_advanced),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (showAdvancedBlur) {
-                                TextButton(
-                                    onClick = {
-                                        HapticManager.performClick(context)
-                                        viewModel.resetBlurSettings()
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.settings_blur_reset),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.ic_custom_chevron_down),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .graphicsLayer { rotationZ = chevronRotation }
-                            )
-                        }
-                    }
-
-                    AnimatedVisibility(
-                        visible = showAdvancedBlur,
-                        enter = expandVertically(
-                            animationSpec = spring(
-                                dampingRatio = 0.88f,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        ) + fadeIn(animationSpec = tween(durationMillis = 180)),
-                        exit = shrinkVertically(
-                            animationSpec = spring(
-                                dampingRatio = 0.92f,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) + fadeOut(animationSpec = tween(durationMillis = 120))
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            ExpressiveTypographySliderItem(
-                                title = stringResource(R.string.settings_blur_opacity),
-                                value = blurSettings.effectAlpha,
-                                valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.effectAlpha * 100).roundToInt()),
-                                valueRange = 0.25f..1.0f,
-                                onValueChange = viewModel::setBlurEffectAlpha,
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_blur_opacity),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                },
-                                shape = connectedPillShape(0, 3),
-                                compact = true
-                            )
-                            ExpressiveTypographySliderItem(
-                                title = stringResource(R.string.settings_blur_vibrancy),
-                                value = blurSettings.vibrancy,
-                                valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.vibrancy * 100).roundToInt()),
-                                valueRange = 0f..1.0f,
-                                onValueChange = viewModel::setBlurVibrancy,
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_blur_vibrancy),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                },
-                                shape = connectedPillShape(1, 3),
-                                compact = true
-                            )
-                            ExpressiveTypographySliderItem(
-                                title = stringResource(R.string.settings_blur_edge_fade),
-                                value = blurSettings.edgeFade,
-                                valueDisplay = stringResource(R.string.settings_code_percent_value, (blurSettings.edgeFade * 100).roundToInt()),
-                                valueRange = 0f..0.75f,
-                                onValueChange = viewModel::setBlurEdgeFade,
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_blur_edge_fade),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                },
-                                shape = connectedPillShape(2, 3),
-                                compact = true
-                            )
-                        }
-                    }
-                }
+            ExpressiveSettingsGroup {
+                ExpressiveSettingsActionItem(
+                    title = stringResource(R.string.settings_blur_reset),
+                    actionLabel = stringResource(R.string.settings_blur_reset),
+                    onClick = {
+                        HapticManager.performClick(context)
+                        viewModel.resetBlurSettings()
+                    },
+                    shape = connectedPillShape(0, 1)
+                )
             }
         }
     }
@@ -509,19 +589,27 @@ private fun BlurLivePreviewSection(
     colorTheme: com.example.ui.theme.AppColorTheme,
     dynamicColorVariant: com.example.ui.theme.DynamicColorVariant,
     typography: com.example.data.model.TypographyPrefs,
+    isCompact: Boolean = false,
+    isCollapsed: Boolean = false,
+    onToggleCollapse: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow)
+            )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(if (isCollapsed) 0.dp else 10.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -530,38 +618,83 @@ private fun BlurLivePreviewSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
                     Text(
                         text = stringResource(R.string.settings_blur_preview_label),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = stringResource(R.string.settings_blur_preview_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (!isCollapsed) {
+                        Text(
+                            text = stringResource(R.string.settings_blur_preview_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-                PreviewLightDarkSwitch(
-                    isDark = previewDark,
-                    onToggle = onPreviewDarkChanged
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PreviewLightDarkSwitch(
+                        isDark = previewDark,
+                        onToggle = onPreviewDarkChanged
+                    )
+                    if (onToggleCollapse != null) {
+                        val chevronRot by animateFloatAsState(
+                            targetValue = if (isCollapsed) 0f else 180f,
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+                            label = "previewCollapseChevron"
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    HapticManager.performClick(context)
+                                    onToggleCollapse()
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_custom_chevron_down),
+                                    contentDescription = stringResource(
+                                        if (isCollapsed) R.string.settings_blur_preview_show
+                                        else R.string.settings_blur_preview_hide
+                                    ),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .graphicsLayer { rotationZ = chevronRot }
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
-            MyApplicationTheme(
-                darkTheme = previewDark,
-                dynamicColor = dynamicColor,
-                colorTheme = colorTheme,
-                dynamicColorVariant = dynamicColorVariant,
-                typographyPrefs = typography
-            ) {
-                CompositionLocalProvider(LocalCobaltBlurSettings provides blurSettings) {
-                    BlurInteractiveViewport(
-                        isDark = previewDark,
-                        useBlur = useBlur,
-                        blurSettings = blurSettings
-                    )
+            if (!isCollapsed) {
+                MyApplicationTheme(
+                    darkTheme = previewDark,
+                    dynamicColor = dynamicColor,
+                    colorTheme = colorTheme,
+                    dynamicColorVariant = dynamicColorVariant,
+                    typographyPrefs = typography
+                ) {
+                    CompositionLocalProvider(LocalCobaltBlurSettings provides blurSettings) {
+                        BlurInteractiveViewport(
+                            isDark = previewDark,
+                            useBlur = useBlur,
+                            blurSettings = blurSettings,
+                            viewportHeight = if (isCompact) 156.dp else 194.dp
+                        )
+                    }
                 }
             }
         }
@@ -711,7 +844,8 @@ private data class BlurPreviewSampleCard(
 private fun BlurInteractiveViewport(
     isDark: Boolean,
     useBlur: Boolean,
-    blurSettings: CobaltBlurSettings
+    blurSettings: CobaltBlurSettings,
+    viewportHeight: Dp = 194.dp
 ) {
     val hazeState = remember { HazeState() }
     val scrollState = rememberScrollState(initial = 40)
@@ -762,7 +896,7 @@ private fun BlurInteractiveViewport(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(194.dp)
+            .height(viewportHeight)
             .clip(RoundedCornerShape(18.dp))
             .background(surfaceBg)
     ) {
@@ -908,12 +1042,13 @@ private fun BlurInteractiveViewport(
 
         // Foreground Glass #1: Top floating status/search bar pill
         val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        val glassModifier: (Modifier) -> Modifier = { base ->
+        val glassModifier: @Composable (Modifier, RoundedCornerShape?) -> Modifier = { base, shape ->
             if (useBlur) {
                 base.cobaltHazeEffect(
                     hazeState = hazeState,
                     surfaceColor = surfaceColor,
-                    settings = blurSettings
+                    settings = blurSettings,
+                    glassShape = shape
                 )
             } else {
                 base.background(surfaceColor.copy(alpha = blurSettings.fallbackOpacity))
@@ -926,7 +1061,8 @@ private fun BlurInteractiveViewport(
                     .align(Alignment.TopCenter)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .fillMaxWidth()
-                    .clip(CircleShape)
+                    .clip(CircleShape),
+                CircleShape
             )
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -945,8 +1081,13 @@ private fun BlurInteractiveViewport(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
+            val activeRadius = if (blurSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS) {
+                blurSettings.glassBlurRadiusDp
+            } else {
+                blurSettings.blurRadiusDp
+            }
             Text(
-                text = "${blurSettings.blurRadiusDp} dp",
+                text = "$activeRadius dp",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
@@ -958,6 +1099,7 @@ private fun BlurInteractiveViewport(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .cobaltGlassContainer(blurSettings, spacing = 28.dp)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -966,7 +1108,8 @@ private fun BlurInteractiveViewport(
                 modifier = glassModifier(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp)),
+                    RoundedCornerShape(28.dp)
                 )
                     .padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1014,7 +1157,8 @@ private fun BlurInteractiveViewport(
                 modifier = glassModifier(
                     Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
+                        .clip(CircleShape),
+                    CircleShape
                 ),
                 contentAlignment = Alignment.Center
             ) {

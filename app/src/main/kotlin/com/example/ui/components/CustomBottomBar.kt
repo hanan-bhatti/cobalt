@@ -213,7 +213,8 @@ internal fun CobaltFloatingPillBottomBar(
                 Modifier.cobaltHazeEffect(
                     hazeState = hazeState,
                     surfaceColor = blurSurfaceColor,
-                    settings = blurSettings
+                    settings = blurSettings,
+                    glassShape = pillShape
                 )
             } else {
                 Modifier.background(

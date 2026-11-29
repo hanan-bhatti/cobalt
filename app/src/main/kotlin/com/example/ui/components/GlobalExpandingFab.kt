@@ -163,20 +163,27 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center)
         ) {
+            val isDarkTheme = LocalIsDarkTheme.current
+            val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+            val scrimTint = if (isDarkTheme) {
+                (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+            } else {
+                (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+            }
             val bgModifier = if (useBlur) {
                 Modifier
                     .fillMaxSize()
                     .cobaltHazeEffect(
                         hazeState = hazeState,
-                        surfaceColor = Color.Black,
+                        surfaceColor = scrimSurface,
                         settings = blurSettings,
                         isScrim = true,
-                        tintAlphaOverride = (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                        tintAlphaOverride = scrimTint
                     )
             } else {
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
             }
             
             Box(
@@ -200,7 +207,8 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                 .cobaltHazeEffect(
                     hazeState = hazeState,
                     surfaceColor = blurSurfaceColor,
-                    settings = blurSettings
+                    settings = blurSettings,
+                    glassShape = CircleShape
                 )
         } else {
             Modifier
@@ -451,20 +459,27 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center)
         ) {
+            val isDarkTheme = LocalIsDarkTheme.current
+            val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+            val scrimTint = if (isDarkTheme) {
+                (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+            } else {
+                (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+            }
             val bgModifier = if (useBlur) {
                 Modifier
                     .fillMaxSize()
                     .cobaltHazeEffect(
                         hazeState = hazeState,
-                        surfaceColor = Color.Black,
+                        surfaceColor = scrimSurface,
                         settings = blurSettings,
                         isScrim = true,
-                        tintAlphaOverride = (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                        tintAlphaOverride = scrimTint
                     )
             } else {
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
             }
             
             Box(
@@ -757,20 +772,27 @@ fun QuickNoteBottomSheet(
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     val blurSettings = LocalCobaltBlurSettings.current
+                    val isDarkOverlay = LocalIsDarkTheme.current
+                    val scrimSurface = if (isDarkOverlay) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+                    val scrimTint = if (isDarkOverlay) {
+                        (blurSettings.tintStrength * 0.95f).coerceIn(0.20f, 0.55f)
+                    } else {
+                        (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+                    }
                     val scrimModifier = if (useBlur) {
                         Modifier
                             .fillMaxSize()
                             .cobaltHazeEffect(
                                 hazeState = hazeState,
-                                surfaceColor = Color.Black,
+                                surfaceColor = scrimSurface,
                                 settings = blurSettings,
                                 isScrim = true,
-                                tintAlphaOverride = (blurSettings.tintStrength * 0.95f).coerceIn(0.20f, 0.55f)
+                                tintAlphaOverride = scrimTint
                             )
                     } else {
                         Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(scrimSurface.copy(alpha = if (isDarkOverlay) 0.55f else 0.68f))
                     }
 
                     // Scrim

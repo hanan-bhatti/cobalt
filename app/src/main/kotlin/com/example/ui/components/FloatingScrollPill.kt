@@ -839,7 +839,8 @@ fun FloatingScrollPill(
                         surfaceColor = colors.surfaceContainerHigh,
                         settings = blurSettings,
                         tintAlphaOverride = blurSettings.tintStrength.coerceIn(0.28f, 0.80f),
-                        applyEdgeMask = false
+                        applyEdgeMask = false,
+                        glassShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                     )
             } else {
                 Modifier

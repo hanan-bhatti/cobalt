@@ -68,7 +68,7 @@ import com.example.data.local.CustomFolderEntity
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import com.example.data.model.getBestImagePath
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.example.ui.components.bounceClick
 import com.example.ui.viewmodel.CobaltViewModel
@@ -269,6 +269,7 @@ fun FoldersScreen(
         )
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = activeBrowseFolder,
         transitionSpec = {
@@ -301,6 +302,7 @@ fun FoldersScreen(
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
+                        .hazeSource(state = gridHazeState)
                         .nestedScroll(mainScrollBehavior.nestedScrollConnection),
                     topBar = {
                         TopAppBar(
@@ -375,7 +377,6 @@ fun FoldersScreen(
                             columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
                             modifier = Modifier
                                 .fillMaxSize()
-                                .hazeSource(state = gridHazeState)
                                 .padding(horizontal = 16.dp),
                             contentPadding = PaddingValues(bottom = if (useMaterialNavBar) 168.dp else 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -530,7 +531,8 @@ fun FoldersScreen(
                         .cobaltHazeEffect(
                             hazeState = gridHazeState,
                             surfaceColor = folderFabSurface,
-                            settings = blurSettings
+                            settings = blurSettings,
+                            glassShape = CircleShape
                         )
                 } else {
                     Modifier
@@ -592,8 +594,8 @@ fun FoldersScreen(
                 resetNewFolderFields()
             }
         },
-        useBlur = false,
-        hazeState = null,
+        useBlur = DevicePerformance.isDeviceCapableOfBlur(LocalContext.current) && LocalCobaltBlurSettings.current.enabled,
+        hazeState = gridHazeState,
         existingFolderNames = customFolders
     )
 
@@ -602,8 +604,10 @@ fun FoldersScreen(
         FolderCustomizerDialog(
             folder = folderToCustomize!!,
             viewModel = viewModel,
-            onDismiss = { folderToCustomize = null }
+            onDismiss = { folderToCustomize = null },
+            hazeState = gridHazeState
         )
+    }
     }
 }
 
@@ -1655,7 +1659,8 @@ fun FolderMoveDialog(
 fun FolderCustomizerDialog(
     folder: CustomFolderEntity,
     viewModel: CobaltViewModel,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    hazeState: HazeState? = null
 ) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val allItems by viewModel.allItems.collectAsState()
@@ -1712,8 +1717,8 @@ fun FolderCustomizerDialog(
             }
         },
         onDelete = { showDeleteConfirm = true },
-        useBlur = false,
-        hazeState = null,
+        useBlur = DevicePerformance.isDeviceCapableOfBlur(LocalContext.current) && LocalCobaltBlurSettings.current.enabled,
+        hazeState = hazeState,
         existingFolderNames = customFolders
     )
 }

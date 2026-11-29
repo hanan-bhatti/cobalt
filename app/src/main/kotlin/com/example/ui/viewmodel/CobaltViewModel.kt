@@ -21,6 +21,8 @@ package com.example.ui.viewmodel
 import com.example.ui.labelResource
 
 import android.app.Application
+import coil3.request.allowHardware
+import coil3.toBitmap
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -197,6 +199,17 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     val blurEdgeFade = settingsRepository.blurEdgeFade
     fun setBlurEdgeFade(edgeFade: Float) = settingsRepository.setBlurEdgeFade(edgeFade)
+
+    fun setBlurSurfaceStyle(style: com.example.ui.components.CobaltBlurSurfaceStyle) = settingsRepository.setBlurSurfaceStyle(style)
+    fun setBlurGlassRadius(radius: Int) = settingsRepository.setBlurGlassRadius(radius)
+    fun setBlurGlassRefraction(refraction: Float) = settingsRepository.setBlurGlassRefraction(refraction)
+    fun setBlurGlassSpecular(specular: Float) = settingsRepository.setBlurGlassSpecular(specular)
+    fun setBlurGlassChromatic(chromatic: Float) = settingsRepository.setBlurGlassChromatic(chromatic)
+    fun setBlurGlassSurfaceProfile(profile: com.example.ui.components.CobaltGlassSurfaceProfile) = settingsRepository.setBlurGlassSurfaceProfile(profile)
+    fun setBlurLiquidMorphEnabled(enabled: Boolean) = settingsRepository.setBlurLiquidMorphEnabled(enabled)
+    fun setBlurProgressiveEnabled(enabled: Boolean) = settingsRepository.setBlurProgressiveEnabled(enabled)
+    fun setBlurPerformanceMode(mode: com.example.ui.components.CobaltBlurPerformanceMode) = settingsRepository.setBlurPerformanceMode(mode)
+    fun setBlurDialogBackdropEnabled(enabled: Boolean) = settingsRepository.setBlurDialogBackdropEnabled(enabled)
 
     fun resetBlurSettings() = settingsRepository.resetBlurSettings()
 
@@ -1362,10 +1375,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         _ocrError.value = null
         viewModelScope.launch {
             try {
-                val loader = coil.Coil.imageLoader(context)
-                val request = coil.request.ImageRequest.Builder(context).data(uri).allowHardware(false).build()
+                val loader = coil3.SingletonImageLoader.get(context)
+                val request = coil3.request.ImageRequest.Builder(context).data(uri).allowHardware(false).build()
                 val result = loader.execute(request)
-                val bitmap = if (result is coil.request.SuccessResult) (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap else null
+                val bitmap = (result as? coil3.request.SuccessResult)?.image?.toBitmap()
                 if (bitmap == null) throw com.example.data.remote.ai.AiFailure(context.getString(com.example.R.string.capture_image_open_failed))
                 val raw = repository.extractTextFromRegion(bitmap, 0, 0, bitmap.width, bitmap.height,
                     apiKey = "", model = "", sensitivity = settingsRepository.ocrSensitivity.value)
@@ -1722,14 +1735,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             _isOcrLoading.value = true
             viewModelScope.launch {
                 try {
-                    val loader = coil.Coil.imageLoader(context)
-                    val request = coil.request.ImageRequest.Builder(context)
+                    val loader = coil3.SingletonImageLoader.get(context)
+                    val request = coil3.request.ImageRequest.Builder(context)
                         .data(item.content)
                         .allowHardware(false) // software bitmap is required for OCR / region selection
                         .build()
                     val result = loader.execute(request)
-                    if (result is coil.request.SuccessResult) {
-                        val bitmap = (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                    if (result is coil3.request.SuccessResult) {
+                        val bitmap = result.image.toBitmap()
                         _capturedBitmap.value = bitmap
                     }
                 } catch (e: Exception) {

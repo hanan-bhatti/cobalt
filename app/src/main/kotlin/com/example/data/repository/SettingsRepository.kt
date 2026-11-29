@@ -25,7 +25,9 @@ import com.example.data.model.CodeFontFamily
 import com.example.data.model.TextFontFamily
 import com.example.data.model.TypographyPrefs
 import com.example.data.model.TypographyPreset
+import com.example.ui.components.CobaltBlurPerformanceMode
 import com.example.ui.components.CobaltBlurSettings
+import com.example.ui.components.CobaltBlurSurfaceStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -191,6 +193,17 @@ class SettingsRepository(private val context: Context) {
 
     private val _blurEdgeFade = MutableStateFlow(prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE))
     val blurEdgeFade: StateFlow<Float> = _blurEdgeFade.asStateFlow()
+
+    private val _blurSurfaceStyle = MutableStateFlow(readBlurSurfaceStyle(prefs))
+    private val _blurGlassRadius = MutableStateFlow(prefs.getInt(KEY_BLUR_GLASS_RADIUS, CobaltBlurSettings.DEFAULT_GLASS_BLUR_RADIUS_DP))
+    private val _blurGlassRefraction = MutableStateFlow(prefs.getFloat(KEY_BLUR_GLASS_REFRACTION, CobaltBlurSettings.DEFAULT_GLASS_REFRACTION))
+    private val _blurGlassSpecular = MutableStateFlow(prefs.getFloat(KEY_BLUR_GLASS_SPECULAR, CobaltBlurSettings.DEFAULT_GLASS_SPECULAR))
+    private val _blurGlassChromatic = MutableStateFlow(prefs.getFloat(KEY_BLUR_GLASS_CHROMATIC, CobaltBlurSettings.DEFAULT_GLASS_CHROMATIC))
+    private val _blurGlassProfile = MutableStateFlow(readBlurGlassProfile(prefs))
+    private val _blurLiquidMorph = MutableStateFlow(prefs.getBoolean(KEY_BLUR_LIQUID_MORPH, CobaltBlurSettings.DEFAULT_LIQUID_MORPH))
+    private val _blurProgressive = MutableStateFlow(prefs.getBoolean(KEY_BLUR_PROGRESSIVE, CobaltBlurSettings.DEFAULT_PROGRESSIVE_BLUR))
+    private val _blurPerformanceMode = MutableStateFlow(readBlurPerformanceMode(prefs))
+    private val _blurDialogBackdrop = MutableStateFlow(prefs.getBoolean(KEY_BLUR_DIALOG_BACKDROP, CobaltBlurSettings.DEFAULT_DIALOG_BACKDROP_BLUR))
 
     private val _blurSettings = MutableStateFlow(readBlurSettings(prefs))
     val blurSettings: StateFlow<CobaltBlurSettings> = _blurSettings.asStateFlow()
@@ -413,7 +426,17 @@ class SettingsRepository(private val context: Context) {
             effectAlpha = _blurEffectAlpha.value,
             vibrancy = _blurVibrancy.value,
             edgeFade = _blurEdgeFade.value,
-            fallbackOpacity = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY
+            fallbackOpacity = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY,
+            surfaceStyle = _blurSurfaceStyle.value,
+            glassBlurRadiusDp = _blurGlassRadius.value,
+            glassRefraction = _blurGlassRefraction.value,
+            glassSpecular = _blurGlassSpecular.value,
+            glassChromatic = _blurGlassChromatic.value,
+            glassSurfaceProfile = _blurGlassProfile.value,
+            liquidMorphEnabled = _blurLiquidMorph.value,
+            progressiveBlurEnabled = _blurProgressive.value,
+            performanceMode = _blurPerformanceMode.value,
+            dialogBackdropBlurEnabled = _blurDialogBackdrop.value
         )
     }
 
@@ -424,21 +447,21 @@ class SettingsRepository(private val context: Context) {
     }
 
     fun setBlurRadius(radius: Int) {
-        val clamped = radius.coerceIn(5, 50)
+        val clamped = radius.coerceIn(4, 50)
         prefs.edit().putInt(KEY_BLUR_RADIUS, clamped).apply()
         _blurRadius.value = clamped
         syncBlurSettings()
     }
 
     fun setBlurOpacity(opacity: Float) {
-        val clamped = opacity.coerceIn(0.05f, 0.80f)
+        val clamped = opacity.coerceIn(0.0f, 0.80f)
         prefs.edit().putFloat(KEY_BLUR_OPACITY, clamped).apply()
         _blurOpacity.value = clamped
         syncBlurSettings()
     }
 
     fun setBlurNoiseFactor(noise: Float) {
-        val clamped = noise.coerceIn(0f, 0.15f)
+        val clamped = noise.coerceIn(0f, 0.45f)
         prefs.edit().putFloat(KEY_BLUR_NOISE_FACTOR, clamped).apply()
         _blurNoiseFactor.value = clamped
         syncBlurSettings()
@@ -472,6 +495,70 @@ class SettingsRepository(private val context: Context) {
         syncBlurSettings()
     }
 
+    fun setBlurSurfaceStyle(style: CobaltBlurSurfaceStyle) {
+        prefs.edit().putString(KEY_BLUR_SURFACE_STYLE, style.name).apply()
+        _blurSurfaceStyle.value = style
+        syncBlurSettings()
+    }
+
+    fun setBlurGlassRadius(radius: Int) {
+        val clamped = radius.coerceIn(0, 28)
+        prefs.edit().putInt(KEY_BLUR_GLASS_RADIUS, clamped).apply()
+        _blurGlassRadius.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurGlassRefraction(refraction: Float) {
+        val clamped = refraction.coerceIn(0f, 1.0f)
+        prefs.edit().putFloat(KEY_BLUR_GLASS_REFRACTION, clamped).apply()
+        _blurGlassRefraction.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurGlassSpecular(specular: Float) {
+        val clamped = specular.coerceIn(0f, 1.0f)
+        prefs.edit().putFloat(KEY_BLUR_GLASS_SPECULAR, clamped).apply()
+        _blurGlassSpecular.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurGlassChromatic(chromatic: Float) {
+        val clamped = chromatic.coerceIn(0f, 1.0f)
+        prefs.edit().putFloat(KEY_BLUR_GLASS_CHROMATIC, clamped).apply()
+        _blurGlassChromatic.value = clamped
+        syncBlurSettings()
+    }
+
+    fun setBlurGlassSurfaceProfile(profile: com.example.ui.components.CobaltGlassSurfaceProfile) {
+        prefs.edit().putString(KEY_BLUR_GLASS_PROFILE, profile.name).apply()
+        _blurGlassProfile.value = profile
+        syncBlurSettings()
+    }
+
+    fun setBlurLiquidMorphEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BLUR_LIQUID_MORPH, enabled).apply()
+        _blurLiquidMorph.value = enabled
+        syncBlurSettings()
+    }
+
+    fun setBlurProgressiveEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BLUR_PROGRESSIVE, enabled).apply()
+        _blurProgressive.value = enabled
+        syncBlurSettings()
+    }
+
+    fun setBlurPerformanceMode(mode: CobaltBlurPerformanceMode) {
+        prefs.edit().putString(KEY_BLUR_PERFORMANCE_MODE, mode.name).apply()
+        _blurPerformanceMode.value = mode
+        syncBlurSettings()
+    }
+
+    fun setBlurDialogBackdropEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BLUR_DIALOG_BACKDROP, enabled).apply()
+        _blurDialogBackdrop.value = enabled
+        syncBlurSettings()
+    }
+
     fun resetBlurSettings() {
         prefs.edit()
             .putInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP)
@@ -481,6 +568,16 @@ class SettingsRepository(private val context: Context) {
             .putFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA)
             .putFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY)
             .putFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE)
+            .putString(KEY_BLUR_SURFACE_STYLE, CobaltBlurSurfaceStyle.FROSTED.name)
+            .putInt(KEY_BLUR_GLASS_RADIUS, CobaltBlurSettings.DEFAULT_GLASS_BLUR_RADIUS_DP)
+            .putFloat(KEY_BLUR_GLASS_REFRACTION, CobaltBlurSettings.DEFAULT_GLASS_REFRACTION)
+            .putFloat(KEY_BLUR_GLASS_SPECULAR, CobaltBlurSettings.DEFAULT_GLASS_SPECULAR)
+            .putFloat(KEY_BLUR_GLASS_CHROMATIC, CobaltBlurSettings.DEFAULT_GLASS_CHROMATIC)
+            .putString(KEY_BLUR_GLASS_PROFILE, com.example.ui.components.CobaltGlassSurfaceProfile.SQUIRCLE.name)
+            .putBoolean(KEY_BLUR_LIQUID_MORPH, CobaltBlurSettings.DEFAULT_LIQUID_MORPH)
+            .putBoolean(KEY_BLUR_PROGRESSIVE, CobaltBlurSettings.DEFAULT_PROGRESSIVE_BLUR)
+            .putString(KEY_BLUR_PERFORMANCE_MODE, CobaltBlurPerformanceMode.BALANCED.name)
+            .putBoolean(KEY_BLUR_DIALOG_BACKDROP, CobaltBlurSettings.DEFAULT_DIALOG_BACKDROP_BLUR)
             .apply()
         _blurRadius.value = CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP
         _blurOpacity.value = CobaltBlurSettings.DEFAULT_TINT_STRENGTH
@@ -489,6 +586,16 @@ class SettingsRepository(private val context: Context) {
         _blurEffectAlpha.value = CobaltBlurSettings.DEFAULT_EFFECT_ALPHA
         _blurVibrancy.value = CobaltBlurSettings.DEFAULT_VIBRANCY
         _blurEdgeFade.value = CobaltBlurSettings.DEFAULT_EDGE_FADE
+        _blurSurfaceStyle.value = CobaltBlurSurfaceStyle.FROSTED
+        _blurGlassRadius.value = CobaltBlurSettings.DEFAULT_GLASS_BLUR_RADIUS_DP
+        _blurGlassRefraction.value = CobaltBlurSettings.DEFAULT_GLASS_REFRACTION
+        _blurGlassSpecular.value = CobaltBlurSettings.DEFAULT_GLASS_SPECULAR
+        _blurGlassChromatic.value = CobaltBlurSettings.DEFAULT_GLASS_CHROMATIC
+        _blurGlassProfile.value = com.example.ui.components.CobaltGlassSurfaceProfile.SQUIRCLE
+        _blurLiquidMorph.value = CobaltBlurSettings.DEFAULT_LIQUID_MORPH
+        _blurProgressive.value = CobaltBlurSettings.DEFAULT_PROGRESSIVE_BLUR
+        _blurPerformanceMode.value = CobaltBlurPerformanceMode.BALANCED
+        _blurDialogBackdrop.value = CobaltBlurSettings.DEFAULT_DIALOG_BACKDROP_BLUR
         syncBlurSettings()
     }
 
@@ -624,6 +731,46 @@ class SettingsRepository(private val context: Context) {
                 _blurEdgeFade.value = prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE)
                 syncBlurSettings()
             }
+            KEY_BLUR_SURFACE_STYLE -> {
+                _blurSurfaceStyle.value = readBlurSurfaceStyle(prefs)
+                syncBlurSettings()
+            }
+            KEY_BLUR_GLASS_RADIUS -> {
+                _blurGlassRadius.value = prefs.getInt(KEY_BLUR_GLASS_RADIUS, CobaltBlurSettings.DEFAULT_GLASS_BLUR_RADIUS_DP)
+                syncBlurSettings()
+            }
+            KEY_BLUR_GLASS_REFRACTION -> {
+                _blurGlassRefraction.value = prefs.getFloat(KEY_BLUR_GLASS_REFRACTION, CobaltBlurSettings.DEFAULT_GLASS_REFRACTION)
+                syncBlurSettings()
+            }
+            KEY_BLUR_GLASS_SPECULAR -> {
+                _blurGlassSpecular.value = prefs.getFloat(KEY_BLUR_GLASS_SPECULAR, CobaltBlurSettings.DEFAULT_GLASS_SPECULAR)
+                syncBlurSettings()
+            }
+            KEY_BLUR_GLASS_CHROMATIC -> {
+                _blurGlassChromatic.value = prefs.getFloat(KEY_BLUR_GLASS_CHROMATIC, CobaltBlurSettings.DEFAULT_GLASS_CHROMATIC)
+                syncBlurSettings()
+            }
+            KEY_BLUR_GLASS_PROFILE -> {
+                _blurGlassProfile.value = readBlurGlassProfile(prefs)
+                syncBlurSettings()
+            }
+            KEY_BLUR_LIQUID_MORPH -> {
+                _blurLiquidMorph.value = prefs.getBoolean(KEY_BLUR_LIQUID_MORPH, CobaltBlurSettings.DEFAULT_LIQUID_MORPH)
+                syncBlurSettings()
+            }
+            KEY_BLUR_PROGRESSIVE -> {
+                _blurProgressive.value = prefs.getBoolean(KEY_BLUR_PROGRESSIVE, CobaltBlurSettings.DEFAULT_PROGRESSIVE_BLUR)
+                syncBlurSettings()
+            }
+            KEY_BLUR_PERFORMANCE_MODE -> {
+                _blurPerformanceMode.value = readBlurPerformanceMode(prefs)
+                syncBlurSettings()
+            }
+            KEY_BLUR_DIALOG_BACKDROP -> {
+                _blurDialogBackdrop.value = prefs.getBoolean(KEY_BLUR_DIALOG_BACKDROP, CobaltBlurSettings.DEFAULT_DIALOG_BACKDROP_BLUR)
+                syncBlurSettings()
+            }
             KEY_DYNAMIC_COLOR -> _dynamicColor.value = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
             KEY_COLOR_THEME -> _colorTheme.value = readColorTheme(prefs)
             KEY_DYNAMIC_COLOR_VARIANT -> _dynamicColorVariant.value = readDynamicColorVariant(prefs)
@@ -700,6 +847,16 @@ URL EXTRACTION RULES for urls:
         const val KEY_BLUR_EFFECT_ALPHA = "blur_effect_alpha"
         const val KEY_BLUR_VIBRANCY = "blur_vibrancy"
         const val KEY_BLUR_EDGE_FADE = "blur_edge_fade"
+        const val KEY_BLUR_SURFACE_STYLE = "blur_surface_style"
+        const val KEY_BLUR_GLASS_RADIUS = "blur_glass_radius"
+        const val KEY_BLUR_GLASS_REFRACTION = "blur_glass_refraction"
+        const val KEY_BLUR_GLASS_SPECULAR = "blur_glass_specular"
+        const val KEY_BLUR_GLASS_CHROMATIC = "blur_glass_chromatic"
+        const val KEY_BLUR_GLASS_PROFILE = "blur_glass_profile"
+        const val KEY_BLUR_LIQUID_MORPH = "blur_liquid_morph"
+        const val KEY_BLUR_PROGRESSIVE = "blur_progressive"
+        const val KEY_BLUR_PERFORMANCE_MODE = "blur_performance_mode"
+        const val KEY_BLUR_DIALOG_BACKDROP = "blur_dialog_backdrop"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         private const val KEY_USE_MATERIAL_NAV_BAR = "use_material_nav_bar"
         const val KEY_COLOR_THEME = "color_theme"
@@ -745,17 +902,51 @@ URL EXTRACTION RULES for urls:
             ).validated()
         }
 
+        private fun readBlurSurfaceStyle(prefs: SharedPreferences): CobaltBlurSurfaceStyle =
+            runCatching {
+                CobaltBlurSurfaceStyle.valueOf(
+                    prefs.getString(KEY_BLUR_SURFACE_STYLE, CobaltBlurSurfaceStyle.FROSTED.name)
+                        ?: CobaltBlurSurfaceStyle.FROSTED.name
+                )
+            }.getOrDefault(CobaltBlurSurfaceStyle.FROSTED)
+
+        private fun readBlurGlassProfile(prefs: SharedPreferences): com.example.ui.components.CobaltGlassSurfaceProfile =
+            runCatching {
+                com.example.ui.components.CobaltGlassSurfaceProfile.valueOf(
+                    prefs.getString(KEY_BLUR_GLASS_PROFILE, com.example.ui.components.CobaltGlassSurfaceProfile.SQUIRCLE.name)
+                        ?: com.example.ui.components.CobaltGlassSurfaceProfile.SQUIRCLE.name
+                )
+            }.getOrDefault(com.example.ui.components.CobaltGlassSurfaceProfile.SQUIRCLE)
+
+        private fun readBlurPerformanceMode(prefs: SharedPreferences): CobaltBlurPerformanceMode =
+            runCatching {
+                CobaltBlurPerformanceMode.valueOf(
+                    prefs.getString(KEY_BLUR_PERFORMANCE_MODE, CobaltBlurPerformanceMode.BALANCED.name)
+                        ?: CobaltBlurPerformanceMode.BALANCED.name
+                )
+            }.getOrDefault(CobaltBlurPerformanceMode.BALANCED)
+
         fun readBlurSettings(prefs: SharedPreferences): CobaltBlurSettings {
             return CobaltBlurSettings(
                 enabled = !prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false),
-                blurRadiusDp = prefs.getInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP).coerceIn(5, 50),
-                tintStrength = prefs.getFloat(KEY_BLUR_OPACITY, CobaltBlurSettings.DEFAULT_TINT_STRENGTH).coerceIn(0.05f, 0.80f),
-                noiseFactor = prefs.getFloat(KEY_BLUR_NOISE_FACTOR, CobaltBlurSettings.DEFAULT_NOISE_FACTOR).coerceIn(0f, 0.15f),
+                blurRadiusDp = prefs.getInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP).coerceIn(4, 50),
+                tintStrength = prefs.getFloat(KEY_BLUR_OPACITY, CobaltBlurSettings.DEFAULT_TINT_STRENGTH).coerceIn(0f, 0.80f),
+                noiseFactor = prefs.getFloat(KEY_BLUR_NOISE_FACTOR, CobaltBlurSettings.DEFAULT_NOISE_FACTOR).coerceIn(0f, 0.45f),
                 inputScale = prefs.getFloat(KEY_BLUR_INPUT_SCALE, CobaltBlurSettings.DEFAULT_INPUT_SCALE).coerceIn(0.25f, 1.0f),
                 effectAlpha = prefs.getFloat(KEY_BLUR_EFFECT_ALPHA, CobaltBlurSettings.DEFAULT_EFFECT_ALPHA).coerceIn(0.25f, 1.0f),
                 vibrancy = prefs.getFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY).coerceIn(0f, 1.0f),
                 edgeFade = prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE).coerceIn(0f, 0.75f),
-                fallbackOpacity = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY
+                fallbackOpacity = CobaltBlurSettings.DEFAULT_FALLBACK_OPACITY,
+                surfaceStyle = readBlurSurfaceStyle(prefs),
+                glassBlurRadiusDp = prefs.getInt(KEY_BLUR_GLASS_RADIUS, CobaltBlurSettings.DEFAULT_GLASS_BLUR_RADIUS_DP).coerceIn(0, 28),
+                glassRefraction = prefs.getFloat(KEY_BLUR_GLASS_REFRACTION, CobaltBlurSettings.DEFAULT_GLASS_REFRACTION).coerceIn(0f, 1.0f),
+                glassSpecular = prefs.getFloat(KEY_BLUR_GLASS_SPECULAR, CobaltBlurSettings.DEFAULT_GLASS_SPECULAR).coerceIn(0f, 1.0f),
+                glassChromatic = prefs.getFloat(KEY_BLUR_GLASS_CHROMATIC, CobaltBlurSettings.DEFAULT_GLASS_CHROMATIC).coerceIn(0f, 1.0f),
+                glassSurfaceProfile = readBlurGlassProfile(prefs),
+                liquidMorphEnabled = prefs.getBoolean(KEY_BLUR_LIQUID_MORPH, CobaltBlurSettings.DEFAULT_LIQUID_MORPH),
+                progressiveBlurEnabled = prefs.getBoolean(KEY_BLUR_PROGRESSIVE, CobaltBlurSettings.DEFAULT_PROGRESSIVE_BLUR),
+                performanceMode = readBlurPerformanceMode(prefs),
+                dialogBackdropBlurEnabled = prefs.getBoolean(KEY_BLUR_DIALOG_BACKDROP, CobaltBlurSettings.DEFAULT_DIALOG_BACKDROP_BLUR)
             )
         }
 

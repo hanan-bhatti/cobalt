@@ -28,11 +28,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.data.local.CustomFolderEntity
 import com.example.ui.screens.FolderDirectoryItem
 import com.example.ui.screens.FolderIcon
@@ -96,12 +96,14 @@ fun FolderBottomSheet(
     transitionState.targetState = isVisible
 
     if (transitionState.currentState || transitionState.targetState || !transitionState.isIdle) {
-        Dialog(
-            onDismissRequest = { onDismiss() },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
+        BackHandler(enabled = isVisible) {
+            onDismiss()
+            focusManager.clearFocus()
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(100f)
         ) {
             AnimatedVisibility(
                 visibleState = transitionState,
@@ -111,20 +113,27 @@ fun FolderBottomSheet(
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val blurSettings = LocalCobaltBlurSettings.current
+                    val isDarkTheme = com.example.ui.theme.LocalIsDarkTheme.current
+                    val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+                    val scrimTint = if (isDarkTheme) {
+                        (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                    } else {
+                        (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+                    }
                     val scrimModifier = if (useBlur && hazeState != null) {
                         Modifier
                             .fillMaxSize()
                             .cobaltHazeEffect(
                                 hazeState = hazeState,
-                                surfaceColor = Color.Black,
+                                surfaceColor = scrimSurface,
                                 settings = blurSettings,
                                 isScrim = true,
-                                tintAlphaOverride = (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                                tintAlphaOverride = scrimTint
                             )
                     } else {
                         Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
                     }
 
                     // Blurred Scrim
@@ -144,6 +153,7 @@ fun FolderBottomSheet(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
+                            .navigationBarsPadding()
                             .padding(horizontal = 8.dp)
                             .padding(bottom = imePadding + 8.dp),
                         shape = RoundedCornerShape(28.dp),

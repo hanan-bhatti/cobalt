@@ -81,6 +81,7 @@ import com.example.ui.screens.FoldersScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.ui.components.CustomBottomBar
+import com.example.ui.components.cobaltGlassContainer
 import com.example.ui.components.BottomBarItem
 import com.example.ui.components.ScreenWrapper
 import com.example.ui.navigation.aospSharedAxisEnter
@@ -1076,37 +1077,43 @@ class MainActivity : ComponentActivity() {
                             val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .fillMaxWidth()
-                                    .then(if (useMaterialNavBar) Modifier else Modifier.padding(bottom = bottomPadding))
+                                    .fillMaxSize()
+                                    .cobaltGlassContainer(blurSettings, spacing = 28.dp)
                             ) {
-                                CustomBottomBar(
-                                    items = items,
-                                    currentRoute = currentRoute,
-                                    hazeState = hazeState,
-                                    viewModel = viewModel,
-                                    useMaterialNavBar = useMaterialNavBar,
-                                    onNavigate = { route ->
-                                        if (currentRoute == "home" && route == "media_hub") {
-                                            com.example.ui.screens.TransitionCoordinator.homeVisibleItemIdsProvider?.invoke()?.let {
-                                                com.example.ui.screens.TransitionCoordinator.homeVisibleItemIds = it
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .fillMaxWidth()
+                                        .then(if (useMaterialNavBar) Modifier else Modifier.padding(bottom = bottomPadding))
+                                ) {
+                                    CustomBottomBar(
+                                        items = items,
+                                        currentRoute = currentRoute,
+                                        hazeState = hazeState,
+                                        viewModel = viewModel,
+                                        useMaterialNavBar = useMaterialNavBar,
+                                        onNavigate = { route ->
+                                            if (currentRoute == "home" && route == "media_hub") {
+                                                com.example.ui.screens.TransitionCoordinator.homeVisibleItemIdsProvider?.invoke()?.let {
+                                                    com.example.ui.screens.TransitionCoordinator.homeVisibleItemIds = it
+                                                }
+                                                com.example.ui.screens.TransitionCoordinator.requestScrollHalfVisibleHomeItem?.invoke()
                                             }
-                                            com.example.ui.screens.TransitionCoordinator.requestScrollHalfVisibleHomeItem?.invoke()
-                                        }
-                                        navController.navigate(route) {
-                                            popUpTo("home") {
-                                                saveState = true
+                                            navController.navigate(route) {
+                                                popUpTo("home") {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
                                             }
-                                            launchSingleTop = true
-                                            restoreState = true
                                         }
-                                    }
-                                )
-                            }
+                                    )
+                                }
 
-                            val routesWithExpandingFab = listOf("home", "search", "profile")
-                            if (currentRoute in routesWithExpandingFab) {
-                                com.example.ui.components.GlobalExpandingFab(viewModel = viewModel, hazeState = hazeState)
+                                val routesWithExpandingFab = listOf("home", "search", "profile")
+                                if (currentRoute in routesWithExpandingFab) {
+                                    com.example.ui.components.GlobalExpandingFab(viewModel = viewModel, hazeState = hazeState)
+                                }
                             }
                             com.example.ui.components.MediaSearchBottomSheet(viewModel = viewModel)
                         }
