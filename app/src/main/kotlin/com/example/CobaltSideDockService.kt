@@ -128,6 +128,9 @@ class CobaltSideDockService : Service() {
     private var lastBlurRadiusPx = -1
     private var dockLifecycleOwner: OverlayLifecycleOwner? = null
     private var isDockExpanded = false
+    private var handleVelocityTracker: android.view.VelocityTracker? = null
+    private val gestureProgressFlow = MutableStateFlow<Float?>(null)
+    private val gestureReleaseFlow = MutableStateFlow<com.example.ui.dock.SideDockGestureRelease?>(null)
 
     private val EXTRA_TOUCH_WIDTH_DP = 16
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -205,7 +208,9 @@ class CobaltSideDockService : Service() {
                 "edge_panel_anim_stiffness", "edge_panel_anim_damping",
                 "force_disable_blur", "blur_radius", "blur_opacity",
                 "blur_noise_factor", "blur_input_scale", "blur_effect_alpha",
-                "blur_vibrancy", "blur_edge_fade"
+                "blur_vibrancy", "blur_edge_fade",
+                "blur_surface_style", "blur_glass_refraction", "blur_glass_chromatic",
+                "blur_progressive", "blur_performance_mode", "blur_dialog_backdrop"
             ) || (key?.startsWith("pref_") == true)
         ) {
             refreshThemeAndColors()
@@ -413,6 +418,10 @@ class CobaltSideDockService : Service() {
                     isDraggingY = false
                     isSwipingX = false
                     isLongPressDetected = false
+                    handleVelocityTracker?.recycle()
+                    handleVelocityTracker = android.view.VelocityTracker.obtain()?.apply {
+                        addMovement(event)
+                    }
 
                     mainHandler.postDelayed(longPressRunnable, 450)
                     true
@@ -420,6 +429,7 @@ class CobaltSideDockService : Service() {
 
                 MotionEvent.ACTION_MOVE -> {
                     if (!touchActive) return@setOnTouchListener false
+                    handleVelocityTracker?.addMovement(event)
                     val deltaX = event.rawX - initialTouchX
                     val deltaY = event.rawY - initialTouchY
 
@@ -435,7 +445,12 @@ class CobaltSideDockService : Service() {
                         return@setOnTouchListener true
                     }
 
-                    if (isSwipingX) return@setOnTouchListener true
+                    val dragDistancePx = dpToPx(200).toFloat().coerceAtLeast(1f)
+                    if (isSwipingX) {
+                        val inwardPx = if (currentSide == "Right") -deltaX else deltaX
+                        gestureProgressFlow.value = (inwardPx / dragDistancePx).coerceIn(0.01f, 1f)
+                        return@setOnTouchListener true
+                    }
 
                     val absDeltaX = Math.abs(deltaX)
                     val absDeltaY = Math.abs(deltaY)
@@ -446,6 +461,9 @@ class CobaltSideDockService : Service() {
                             if (isInward) {
                                 mainHandler.removeCallbacks(longPressRunnable)
                                 isSwipingX = true
+                                openDock(fromGesture = true)
+                                val inwardPx = if (currentSide == "Right") -deltaX else deltaX
+                                gestureProgressFlow.value = (inwardPx / dragDistancePx).coerceIn(0.01f, 1f)
                             }
                         } else if (absDeltaY > touchSlopPx) {
                             if (isLongPressDetected) {
@@ -461,8 +479,24 @@ class CobaltSideDockService : Service() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     touchActive = false
                     mainHandler.removeCallbacks(longPressRunnable)
+                    handleVelocityTracker?.addMovement(event)
 
-                    if (event.action == MotionEvent.ACTION_UP) {
+                    if (isSwipingX) {
+                        handleVelocityTracker?.computeCurrentVelocity(1000)
+                        val vx = handleVelocityTracker?.xVelocity ?: 0f
+                        val inwardVel = if (currentSide == "Right") -vx else vx
+                        val dragDistancePx = dpToPx(200).toFloat().coerceAtLeast(1f)
+                        val progressVel = (inwardVel / dragDistancePx).coerceIn(-12f, 12f)
+                        val currentProgress = gestureProgressFlow.value ?: 0f
+                        val shouldOpen = event.action == MotionEvent.ACTION_UP &&
+                            (currentProgress > 0.28f || progressVel > 1.1f)
+                        gestureProgressFlow.value = null
+                        gestureReleaseFlow.value = com.example.ui.dock.SideDockGestureRelease(
+                            id = System.nanoTime(),
+                            target = if (shouldOpen) 1f else 0f,
+                            velocity = progressVel
+                        )
+                    } else if (event.action == MotionEvent.ACTION_UP) {
                         val deltaX = event.rawX - initialTouchX
                         val deltaY = event.rawY - initialTouchY
                         val absDeltaX = Math.abs(deltaX)
@@ -476,7 +510,7 @@ class CobaltSideDockService : Service() {
                             val finalY = layoutParams.y
                             val newPercent = (finalY + halfHeight).toFloat() / usableHeight.toFloat()
                             settingsRepo.setEdgePanelYPercent(newPercent.coerceIn(0.0f, 1.0f))
-                        } else if (isSwipingX || (absDeltaX > swipeThresholdPx && absDeltaX > absDeltaY * 1.4f)) {
+                        } else if (absDeltaX > swipeThresholdPx && absDeltaX > absDeltaY * 1.4f) {
                             val isInward = if (currentSide == "Right") deltaX < 0 else deltaX > 0
                             if (isInward) {
                                 openDock()
@@ -489,6 +523,8 @@ class CobaltSideDockService : Service() {
                         }
                     }
 
+                    handleVelocityTracker?.recycle()
+                    handleVelocityTracker = null
                     isDraggingY = false
                     isSwipingX = false
                     isLongPressDetected = false
@@ -611,9 +647,16 @@ class CobaltSideDockService : Service() {
     // WINDOW 2: FULL-SCREEN COMPOSE DOCK OVERLAY
     // ══════════════════════════════════════════════════════════
 
-    private fun openDock() {
+    private fun openDock(fromGesture: Boolean = false) {
         if (isDockExpanded) return
         isDockExpanded = true
+        if (fromGesture) {
+            gestureProgressFlow.value = 0.01f
+            gestureReleaseFlow.value = null
+        } else {
+            gestureProgressFlow.value = null
+            gestureReleaseFlow.value = null
+        }
 
         val location = IntArray(2)
         handlePillView?.getLocationOnScreen(location)
@@ -858,6 +901,8 @@ class CobaltSideDockService : Service() {
                                 onRegisterDismiss = { action ->
                                     dismissDockAction = action
                                 },
+                                externalGestureProgressFlow = gestureProgressFlow,
+                                externalGestureReleaseFlow = gestureReleaseFlow,
                                 onProgressChanged = { progress ->
                                     val p = progress.coerceIn(0f, 1f)
                                     scrimView?.alpha = p * 0.14f

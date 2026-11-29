@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.CobaltBlurSurfaceStyle
 import com.example.ui.components.LocalCobaltBlurSettings
 
 /** The miniature and the real dock render the same surface and transform, at different scale. */
@@ -72,14 +73,21 @@ internal fun SideDockMorphSurface(
         topEnd = morph.innerCornerDp.dp, bottomEnd = morph.innerCornerDp.dp,
         topStart = morph.outerCornerDp.dp, bottomStart = morph.outerCornerDp.dp
     )
-    val noiseAlpha = if (useBlur) (blurSettings.noiseFactor * 4.5f).coerceIn(0f, 0.65f) else 0f
-    val vibrancyGlow = if (useBlur) (blurSettings.vibrancy * 0.14f).coerceIn(0f, 0.16f) else 0f
+    val isLiquidGlass = useBlur && blurSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS
+    val noiseAlpha = if (useBlur && !isLiquidGlass) (blurSettings.noiseFactor * 4.5f).coerceIn(0f, 0.65f) else 0f
+    val vibrancyGlow = if (useBlur) {
+        val baseGlow = (blurSettings.vibrancy * 0.14f).coerceIn(0f, 0.16f)
+        if (isLiquidGlass) (baseGlow + 0.08f).coerceIn(0f, 0.24f) else baseGlow
+    } else 0f
     val edgeFade = if (useBlur) blurSettings.edgeFade.coerceIn(0f, 0.75f) else 0f
     val glassBorderColor = lerp(
         colors.outlineVariant,
         Color.White,
-        if (useBlur) (0.28f + blurSettings.vibrancy * 0.45f).coerceIn(0f, 0.8f) else 0f
-    ).copy(alpha = if (useBlur) 0.42f else 0.55f)
+        if (useBlur) {
+            val mix = 0.28f + blurSettings.vibrancy * 0.45f + if (isLiquidGlass) 0.22f else 0f
+            mix.coerceIn(0f, 0.92f)
+        } else 0f
+    ).copy(alpha = if (isLiquidGlass) 0.62f else if (useBlur) 0.42f else 0.55f)
 
     Surface(
         modifier = modifier.width(card.widthDp.dp).height(card.heightDp.dp)

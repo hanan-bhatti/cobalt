@@ -31,6 +31,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,8 +95,9 @@ import com.example.ui.theme.SuccessGreen
 import com.example.data.local.CustomFolderEntity
 import com.example.ui.screens.getFolderIconRes
 import com.example.ui.screens.parseHexColor
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
@@ -163,6 +165,12 @@ private fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
     )
 }
 
+data class SideDockGestureRelease(
+    val id: Long,
+    val target: Float,
+    val velocity: Float
+)
+
 /** Fixed-size overlay content; the shared morph surface animates its graphics layer. */
 @Composable
 fun SideDockContent(
@@ -185,6 +193,8 @@ fun SideDockContent(
     dataReadyFlow: StateFlow<Boolean>? = null,
     onRegisterDismiss: ((() -> Unit) -> Unit)? = null,
     onProgressChanged: (Float) -> Unit = {},
+    externalGestureProgressFlow: StateFlow<Float?>? = null,
+    externalGestureReleaseFlow: StateFlow<SideDockGestureRelease?>? = null,
     onClose: () -> Unit,
     onCloseFinished: () -> Unit,
     onLaunchOcr: () -> Unit,
@@ -360,13 +370,39 @@ fun SideDockContent(
         snapshotFlow { animProgress.value }.collect { progressCallback(it) }
     }
 
+    val externalProgress by (externalGestureProgressFlow?.collectAsState() ?: remember { mutableStateOf<Float?>(null) })
+    val externalRelease by (externalGestureReleaseFlow?.collectAsState() ?: remember { mutableStateOf<SideDockGestureRelease?>(null) })
+
+    LaunchedEffect(externalProgress) {
+        val p = externalProgress
+        if (p != null && !isDismissing) {
+            animProgress.snapTo(p.coerceIn(0f, 1f))
+        }
+    }
+
+    LaunchedEffect(externalRelease?.id) {
+        val rel = externalRelease ?: return@LaunchedEffect
+        if (rel.target >= 0.5f) {
+            isDismissing = false
+            animProgress.animateTo(1f, animationSpec = enterSpec, initialVelocity = rel.velocity)
+        } else if (!isDismissing) {
+            isDismissing = true
+            keyboardController?.hide()
+            animProgress.animateTo(0f, animationSpec = exitSpec, initialVelocity = rel.velocity)
+            onCloseFinished()
+        }
+    }
+
     LaunchedEffect(Unit) {
         onRegisterDismiss?.invoke {
             dismissDock()
         }
-        // Wait 1 frame for initial layout & GPU pipeline warm-up so the spring clock doesn't advance during setup
-        withFrameNanos { }
-        animProgress.animateTo(1f, animationSpec = enterSpec)
+        // Only auto-open if not driven by an active handle swipe gesture
+        if (externalGestureProgressFlow?.value == null && externalGestureReleaseFlow?.value == null) {
+            // Wait 1 frame for initial layout & GPU pipeline warm-up so the spring clock doesn't advance during setup
+            withFrameNanos { }
+            animProgress.animateTo(1f, animationSpec = enterSpec)
+        }
     }
 
     val morph: () -> SideDockMorph = { sideDockMorph(
@@ -537,15 +573,46 @@ fun SideDockContent(
                     )
             },
             interactionModifier = Modifier
-                .pointerInput(isRightSide) {
-                    detectHorizontalDragGestures { _, dragAmount ->
-                        // Swipe toward the screen edge dismisses the dock
-                        if (isRightSide && dragAmount > 25f) {
-                            dismissDock()
-                        } else if (!isRightSide && dragAmount < -25f) {
-                            dismissDock()
+                .pointerInput(isRightSide, cardGeometry.widthDp) {
+                    val velocityTracker = VelocityTracker()
+                    val dragRangePx = (cardGeometry.widthDp * density * 0.75f).coerceAtLeast(1f)
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            velocityTracker.resetTracking()
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            if (isDismissing) return@detectHorizontalDragGestures
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
+                            val outwardDelta = if (isRightSide) dragAmount else -dragAmount
+                            val nextProgress = (animProgress.value - (outwardDelta / dragRangePx)).coerceIn(0f, 1f)
+                            coroutineScope.launch {
+                                animProgress.snapTo(nextProgress)
+                            }
+                        },
+                        onDragEnd = {
+                            if (isDismissing) return@detectHorizontalDragGestures
+                            val vx = velocityTracker.calculateVelocity().x
+                            val outwardVel = if (isRightSide) vx else -vx
+                            val progressVel = (-outwardVel / dragRangePx).coerceIn(-12f, 12f)
+                            val shouldClose = animProgress.value < 0.72f || progressVel < -1.1f
+                            coroutineScope.launch {
+                                if (shouldClose) {
+                                    isDismissing = true
+                                    keyboardController?.hide()
+                                    animProgress.animateTo(0f, animationSpec = exitSpec, initialVelocity = progressVel)
+                                    onCloseFinished()
+                                } else {
+                                    animProgress.animateTo(1f, animationSpec = enterSpec, initialVelocity = progressVel)
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            if (isDismissing) return@detectHorizontalDragGestures
+                            coroutineScope.launch {
+                                animProgress.animateTo(1f, animationSpec = enterSpec)
+                            }
                         }
-                    }
+                    )
                 },
         ) {
             Box(
