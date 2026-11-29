@@ -40,11 +40,12 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
     val blocks = mutableStateListOf<MarkdownBlocks.Block>()
     var finished by mutableStateOf(false)
         private set
-    private val mutex = Mutex()
+    private val scanMutex = Mutex()
+    private val ioMutex = Mutex()
     private var cursor: MarkdownBlocks.Cursor? = null
     private var reader: NoteRangeReader? = null
     private var pending: MarkdownBlocks.Block? = null
-    private var closed = false
+    @Volatile private var closed = false
     private var cacheBytes = 0L
     private data class Cached(val value: PreparedNoteBlock, val bytes: Long)
     private val cache = LinkedHashMap<Long, Cached>(256, 0.75f, true)
@@ -55,7 +56,8 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
     fun cached(block: MarkdownBlocks.Block): PreparedNoteBlock? = synchronized(cache) { cache[block.start]?.value }
     private fun parsed(block: MarkdownBlocks.Block, text: String): PreparedNoteBlock {
         val source = block.renderSource(text)
-        val document = documents[source] ?: parseSafeMarkdown(source).also { documents[source] = it }
+        val document = synchronized(documents) { documents[source] }
+            ?: parseSafeMarkdown(source).also { parsedDoc -> synchronized(documents) { documents[source] = parsedDoc } }
         val decorate = document.links <= NoteSizePolicy.DECORATED_LINK_LIMIT
         val value = PreparedNoteBlock(text, document.copy(decorateLinks = decorate))
         val cost = 128L + text.length * 2L + source.length * 2L + document.nodeCount * 96L
@@ -69,9 +71,12 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
         }
         return value
     }
-    private suspend fun range(start: Long, count: Int): ByteArray = withContext(Dispatchers.IO) {
-        val input = reader ?: store.openRangeReader(id, generationHash).also { reader = it }
-        input.read(start, count)
+    private suspend fun range(start: Long, count: Int): ByteArray = ioMutex.withLock {
+        check(!closed)
+        withContext(Dispatchers.IO) {
+            val input = reader ?: store.openRangeReader(id, generationHash).also { reader = it }
+            input.read(start, count)
+        }
     }
     private suspend fun prepareBatch(batch: List<MarkdownBlocks.Block>) {
         var index = 0
@@ -91,7 +96,7 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
             index++
         }
     }
-    suspend fun append(prepare: Boolean = true) = mutex.withLock {
+    suspend fun append(prepare: Boolean = true) = scanMutex.withLock {
         if (finished || closed) return@withLock
         // Publish every consumed range. Cancellation is observed between bounded scanner batches.
         withContext(NonCancellable) {
@@ -99,7 +104,7 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
             val batch = withContext(Dispatchers.IO) {
                 val source = cursor ?: MarkdownBlocks.Cursor(store.open(id, generationHash), byteLimit, lineLimit).also { cursor = it }
                 val blockLimit = if (prepare) 128 else 512
-                val spanLimit = if (prepare) NoteSizePolicy.IO_CHUNK_BYTES else 128 * 1024
+                val spanLimit = if (prepare) NoteSizePolicy.IO_CHUNK_BYTES else 256 * 1024
                 buildList<MarkdownBlocks.Block> {
                     var visited = 0
                     while (visited++ < blockLimit) {
@@ -116,19 +121,37 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
             }
         }
     }
+    suspend fun scanToByte(targetByte: Long) = scanMutex.withLock {
+        if (finished || closed) return@withLock
+        if ((blocks.lastOrNull()?.end ?: 0L) > targetByte) return@withLock
+        withContext(NonCancellable) {
+            var eof = false
+            val collected = ArrayList<MarkdownBlocks.Block>(512)
+            withContext(Dispatchers.IO) {
+                val source = cursor ?: MarkdownBlocks.Cursor(store.open(id, generationHash), byteLimit, lineLimit).also { cursor = it }
+                while (true) {
+                    val next = pending?.also { pending = null } ?: source.next()
+                    if (next == null) { eof = true; break }
+                    if (next.visible) collected.add(next)
+                    if (next.end > targetByte) break
+                }
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (collected.isNotEmpty()) blocks.addAll(collected)
+                if (eof) finished = true
+            }
+        }
+    }
     suspend fun warm(first: Int, last: Int) {
-        val requested = mutex.withLock {
+        val requested = scanMutex.withLock {
             if (closed || blocks.isEmpty() || last < first || last < 0 || first > blocks.lastIndex) return
             blocks.subList(first.coerceAtLeast(0), last.coerceAtMost(blocks.lastIndex) + 1).toList()
         }
-        // Yield the reader between small speculative batches. A newly visible row must not
-        // wait behind hundreds of offscreen parses or a complete warm range.
+        // Yield between small speculative batches so newly visible rows never wait behind offscreen parses.
         for (batch in requested.chunked(8)) {
             currentCoroutineContext().ensureActive()
-            mutex.withLock {
-                if (closed) return
-                prepareBatch(batch.filter { cached(it) == null })
-            }
+            val uncached = batch.filter { cached(it) == null }
+            if (uncached.isNotEmpty()) prepareBatch(uncached)
             yield()
         }
     }
@@ -137,24 +160,28 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
         warm(last + 1, last + NoteSizePolicy.MARKDOWN_PREFETCH_BLOCKS)
         warm(first - 64, first - 1)
     }
-    suspend fun prepare(block: MarkdownBlocks.Block): PreparedNoteBlock = mutex.withLock {
-        cached(block)?.let { return@withLock it }
+    suspend fun prepare(block: MarkdownBlocks.Block): PreparedNoteBlock {
+        cached(block)?.let { return it }
         check(!closed)
         val text = range(block.start, (block.end - block.start).toInt()).toString(Charsets.UTF_8)
-        withContext(Dispatchers.Default) { parsed(block, text) }
+        return withContext(Dispatchers.Default) { parsed(block, text) }
     }
-    suspend fun replaceTask(block: MarkdownBlocks.Block, text: String): PreparedNoteBlock = mutex.withLock {
+    suspend fun replaceTask(block: MarkdownBlocks.Block, text: String): PreparedNoteBlock =
         withContext(Dispatchers.Default) { parsed(block, text) }
-    }
     /** Task markers have identical byte lengths and cannot change block boundaries. */
-    suspend fun adoptTaskGeneration(hash: String) = mutex.withLock {
+    suspend fun adoptTaskGeneration(hash: String) = ioMutex.withLock {
         withContext(Dispatchers.IO) { reader?.close(); reader = null }
         generationHash = hash
     }
-    suspend fun close() = mutex.withLock {
+    suspend fun close() {
         closed = true
-        withContext(Dispatchers.IO) { try { cursor?.close() } finally { reader?.close() } }
-        synchronized(cache) { cache.clear(); cacheBytes = 0 }; documents.clear()
+        scanMutex.withLock {
+            ioMutex.withLock {
+                withContext(Dispatchers.IO) { try { cursor?.close() } finally { reader?.close() } }
+            }
+        }
+        synchronized(cache) { cache.clear(); cacheBytes = 0 }
+        synchronized(documents) { documents.clear() }
     }
 }
 
@@ -197,7 +224,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                     com.example.ui.components.NoteByteRange(it.start, it.end)
                 } },
                 prepare = { byte ->
-                    while (!session.finished && (session.blocks.lastOrNull()?.end ?: 0) <= byte) session.append(prepare = false)
+                    session.scanToByte(byte)
                     val found = session.blocks.binarySearch { block -> when {
                         block.end <= byte -> -1
                         block.start > byte -> 1
@@ -283,13 +310,10 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
 
                 Box(modifier = blockModifier) {
                     if (loaded == null) {
-                        // Keep the bounded space reservation on cold reads, with visible feedback
-                        // instead of an unexplained blank body. No additional parsing or IO jobs.
                         val wraps = ((block.end - block.start + columns - 1) / columns).toInt()
                         val lines = maxOf(block.lines, wraps).coerceIn(1, lineLimit * 2)
                         Box(Modifier.fillMaxWidth().height((lines * lineBaseDp * fontScale).dp)) {
-                            Text(stringResource(R.string.lazy_markdown_note_loading_note_content), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            NoteBodySkeleton(lines = minOf(2, lines))
                         }
                     }
                     else if (loaded.document != null) MarkdownText(

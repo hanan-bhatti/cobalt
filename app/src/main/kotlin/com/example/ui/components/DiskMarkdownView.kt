@@ -201,10 +201,11 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             } else 0
             val pixel = if (keepScroll) offsetY % rowHeight else if (reveal != null) document?.scrollY ?: 0 else 0
             val oldX = offsetX
-            val scrubbing = isDraggingScrollbar
-            val windowBack = if (scrubbing) 4096 else 8192
-            val windowSize = if (scrubbing) maxOf(16_384, viewportCharacters * 8)
-                .coerceAtMost(DiskTextModel.MAX_VIEW_CHARACTERS) else DiskTextModel.MAX_VIEW_CHARACTERS
+            val scrubbing = isDraggingScrollbar && scrollbarPointerDown
+            val windowBack = if (scrubbing) 1536 else 8192
+            val windowSize = if (scrubbing) maxOf(4096, viewportCharacters * 2)
+                .coerceAtMost(8192) else DiskTextModel.MAX_VIEW_CHARACTERS
+            val maxBreaks = if (scrubbing) 96 else 512
             val data = session.execute { model ->
                 val size = model.status.characters
                 var from = (target - windowBack).coerceIn(0, size)
@@ -217,11 +218,11 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 }
                 val targetInSource = (target - from).coerceIn(0, source.length)
                 var index = targetInSource; var breaks = 0
-                while (index > 0 && breaks < 512) { index--; if (source[index] == '\n' || source[index] == '\r') breaks++ }
-                if (breaks == 512) { index++; from += index; source = source.substring(index) }
+                while (index > 0 && breaks < maxBreaks) { index--; if (source[index] == '\n' || source[index] == '\r') breaks++ }
+                if (breaks == maxBreaks) { index++; from += index; source = source.substring(index) }
                 index = (target - from).coerceIn(0, source.length); breaks = 0
-                while (index < source.length && breaks < 512) { if (source[index] == '\n' || source[index] == '\r') breaks++; index++ }
-                if (breaks == 512) source = source.substring(0, index)
+                while (index < source.length && breaks < maxBreaks) { if (source[index] == '\n' || source[index] == '\r') breaks++; index++ }
+                if (breaks == maxBreaks) source = source.substring(0, index)
                 if (from + source.length < size) {
                     val end = source.lastIndexOf('\n')
                     if (end >= source.length - 2048 && from + end > target) source = source.substring(0, end + 1)
@@ -778,6 +779,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 if (isNearThumb || (isNearTrack && !rect.isEmpty)) {
                     isDraggingScrollbar = true
                     scrollbarPointerDown = true
+                    loadFailed = false
                     scrubEpoch++
                     scrubJob?.cancel()
                     scrubThumbHeight = rect.height()
@@ -836,7 +838,11 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                             else if (loadFailed) break
                         }
                         if (!scrollbarPointerDown && applied == scrubTargetChar) {
-                            nextViewportFrame()
+                            if (total > text.length && text.length < DiskTextModel.MAX_VIEW_CHARACTERS / 2) {
+                                load(applied, keepScroll = false, accept = { epoch == scrubEpoch })
+                            } else {
+                                nextViewportFrame()
+                            }
                             break
                         }
                     }

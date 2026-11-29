@@ -76,31 +76,67 @@ interface ScrollAdapter {
 }
 
 /** Item coordinates stay fixed as differently sized cards enter the viewport. */
-internal fun lazyScrollFraction(total: Int, first: Int, offset: Int, firstPixels: Int,
-    lanes: Int, canScrollBackward: Boolean, canScrollForward: Boolean): Float {
+internal fun lazyScrollFraction(
+    total: Int,
+    first: Int,
+    offset: Int,
+    firstPixels: Int,
+    lanes: Int,
+    canScrollBackward: Boolean,
+    canScrollForward: Boolean,
+    maxRowPosition: Float = ((total + lanes.coerceAtLeast(1) - 1) / lanes.coerceAtLeast(1)).toFloat()
+): Float {
     if (total <= 0 || !canScrollBackward) return 0f
     if (!canScrollForward) return 1f
-    val position = first + offset.coerceAtLeast(0).toFloat() / firstPixels.coerceAtLeast(1) * lanes.coerceAtLeast(1)
-    return (position / total).coerceIn(0f, 1f)
+    val columns = lanes.coerceAtLeast(1)
+    val firstRow = first / columns
+    val rowPosition = firstRow + offset.coerceAtLeast(0).toFloat() / firstPixels.coerceAtLeast(1)
+    val denom = maxRowPosition.coerceAtLeast(1f)
+    return (rowPosition / denom).coerceIn(0f, 1f)
 }
 
 /** Freeze the target coordinate system for the duration of a gesture. */
-internal data class LazyScrubGeometry(val total: Int, val lanes: Int, val averagePixels: Int) {
+internal data class LazyScrubGeometry(
+    val total: Int,
+    val lanes: Int,
+    val averagePixels: Int,
+    val maxRowPosition: Float = ((total + lanes.coerceAtLeast(1) - 1) / lanes.coerceAtLeast(1)).toFloat()
+) {
     fun target(fraction: Float): Pair<Int, Int> {
         if (total <= 0) return 0 to 0
         val progress = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
         if (progress == 1f) return total - 1 to 0
         val columns = lanes.coerceAtLeast(1)
-        val position = progress * ((total + columns - 1) / columns)
+        val position = progress * maxRowPosition.coerceAtLeast(1f)
         val row = position.toInt()
         return (row * columns).coerceIn(0, total - 1) to
             ((position - row) * averagePixels.coerceAtLeast(1)).roundToInt()
     }
 }
 
-private data class LazyScrollSnapshot(val geometry: LazyScrubGeometry, val first: Int,
-    val offset: Int, val firstPixels: Int, val remainingPixels: Int,
-    val fractionLanes: Int)
+private fun estimateMaxRowPosition(
+    total: Int,
+    lanes: Int,
+    averageRowPixels: Int,
+    viewportHeightPx: Int,
+    beforeContentPadding: Int,
+    afterContentPadding: Int
+): Float {
+    val columns = lanes.coerceAtLeast(1)
+    val totalRows = ((total + columns - 1) / columns).coerceAtLeast(1)
+    if (viewportHeightPx <= 0 || averageRowPixels <= 0) return totalRows.toFloat()
+    val estimatedTotalPx = totalRows.toFloat() * averageRowPixels + beforeContentPadding + afterContentPadding
+    val maxScrollablePx = (estimatedTotalPx - viewportHeightPx).coerceAtLeast(averageRowPixels.toFloat())
+    return (maxScrollablePx / averageRowPixels).coerceIn(1f, totalRows.toFloat())
+}
+
+private data class LazyScrollSnapshot(
+    val geometry: LazyScrubGeometry,
+    val first: Int,
+    val offset: Int,
+    val firstPixels: Int,
+    val remainingPixels: Int
+)
 
 internal suspend fun lazyScrollToEnd(last: Int, seek: suspend (Int) -> Unit,
     canScrollForward: () -> Boolean, remainingPixels: () -> Int, move: suspend (Float) -> Float) {
@@ -142,8 +178,16 @@ private class LazyContainerScrollAdapter(
     override suspend fun stopScroll() = stop()
     override val scrollFraction: Float get() {
         val info = snapshot()
-        return lazyScrollFraction(info.geometry.total, info.first, info.offset, info.firstPixels,
-            info.fractionLanes, backward(), forward())
+        return lazyScrollFraction(
+            total = info.geometry.total,
+            first = info.first,
+            offset = info.offset,
+            firstPixels = info.firstPixels,
+            lanes = info.geometry.lanes,
+            canScrollBackward = backward(),
+            canScrollForward = forward(),
+            maxRowPosition = info.geometry.maxRowPosition
+        )
     }
     override val isScrolling: Boolean get() = scrolling()
     override val isScrollable: Boolean get() = backward() || forward()
@@ -197,14 +241,23 @@ fun rememberLazyListScrollAdapter(state: LazyListState): ScrollAdapter = remembe
             val info = state.layoutInfo
             val items = info.visibleItemsInfo
             val first = items.firstOrNull { it.index == state.firstVisibleItemIndex }
+            val avgRow = if (items.isEmpty()) 100 else items.sumOf { it.size }.div(items.size) + info.mainAxisItemSpacing
+            val maxRowPos = estimateMaxRowPosition(
+                total = info.totalItemsCount,
+                lanes = 1,
+                averageRowPixels = avgRow,
+                viewportHeightPx = info.viewportSize.height,
+                beforeContentPadding = info.beforeContentPadding,
+                afterContentPadding = info.afterContentPadding
+            )
             LazyScrollSnapshot(
-                LazyScrubGeometry(info.totalItemsCount, 1,
-                    if (items.isEmpty()) 100 else items.sumOf { it.size }.div(items.size) + info.mainAxisItemSpacing),
-                state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset,
-                (first?.size ?: 1) + info.mainAxisItemSpacing,
-                (items.maxOfOrNull { it.offset + it.size } ?: info.viewportEndOffset) +
-                    info.afterContentPadding - info.viewportEndOffset,
-                fractionLanes = 1)
+                geometry = LazyScrubGeometry(info.totalItemsCount, 1, avgRow, maxRowPos),
+                first = state.firstVisibleItemIndex,
+                offset = state.firstVisibleItemScrollOffset,
+                firstPixels = (first?.size ?: 1) + info.mainAxisItemSpacing,
+                remainingPixels = (items.maxOfOrNull { it.offset + it.size } ?: info.viewportEndOffset) +
+                    info.afterContentPadding - info.viewportEndOffset
+            )
         },
         scrolling = { state.isScrollInProgress }, backward = { state.canScrollBackward }, forward = { state.canScrollForward },
         stop = { state.stopScroll(MutatePriority.UserInput) },
@@ -226,14 +279,23 @@ fun rememberLazyGridScrollAdapter(state: LazyGridState): ScrollAdapter = remembe
             val firstRowHeight = first?.let { selected ->
                 items.filter { it.row == selected.row }.maxOfOrNull { it.size.height }
             }
+            val avgRow = if (items.isEmpty()) 180 else items.sumOf { it.size.height }.div(items.size) + info.mainAxisItemSpacing
+            val maxRowPos = estimateMaxRowPosition(
+                total = info.totalItemsCount,
+                lanes = lanes,
+                averageRowPixels = avgRow,
+                viewportHeightPx = info.viewportSize.height,
+                beforeContentPadding = info.beforeContentPadding,
+                afterContentPadding = info.afterContentPadding
+            )
             LazyScrollSnapshot(
-                LazyScrubGeometry(info.totalItemsCount, lanes,
-                    if (items.isEmpty()) 180 else items.sumOf { it.size.height }.div(items.size) + info.mainAxisItemSpacing),
-                state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset,
-                (firstRowHeight ?: 1) + info.mainAxisItemSpacing,
-                (items.maxOfOrNull { it.offset.y + it.size.height } ?: info.viewportEndOffset) +
-                    info.afterContentPadding - info.viewportEndOffset,
-                fractionLanes = lanes)
+                geometry = LazyScrubGeometry(info.totalItemsCount, lanes, avgRow, maxRowPos),
+                first = state.firstVisibleItemIndex,
+                offset = state.firstVisibleItemScrollOffset,
+                firstPixels = (firstRowHeight ?: 1) + info.mainAxisItemSpacing,
+                remainingPixels = (items.maxOfOrNull { it.offset.y + it.size.height } ?: info.viewportEndOffset) +
+                    info.afterContentPadding - info.viewportEndOffset
+            )
         },
         scrolling = { state.isScrollInProgress }, backward = { state.canScrollBackward }, forward = { state.canScrollForward },
         stop = { state.stopScroll(MutatePriority.UserInput) },
@@ -249,14 +311,23 @@ fun rememberLazyStaggeredGridScrollAdapter(state: LazyStaggeredGridState): Scrol
             val items = info.visibleItemsInfo
             val lanes = maxOf(2, (items.maxOfOrNull { it.lane } ?: 0) + 1)
             val first = items.firstOrNull { it.index == state.firstVisibleItemIndex }
+            val avgRow = if (items.isEmpty()) 180 else items.sumOf { it.size.height }.div(items.size) + info.mainAxisItemSpacing
+            val maxRowPos = estimateMaxRowPosition(
+                total = info.totalItemsCount,
+                lanes = lanes,
+                averageRowPixels = avgRow,
+                viewportHeightPx = info.viewportSize.height,
+                beforeContentPadding = info.beforeContentPadding,
+                afterContentPadding = info.afterContentPadding
+            )
             LazyScrollSnapshot(
-                LazyScrubGeometry(info.totalItemsCount, lanes,
-                    if (items.isEmpty()) 180 else items.sumOf { it.size.height }.div(items.size) + info.mainAxisItemSpacing),
-                state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset,
-                (first?.size?.height ?: 1) + info.mainAxisItemSpacing,
-                (items.maxOfOrNull { it.offset.y + it.size.height } ?: info.viewportEndOffset) +
-                    info.afterContentPadding - info.viewportEndOffset,
-                fractionLanes = 1)
+                geometry = LazyScrubGeometry(info.totalItemsCount, lanes, avgRow, maxRowPos),
+                first = state.firstVisibleItemIndex,
+                offset = state.firstVisibleItemScrollOffset,
+                firstPixels = (first?.size?.height ?: 1) + info.mainAxisItemSpacing,
+                remainingPixels = (items.maxOfOrNull { it.offset.y + it.size.height } ?: info.viewportEndOffset) +
+                    info.afterContentPadding - info.viewportEndOffset
+            )
         },
         scrolling = { state.isScrollInProgress }, backward = { state.canScrollBackward }, forward = { state.canScrollForward },
         stop = { state.stopScroll(MutatePriority.UserInput) },

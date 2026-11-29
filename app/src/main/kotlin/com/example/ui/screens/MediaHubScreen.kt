@@ -108,11 +108,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Size as CoilSize
-import coil.transform.Transformation
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.allowRgb565
+import coil3.request.crossfade
+import coil3.request.transformations
+import coil3.size.Precision
+import coil3.size.Size as CoilSize
+import coil3.transform.Transformation
 import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.local.TraktPlaybackEntity
@@ -402,7 +406,7 @@ fun MediaHubScreen(
                 blurRadius = blurRadius,
                 blurOpacity = blurOpacity,
                 topPadding = 8.dp,
-                bottomPadding = contentBottomPadding
+                bottomPadding = 96.dp
             )
         }
     }
@@ -694,7 +698,7 @@ private class BottomBlurFadeTransformation(
     private val blurStartStop: Float,
     private val blurFullStop: Float,
     blurRadiusDp: Int
-) : Transformation {
+) : Transformation() {
     private val sampleRadius: Int = (blurRadiusDp * 0.22f).roundToInt().coerceIn(3, 8)
     private val startKey = (blurStartStop * 100f).roundToInt()
     private val fullKey = (blurFullStop * 100f).roundToInt()
