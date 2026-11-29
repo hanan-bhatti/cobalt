@@ -4,10 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.AtomicFile
-import androidx.core.graphics.drawable.toBitmap
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -50,11 +51,11 @@ object ScreeningArtworkCache {
         try {
             withTimeoutOrNull(timeoutMillis) {
                 val result = context.imageLoader.execute(ImageRequest.Builder(context).data(data).size(632, 528).allowHardware(false).build())
-                val drawable = (result as? SuccessResult)?.drawable ?: return@withTimeoutOrNull null
-                val largest = max(drawable.intrinsicWidth, drawable.intrinsicHeight).coerceAtLeast(1)
+                val image = (result as? SuccessResult)?.image ?: return@withTimeoutOrNull null
+                val largest = max(image.width, image.height).coerceAtLeast(1)
                 val scale = minOf(1f, 632f / largest)
-                val bitmap = drawable.toBitmap((drawable.intrinsicWidth * scale).toInt().coerceIn(1, 632),
-                    (drawable.intrinsicHeight * scale).toInt().coerceIn(1, 632), Bitmap.Config.ARGB_8888)
+                val bitmap = image.toBitmap((image.width * scale).toInt().coerceIn(1, 632),
+                    (image.height * scale).toInt().coerceIn(1, 632))
                 val key = key(data)
                 memory.put(key, bitmap)
                 writes.withLock {

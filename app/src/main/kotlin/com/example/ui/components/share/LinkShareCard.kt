@@ -40,8 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
 import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.getBestImagePath
@@ -244,9 +246,9 @@ private fun CardStyleLayout(
                         contentDescription = title,
                         contentScale = ContentScale.Crop,
                         onSuccess = { state ->
-                            val drawable = state.result.drawable
-                            val width = drawable.intrinsicWidth
-                            val height = drawable.intrinsicHeight
+                            val image = state.result.image
+                            val width = image.width
+                            val height = image.height
                             onImageDimensionsResolved(width, height)
                             if (width > 0 && height > 0) {
                                 adaptiveAspectRatio = (width.toFloat() / height.toFloat()).coerceIn(1.2f, 2.4f)
@@ -277,8 +279,8 @@ private fun CardStyleLayout(
                             contentScale = ContentScale.Fit,
                             onSuccess = { state ->
                                 onImageDimensionsResolved(
-                                    state.result.drawable.intrinsicWidth,
-                                    state.result.drawable.intrinsicHeight
+                                    state.result.image.width,
+                                    state.result.image.height
                                 )
                             },
                             modifier = Modifier
@@ -408,8 +410,8 @@ private fun ListStyleLayout(
                             contentScale = ContentScale.Fit,
                             onSuccess = { state ->
                                 onImageDimensionsResolved(
-                                    state.result.drawable.intrinsicWidth,
-                                    state.result.drawable.intrinsicHeight
+                                    state.result.image.width,
+                                    state.result.image.height
                                 )
                             },
                             modifier = Modifier.size(36.dp)
@@ -422,8 +424,8 @@ private fun ListStyleLayout(
                             contentScale = ContentScale.Crop,
                             onSuccess = { state ->
                                 onImageDimensionsResolved(
-                                    state.result.drawable.intrinsicWidth,
-                                    state.result.drawable.intrinsicHeight
+                                    state.result.image.width,
+                                    state.result.image.height
                                 )
                             },
                             modifier = Modifier.fillMaxSize()

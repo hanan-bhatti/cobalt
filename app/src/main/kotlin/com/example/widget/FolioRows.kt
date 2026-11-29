@@ -10,11 +10,12 @@ import android.util.LruCache
 import androidx.core.content.ContextCompat
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
-import coil.Coil
-import coil.request.CachePolicy
-import coil.request.ImageRequest
-import coil.request.SuccessResult
-import androidx.core.graphics.drawable.toBitmap
+import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
@@ -44,9 +45,9 @@ object FolioRows {
                             val bitmap = videoFrame(context, uri)
                             if (bitmap != null) thumbnails.put(key(item), bitmap)
                         } else {
-                            val result = Coil.imageLoader(context).execute(ImageRequest.Builder(context).data(uri).size(80)
+                            val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(uri).size(80)
                                 .allowHardware(false).networkCachePolicy(CachePolicy.DISABLED).build())
-                            if (result is SuccessResult) thumbnails.put(key(item), result.drawable.toBitmap(80, 80))
+                            if (result is SuccessResult) thumbnails.put(key(item), result.image.toBitmap(80, 80))
                         }
                     }
                 } catch (cancel: CancellationException) { throw cancel }

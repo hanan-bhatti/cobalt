@@ -6,15 +6,17 @@
 package com.example
 
 import android.app.Application
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.decode.VideoFrameDecoder
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.request.crossfade
+import coil3.video.VideoFrameDecoder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
-class CobaltApplication : Application(), ImageLoaderFactory {
+class CobaltApplication : Application(), SingletonImageLoader.Factory {
     companion object {
         @Volatile
         var isAppInForeground: Boolean = false
@@ -116,8 +118,8 @@ class CobaltApplication : Application(), ImageLoaderFactory {
         com.example.widget.WidgetUpdater.update(com.example.util.AppLanguageManager.wrapContext(this))
     }
 
-    override fun newImageLoader(): ImageLoader {
-        return ImageLoader.Builder(this)
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        return ImageLoader.Builder(context)
             .components {
                 add(VideoFrameDecoder.Factory())
             }

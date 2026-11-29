@@ -45,9 +45,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.size.Precision
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.size.Precision
 import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.getBestImagePath
@@ -253,10 +255,10 @@ private fun PolaroidStyleCard(
                         contentDescription = caption,
                         contentScale = ContentScale.Crop,
                         onSuccess = { state ->
-                            val drawable = state.result.drawable
+                            val image = state.result.image
                             onImageDimensionsResolved(
-                                drawable.intrinsicWidth,
-                                drawable.intrinsicHeight
+                                image.width,
+                                image.height
                             )
                         },
                         onError = { isLoadError = true },
@@ -390,10 +392,10 @@ private fun MinimalStyleCard(
                         contentDescription = caption,
                         contentScale = ContentScale.Crop,
                         onSuccess = { state ->
-                            val drawable = state.result.drawable
+                            val image = state.result.image
                             onImageDimensionsResolved(
-                                drawable.intrinsicWidth,
-                                drawable.intrinsicHeight
+                                image.width,
+                                image.height
                             )
                         },
                         onError = { isLoadError = true },

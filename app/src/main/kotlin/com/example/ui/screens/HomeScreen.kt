@@ -101,7 +101,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType

@@ -85,7 +85,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.example.data.model.SavedItem
 import com.example.media.toSavedMedia
 import com.example.data.model.SavedItemType
@@ -2801,7 +2801,7 @@ fun CaptureScreen(
                                 ) {
                                     // Poster
                                     if (!result.posterUrl.isNullOrBlank()) {
-                                        coil.compose.AsyncImage(
+                                        coil3.compose.AsyncImage(
                                             model = result.posterUrl,
                                             contentDescription = null,
                                             modifier = Modifier

@@ -9,10 +9,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import coil.imageLoader
+import coil3.imageLoader
 
 /** Explicit maintenance only. No startup pruning and no deletion of unknown or interrupted writes. */
-@OptIn(coil.annotation.ExperimentalCoilApi::class)
+@OptIn(coil3.annotation.ExperimentalCoilApi::class)
 class NoteStorageManager(context: Context,
     private val database: AppDatabase = AppDatabase.getDatabase(context.applicationContext),
     private val store: NoteBodyStore = PrivateMarkdownStore(context.applicationContext, database = database)) {
