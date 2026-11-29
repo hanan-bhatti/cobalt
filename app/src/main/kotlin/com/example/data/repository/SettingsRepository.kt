@@ -165,6 +165,9 @@ class SettingsRepository(private val context: Context) {
     private val _isListView = MutableStateFlow(prefs.getBoolean(KEY_IS_LIST_VIEW, true))
     val isListView: StateFlow<Boolean> = _isListView.asStateFlow()
 
+    private val _mediaHubIsListView = MutableStateFlow(prefs.getBoolean(KEY_MEDIA_HUB_IS_LIST_VIEW, false))
+    val mediaHubIsListView: StateFlow<Boolean> = _mediaHubIsListView.asStateFlow()
+
     private val _forceDisableBlur = MutableStateFlow(prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false))
     val forceDisableBlur: StateFlow<Boolean> = _forceDisableBlur.asStateFlow()
 
@@ -395,6 +398,11 @@ class SettingsRepository(private val context: Context) {
         _isListView.value = isList
     }
 
+    fun setMediaHubIsListView(isList: Boolean) {
+        prefs.edit().putBoolean(KEY_MEDIA_HUB_IS_LIST_VIEW, isList).apply()
+        _mediaHubIsListView.value = isList
+    }
+
     private fun syncBlurSettings() {
         _blurSettings.value = CobaltBlurSettings(
             enabled = !_forceDisableBlur.value,
@@ -583,6 +591,7 @@ class SettingsRepository(private val context: Context) {
                 prefs.getBoolean(KEY_RECENT_CAPTURES_EXPANDED, true)
 
             KEY_IS_LIST_VIEW -> _isListView.value = prefs.getBoolean(KEY_IS_LIST_VIEW, true)
+            KEY_MEDIA_HUB_IS_LIST_VIEW -> _mediaHubIsListView.value = prefs.getBoolean(KEY_MEDIA_HUB_IS_LIST_VIEW, false)
             KEY_FORCE_DISABLE_BLUR -> {
                 _forceDisableBlur.value = prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false)
                 syncBlurSettings()
@@ -682,6 +691,7 @@ URL EXTRACTION RULES for urls:
         private const val KEY_HAS_DISMISSED_ONBOARDING = "has_dismissed_onboarding"
         private const val KEY_RECENT_CAPTURES_EXPANDED = "recent_captures_expanded"
         private const val KEY_IS_LIST_VIEW = "is_list_view"
+        private const val KEY_MEDIA_HUB_IS_LIST_VIEW = "media_hub_is_list_view"
         const val KEY_FORCE_DISABLE_BLUR = "force_disable_blur"
         const val KEY_BLUR_RADIUS = "blur_radius"
         const val KEY_BLUR_OPACITY = "blur_opacity"

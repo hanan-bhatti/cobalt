@@ -292,6 +292,9 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     val mediaHubFilterType: StateFlow<String> = settingsRepository.mediaHubFilterType
     val mediaHubFilterGenre: StateFlow<String> = settingsRepository.mediaHubFilterGenre
     val mediaHubSortOrder: StateFlow<String> = settingsRepository.mediaHubSortOrder
+    val mediaHubIsListView: StateFlow<Boolean> = settingsRepository.mediaHubIsListView
+
+    fun setMediaHubIsListView(isList: Boolean) = settingsRepository.setMediaHubIsListView(isList)
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -310,6 +313,60 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     ) { items, folder, sortOrder ->
         CobaltRepository.filterAndSortHomeItems(items, folder, sortOrder)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, initialHomeItems)
+
+    data class SearchCandidateSet(
+        val items: List<SavedItem> = emptyList(),
+        val fileMatchedIds: Set<String> = emptySet(),
+        val snippetsById: Map<String, String> = emptyMap()
+    )
+
+    // Ephemeral session cache for active Search queries; cleared automatically when query resets.
+    private val searchSessionCache = object : LinkedHashMap<String, SearchCandidateSet>(24, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SearchCandidateSet>?): Boolean = size > 24
+    }
+
+    // Search candidates over all non-deleted items (independent of Home's folder filter)
+    val searchCandidates: StateFlow<SearchCandidateSet> = combine(
+        allItems,
+        _searchQuery
+    ) { items, query ->
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            synchronized(searchSessionCache) { searchSessionCache.clear() }
+            return@combine SearchCandidateSet(items, emptySet(), emptyMap())
+        }
+        val cacheKey = "${items.size}:${items.firstOrNull()?.updatedAt ?: 0L}:$trimmed"
+        synchronized(searchSessionCache) { searchSessionCache[cacheKey] }?.let { return@combine it }
+
+        val parsed = com.example.util.SearchQueryParser.parse(trimmed)
+        val metadataScored = withContext(Dispatchers.Default) {
+            com.example.util.ElasticFuzzySearchEngine.searchWithScores(items, parsed)
+        }
+        val bodyResult = repository.searchNotesWithSnippets(parsed, items)
+
+        val scoreById = HashMap<String, Double>(metadataScored.size + bodyResult.scoresById.size)
+        val itemById = LinkedHashMap<String, SavedItem>(metadataScored.size + bodyResult.items.size)
+        for ((item, score) in metadataScored) {
+            itemById[item.id] = item
+            scoreById[item.id] = score
+        }
+        for (item in bodyResult.items) {
+            itemById.putIfAbsent(item.id, item)
+            val bodyScore = (bodyResult.scoresById[item.id] ?: 1.0) * 4.0
+            scoreById[item.id] = (scoreById[item.id] ?: 0.0) + bodyScore
+        }
+
+        val ranked = itemById.values.sortedWith(
+            compareByDescending<SavedItem> { scoreById[it.id] ?: 0.0 }.thenByDescending { it.timestamp }
+        )
+        val result = SearchCandidateSet(
+            items = ranked,
+            fileMatchedIds = bodyResult.fileMatchedIds,
+            snippetsById = bodyResult.snippetsById
+        )
+        synchronized(searchSessionCache) { searchSessionCache[cacheKey] = result }
+        result
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchCandidateSet(initialCachedItems ?: emptyList()))
 
     // Filtered Items (computes search query over folder items using ElasticFuzzySearchEngine)
     val filteredItems: StateFlow<List<SavedItem>> = combine(
