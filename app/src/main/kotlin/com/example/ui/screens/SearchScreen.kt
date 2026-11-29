@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -61,7 +62,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import com.example.util.ItemTitleResolver
 import com.example.util.displayTitle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,10 +69,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import com.example.data.model.getBestImagePath
+import com.example.ui.components.SearchFilterBottomSheet
+import com.example.ui.components.SearchPill
+import com.example.ui.components.SearchSortBottomSheet
+import com.example.ui.components.horizontalFadingEdges
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.viewmodel.CobaltViewModel
 import java.text.SimpleDateFormat
@@ -88,16 +92,20 @@ fun SearchScreen(
     onItemClick: (SavedItem) -> Unit
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
-    val items by viewModel.filteredItems.collectAsState()
+    val searchCandidates by viewModel.searchCandidates.collectAsState()
+    val customFolders by viewModel.customFolders.collectAsState()
+    val customFolderEntities by viewModel.customFolderEntities.collectAsState()
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("draft_prefs", android.content.Context.MODE_PRIVATE) }
     var historyList by remember { mutableStateOf(getSearchHistory(prefs)) }
-    var selectedFilter by remember { mutableStateOf<SavedItemType?>(null) }
-    var sortOrder by remember { mutableStateOf(SearchSortOrder.RELEVANCE) }
+    var filterState by remember { mutableStateOf(SearchFilterState()) }
+    var showFilterSheet by remember { mutableStateOf(false) }
+    var showSortSheet by remember { mutableStateOf(false) }
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
     val listBottomPadding = if (useMaterialNavBar) 168.dp else 100.dp
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val pillRowState = rememberLazyListState()
 
     BackHandler {
         viewModel.setSearchQuery("")
@@ -152,44 +160,143 @@ fun SearchScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item {
-                    FilterChip(
-                        selected = selectedFilter == null,
-                        onClick = { selectedFilter = null },
-                        label = { Text(stringResource(R.string.search_screen_all)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                }
-                items(SavedItemType.entries.toTypedArray()) { type ->
-                    FilterChip(
-                        selected = selectedFilter == type,
-                        onClick = { selectedFilter = type },
-                        label = { Text(stringResource(type.labelResource)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                }
+            val displayItems = remember(searchCandidates, searchQuery, filterState) {
+                applySearchFiltersAndSort(
+                    items = searchCandidates.items,
+                    fileMatchedIds = searchCandidates.fileMatchedIds,
+                    query = searchQuery,
+                    filter = filterState
+                )
             }
 
-            val displayItems = items.filter { selectedFilter == null || it.type == selectedFilter }
-                .let { filteredList ->
-                    when (sortOrder) {
-                        SearchSortOrder.RELEVANCE -> filteredList
-                        SearchSortOrder.NEWEST -> filteredList.sortedByDescending { it.timestamp }
-                        SearchSortOrder.OLDEST -> filteredList.sortedBy { it.timestamp }
-                        SearchSortOrder.ALPHABETICAL -> filteredList.sortedBy { it.title.lowercase() }
+            // Pill filter & sort strip
+            LazyRow(
+                state = pillRowState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalFadingEdges(lazyListState = pillRowState, fadeWidth = 24.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item(key = "pill_filters") {
+                    val activeCount = filterState.activeFilterCount
+                    SearchPill(
+                        label = if (activeCount > 0) {
+                            stringResource(R.string.search_filters_pill_count, activeCount)
+                        } else {
+                            stringResource(R.string.search_filters_pill)
+                        },
+                        leadingIconRes = R.drawable.ic_custom_filter,
+                        selected = activeCount > 0,
+                        onClick = { showFilterSheet = true },
+                        modifier = Modifier.testTag("search_filters_pill")
+                    )
+                }
+
+                item(key = "pill_sort") {
+                    val sortLabel = stringResource(filterState.sortOrder.labelResource)
+                    SearchPill(
+                        label = stringResource(R.string.search_sort_pill_prefix, sortLabel),
+                        leadingIconRes = R.drawable.ic_custom_list,
+                        trailingIconRes = R.drawable.ic_custom_chevron_down,
+                        selected = filterState.sortOrder != SearchSortOrder.RELEVANCE,
+                        onClick = { showSortSheet = true },
+                        modifier = Modifier.testTag("search_sort_pill")
+                    )
+                }
+
+                if (filterState.dateRange != SearchDateRange.ANY_TIME) {
+                    item(key = "pill_active_date") {
+                        SearchPill(
+                            label = stringResource(filterState.dateRange.labelResource),
+                            trailingIconRes = R.drawable.ic_custom_close,
+                            selected = true,
+                            onClick = { filterState = filterState.copy(dateRange = SearchDateRange.ANY_TIME) }
+                        )
                     }
                 }
+
+                if (filterState.folderScope != SearchFolderScope.ALL) {
+                    item(key = "pill_active_folder") {
+                        val folderLabel = when (filterState.folderScope) {
+                            SearchFolderScope.UNFILED -> stringResource(R.string.search_scope_unfiled)
+                            SearchFolderScope.SPECIFIC -> filterState.selectedFolders.joinToString(", ")
+                            SearchFolderScope.ALL -> ""
+                        }
+                        SearchPill(
+                            label = folderLabel,
+                            leadingIconRes = R.drawable.ic_custom_folder,
+                            trailingIconRes = R.drawable.ic_custom_close,
+                            selected = true,
+                            onClick = {
+                                filterState = filterState.copy(
+                                    folderScope = SearchFolderScope.ALL,
+                                    selectedFolders = emptySet()
+                                )
+                            }
+                        )
+                    }
+                }
+
+                if (filterState.includeArchived) {
+                    item(key = "pill_active_archived") {
+                        SearchPill(
+                            label = stringResource(R.string.search_include_archived),
+                            leadingIconRes = R.drawable.ic_custom_archive,
+                            trailingIconRes = R.drawable.ic_custom_close,
+                            selected = true,
+                            onClick = { filterState = filterState.copy(includeArchived = false) }
+                        )
+                    }
+                }
+
+                if (filterState.matchScope != SearchMatchScope.ANYWHERE) {
+                    item(key = "pill_active_match_scope") {
+                        SearchPill(
+                            label = stringResource(filterState.matchScope.labelResource),
+                            trailingIconRes = R.drawable.ic_custom_close,
+                            selected = true,
+                            onClick = { filterState = filterState.copy(matchScope = SearchMatchScope.ANYWHERE) }
+                        )
+                    }
+                }
+
+                item(key = "pill_type_all") {
+                    SearchPill(
+                        label = stringResource(R.string.search_screen_all),
+                        selected = filterState.selectedTypes.isEmpty(),
+                        onClick = { filterState = filterState.copy(selectedTypes = emptySet()) }
+                    )
+                }
+
+                items(SavedItemType.entries, key = { "pill_type_${it.name}" }) { type ->
+                    val isSelected = type in filterState.selectedTypes
+                    SearchPill(
+                        label = stringResource(type.labelResource),
+                        selected = isSelected,
+                        onClick = {
+                            val updated = if (isSelected) {
+                                filterState.selectedTypes - type
+                            } else {
+                                filterState.selectedTypes + type
+                            }
+                            filterState = filterState.copy(selectedTypes = updated)
+                        }
+                    )
+                }
+
+                if (filterState.activeFilterCount > 0) {
+                    item(key = "pill_reset") {
+                        SearchPill(
+                            label = stringResource(R.string.search_filters_reset),
+                            selected = false,
+                            onClick = { filterState = filterState.resetFiltersOnly() },
+                            modifier = Modifier.testTag("search_reset_filters_pill")
+                        )
+                    }
+                }
+            }
 
             if (searchQuery.isEmpty()) {
                 LazyColumn(
@@ -266,35 +373,11 @@ fun SearchScreen(
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(sortOrder.labelResource),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                IconButton(
-                                    onClick = {
-                                        sortOrder = when (sortOrder) {
-                                            SearchSortOrder.RELEVANCE -> SearchSortOrder.NEWEST
-                                            SearchSortOrder.NEWEST -> SearchSortOrder.OLDEST
-                                            SearchSortOrder.OLDEST -> SearchSortOrder.ALPHABETICAL
-                                            SearchSortOrder.ALPHABETICAL -> SearchSortOrder.RELEVANCE
-                                        }
-                                    },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_custom_list),
-                                        contentDescription = stringResource(R.string.search_screen_a11y_sort),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = pluralStringResource(R.plurals.search_result_count, displayItems.size, displayItems.size),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
                         }
                     }
 
@@ -315,10 +398,19 @@ fun SearchScreen(
                                     )
                                     Spacer(modifier = Modifier.height(14.dp))
                                     Text(
-                                        text = stringResource(R.string.search_screen_no_items_saved_yet),
+                                        text = stringResource(
+                                            if (filterState.activeFilterCount > 0) R.string.search_screen_no_results_found
+                                            else R.string.search_screen_no_items_saved_yet
+                                        ),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    if (filterState.activeFilterCount > 0) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        OutlinedButton(onClick = { filterState = filterState.resetFiltersOnly() }) {
+                                            Text(stringResource(R.string.search_filters_clear_filters))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -326,6 +418,9 @@ fun SearchScreen(
                         items(displayItems, key = { it.id }) { item ->
                             SearchItemRow(
                                 item = item,
+                                query = searchQuery,
+                                matchScope = filterState.matchScope,
+                                bodySnippets = searchCandidates.snippetsById,
                                 onClick = { onItemClick(item) }
                             )
                             HorizontalDivider(
@@ -352,34 +447,14 @@ fun SearchScreen(
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    if (filterState.activeFilterCount > 0) {
                         Text(
-                            text = stringResource(sortOrder.labelResource),
+                            text = stringResource(R.string.search_filters_clear_filters),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.clickable { filterState = filterState.resetFiltersOnly() }
                         )
-                        IconButton(
-                            onClick = {
-                                sortOrder = when (sortOrder) {
-                                    SearchSortOrder.RELEVANCE -> SearchSortOrder.NEWEST
-                                    SearchSortOrder.NEWEST -> SearchSortOrder.OLDEST
-                                    SearchSortOrder.OLDEST -> SearchSortOrder.ALPHABETICAL
-                                    SearchSortOrder.ALPHABETICAL -> SearchSortOrder.RELEVANCE
-                                }
-                            },
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_list),
-                                contentDescription = stringResource(R.string.search_screen_a11y_sort),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
                     }
                 }
 
@@ -405,6 +480,12 @@ fun SearchScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (filterState.activeFilterCount > 0) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                                OutlinedButton(onClick = { filterState = filterState.resetFiltersOnly() }) {
+                                    Text(stringResource(R.string.search_filters_clear_filters))
+                                }
+                            }
                         }
                     }
                 } else {
@@ -415,6 +496,9 @@ fun SearchScreen(
                         items(displayItems, key = { it.id }) { item ->
                             SearchItemRow(
                                 item = item,
+                                query = searchQuery,
+                                matchScope = filterState.matchScope,
+                                bodySnippets = searchCandidates.snippetsById,
                                 onClick = { onItemClick(item) },
                                 modifier = Modifier.animateItem()
                             )
@@ -428,6 +512,26 @@ fun SearchScreen(
                         }
                     }
                 }
+            }
+
+            if (showFilterSheet) {
+                SearchFilterBottomSheet(
+                    filterState = filterState,
+                    customFolders = customFolders,
+                    customFolderEntities = customFolderEntities,
+                    resultCount = displayItems.size,
+                    onUpdateFilter = { filterState = it },
+                    onReset = { filterState = SearchFilterState() },
+                    onDismissRequest = { showFilterSheet = false }
+                )
+            }
+
+            if (showSortSheet) {
+                SearchSortBottomSheet(
+                    selectedSort = filterState.sortOrder,
+                    onSelectSort = { filterState = filterState.copy(sortOrder = it) },
+                    onDismissRequest = { showSortSheet = false }
+                )
             }
         }
     }
@@ -561,7 +665,10 @@ private fun SearchScreenOutlinedBar(
 fun SearchItemRow(
     item: SavedItem,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    query: String = "",
+    matchScope: SearchMatchScope = SearchMatchScope.ANYWHERE,
+    bodySnippets: Map<String, String> = emptyMap()
 ) {
     Row(
         modifier = modifier
@@ -649,11 +756,16 @@ fun SearchItemRow(
         val context = LocalContext.current
 
         // Center Content
+        val highlightQuery = remember(query) { com.example.util.SearchQueryParser.parse(query).textQuery }
         Column(
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                text = item.displayTitle(context),
+                text = highlightSearchTerms(
+                    text = item.displayTitle(context),
+                    query = highlightQuery,
+                    highlightColor = MaterialTheme.colorScheme.primary
+                ),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),
@@ -662,34 +774,27 @@ fun SearchItemRow(
                 overflow = TextOverflow.Ellipsis
             )
 
-            val rawSubtitle = when (item.type) {
-                SavedItemType.LINK -> {
-                    try {
-                        java.net.URL(item.content).host
-                    } catch (e: Exception) {
-                        item.content
-                    }
-                }
-                SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO, SavedItemType.MEDIA -> {
-                    item.extractedText?.trim().orEmpty()
-                }
-                else -> item.content
+            val snippet = remember(item, query, matchScope, bodySnippets) {
+                extractSearchSnippet(item, query, matchScope, bodySnippets)
             }
-            val subtitle = ItemTitleResolver.getDisplaySafeDescription(rawSubtitle, item.type)
 
-            if (subtitle.isNotBlank()) {
+            if (snippet.isNotBlank()) {
                 Text(
-                    text = subtitle.replace("\n", " "),
+                    text = highlightSearchTerms(
+                        text = snippet,
+                        query = highlightQuery,
+                        highlightColor = MaterialTheme.colorScheme.primary
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
             Spacer(modifier = Modifier.height(2.dp))
 
-            // Meta info (Type • Date)
+            // Meta info (Type • Date • Archived badge)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(item.type.labelResource),
@@ -706,6 +811,19 @@ fun SearchItemRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
+                if (item.isArchived) {
+                    Text(
+                        text = " · ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                    Text(
+                        text = stringResource(R.string.search_badge_archived),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 
@@ -738,11 +856,4 @@ fun formatRelativeTime(timestamp: Long): String {
             sdf.format(Date(timestamp))
         }
     }
-}
-
-enum class SearchSortOrder(@androidx.annotation.StringRes val labelResource: Int) {
-    RELEVANCE(R.string.search_sort_best_match),
-    NEWEST(R.string.filter_sort_newest),
-    OLDEST(R.string.filter_sort_oldest),
-    ALPHABETICAL(R.string.search_sort_alphabetical)
 }

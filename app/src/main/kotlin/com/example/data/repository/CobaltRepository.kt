@@ -139,10 +139,41 @@ class CobaltRepository(
 
     private val notePersistence by lazy { com.example.notes.NotePersistence(context, db) }
 
+    data class NoteBodySearchResult(
+        val items: List<SavedItem>,
+        val fileMatchedIds: Set<String>,
+        val snippetsById: Map<String, String>,
+        val scoresById: Map<String, Double>
+    )
+
+    suspend fun searchNotesWithSnippets(
+        parsed: com.example.util.ParsedSearchQuery,
+        allItems: List<SavedItem>
+    ): NoteBodySearchResult = withContext(Dispatchers.IO) {
+        if (!parsed.hasTextCriteria) {
+            return@withContext NoteBodySearchResult(emptyList(), emptySet(), emptyMap(), emptyMap())
+        }
+        val notesOnly = allItems.filter { com.example.notes.NotePersistence.isNote(it) }
+        val hits = com.example.notes.NoteSearchIndex.search(
+            database = db,
+            store = notePersistence.store,
+            parsed = parsed,
+            allNotes = notesOnly
+        )
+        if (hits.isEmpty()) {
+            return@withContext NoteBodySearchResult(emptyList(), emptySet(), emptyMap(), emptyMap())
+        }
+        val itemsById = notesOnly.associateBy { it.id }
+        val matchedItems = hits.mapNotNull { itemsById[it.noteId] }
+        val fileIds = hits.map { it.noteId }.toHashSet()
+        val snippets = hits.filter { it.snippet.isNotBlank() }.associate { it.noteId to it.snippet }
+        val scores = hits.associate { it.noteId to it.score }
+        NoteBodySearchResult(matchedItems, fileIds, snippets, scores)
+    }
+
     suspend fun searchNoteFiles(query: String): List<SavedItem> = withContext(Dispatchers.IO) {
-        val terms = Regex("[\\p{L}\\p{N}_]+").findAll(query).map { it.value.take(64) }.take(12).toList()
-        if (terms.isEmpty()) return@withContext emptyList()
-        val match = terms.joinToString(" AND ") { "\"$it\"*" }
+        val parsed = com.example.util.SearchQueryParser.parse(query)
+        val match = parsed.toFtsMatchQuery() ?: return@withContext emptyList()
         savedItemDao.searchNoteFiles(match).map { it.toDomainModel() }
     }
 
@@ -415,6 +446,7 @@ class CobaltRepository(
         val count = savedItemDao.updateTitleAndDescription(id, title, linkDescription, System.currentTimeMillis())
         try {
             savedItemDao.updateNoteSearchTitle(id, title)
+            com.example.notes.NoteSearchIndex.updateTitle(db.openHelper.writableDatabase, id, title)
         } catch (_: Exception) {}
         count
     }

@@ -41,23 +41,79 @@ object ElasticFuzzySearchEngine {
     private const val TYPE_WEIGHT = 1.0
 
     private val WORD_SPLIT_REGEX = Regex("[^\\p{L}\\p{Nd}]+")
+    private val CAMEL_SPLIT_REGEX = Regex("(?<=[\\p{Ll}\\p{Nd}])(?=[\\p{Lu}])|(?<=[\\p{Lu}])(?=[\\p{Lu}][\\p{Ll}])")
 
     /**
      * Searches and ranks a list of items against a query string.
      * Returns items with score > 0 sorted in descending order of relevance.
      */
     fun search(items: List<SavedItem>, query: String): List<SavedItem> {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return items
+        val parsed = SearchQueryParser.parse(query)
+        return searchWithScores(items, parsed).map { it.first }
+    }
 
-        val queryTerms = tokenize(trimmed)
-        if (queryTerms.isEmpty()) return items
+    /**
+     * Searches and ranks [items] against a [ParsedSearchQuery], returning `(item, score)` pairs
+     * with IDF term weighting, exact phrase enforcement, and exclusion filtering.
+     */
+    fun searchWithScores(
+        items: List<SavedItem>,
+        parsed: ParsedSearchQuery
+    ): List<Pair<SavedItem, Double>> {
+        if (!parsed.hasAnyCriteria) return items.map { it to 0.0 }
 
-        return items
-            .map { item -> item to calculateRelevanceScore(item, queryTerms, trimmed) }
-            .filter { it.second > 0.0 }
-            .sortedWith(compareByDescending<Pair<SavedItem, Double>> { it.second }.thenByDescending { it.first.timestamp })
-            .map { it.first }
+        val textQuery = parsed.textQuery
+        val queryTerms = tokenize(textQuery)
+        val hasTextTerms = queryTerms.isNotEmpty() || parsed.requiredPhrases.isNotEmpty()
+
+        // Compute inverse document frequency (IDF) across candidate items for text queries
+        val idfByTerm = if (queryTerms.size > 1 && items.size > 2) {
+            computeIdfWeights(items, queryTerms)
+        } else {
+            emptyMap()
+        }
+
+        return items.mapNotNull { item ->
+            if (!matchesExcluded(item, parsed.excludedTerms)) return@mapNotNull null
+            if (!matchesRequiredPhrases(item, parsed.requiredPhrases)) return@mapNotNull null
+
+            val score = if (!hasTextTerms) {
+                1.0
+            } else {
+                calculateRelevanceScore(item, queryTerms, textQuery, idfByTerm)
+            }
+            if (score > 0.0) item to score else null
+        }.sortedWith(compareByDescending<Pair<SavedItem, Double>> { it.second }.thenByDescending { it.first.timestamp })
+    }
+
+    private fun computeIdfWeights(items: List<SavedItem>, queryTerms: List<String>): Map<String, Double> {
+        val docCount = items.size.toDouble()
+        val dfCounts = IntArray(queryTerms.size)
+        for (item in items) {
+            val combined = "${item.title} ${item.content} ${item.preview} ${item.extractedText.orEmpty()} ${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()} ${item.folders.joinToString(" ")}"
+            val lower = combined.lowercase()
+            for (i in queryTerms.indices) {
+                if (lower.contains(queryTerms[i])) dfCounts[i]++
+            }
+        }
+        return queryTerms.indices.associate { i ->
+            val df = dfCounts[i].toDouble()
+            // Smoothed BM25-style IDF clamped to >= 1.0 so rare terms boost cleanly
+            val idf = ln(1.0 + (docCount - df + 0.5) / (df + 0.5)).coerceAtLeast(1.0)
+            queryTerms[i] to idf
+        }
+    }
+
+    private fun matchesExcluded(item: SavedItem, excludedTerms: List<String>): Boolean {
+        if (excludedTerms.isEmpty()) return true
+        val haystack = "${item.title} ${item.content} ${item.preview} ${item.extractedText.orEmpty()} ${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()} ${item.folders.joinToString(" ")}"
+        return excludedTerms.none { haystack.contains(it, ignoreCase = true) }
+    }
+
+    private fun matchesRequiredPhrases(item: SavedItem, phrases: List<String>): Boolean {
+        if (phrases.isEmpty()) return true
+        val haystack = "${item.title}\n${item.content}\n${item.preview}\n${item.extractedText.orEmpty()}\n${item.linkTitle.orEmpty()}\n${item.linkDescription.orEmpty()}\n${item.folders.joinToString(" ")}"
+        return phrases.all { haystack.contains(it, ignoreCase = true) }
     }
 
     /**
@@ -66,7 +122,8 @@ object ElasticFuzzySearchEngine {
     fun calculateRelevanceScore(
         item: SavedItem,
         queryTerms: List<String>,
-        rawQuery: String
+        rawQuery: String,
+        idfByTerm: Map<String, Double> = emptyMap()
     ): Double {
         if (queryTerms.isEmpty()) return 0.0
 
@@ -74,7 +131,7 @@ object ElasticFuzzySearchEngine {
         var matchedTermCount = 0
 
         val titleTokens = tokenize(item.title)
-        val contentTokens = tokenize(item.content)
+        val contentTokens = tokenize(item.content.ifBlank { item.preview })
         val ocrTokens = tokenize(item.extractedText)
         val metaTokens = tokenize("${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()}")
         val folderTokens = item.folders.flatMap { tokenize(it) }
@@ -86,7 +143,7 @@ object ElasticFuzzySearchEngine {
             if (item.title.contains(rawLower, ignoreCase = true)) {
                 totalScore += 25.0
             }
-            if (item.content.contains(rawLower, ignoreCase = true)) {
+            if (item.content.contains(rawLower, ignoreCase = true) || item.preview.contains(rawLower, ignoreCase = true)) {
                 totalScore += 15.0
             }
             if (item.extractedText?.contains(rawLower, ignoreCase = true) == true) {
@@ -122,7 +179,8 @@ object ElasticFuzzySearchEngine {
             if (typeScore > bestTermScore) bestTermScore = typeScore
 
             if (bestTermScore > 0.0) {
-                totalScore += bestTermScore
+                val idf = idfByTerm[qTerm] ?: 1.0
+                totalScore += bestTermScore * idf
                 matchedTermCount++
             }
         }
@@ -281,8 +339,35 @@ object ElasticFuzzySearchEngine {
 
     fun tokenize(text: String?): List<String> {
         if (text.isNullOrBlank()) return emptyList()
-        return text.lowercase()
-            .split(WORD_SPLIT_REGEX)
-            .filter { it.length >= 2 }
+        val result = ArrayList<String>()
+        for (raw in text.split(WORD_SPLIT_REGEX)) {
+            if (raw.length < 2) continue
+            val lower = raw.lowercase()
+            result.add(lower)
+            // Also index CamelCase sub-parts (e.g. "getUserProfile" -> "get", "user", "profile")
+            val camelParts = raw.split(CAMEL_SPLIT_REGEX)
+            if (camelParts.size > 1) {
+                for (part in camelParts) {
+                    if (part.length >= 2) result.add(part.lowercase())
+                }
+            }
+        }
+        return result
+    }
+
+    /**
+     * Checks whether all query terms match inside [text] using the same fuzzy/prefix
+     * similarity rules as full-item ranking (or raw substring for >= 4 char queries).
+     */
+    fun matchesText(text: String?, query: String): Boolean {
+        if (text.isNullOrBlank()) return false
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return true
+        val queryTerms = tokenize(trimmed)
+        if (queryTerms.isEmpty()) return text.contains(trimmed, ignoreCase = true)
+        if (trimmed.length >= 4 && text.contains(trimmed, ignoreCase = true)) return true
+        val tokens = tokenize(text)
+        if (tokens.isEmpty()) return false
+        return queryTerms.all { qTerm -> scoreField(tokens, qTerm) > 0.0 }
     }
 }

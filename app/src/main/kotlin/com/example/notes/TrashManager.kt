@@ -202,6 +202,7 @@ class TrashManager(context: Context,
         database.withTransaction {
             database.openHelper.writableDatabase.execSQL("DELETE FROM note_history_state WHERE noteId=?", arrayOf(id))
             dao.deleteNoteSearch(id)
+            runCatching { NoteSearchIndex.removeNote(database.openHelper.writableDatabase, id) }
             database.traktEpisodeDao().deleteItem(id)
             database.traktOutboxDao().deleteItem(id)
             dao.deleteById(id)

@@ -208,6 +208,9 @@ class NotePersistence(
         dao.deleteNoteSearch(id)
         dao.insertNoteSearch(com.example.data.local.NoteSearchEntity(id, entity.title,
             prefix.toString("UTF-8").replace("\u0000", " ")))
+        runCatching {
+            NoteSearchIndex.indexFileNote(database, store, id, entity.title, hash, entity.updatedAt, entity.byteLength)
+        }
     }
 
     /** Caller holds NoteWriteLock. The SQLite original stays authoritative until verification succeeds. */
@@ -274,7 +277,10 @@ class NotePersistence(
                     unchanged(item.id, old)
                     dao.insertItem(entity)
                     if (old == null) index(item.id, current.contentHash!!)
-                    else dao.updateNoteSearchTitle(item.id, entity.title)
+                    else {
+                        dao.updateNoteSearchTitle(item.id, entity.title)
+                        runCatching { NoteSearchIndex.updateTitle(database.openHelper.writableDatabase, item.id, entity.title) }
+                    }
                 }
                 return@withLock entity.toDomainModel()
             }
