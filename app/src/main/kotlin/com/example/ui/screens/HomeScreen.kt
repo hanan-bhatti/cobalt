@@ -1212,7 +1212,14 @@ fun HomeScreen(
             blurRadius = blurRadius,
             blurOpacity = blurOpacity,
             topPadding = 72.dp,
-            bottomPadding = 96.dp
+            bottomPadding = 96.dp,
+            scrollIndicatorLabel = { fraction ->
+                com.example.ui.components.ScrollIndicatorFormatter.labelForHome(
+                    items = items,
+                    sortOrder = homeSortOrder,
+                    fraction = fraction
+                )
+            }
         )
 
 

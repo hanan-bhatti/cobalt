@@ -406,7 +406,14 @@ fun MediaHubScreen(
                 blurRadius = blurRadius,
                 blurOpacity = blurOpacity,
                 topPadding = 8.dp,
-                bottomPadding = 96.dp
+                bottomPadding = 96.dp,
+                scrollIndicatorLabel = { fraction ->
+                    com.example.ui.components.ScrollIndicatorFormatter.labelForMediaHub(
+                        items = mediaItems,
+                        sortOrder = selectedSort,
+                        fraction = fraction
+                    )
+                }
             )
         }
     }

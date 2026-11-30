@@ -11,14 +11,17 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.stopScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -42,6 +45,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -467,7 +472,8 @@ fun FloatingScrollPill(
     blurRadius: Int = 25,
     blurOpacity: Float = 0.55f,
     topPadding: Dp = 80.dp,
-    bottomPadding: Dp = 100.dp
+    bottomPadding: Dp = 100.dp,
+    scrollIndicatorLabel: ((Float) -> String?)? = null
 ) {
     val scrollable by remember(adapter) { derivedStateOf { adapter.isScrollable } }
     if (!enabled || !scrollable) return
@@ -596,6 +602,37 @@ fun FloatingScrollPill(
     }
 
     if (!renderPill && !shouldShowPill) return
+
+    val activeFractionForIndicator = if (isDragging) dragFraction else adapter.scrollFraction
+    val resolvedIndicatorLabel = if (scrollIndicatorLabel != null && (isDragging || pointerDown)) {
+        scrollIndicatorLabel(activeFractionForIndicator)?.takeIf { it.isNotBlank() }
+    } else {
+        null
+    }
+    var lastIndicatorLabel by remember { mutableStateOf("") }
+    if (resolvedIndicatorLabel != null) {
+        lastIndicatorLabel = resolvedIndicatorLabel
+    }
+    val shouldShowIndicator = resolvedIndicatorLabel != null
+    val indicatorVisibilityAnim = remember { Animatable(0f) }
+    var renderIndicator by remember { mutableStateOf(false) }
+    LaunchedEffect(shouldShowIndicator, animationsEnabled) {
+        if (shouldShowIndicator) {
+            renderIndicator = true
+            if (animationsEnabled) {
+                indicatorVisibilityAnim.animateTo(1f, spring(dampingRatio = 0.80f, stiffness = 460f))
+            } else {
+                indicatorVisibilityAnim.snapTo(1f)
+            }
+        } else if (renderIndicator) {
+            if (animationsEnabled) {
+                indicatorVisibilityAnim.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 380f))
+            } else {
+                indicatorVisibilityAnim.snapTo(0f)
+            }
+            renderIndicator = false
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -951,6 +988,76 @@ fun FloatingScrollPill(
                             draw(size = size, colorFilter = ColorFilter.tint(tint))
                         }
                     }
+                }
+            }
+        }
+
+        if ((renderIndicator || shouldShowIndicator) && lastIndicatorLabel.isNotBlank()) {
+            val blurSettings = LocalCobaltBlurSettings.current.copy(enabled = useBlur)
+            val indicatorShape = RoundedCornerShape(50)
+            val indicatorRimColor = lerp(
+                colors.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.60f),
+                colors.primary.copy(alpha = if (isDark) 0.86f else 0.88f),
+                fluidState.rimAccent.coerceIn(0f, 1f)
+            )
+            val indicatorSurfaceModifier = if (useBlur && localHazeState != null) {
+                Modifier
+                    .clip(indicatorShape)
+                    .cobaltHazeEffect(
+                        hazeState = localHazeState,
+                        surfaceColor = colors.surfaceContainerHigh,
+                        settings = blurSettings,
+                        tintAlphaOverride = blurSettings.tintStrength.coerceIn(0.28f, 0.80f),
+                        applyEdgeMask = false,
+                        glassShape = indicatorShape
+                    )
+            } else {
+                Modifier
+                    .clip(indicatorShape)
+                    .background(
+                        (if (isDark) colors.surfaceContainerHigh else colors.surfaceContainerLowest)
+                            .copy(alpha = blurSettings.fallbackOpacity)
+                    )
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset {
+                        val fraction = if (isDragging) dragFraction else adapter.scrollFraction
+                        IntOffset(0, topPaddingPx.roundToInt() + (trackHeightPx * fraction).roundToInt())
+                    }
+                    .padding(end = 46.dp)
+                    .height(pillHeight),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                val slideOffsetPx = with(density) { 10.dp.toPx() }
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val indVis = indicatorVisibilityAnim.value.coerceIn(0f, 1f)
+                            alpha = indVis
+                            val scale = if (animationsEnabled) 0.88f + 0.12f * indVis else 1f
+                            scaleX = scale
+                            scaleY = scale
+                            if (animationsEnabled) {
+                                translationX = (1f - indVis) * slideOffsetPx
+                                translationY = fluidState.inertiaLagY
+                            }
+                        }
+                        .then(indicatorSurfaceModifier)
+                        .border(width = 1.dp, color = indicatorRimColor, shape = indicatorShape)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = lastIndicatorLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
