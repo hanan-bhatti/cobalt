@@ -73,9 +73,12 @@ import androidx.compose.ui.layout.ContentScale
 import com.example.ui.components.bounceClick
 import com.example.ui.viewmodel.CobaltViewModel
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import com.example.ui.components.CobaltBlurSurfaceRole
 import com.example.ui.components.LocalCobaltBlurSettings
-import com.example.ui.components.cobaltHazeEffect
+import com.example.ui.components.cobaltBlurSurface
+import com.example.ui.components.cobaltBlurSurfaceColor
+import com.example.ui.components.cobaltHazeSource
+import com.example.ui.components.rememberCobaltBlurEnabled
 import com.example.utils.DevicePerformance
 import com.example.ui.categoryColor
 import com.example.ui.theme.DefaultFolderColor
@@ -211,7 +214,7 @@ fun FoldersScreen(
     val customFolders by viewModel.customFolders.collectAsState()
 
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
-    val gridHazeState = remember { HazeState() }
+    val gridHazeState = hazeState
 
     var activeBrowseFolder by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(activeBrowseFolder) { viewModel.dismissUndoForNavigation() }
@@ -298,11 +301,13 @@ fun FoldersScreen(
         } else {
             // MAIN FOLDERS DIRECTORY LIST VIEW
             val mainScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+            val rootBlurSettings = LocalCobaltBlurSettings.current
+            val rootUseBlur = rememberCobaltBlurEnabled(rootBlurSettings)
             Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
-                        .hazeSource(state = gridHazeState)
+                        .cobaltHazeSource(state = gridHazeState, enabled = rootUseBlur)
                         .nestedScroll(mainScrollBehavior.nestedScrollConnection),
                     topBar = {
                         TopAppBar(
@@ -521,25 +526,19 @@ fun FoldersScreen(
         }
 
                 val blurSettings = LocalCobaltBlurSettings.current
-                val useBlurGrid = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
-                val folderFabSurface = MaterialTheme.colorScheme.surfaceContainerHigh
-                val folderFabModifier = if (useBlurGrid) {
-                    Modifier
-                        .testTag("fab_create_folder")
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .cobaltHazeEffect(
-                            hazeState = gridHazeState,
-                            surfaceColor = folderFabSurface,
-                            settings = blurSettings,
-                            glassShape = CircleShape
-                        )
-                } else {
-                    Modifier
-                        .testTag("fab_create_folder")
-                        .size(56.dp)
-                        .clip(CircleShape)
-                }
+                val useBlurGrid = rememberCobaltBlurEnabled(blurSettings)
+                val folderFabSurface = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
+                val folderFabModifier = Modifier
+                    .testTag("fab_create_folder")
+                    .size(56.dp)
+                    .cobaltBlurSurface(
+                        hazeState = gridHazeState,
+                        shape = CircleShape,
+                        role = CobaltBlurSurfaceRole.CHROME,
+                        surfaceColor = folderFabSurface,
+                        settings = blurSettings,
+                        enabled = useBlurGrid
+                    )
 
                 val folderInteractionSource = remember { MutableInteractionSource() }
                 val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
@@ -931,21 +930,17 @@ fun FolderContentsBrowser(
             val fabColor = targetType.categoryColor
 
             val blurSettings = LocalCobaltBlurSettings.current
-            val useBlurDetail = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
-            val detailFabModifier = if (useBlurDetail) {
-                Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .cobaltHazeEffect(
-                        hazeState = detailHazeState,
-                        surfaceColor = fabColor,
-                        settings = blurSettings
-                    )
-            } else {
-                Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-            }
+            val useBlurDetail = rememberCobaltBlurEnabled(blurSettings)
+            val detailFabModifier = Modifier
+                .size(56.dp)
+                .cobaltBlurSurface(
+                    hazeState = detailHazeState,
+                    shape = CircleShape,
+                    role = CobaltBlurSurfaceRole.CHROME,
+                    surfaceColor = fabColor,
+                    settings = blurSettings,
+                    enabled = useBlurDetail
+                )
 
             val detailInteractionSource = remember { MutableInteractionSource() }
             Box(modifier = Modifier.padding(bottom = detailFabBottomOffset)) {
@@ -993,7 +988,7 @@ fun FolderContentsBrowser(
         Box(modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .hazeSource(state = detailHazeState)) {
+                .cobaltHazeSource(state = detailHazeState)) {
             if (folderItems.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

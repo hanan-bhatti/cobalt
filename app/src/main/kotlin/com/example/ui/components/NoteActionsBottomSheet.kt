@@ -534,35 +534,23 @@ fun NoteFloatingSearchBar(
     }
 
     val blurSettings = LocalCobaltBlurSettings.current
-    val searchBarSurface = MaterialTheme.colorScheme.surface
-    val containerModifier = if (useBlur) {
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(searchBarSurface.copy(alpha = blurSettings.tintStrength.coerceAtLeast(0.4f)))
-            .cobaltHazeEffect(
-                hazeState = localHazeState,
-                surfaceColor = searchBarSurface,
-                settings = blurSettings
-            )
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.35f else 0.5f),
-                RoundedCornerShape(26.dp)
-            )
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(26.dp)
-            )
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.25f else 0.4f),
-                RoundedCornerShape(26.dp)
-            )
-    }
+    val searchBarSurface = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
+    val searchBarShape = RoundedCornerShape(26.dp)
+    val containerModifier = Modifier
+        .fillMaxWidth()
+        .cobaltBlurSurface(
+            hazeState = localHazeState,
+            shape = searchBarShape,
+            role = CobaltBlurSurfaceRole.CHROME,
+            surfaceColor = searchBarSurface,
+            settings = blurSettings,
+            enabled = useBlur
+        )
+        .border(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.35f else 0.5f),
+            searchBarShape
+        )
 
     Box(
         modifier = modifier

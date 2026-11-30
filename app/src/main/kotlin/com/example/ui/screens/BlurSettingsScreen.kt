@@ -106,7 +106,6 @@ import com.example.ui.components.ExpressiveSettingsSectionHeader
 import com.example.ui.components.ExpressiveSettingsSwitchItem
 import com.example.ui.components.ExpressiveTypographySliderItem
 import com.example.ui.components.LocalCobaltBlurSettings
-import com.example.ui.components.cobaltGlassContainer
 import com.example.ui.components.cobaltHazeEffect
 import com.example.ui.components.connectedPillShape
 import com.example.ui.components.rememberCollapsibleTopBarState
@@ -525,25 +524,7 @@ private fun LazyListScope.blurSettingsItems(
         }
 
         item(key = "blur_performance_and_backdrop") {
-            val totalBackdropRows = if (isLiquidGlass) 2 else 1
             ExpressiveSettingsGroup {
-                if (isLiquidGlass) {
-                    ExpressiveSettingsSwitchItem(
-                        title = stringResource(R.string.settings_blur_liquid_morph),
-                        subtitle = stringResource(R.string.settings_blur_liquid_morph_desc),
-                        checked = blurSettings.liquidMorphEnabled,
-                        onCheckedChange = viewModel::setBlurLiquidMorphEnabled,
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_blur_liquid_morph),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        shape = connectedPillShape(0, totalBackdropRows),
-                        compact = true
-                    )
-                }
                 ExpressiveSettingsSwitchItem(
                     title = stringResource(R.string.settings_blur_dialog_backdrop),
                     subtitle = stringResource(R.string.settings_blur_dialog_backdrop_desc),
@@ -556,7 +537,7 @@ private fun LazyListScope.blurSettingsItems(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     },
-                    shape = connectedPillShape(if (isLiquidGlass) 1 else 0, totalBackdropRows),
+                    shape = connectedPillShape(0, 1),
                     compact = true
                 )
             }
@@ -1099,7 +1080,6 @@ private fun BlurInteractiveViewport(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .cobaltGlassContainer(blurSettings, spacing = 28.dp)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically

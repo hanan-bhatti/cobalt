@@ -38,8 +38,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.CobaltBlurSurfaceRole
 import com.example.ui.components.LocalCobaltBlurSettings
-import com.example.ui.components.cobaltHazeEffect
+import com.example.ui.components.cobaltBlurSurface
 import com.example.ui.dock.sideDockCardGeometry
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -260,13 +261,16 @@ private fun HomeNavigationSkeleton(hazeState: HazeState, useBlur: Boolean, blurR
         tintStrength = blurOpacity
     )
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glass = if (useBlur) Modifier.cobaltHazeEffect(
+    val glass = Modifier.cobaltBlurSurface(
         hazeState = hazeState,
+        shape = RoundedCornerShape(32.dp),
+        role = CobaltBlurSurfaceRole.CHROME,
         surfaceColor = surfaceColor,
-        settings = blurSettings
-    ) else Modifier.background(surfaceColor.copy(alpha = blurSettings.fallbackOpacity))
+        settings = blurSettings,
+        enabled = useBlur
+    )
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).clip(RoundedCornerShape(32.dp)).then(glass).padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).then(glass).padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painterResource(R.drawable.ic_nav_home_bold), null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
                 Text(stringResource(R.string.settings_home), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)

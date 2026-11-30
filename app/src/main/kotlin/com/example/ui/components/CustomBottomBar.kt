@@ -87,10 +87,9 @@ fun CustomBottomBar(
     useMaterialNavBar: Boolean = false,
     onNavigate: (String) -> Unit
 ) {
-    val context = LocalContext.current
     val blurSettings = LocalCobaltBlurSettings.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
-    val blurSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
+    val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
 
     AnimatedContent(
         targetState = useMaterialNavBar,
@@ -133,24 +132,22 @@ private fun CobaltMaterialNavigationBar(
     blurSettings: CobaltBlurSettings,
     onNavigate: (String) -> Unit
 ) {
-    val barModifier = if (useBlur) {
-        Modifier
-            .fillMaxWidth()
-            .cobaltHazeEffect(
-                hazeState = hazeState,
-                surfaceColor = blurSurfaceColor,
-                settings = blurSettings
-            )
-    } else {
-        Modifier.fillMaxWidth()
-    }
+    val barModifier = Modifier
+        .fillMaxWidth()
+        .cobaltBlurSurface(
+            hazeState = hazeState,
+            role = CobaltBlurSurfaceRole.CHROME,
+            surfaceColor = blurSurfaceColor,
+            settings = blurSettings,
+            enabled = useBlur
+        )
     Column(modifier = barModifier) {
         HorizontalDivider(
             thickness = 0.5.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         )
         NavigationBar(
-            containerColor = if (useBlur) Color.Transparent else blurSurfaceColor.copy(alpha = blurSettings.fallbackOpacity),
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
             windowInsets = NavigationBarDefaults.windowInsets
@@ -207,21 +204,13 @@ internal fun CobaltFloatingPillBottomBar(
     val pillShape = RoundedCornerShape(32.dp)
     val rowModifier = Modifier
         .fillMaxWidth()
-        .clip(pillShape)
-        .then(
-            if (useBlur) {
-                Modifier.cobaltHazeEffect(
-                    hazeState = hazeState,
-                    surfaceColor = blurSurfaceColor,
-                    settings = blurSettings,
-                    glassShape = pillShape
-                )
-            } else {
-                Modifier.background(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = blurSettings.fallbackOpacity),
-                    shape = pillShape
-                )
-            }
+        .cobaltBlurSurface(
+            hazeState = hazeState,
+            shape = pillShape,
+            role = CobaltBlurSurfaceRole.CHROME,
+            surfaceColor = blurSurfaceColor,
+            settings = blurSettings,
+            enabled = useBlur
         )
         // Absorb pointer hit-testing across the pill surface (including gaps between icons)
         // so taps/drags do not pass through to content beneath the floating bar.

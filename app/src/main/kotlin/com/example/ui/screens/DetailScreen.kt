@@ -74,6 +74,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -88,10 +89,12 @@ import com.example.data.model.getBestImagePath
 import com.example.ui.viewmodel.CobaltViewModel
 import java.text.SimpleDateFormat
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import com.example.ui.components.CobaltBlurSurfaceRole
 import com.example.ui.components.LocalCobaltBlurSettings
-import com.example.ui.components.cobaltHazeEffect
-import com.example.utils.DevicePerformance
+import com.example.ui.components.cobaltBlurSurface
+import com.example.ui.components.cobaltBlurSurfaceColor
+import com.example.ui.components.cobaltHazeSource
+import com.example.ui.components.rememberCobaltBlurEnabled
 import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.painterResource
@@ -237,11 +240,6 @@ fun DetailScreen(
     }
 
     val isScreenVisible = animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible || animatedVisibilityScope == null
-    val barsAlpha by animateFloatAsState(
-        targetValue = if (isScreenVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 240, delayMillis = 80, easing = FastOutSlowInEasing),
-        label = "detailBarsAlpha"
-    )
     val barsOffsetY by animateDpAsState(
         targetValue = if (isScreenVisible) 0.dp else 24.dp,
         animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
@@ -397,226 +395,89 @@ fun DetailScreen(
         activeMatchOffset = null
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        alpha = barsAlpha
-                        translationY = -barsOffsetY.toPx()
-                    }
-                    .onGloballyPositioned { coordinates ->
-                        val pos = coordinates.positionInRoot()
-                        com.example.util.SafeLogger.d("CobaltAnim", "Detail TopBar: alpha=$barsAlpha, pos=(${pos.x}, ${pos.y}), size=${coordinates.size}")
-                    }
-            ) {
-                TopAppBar(
-                    title = { },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                if (isSearchingNote) {
-                                    isSearchingNote = false
-                                } else {
-                                    onClose()
-                                }
-                            },
-                            modifier = Modifier.bounceClick().testTag("detail_back_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = stringResource(R.string.common_close),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = { showDeleteConfirm = true },
-                            modifier = Modifier.bounceClick().testTag("detail_delete_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_delete),
-                                contentDescription = viewModel.deletionAction(),
-                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                if (item.type == SavedItemType.LINK) {
-                                    showLinkShareSheet = true
-                                } else if (item.type == SavedItemType.IMAGE) {
-                                    showImageShareSheet = true
-                                } else if (item.type == SavedItemType.MEDIA) {
-                                    showMovieShareSheet = true
-                                } else if (com.example.notes.NotePersistence.isNote(item)) {
-                                    showNoteShareSheet = true
-                                } else {
-                                    viewModel.shareItem(item, context)
-                                }
-                            },
-                            modifier = Modifier.bounceClick().testTag("detail_share_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_share),
-                                contentDescription = stringResource(R.string.detail_screen_a11y_share_item),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
+    val isNote = com.example.notes.NotePersistence.isNote(item)
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val detailTopPillClearance = statusBarTop + 68.dp
+    val detailBottomBarHeight = if (!isSearchingNote) navBarBottom + 76.dp else 0.dp
 
-                        if (com.example.notes.NotePersistence.isNote(item)) {
-                            NoteDetailActions(
-                                item = item,
-                                viewModel = viewModel,
-                                plain = plainNote,
-                                onPlainChange = { plainNote = it },
-                                onJump = { noteJump = it },
-                                onStartSearch = { isSearchingNote = true },
-                                onDeleteClick = { showDeleteConfirm = true },
-                                onShareClick = { showNoteShareSheet = true }
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                )
-            }
-        },
-        bottomBar = {
-            if (!isSearchingNote) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            alpha = barsAlpha
-                            translationY = barsOffsetY.toPx()
-                        }
-                        .onGloballyPositioned { coordinates ->
-                            val pos = coordinates.positionInRoot()
-                            com.example.util.SafeLogger.d("CobaltAnim", "Detail BottomBar (Edit Item): alpha=$barsAlpha, pos=(${pos.x}, ${pos.y}), size=${coordinates.size}")
-                        }
-                ) {
-                    val blurSettings = LocalCobaltBlurSettings.current
-                    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
-                    val detailBarBg = MaterialTheme.colorScheme.background
-                    val barModifier = if (useBlur) {
-                        Modifier
-                            .fillMaxWidth()
-                            .cobaltHazeEffect(
-                                hazeState = localHazeState,
-                                surfaceColor = detailBarBg,
-                                settings = blurSettings
-                            )
-                    } else {
-                        Modifier.fillMaxWidth()
-                    }
-                    Surface(
-                        modifier = barModifier,
-                        tonalElevation = 0.dp,
-                        color = if (useBlur) Color.Transparent else detailBarBg.copy(alpha = blurSettings.fallbackOpacity),
-                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 24.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        if (item.type == SavedItemType.LINK) {
-                                            showLinkShareSheet = true
-                                        } else if (item.type == SavedItemType.IMAGE) {
-                                            showImageShareSheet = true
-                                        } else if (item.type == SavedItemType.MEDIA) {
-                                            showMovieShareSheet = true
-                                        } else if (com.example.notes.NotePersistence.isNote(item)) {
-                                            showNoteShareSheet = true
-                                        } else {
-                                            viewModel.shareItem(item, context)
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxSize().bounceClick().testTag("detail_bottom_share_button")
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_custom_share),
-                                        contentDescription = stringResource(R.string.detail_screen_a11y_share),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = { onEdit(item) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 16.dp)
-                                    .height(48.dp)
-                                    .bounceClick()
-                                    .testTag("detail_bottom_edit_button"),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = folderColor,
-                                    contentColor = Color.White
-                                )
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_edit),
-                                    contentDescription = stringResource(R.string.detail_screen_a11y_edit),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.detail_screen_edit_item), fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
+    var scrollBarsVisible by remember(item.id) { mutableStateOf(true) }
+    LaunchedEffect(item.id, isNote, isSearchingNote) {
+        if (isSearchingNote) {
+            scrollBarsVisible = true
+            return@LaunchedEffect
+        }
+        if (isNote) {
+            var prevIndex = noteListState.firstVisibleItemIndex
+            var prevOffset = noteListState.firstVisibleItemScrollOffset
+            snapshotFlow {
+                noteListState.firstVisibleItemIndex to noteListState.firstVisibleItemScrollOffset
+            }.collect { (index, offset) ->
+                if (index == 0 && offset <= 12) {
+                    scrollBarsVisible = true
+                } else if (index > prevIndex || (index == prevIndex && offset > prevOffset + 14)) {
+                    scrollBarsVisible = false
+                } else if (index < prevIndex || (index == prevIndex && offset < prevOffset - 14)) {
+                    scrollBarsVisible = true
                 }
+                prevIndex = index
+                prevOffset = offset
             }
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        Surface(
+        } else {
+            var prevValue = scrollState.value
+            snapshotFlow { scrollState.value }.collect { value ->
+                if (value <= 12) {
+                    scrollBarsVisible = true
+                } else if (value > prevValue + 14) {
+                    scrollBarsVisible = false
+                } else if (value < prevValue - 14) {
+                    scrollBarsVisible = true
+                }
+                prevValue = value
+            }
+        }
+    }
+    val effectiveBarsVisible = scrollBarsVisible || isSearchingNote
+    val scrollTopHideY by animateDpAsState(
+        targetValue = if (effectiveBarsVisible) 0.dp else (-84).dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+        label = "detailScrollTopHideY"
+    )
+    val scrollBottomHideY by animateDpAsState(
+        targetValue = if (effectiveBarsVisible) 0.dp else 96.dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+        label = "detailScrollBottomHideY"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .maybeSharedBounds(
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                key = "card_${item.id}",
+                clipShape = RoundedCornerShape(0.dp)
+            )
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .maybeSharedBounds(
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    key = "card_${item.id}",
-                    clipShape = RoundedCornerShape(0.dp)
-                )
-                .onGloballyPositioned { coordinates ->
-                    val pos = coordinates.positionInRoot()
-                    com.example.util.SafeLogger.d("CobaltAnim", "Detail Card Morph: pos=(${pos.x}, ${pos.y}), size=${coordinates.size}, itemId=${item.id}")
-                },
-            color = MaterialTheme.colorScheme.background
+                .background(MaterialTheme.colorScheme.background)
+                .cobaltHazeSource(state = localHazeState, enabled = useBlur)
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                var showFullscreenImage by remember { mutableStateOf(false) }
-            if (com.example.notes.NotePersistence.isNote(item)) {
+            var showFullscreenImage by remember { mutableStateOf(false) }
+            if (isNote) {
                 UnifiedNoteBody(
                     item = item,
                     viewModel = viewModel,
                     plain = plainNote,
                     jump = noteJump,
                     modifier = Modifier.fillMaxSize()
-                        .hazeSource(state = localHazeState)
-                        .padding(top = innerPadding.calculateTopPadding())
                         .padding(horizontal = 24.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = innerPadding.calculateBottomPadding() + 24.dp),
+                    contentPadding = PaddingValues(top = detailTopPillClearance, bottom = detailBottomBarHeight + 24.dp),
                     header = detailHeader,
                     searchQuery = if (isSearchingNote) activeSearchQuery else null,
                     activeMatchByte = if (isSearchingNote) activeMatchOffset else null,
@@ -627,11 +488,14 @@ fun DetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .hazeSource(state = localHazeState)
                             .verticalScroll(scrollState)
-                            .padding(top = innerPadding.calculateTopPadding())
-                            .padding(horizontal = 24.dp)
-                            .padding(bottom = innerPadding.calculateBottomPadding() + 24.dp),
+                            .then(
+                                if (item.type == SavedItemType.MEDIA) Modifier
+                                else Modifier
+                                    .padding(top = detailTopPillClearance)
+                                    .padding(horizontal = 24.dp)
+                            )
+                            .padding(bottom = detailBottomBarHeight + 24.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
             detailHeader()
@@ -928,7 +792,8 @@ fun DetailScreen(
                     item = item,
                     viewModel = viewModel,
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    edgeToEdgeHero = true
                 )
             }
 
@@ -1022,67 +887,258 @@ fun DetailScreen(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding() + 16.dp))
+            Spacer(modifier = Modifier.height(detailBottomBarHeight + 16.dp))
         }
         }
+    }
 
-        if (com.example.notes.NotePersistence.isNote(item)) {
-            val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
-            val isImeOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
-            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val bottomPadding = if (isImeOpen) 10.dp else (navBottom + 12.dp)
+    if (isNote && isSearchingNote) {
+        val isImeOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottomPadding = if (isImeOpen) 10.dp else (navBottom + 12.dp)
 
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding()
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = bottomPadding)
             ) {
-                AnimatedVisibility(
-                    visible = isSearchingNote,
-                    enter = slideInVertically(initialOffsetY = { fullHeight -> fullHeight }) + fadeIn(),
-                    exit = slideOutVertically(targetOffsetY = { fullHeight -> fullHeight }) + fadeOut(),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(start = 16.dp, end = 16.dp, bottom = bottomPadding)
-                ) {
-                    NoteFloatingSearchBar(
-                        item = item,
-                        localHazeState = localHazeState,
-                        onJump = { noteJump = it },
-                        onClose = {
-                            isSearchingNote = false
-                            activeSearchQuery = ""
-                            activeMatchOffset = null
-                        },
-                        useBlur = useBlur,
-                        blurRadius = blurRadius,
-                        blurOpacity = blurOpacity,
-                        onSearchStateChanged = { query, offset, _, _ ->
-                            activeSearchQuery = query
-                            activeMatchOffset = offset
-                        }
-                    )
-                }
+                NoteFloatingSearchBar(
+                    item = item,
+                    localHazeState = localHazeState,
+                    onJump = { noteJump = it },
+                    onClose = {
+                        isSearchingNote = false
+                        activeSearchQuery = ""
+                        activeMatchOffset = null
+                    },
+                    useBlur = useBlur,
+                    blurRadius = blurRadius,
+                    blurOpacity = blurOpacity,
+                    onSearchStateChanged = { query, offset, _, _ ->
+                        activeSearchQuery = query
+                        activeMatchOffset = offset
+                    }
+                )
+            }
+        }
+    }
+
+    val scrollAdapter = if (isNote) {
+        noteScrollAdapter ?: rememberLazyListScrollAdapter(noteListState)
+    } else {
+        rememberScrollStateAdapter(scrollState)
+    }
+
+    FloatingScrollPill(
+        adapter = scrollAdapter,
+        localHazeState = localHazeState,
+        enabled = floatingScrollbarEnabled && floatingScrollbarNotes,
+        useBlur = useBlur,
+        blurRadius = blurRadius,
+        blurOpacity = blurOpacity,
+        topPadding = detailTopPillClearance,
+        bottomPadding = detailBottomBarHeight + 16.dp
+    )
+
+    // Top floating pill controls (Close pill + merged Actions pill), scroll-reactive
+    val topPillBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+    val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.30f else 0.42f)
+    val isMediaHero = item.type == SavedItemType.MEDIA
+    val openShareSheet: () -> Unit = {
+        when {
+            item.type == SavedItemType.LINK -> showLinkShareSheet = true
+            item.type == SavedItemType.IMAGE -> showImageShareSheet = true
+            item.type == SavedItemType.MEDIA -> showMovieShareSheet = true
+            isNote -> showNoteShareSheet = true
+            else -> viewModel.shareItem(item, context)
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .offset {
+                IntOffset(0, (-barsOffsetY.roundToPx()) + scrollTopHideY.roundToPx())
+            },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val closePillShape = androidx.compose.foundation.shape.CircleShape
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .cobaltBlurSurface(
+                    hazeState = localHazeState,
+                    shape = closePillShape,
+                    role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                    surfaceColor = topPillBg,
+                    settings = blurSettings,
+                    enabled = useBlur
+                )
+                .border(0.5.dp, pillBorderColor, closePillShape),
+            contentAlignment = Alignment.Center
+        ) {
+            IconButton(
+                onClick = {
+                    if (isSearchingNote) {
+                        isSearchingNote = false
+                    } else {
+                        onClose()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .bounceClick()
+                    .testTag("detail_back_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_custom_close),
+                    contentDescription = stringResource(R.string.common_close),
+                    tint = if (isMediaHero && !useBlur) Color.White else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
-        val isNote = com.example.notes.NotePersistence.isNote(item)
-        val scrollAdapter = if (isNote) {
-            noteScrollAdapter ?: rememberLazyListScrollAdapter(noteListState)
-        } else {
-            rememberScrollStateAdapter(scrollState)
+        val actionsPillShape = RoundedCornerShape(50)
+        Row(
+            modifier = Modifier
+                .height(44.dp)
+                .cobaltBlurSurface(
+                    hazeState = localHazeState,
+                    shape = actionsPillShape,
+                    role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                    surfaceColor = topPillBg,
+                    settings = blurSettings,
+                    enabled = useBlur
+                )
+                .border(0.5.dp, pillBorderColor, actionsPillShape)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            IconButton(
+                onClick = { showDeleteConfirm = true },
+                modifier = Modifier
+                    .size(38.dp)
+                    .bounceClick()
+                    .testTag("detail_delete_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_custom_delete),
+                    contentDescription = viewModel.deletionAction(),
+                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.90f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconButton(
+                onClick = openShareSheet,
+                modifier = Modifier
+                    .size(38.dp)
+                    .bounceClick()
+                    .testTag("detail_share_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_custom_share),
+                    contentDescription = stringResource(R.string.detail_screen_a11y_share_item),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            if (isNote) {
+                NoteDetailActions(
+                    item = item,
+                    viewModel = viewModel,
+                    plain = plainNote,
+                    onPlainChange = { plainNote = it },
+                    onJump = { noteJump = it },
+                    onStartSearch = { isSearchingNote = true },
+                    onDeleteClick = { showDeleteConfirm = true },
+                    onShareClick = { showNoteShareSheet = true }
+                )
+            }
         }
+    }
 
-        FloatingScrollPill(
-            adapter = scrollAdapter,
-            localHazeState = localHazeState,
-            enabled = floatingScrollbarEnabled && floatingScrollbarNotes,
-            useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur,
-            blurRadius = blurRadius,
-            blurOpacity = blurOpacity,
-            topPadding = innerPadding.calculateTopPadding() + 8.dp,
-            bottomPadding = innerPadding.calculateBottomPadding() + 16.dp
-        )
+    // Bottom floating pill bar (Share + Edit Item), scroll-reactive
+    if (!isSearchingNote) {
+        val bottomPillShape = RoundedCornerShape(32.dp)
+        val detailBarBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .offset {
+                    IntOffset(0, barsOffsetY.roundToPx() + scrollBottomHideY.roundToPx())
+                }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .cobaltBlurSurface(
+                        hazeState = localHazeState,
+                        shape = bottomPillShape,
+                        role = CobaltBlurSurfaceRole.CHROME,
+                        surfaceColor = detailBarBg,
+                        settings = blurSettings,
+                        enabled = useBlur
+                    )
+                    .border(0.5.dp, pillBorderColor, bottomPillShape)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    IconButton(
+                        onClick = openShareSheet,
+                        modifier = Modifier.fillMaxSize().bounceClick().testTag("detail_bottom_share_button")
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_share),
+                            contentDescription = stringResource(R.string.detail_screen_a11y_share),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = { onEdit(item) },
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .bounceClick()
+                        .testTag("detail_bottom_edit_button"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = folderColor,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_edit),
+                        contentDescription = stringResource(R.string.detail_screen_a11y_edit),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.detail_screen_edit_item), fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
     }

@@ -81,7 +81,6 @@ import com.example.ui.screens.FoldersScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.ui.components.CustomBottomBar
-import com.example.ui.components.cobaltGlassContainer
 import com.example.ui.components.BottomBarItem
 import com.example.ui.components.ScreenWrapper
 import com.example.ui.navigation.aospSharedAxisEnter
@@ -106,8 +105,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
+import com.example.ui.components.cobaltHazeSource
+import com.example.ui.components.rememberCobaltBlurEnabled
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -314,13 +314,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                val hazeState = remember { HazeState() }
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalContext provides localizedContext,
                     androidx.compose.ui.platform.LocalConfiguration provides localizedConfiguration,
                     androidx.compose.ui.platform.LocalLayoutDirection provides localizedLayoutDirection,
                     com.example.ui.components.LocalLanguageSwitchHandler provides triggerLanguageSwitch,
                     androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
-                    com.example.ui.components.LocalCobaltBlurSettings provides blurSettings
+                    com.example.ui.components.LocalCobaltBlurSettings provides blurSettings,
+                    com.example.ui.components.LocalCobaltHazeState provides hazeState
                 ) {
                     val navController = rememberNavController()
                     com.example.ui.components.TextDocumentImportSheetHost(viewModel)
@@ -386,7 +388,6 @@ class MainActivity : ComponentActivity() {
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
-                val hazeState = remember { HazeState() }
 
                 androidx.compose.runtime.DisposableEffect(navController) {
                     val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
@@ -420,7 +421,7 @@ class MainActivity : ComponentActivity() {
 
                 val blurEffectCache = remember { BlurEffectCache() }
                 val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-                val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+                val useBlur = rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
                 val density = LocalDensity.current.density
 
                 LaunchedEffect(activeCaptureItem?.id) { viewModel.dismissUndoForNavigation() }
@@ -462,7 +463,6 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     }
-                                    .then(if (useBlur) Modifier.hazeSource(hazeState) else Modifier)
                             ) {
                                  // Standard Home and Authentication navigation flow
                                  NavHost(
@@ -528,6 +528,7 @@ class MainActivity : ComponentActivity() {
                                                 viewModel = viewModel,
                                                 onNavigateToProfile = { navController.navigate("profile") },
                                                 onNavigateToMediaHub = { navController.navigate("media_hub") },
+                                                hazeState = hazeState,
                                                 sharedTransitionScope = this@SharedTransitionLayout,
                                                 animatedVisibilityScope = this@composable,
                                                 onItemClick = { item ->
@@ -539,14 +540,16 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("search") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.example.ui.screens.SearchScreen(
-                                                viewModel = viewModel,
-                                                onNavigateBack = { navController.popBackStack() },
-                                                onItemClick = { item ->
-                                                    viewModel.showDetailItem(item)
-                                                    navController.navigate("detail/${item.id}")
-                                                }
-                                            )
+                                            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).cobaltHazeSource(hazeState, enabled = useBlur)) {
+                                                com.example.ui.screens.SearchScreen(
+                                                    viewModel = viewModel,
+                                                    onNavigateBack = { navController.popBackStack() },
+                                                    onItemClick = { item ->
+                                                        viewModel.showDetailItem(item)
+                                                        navController.navigate("detail/${item.id}")
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                     composable("folders") {
@@ -588,10 +591,11 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("profile") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            ProfileMainContent(
-                                                viewModel = viewModel,
-                                                onNavigateBack = { navController.popBackStack() },
-                                                onNavigateToLegal = { navController.navigate(it) },
+                                            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).cobaltHazeSource(hazeState, enabled = useBlur)) {
+                                                ProfileMainContent(
+                                                    viewModel = viewModel,
+                                                    onNavigateBack = { navController.popBackStack() },
+                                                    onNavigateToLegal = { navController.navigate(it) },
                                                 onNavigateToSettings = { navController.navigate("settings") },
                                                 onNavigateToMovieApiKey = { navController.navigate("movie_api_key") },
                                                 onNavigateToTraktSync = { navController.navigate("trakt_sync_settings") },
@@ -614,7 +618,8 @@ class MainActivity : ComponentActivity() {
                                                 onNavigateToWidgets = { navController.navigate("widgets") },
                                                 onNavigateToSideDock = { navController.navigate("edge_panel_settings") },
                                                 showBackButton = false
-                                            )
+                                                )
+                                            }
                                         }
                                     }
                                     composable("backup_restore") {
@@ -926,6 +931,7 @@ class MainActivity : ComponentActivity() {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.MediaHubScreen(
                                                 viewModel = viewModel,
+                                                hazeState = hazeState,
                                                 onMediaClick = { item ->
                                                     viewModel.showDetailItem(item)
                                                     navController.navigate("detail/${item.id}")
@@ -1078,7 +1084,6 @@ class MainActivity : ComponentActivity() {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .cobaltGlassContainer(blurSettings, spacing = 28.dp)
                             ) {
                                 Box(
                                     modifier = Modifier

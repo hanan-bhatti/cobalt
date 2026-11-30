@@ -29,10 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.data.local.CustomFolderEntity
 import com.example.ui.screens.FolderDirectoryItem
 import com.example.ui.screens.FolderIcon
@@ -100,10 +101,16 @@ fun FolderBottomSheet(
             onDismiss()
             focusManager.clearFocus()
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(100f)
+        // Use Dialog so the sheet appears above MainActivity's bottom bar layer
+        Dialog(
+            onDismissRequest = {
+                onDismiss()
+                focusManager.clearFocus()
+            },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
         ) {
             AnimatedVisibility(
                 visibleState = transitionState,

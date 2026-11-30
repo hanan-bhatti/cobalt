@@ -145,8 +145,13 @@ import com.example.ui.theme.MediaPillOverlayFg
 import com.example.ui.theme.StarGold
 import com.example.ui.viewmodel.CobaltViewModel
 import com.example.utils.DevicePerformance
+import com.example.ui.components.CobaltBlurSurfaceRole
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltBlurSurface
+import com.example.ui.components.cobaltBlurSurfaceColor
+import com.example.ui.components.cobaltHazeSource
+import com.example.ui.components.rememberCobaltBlurEnabled
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
@@ -155,12 +160,12 @@ fun MediaHubScreen(
     viewModel: CobaltViewModel,
     onMediaClick: (SavedItem) -> Unit,
     onNavigateToTraktSync: (() -> Unit)? = null,
+    hazeState: HazeState = remember { HazeState() },
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val hazeState = remember { HazeState() }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
     val isListView by viewModel.mediaHubIsListView.collectAsState()
@@ -259,35 +264,33 @@ fun MediaHubScreen(
         selectedGenre != "All Genres" ||
         selectedSort != "Default"
 
-    val fabColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val fabColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
     val blurSettings = LocalCobaltBlurSettings.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled && !forceDisableBlur
+    val useBlur = rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
     val fabBottomOffset by animateDpAsState(
         targetValue = if (useMaterialNavBar) 80.dp else 0.dp,
         label = "mediaHubFabBottomOffset"
     )
-    val fabModifier = if (useBlur) {
-        Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .cobaltHazeEffect(
-                hazeState = hazeState,
-                surfaceColor = fabColor,
-                settings = blurSettings
-            )
-    } else {
-        Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-    }
+    val fabModifier = Modifier
+        .size(56.dp)
+        .cobaltBlurSurface(
+            hazeState = hazeState,
+            shape = CircleShape,
+            role = CobaltBlurSurfaceRole.CHROME,
+            surfaceColor = fabColor,
+            settings = blurSettings,
+            enabled = useBlur
+        )
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .cobaltHazeSource(state = hazeState, enabled = useBlur)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = {
@@ -344,29 +347,6 @@ fun MediaHubScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        floatingActionButton = {
-            Box(modifier = Modifier.padding(bottom = fabBottomOffset)) {
-                FloatingActionButton(
-                    onClick = { viewModel.openMediaSearchSheet() },
-                    shape = CircleShape,
-                    containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = blurSettings.fallbackOpacity),
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp,
-                        focusedElevation = 0.dp,
-                        hoveredElevation = 0.dp
-                    ),
-                    modifier = fabModifier
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_search),
-                        contentDescription = stringResource(R.string.media_hub_screen_a11y_search_media),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         val contentBottomPadding = if (useMaterialNavBar) 168.dp else 120.dp
@@ -374,6 +354,7 @@ fun MediaHubScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
         ) {
             MediaHubContent(
                 viewModel = viewModel,
@@ -388,33 +369,58 @@ fun MediaHubScreen(
                 gridState = gridState,
                 listState = listState,
                 bottomContentPadding = contentBottomPadding,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(state = hazeState)
+                modifier = Modifier.fillMaxSize()
             )
+        }
+    }
 
-            val hubScrollAdapter = if (isListView) {
-                rememberLazyListScrollAdapter(listState)
-            } else {
-                rememberLazyGridScrollAdapter(gridState)
+        val hubScrollAdapter = if (isListView) {
+            rememberLazyListScrollAdapter(listState)
+        } else {
+            rememberLazyGridScrollAdapter(gridState)
+        }
+        FloatingScrollPill(
+            adapter = hubScrollAdapter,
+            localHazeState = hazeState,
+            enabled = floatingScrollbarEnabled && floatingScrollbarMediaHub,
+            useBlur = useBlur,
+            blurRadius = blurRadius,
+            blurOpacity = blurOpacity,
+            topPadding = 72.dp,
+            bottomPadding = if (useMaterialNavBar) 176.dp else 112.dp,
+            scrollIndicatorLabel = { fraction ->
+                com.example.ui.components.ScrollIndicatorFormatter.labelForMediaHub(
+                    items = mediaItems,
+                    sortOrder = selectedSort,
+                    fraction = fraction
+                )
             }
-            FloatingScrollPill(
-                adapter = hubScrollAdapter,
-                localHazeState = hazeState,
-                enabled = floatingScrollbarEnabled && floatingScrollbarMediaHub,
-                useBlur = useBlur,
-                blurRadius = blurRadius,
-                blurOpacity = blurOpacity,
-                topPadding = 8.dp,
-                bottomPadding = 96.dp,
-                scrollIndicatorLabel = { fraction ->
-                    com.example.ui.components.ScrollIndicatorFormatter.labelForMediaHub(
-                        items = mediaItems,
-                        sortOrder = selectedSort,
-                        fraction = fraction
-                    )
-                }
-            )
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp + fabBottomOffset)
+        ) {
+            FloatingActionButton(
+                onClick = { viewModel.openMediaSearchSheet() },
+                shape = CircleShape,
+                containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = blurSettings.fallbackOpacity),
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp
+                ),
+                modifier = fabModifier
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_custom_search),
+                    contentDescription = stringResource(R.string.media_hub_screen_a11y_search_media),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 
@@ -701,7 +707,7 @@ private val HubPillShape = RoundedCornerShape(10.dp)
  * main thread, eliminating live per-card `CompositingStrategy.Offscreen` + `Modifier.blur` GPU
  * render targets during fast list/grid scrolling.
  */
-private class BottomBlurFadeTransformation(
+internal class BottomBlurFadeTransformation(
     private val blurStartStop: Float,
     private val blurFullStop: Float,
     blurRadiusDp: Int

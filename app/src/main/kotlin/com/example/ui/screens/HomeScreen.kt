@@ -33,8 +33,9 @@ import com.example.ui.components.rememberKineticGridScrollState
 import com.example.ui.components.rememberKineticListScrollState
 import com.example.ui.components.rememberLazyListScrollAdapter
 import com.example.ui.components.rememberLazyStaggeredGridScrollAdapter
+import com.example.ui.components.cobaltHazeSource
+import com.example.ui.components.rememberCobaltBlurEnabled
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.*
@@ -162,6 +163,7 @@ fun HomeScreen(
     viewModel: CobaltViewModel,
     onNavigateToProfile: () -> Unit,
     onNavigateToMediaHub: () -> Unit = {},
+    hazeState: HazeState = remember { HazeState() },
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -322,13 +324,13 @@ fun HomeScreen(
     val gridState = rememberLazyStaggeredGridState()
     // Sibling HazeState scoped strictly to the Home scroll container so FloatingScrollPill
     // sits outside the hazeSource subtree (Haze ignores ancestor sources inside the same hierarchy).
-    val pillHazeState = remember { HazeState() }
+    val pillHazeState = hazeState
     val floatingScrollbarEnabled by viewModel.floatingScrollbarEnabled.collectAsState()
     val floatingScrollbarHome by viewModel.floatingScrollbarHome.collectAsState()
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
     val blurRadius by viewModel.blurRadius.collectAsState()
     val blurOpacity by viewModel.blurOpacity.collectAsState()
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val useBlur = rememberCobaltBlurEnabled() && !forceDisableBlur
 
     DisposableEffect(listState, gridState, isListView) {
         TransitionCoordinator.homeVisibleItemIdsProvider = {
@@ -989,7 +991,8 @@ fun HomeScreen(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = pillHazeState) else Modifier),
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {
@@ -1097,7 +1100,8 @@ fun HomeScreen(
                                     state = gridState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(if (useBlur && floatingScrollbarEnabled && floatingScrollbarHome) Modifier.hazeSource(state = pillHazeState) else Modifier),
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {

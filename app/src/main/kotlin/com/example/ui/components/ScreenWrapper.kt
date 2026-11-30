@@ -198,18 +198,16 @@ fun ScreenWrapper(
         fallbackBlurRadius.value.dp
     }
 
+    val hasActiveDepthEffect = shouldRunDepthEffects && (animatedCornerRadius > 0.5f || animatedBlurRadius > 0.5.dp)
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            // Keep both the graphicsLayer modifier AND its compositingStrategy stable across
-            // the full lifecycle of the screen. Toggling the strategy between Auto and
-            // Offscreen mid-transition (when cornerRadius crosses the threshold) causes the
-            // RenderNode's rendering mode to flip for one frame, producing a subtle flash on
-            // the outgoing screen right as the animation starts. Main root tab switches are
-            // the exception: Home/Search/Library keep the same slide/fade transition, but skip
-            // the expensive offscreen depth layer while no deeper screen is visible.
+            // Only allocate an offscreen depth layer / RenderEffect blur while a screen is
+            // actively dimmed/rounded behind an incoming route; keeping resting foreground
+            // screens (like DetailScreen) in Auto avoids breaking Haze backdrop capture.
             .graphicsLayer {
-                compositingStrategy = if (shouldRunDepthEffects) {
+                compositingStrategy = if (hasActiveDepthEffect) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.Auto
@@ -221,7 +219,7 @@ fun ScreenWrapper(
                     this.clip = false
                 }
             }
-            .blur(radius = if (shouldRunDepthEffects) animatedBlurRadius else 0.dp)
+            .then(if (shouldRunDepthEffects && animatedBlurRadius > 0.5.dp) Modifier.blur(radius = animatedBlurRadius) else Modifier)
             .background(MaterialTheme.colorScheme.background)
     ) {
         content()

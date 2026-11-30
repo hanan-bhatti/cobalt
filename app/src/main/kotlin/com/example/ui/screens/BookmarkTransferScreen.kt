@@ -387,18 +387,13 @@ private fun BookmarkExportSelection(state: BookmarkTransferController.State, tra
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransferReviewSheet(title: String, onDismiss: () -> Unit, footer: @Composable ColumnScope.() -> Unit,
     busy: Boolean = false, content: LazyListScope.() -> Unit) {
     val currentBusy by rememberUpdatedState(busy)
-    ModalBottomSheet(onDismissRequest = { if (!currentBusy) onDismiss() },
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            confirmValueChange = { !currentBusy || it != SheetValue.Hidden }),
-        containerColor = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-        Column(Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.85f)
-            .navigationBarsPadding().imePadding().padding(horizontal = 20.dp)) {
+    CobaltBlurredSheetDialog(onDismiss = onDismiss, canDismiss = !currentBusy) {
+        Column(Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.80f)
+            .padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 if (!busy) IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.common_close)) }

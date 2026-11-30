@@ -861,53 +861,43 @@ fun FloatingScrollPill(
             val upDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_top)
             val downDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_bottom)
 
-            val blurSettings = LocalCobaltBlurSettings.current.copy(
-                enabled = useBlur
-            )
-            val surfaceModifier = if (useBlur && localHazeState != null) {
-                Modifier
-                    .size(width = pillWidth, height = pillHeight)
-                    .graphicsLayer {
-                        shape = dynamicShape
-                        clip = true
-                    }
-                    .cobaltHazeEffect(
-                        hazeState = localHazeState,
-                        surfaceColor = colors.surfaceContainerHigh,
-                        settings = blurSettings,
-                        tintAlphaOverride = blurSettings.tintStrength.coerceIn(0.28f, 0.80f),
-                        applyEdgeMask = false,
-                        glassShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                    )
-            } else {
-                Modifier
-                    .size(width = pillWidth, height = pillHeight)
-                    .graphicsLayer {
-                        shape = dynamicShape
-                        clip = true
-                    }
-                    .background(
-                        (if (isDark) colors.surfaceContainerHigh else colors.surfaceContainerLowest).copy(alpha = blurSettings.fallbackOpacity)
-                    )
-            }
+            val blurSettings = LocalCobaltBlurSettings.current
+            val effectiveBlur = useBlur && blurSettings.enabled && localHazeState != null
+            val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            val surfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+            val surfaceModifier = Modifier
+                .size(width = pillWidth, height = pillHeight)
+                .cobaltBlurSurface(
+                    hazeState = localHazeState,
+                    shape = pillShape,
+                    role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                    surfaceColor = surfaceColor,
+                    settings = blurSettings,
+                    enabled = effectiveBlur
+                )
 
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = 8.dp)
-                    .graphicsLayer {
-                        // Volume-preserving droplet stretch/squash combined with touch cushion and edge glide.
-                        val vStretch = (1f + fluidState.stretchMode - 0.04f * fluidState.touchSquish).coerceIn(0.84f, 1.24f)
-                        val hScale = (1f / sqrt(vStretch)) * (1f + 0.11f * fluidState.touchSquish)
-                        val vis = visibilityAnim.value.coerceIn(0f, 1f)
-                        val visScale = if (animationsEnabled) 0.86f + 0.14f * vis else 1f
-                        scaleX = hScale * visScale
-                        scaleY = vStretch * visScale
-                        if (animationsEnabled) {
-                            translationX = (1f - vis) * edgeTuckPx - fluidState.touchSquish.coerceAtLeast(0f) * dragNudgePx
-                            translationY = fluidState.inertiaLagY
+                    .then(
+                        if (useBlur && localHazeState != null) {
+                            Modifier
+                        } else {
+                            Modifier.graphicsLayer {
+                                val vStretch = (1f + fluidState.stretchMode - 0.04f * fluidState.touchSquish).coerceIn(0.84f, 1.24f)
+                                val hScale = (1f / sqrt(vStretch)) * (1f + 0.11f * fluidState.touchSquish)
+                                val vis = visibilityAnim.value.coerceIn(0f, 1f)
+                                val visScale = if (animationsEnabled) 0.86f + 0.14f * vis else 1f
+                                scaleX = hScale * visScale
+                                scaleY = vStretch * visScale
+                                if (animationsEnabled) {
+                                    translationX = (1f - vis) * edgeTuckPx - fluidState.touchSquish.coerceAtLeast(0f) * dragNudgePx
+                                    translationY = fluidState.inertiaLagY
+                                }
+                            }
                         }
-                    }
+                    )
                     .then(surfaceModifier)
                     .drawWithContent {
                         drawContent()
@@ -993,32 +983,22 @@ fun FloatingScrollPill(
         }
 
         if ((renderIndicator || shouldShowIndicator) && lastIndicatorLabel.isNotBlank()) {
-            val blurSettings = LocalCobaltBlurSettings.current.copy(enabled = useBlur)
+            val blurSettings = LocalCobaltBlurSettings.current
+            val effectiveBlur = useBlur && blurSettings.enabled && localHazeState != null
             val indicatorShape = RoundedCornerShape(50)
             val indicatorRimColor = lerp(
                 colors.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.60f),
                 colors.primary.copy(alpha = if (isDark) 0.86f else 0.88f),
                 fluidState.rimAccent.coerceIn(0f, 1f)
             )
-            val indicatorSurfaceModifier = if (useBlur && localHazeState != null) {
-                Modifier
-                    .clip(indicatorShape)
-                    .cobaltHazeEffect(
-                        hazeState = localHazeState,
-                        surfaceColor = colors.surfaceContainerHigh,
-                        settings = blurSettings,
-                        tintAlphaOverride = blurSettings.tintStrength.coerceIn(0.28f, 0.80f),
-                        applyEdgeMask = false,
-                        glassShape = indicatorShape
-                    )
-            } else {
-                Modifier
-                    .clip(indicatorShape)
-                    .background(
-                        (if (isDark) colors.surfaceContainerHigh else colors.surfaceContainerLowest)
-                            .copy(alpha = blurSettings.fallbackOpacity)
-                    )
-            }
+            val indicatorSurfaceModifier = Modifier.cobaltBlurSurface(
+                hazeState = localHazeState,
+                shape = indicatorShape,
+                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                surfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL),
+                settings = blurSettings,
+                enabled = effectiveBlur
+            )
 
             Box(
                 modifier = Modifier

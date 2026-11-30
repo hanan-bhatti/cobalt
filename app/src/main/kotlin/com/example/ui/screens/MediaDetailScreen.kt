@@ -20,8 +20,18 @@ package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import coil3.request.ImageRequest
+import coil3.request.transformations
+import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.cobaltHazeEffect
+import com.example.utils.DevicePerformance
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.shape.CircleShape
@@ -86,11 +96,37 @@ fun MediaDetailSection(
     modifier: Modifier = Modifier,
     onWatchStatusChanged: ((String) -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    edgeToEdgeHero: Boolean = false
 ) {
     var showPosterZoom by remember { mutableStateOf(false) }
     var showMoreInfoSheet by remember { mutableStateOf(false) }
+    var showStatusSheet by remember { mutableStateOf(false) }
+    var showRatingSheet by remember { mutableStateOf(false) }
+    var mediaActionBusy by remember(item.id) { mutableStateOf(false) }
+    var isTrailerMuted by remember(item.id) { mutableStateOf(true) }
+    var isTrailerPlaying by remember(item.id) { mutableStateOf(false) }
+    var showTrailerLayer by remember(item.id) { mutableStateOf(false) }
+    var isTrailerAvailable by remember(item.id) { mutableStateOf(!item.trailerUrl.isNullOrBlank()) }
+    LaunchedEffect(isTrailerPlaying) {
+        if (isTrailerPlaying) {
+            kotlinx.coroutines.delay(2200)
+            showTrailerLayer = true
+        } else {
+            showTrailerLayer = false
+        }
+    }
+    val trailerAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (showTrailerLayer) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 450),
+        label = "heroTrailerAlpha"
+    )
     val context = LocalContext.current
+    val blurSettings = LocalCobaltBlurSettings.current
+    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
+    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled && !forceDisableBlur
+    val isTransitionSettled = animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible || animatedVisibilityScope == null
+    val heroHazeState = remember { HazeState() }
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(item.id) {
@@ -119,167 +155,42 @@ fun MediaDetailSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // HERO BACKDROP HEADER WITH PARALLAX & TITLE OVERLAY
-        Box(
-            modifier = Modifier
+        // EDGE-TO-EDGE HERO TRAILER / BACKDROP HEADER WITH TITLE & INFO OVERLAY
+        val heroModifier = if (edgeToEdgeHero) {
+            Modifier
+                .fillMaxWidth()
+                .height(380.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        } else {
+            Modifier
                 .fillMaxWidth()
                 .height(280.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            if (!backdropImage.isNullOrBlank()) {
-                AsyncImage(
-                    model = backdropImage,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(24.dp))
-                )
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_movie),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(56.dp)
-                    )
-                }
-            }
+        }
+        val bgColor = MaterialTheme.colorScheme.background
+        val isDark = com.example.ui.theme.LocalIsDarkTheme.current
 
-            // Multi-stop Gradient Overlay for rich readability
+        Box(modifier = heroModifier) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.25f),
-                                Color.Black.copy(alpha = 0.70f),
-                                Color.Black.copy(alpha = 0.92f)
-                            )
-                        )
-                    )
-            )
-
-            // Overlay Content at the bottom of the image banner
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .hazeSource(state = heroHazeState)
             ) {
-                // Badges Row (Media Type, Release Year, Star Rating)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Media Type Badge
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.6f),
-                        contentColor = Color.White
-                    ) {
-                        Text(
-                            text = formattedMediaType.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
+                if (!backdropImage.isNullOrBlank()) {
+                    val blurTransformation = remember(useBlur, blurSettings.blurRadiusDp) {
+                        if (useBlur) BottomBlurFadeTransformation(0.60f, 0.88f, blurSettings.blurRadiusDp) else null
                     }
-
-                    // Release Year Badge
-                    if (!item.releaseYear.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color.Black.copy(alpha = 0.6f)
-                        ) {
-                            Text(
-                                text = item.releaseYear,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-
-                    // Rating Badge
-                    if (item.rating != null && item.rating > 0.0) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color.Black.copy(alpha = 0.7f)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text("★", color = com.example.ui.theme.StarGold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                Text(
-                                    text = String.format(Locale.US, "%.1f", item.rating),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
+                    val backdropRequest = remember(context, backdropImage, blurTransformation) {
+                        ImageRequest.Builder(context)
+                            .data(backdropImage)
+                            .apply {
+                                if (blurTransformation != null) transformations(blurTransformation)
                             }
-                        }
+                            .build()
                     }
-                }
-
-                // Main Title Overlay
-                val isTitleRtl = remember(item.title) { isRtlText(item.title) }
-                CompositionLocalProvider(
-                    LocalLayoutDirection provides if (isTitleRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                ) {
-                    Text(
-                        text = item.title,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            textDirection = androidx.compose.ui.text.style.TextDirection.Content
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        // POSTER THUMBNAIL & RICH METADATA PANEL
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Interactive Poster Thumbnail
-            Box(
-                modifier = Modifier
-                    .width(105.dp)
-                    .aspectRatio(0.7f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        RoundedCornerShape(16.dp)
-                    )
-                    .clickable {
-                        if (!posterPath.isNullOrBlank()) {
-                            showPosterZoom = true
-                        }
-                    }
-            ) {
-                if (!posterPath.isNullOrBlank()) {
                     AsyncImage(
-                        model = posterPath,
+                        model = backdropRequest,
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -293,163 +204,478 @@ fun MediaDetailSection(
                             painter = painterResource(id = R.drawable.ic_custom_movie),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(56.dp)
+                        )
+                    }
+                }
+
+                if (edgeToEdgeHero && isTransitionSettled && !item.trailerUrl.isNullOrBlank()) {
+                    com.example.ui.components.HeroTrailerBackground(
+                        trailerUrl = item.trailerUrl,
+                        isMuted = isTrailerMuted,
+                        onPlayingChanged = { isTrailerPlaying = it },
+                        onAvailableChanged = { isTrailerAvailable = it },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = trailerAlpha }
+                    )
+                }
+            }
+
+            // Top subtle scrim for status bar & floating TopAppBar readability
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.55f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+
+            // Bottom progressive blur band using app Compose blur settings + gradient melting into background
+            val bottomBlurModifier = if (useBlur) {
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.36f)
+                    .align(Alignment.BottomCenter)
+                    .cobaltHazeEffect(
+                        hazeState = heroHazeState,
+                        surfaceColor = bgColor,
+                        settings = blurSettings,
+                        tintAlphaOverride = (blurSettings.tintStrength * 0.45f).coerceIn(0.05f, 0.25f),
+                        applyEdgeMask = true,
+                        progressiveVertical = true
+                    )
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.36f)
+                    .align(Alignment.BottomCenter)
+            }
+            Box(modifier = bottomBlurModifier)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = if (edgeToEdgeHero) {
+                                listOf(
+                                    Color.Transparent,
+                                    bgColor.copy(alpha = if (isDark) 0.16f else 0.22f),
+                                    bgColor.copy(alpha = if (isDark) 0.74f else 0.86f),
+                                    bgColor
+                                )
+                            } else {
+                                listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.25f),
+                                    Color.Black.copy(alpha = 0.70f),
+                                    Color.Black.copy(alpha = 0.92f)
+                                )
+                            }
+                        )
+                    )
+            )
+
+            val showMuteToggle = edgeToEdgeHero && !item.trailerUrl.isNullOrBlank() && (isTrailerPlaying || isTrailerAvailable)
+            val useAnchoredHeroPoster = edgeToEdgeHero
+
+            // Overlay Content at the bottom of the hero
+            val badgeBg = if (edgeToEdgeHero && !isDark) {
+                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.90f)
+            } else {
+                Color.Black.copy(alpha = 0.65f)
+            }
+            val badgeFg = if (edgeToEdgeHero && !isDark) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                Color.White
+            }
+            val heroTitleColor = if (edgeToEdgeHero) MaterialTheme.colorScheme.onBackground else Color.White
+            val heroSubtitleColor = if (edgeToEdgeHero) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.80f)
+            val heroMetaParts = remember(item.genres, item.watchStatus) {
+                buildList {
+                    if (item.genres.isNotEmpty()) add(item.genres.take(3).joinToString(" · "))
+                    if (!item.watchStatus.isNullOrBlank()) add(item.watchStatus)
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(
+                        start = if (edgeToEdgeHero) 24.dp else 16.dp,
+                        end = if (showMuteToggle) 72.dp else if (edgeToEdgeHero) 24.dp else 16.dp,
+                        top = 16.dp,
+                        bottom = 16.dp
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                if (useAnchoredHeroPoster) {
+                    Box(
+                        modifier = Modifier
+                            .width(92.dp)
+                            .aspectRatio(0.68f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                RoundedCornerShape(14.dp)
+                            )
+                            .clickable {
+                                if (!posterPath.isNullOrBlank()) showPosterZoom = true
+                            }
+                    ) {
+                        if (!posterPath.isNullOrBlank()) {
+                            AsyncImage(
+                                model = posterPath,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_custom_movie),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                modifier = Modifier.size(28.dp).align(Alignment.Center)
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    // Badges Row (Media Type, Release Year, Star Rating)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = badgeBg,
+                            contentColor = badgeFg
+                        ) {
+                            Text(
+                                text = formattedMediaType.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+
+                        if (!item.releaseYear.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = badgeBg
+                            ) {
+                                Text(
+                                    text = item.releaseYear,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = badgeFg,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        if (item.rating != null && item.rating > 0.0) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = badgeBg
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text("★", color = com.example.ui.theme.StarGold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = String.format(Locale.US, "%.1f", item.rating),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = badgeFg
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Main Title Overlay
+                    val isTitleRtl = remember(item.title) { isRtlText(item.title) }
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (isTitleRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    ) {
+                        Text(
+                            text = item.title,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
+                            style = (if (useAnchoredHeroPoster) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Content
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = heroTitleColor,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    if (heroMetaParts.isNotEmpty()) {
+                        Text(
+                            text = heroMetaParts.joinToString("  •  "),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = heroSubtitleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    if (useAnchoredHeroPoster) {
+                        Text(
+                            text = stringResource(R.string.screening_explain_saved_date, formattedDate),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = heroSubtitleColor.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
 
-            // Rich Metadata Summary Column
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Current Watch Status Pill
-                val currentStatus = item.watchStatus ?: "Plan to Watch"
-                val (statusIconRes, statusBgColor, statusContentColor) = when (currentStatus.lowercase()) {
-                    "watching" -> Triple(R.drawable.ic_custom_eye, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                    "completed" -> Triple(R.drawable.ic_custom_check, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-                    "dropped" -> Triple(R.drawable.ic_custom_close, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
-                    else -> Triple(R.drawable.ic_custom_star, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-                }
+            if (showMuteToggle) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = statusBgColor,
-                    contentColor = statusContentColor
+                    onClick = { isTrailerMuted = !isTrailerMuted },
+                    shape = CircleShape,
+                    color = if (isDark) Color.Black.copy(alpha = 0.50f) else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                    contentColor = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isDark) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 24.dp, bottom = 18.dp)
+                        .size(40.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(id = statusIconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(13.dp),
-                            tint = statusContentColor
-                        )
-                        Text(
-                            text = com.example.media.mediaStatusLabel(context, currentStatus, item.mediaType),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = statusContentColor
+                            painter = painterResource(
+                                id = if (isTrailerMuted) R.drawable.ic_custom_volume_muted else R.drawable.ic_custom_volume_on
+                            ),
+                            contentDescription = if (isTrailerMuted) "Unmute trailer" else "Mute trailer",
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
-
-                // Media Type & Release Year
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val formattedMediaType = when (item.mediaType?.lowercase()) {
-                        "movie" -> "Movie"
-                        "tv", "tv show", "tv_show" -> "TV Show"
-                        "anime" -> "Anime"
-                        else -> item.mediaType?.replaceFirstChar { it.uppercase() } ?: "Media"
-                    }
-                    Text(
-                        text = formattedMediaType,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    if (!item.releaseYear.isNullOrBlank()) {
-                        Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                        Text(
-                            text = item.releaseYear,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                // Rating Score
-                if (item.rating != null && item.rating > 0.0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("★", color = StarGold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = stringResource(R.string.media_rating_out_of_ten, item.rating),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
-
-                // Preservation Date
-                Text(
-                    text = stringResource(R.string.screening_explain_saved_date, formattedDate),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
             }
         }
 
-        com.example.ui.components.MediaRatingsRow(item.showProgress)
-
-        if (onWatchStatusChanged == null) com.example.ui.components.TraktMediaControls(item, viewModel::showToast)
-
-        // Trakt progress is read only; local-only entries retain their existing status controls.
-        if (onWatchStatusChanged != null || !item.hasTraktIdentity()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.media_detail_screen_change_status),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            val statuses = listOf("Plan to Watch", "Watching", "Completed", "Dropped")
-            val currentStatus = item.watchStatus ?: "Plan to Watch"
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (edgeToEdgeHero) Modifier.padding(horizontal = 24.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+        if (!edgeToEdgeHero) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(statuses, key = { it }) { status ->
-                    val isSelected = status.equals(currentStatus, ignoreCase = true)
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        contentColor = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        border = BorderStroke(
+                Box(
+                    modifier = Modifier
+                        .width(48.dp)
+                        .aspectRatio(0.7f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(
                             1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                        ),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable {
-                                if (!isSelected) {
-                                    val updated = item.copy(watchStatus = status)
-                                    if (onWatchStatusChanged != null) {
-                                        onWatchStatusChanged(status)
-                                    } else {
-                                        viewModel.updateSavedItem(updated)
-                                        viewModel.showToast(context.getString(R.string.media_status_updated, com.example.media.mediaStatusLabel(context, status, item.mediaType)))
-                                    }
-                                }
-                            }
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            RoundedCornerShape(10.dp)
+                        )
+                        .clickable {
+                            if (!posterPath.isNullOrBlank()) showPosterZoom = true
+                        }
+                ) {
+                    if (!posterPath.isNullOrBlank()) {
+                        AsyncImage(
+                            model = posterPath,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_movie),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(22.dp).align(Alignment.Center)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val currentStatus = item.watchStatus ?: "Plan to Watch"
+                    val (statusIconRes, statusBgColor, statusContentColor) = when (currentStatus.lowercase()) {
+                        "watching" -> Triple(R.drawable.ic_custom_eye, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                        "completed" -> Triple(R.drawable.ic_custom_check, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        "dropped" -> Triple(R.drawable.ic_custom_close, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+                        else -> Triple(R.drawable.ic_custom_star, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = statusBgColor,
+                        contentColor = statusContentColor
                     ) {
-                        Text(
-                            text = com.example.media.mediaStatusLabel(context, status, item.mediaType),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = statusIconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(13.dp),
+                                tint = statusContentColor
+                            )
+                            Text(
+                                text = com.example.media.mediaStatusLabel(context, currentStatus, item.mediaType),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = statusContentColor
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.screening_explain_saved_date, formattedDate),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                    )
+                }
+            }
+        }
+
+        val isTraktItem = onWatchStatusChanged == null && item.hasTraktIdentity()
+        val traktConnected by remember(context) {
+            com.example.data.remote.trakt.TraktAuthManager.getInstance(context).isConnected
+        }.collectAsState()
+
+        fun runTraktAction(action: suspend () -> Result<Unit>) {
+            if (mediaActionBusy) return
+            mediaActionBusy = true
+            coroutineScope.launch {
+                try {
+                    action().getOrThrow()
+                    viewModel.showToast(
+                        context.getString(
+                            if (traktConnected) R.string.trakt_controls_saved_queued
+                            else R.string.trakt_controls_saved_local
+                        )
+                    )
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    viewModel.showToast(context.getString(R.string.trakt_controls_save_failed))
+                } finally {
+                    mediaActionBusy = false
+                }
+            }
+        }
+
+        com.example.ui.components.MediaActionStrip(
+            item = item,
+            busy = mediaActionBusy,
+            showWatchlistToggle = isTraktItem,
+            onOpenStatusSheet = { showStatusSheet = true },
+            onOpenRatingSheet = { showRatingSheet = true },
+            onToggleWatchlist = {
+                if (isTraktItem) {
+                    runTraktAction {
+                        com.example.data.remote.trakt.TraktSyncEngine.toggleWatchlist(
+                            context,
+                            item,
+                            !item.inWatchlist
                         )
                     }
                 }
             }
+        )
+
+        com.example.ui.components.MediaRatingsRow(item.showProgress)
+
+        if (onWatchStatusChanged == null) {
+            com.example.ui.components.TraktProgressControls(item)
+        }
+
+        if (showStatusSheet) {
+            com.example.ui.components.WatchStatusExpressiveSheet(
+                currentStatus = item.watchStatus,
+                mediaType = item.mediaType,
+                inWatchlist = item.inWatchlist,
+                showWatchlistAction = isTraktItem,
+                onSelectStatus = { status ->
+                    if (isTraktItem) {
+                        runTraktAction {
+                            com.example.data.remote.trakt.TraktSyncEngine.setWatchStatus(context, item, status)
+                        }
+                    } else if (onWatchStatusChanged != null) {
+                        onWatchStatusChanged(status)
+                    } else {
+                        viewModel.updateSavedItem(item.copy(watchStatus = status))
+                        viewModel.showToast(
+                            context.getString(
+                                R.string.media_status_updated,
+                                com.example.media.mediaStatusLabel(context, status, item.mediaType)
+                            )
+                        )
+                    }
+                },
+                onToggleWatchlist = {
+                    if (isTraktItem) {
+                        runTraktAction {
+                            com.example.data.remote.trakt.TraktSyncEngine.toggleWatchlist(
+                                context,
+                                item,
+                                !item.inWatchlist
+                            )
+                        }
+                    }
+                },
+                onDismiss = { showStatusSheet = false }
+            )
+        }
+
+        if (showRatingSheet) {
+            com.example.ui.components.UserRatingExpressiveSheet(
+                currentRating = item.userRating,
+                onCommitRating = { score ->
+                    if (isTraktItem) {
+                        runTraktAction {
+                            com.example.data.remote.trakt.TraktSyncEngine.rateItem(context, item, score)
+                        }
+                    } else {
+                        viewModel.updateSavedItem(item.copy(userRating = score.takeIf { it > 0 }))
+                        viewModel.showToast(context.getString(R.string.trakt_controls_saved_local))
+                    }
+                },
+                onDismiss = { showRatingSheet = false }
+            )
         }
 
         item.mediaFacts?.let { facts ->
@@ -601,6 +827,7 @@ fun MediaDetailSection(
                 }
                 YouTubeTrailerPlayer(trailerUrl = item.trailerUrl)
             }
+        }
         }
     }
 

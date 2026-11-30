@@ -137,7 +137,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
 
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     var showMoreActions by remember { mutableStateOf(false) }
-    val imageAction = rememberFabImageAction(viewModel)
+    val imageAction = rememberFabImageAction(viewModel, hazeState = hazeState, useBlur = useBlur)
     val compactMenu = LocalConfiguration.current.screenHeightDp < 340 || LocalConfiguration.current.screenWidthDp < 300
     BackHandler(enabled = isFabExpanded) { isFabExpanded = false }
     val items = listOf(
@@ -153,15 +153,15 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         RadialMenuItem(R.drawable.ic_custom_add_folder, stringResource(R.string.fab_copy_new_folder), DefaultFolderColor.toThemeColor(isDark)) { showAddFolderDialog = true },
         RadialMenuItem(R.drawable.ic_custom_video, androidx.compose.ui.res.stringResource(com.example.R.string.capture_category_video), CategoryVideo.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.VIDEO) },
         RadialMenuItem(R.drawable.ic_custom_code, androidx.compose.ui.res.stringResource(com.example.R.string.settings_category_code), CategoryCode.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.CODE) }
-    ), onDismiss = { showMoreActions = false })
-    if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { isFabExpanded = false })
-
+    ), onDismiss = { showMoreActions = false }, hazeState = hazeState, useBlur = useBlur)
+    if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { isFabExpanded = false }, hazeState = hazeState, useBlur = useBlur)
     Box(modifier = Modifier.fillMaxSize()) {
+        // Scrim: must fillMaxSize relative to parent Box, not align(Center)
         androidx.compose.animation.AnimatedVisibility(
             visible = isFabExpanded && !compactMenu,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.Center)
+            modifier = Modifier.fillMaxSize()
         ) {
             val isDarkTheme = LocalIsDarkTheme.current
             val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
@@ -177,7 +177,8 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                         hazeState = hazeState,
                         surfaceColor = scrimSurface,
                         settings = blurSettings,
-                        isScrim = true,
+                        isScrim = false,
+                        role = CobaltBlurSurfaceRole.SCRIM,
                         tintAlphaOverride = scrimTint
                     )
             } else {
@@ -185,7 +186,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                     .fillMaxSize()
                     .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
             }
-            
+
             Box(
                 modifier = bgModifier
                     .clickable(
@@ -200,20 +201,15 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
         val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()
         
-        val blurSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        val baseFabModifier = if (useBlur) {
-            Modifier
-                .clip(CircleShape)
-                .cobaltHazeEffect(
-                    hazeState = hazeState,
-                    surfaceColor = blurSurfaceColor,
-                    settings = blurSettings,
-                    glassShape = CircleShape
-                )
-        } else {
-            Modifier
-                .clip(CircleShape)
-        }
+        val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
+        val baseFabModifier = Modifier.cobaltBlurSurface(
+            hazeState = hazeState,
+            shape = CircleShape,
+            role = CobaltBlurSurfaceRole.CHROME,
+            surfaceColor = blurSurfaceColor,
+            settings = blurSettings,
+            enabled = useBlur
+        )
 
         Box(
             modifier = Modifier
@@ -453,11 +449,12 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Scrim: fillMaxSize so it covers HomeScreen lazy list date headers
         androidx.compose.animation.AnimatedVisibility(
             visible = isFabExpanded,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.Center)
+            modifier = Modifier.fillMaxSize()
         ) {
             val isDarkTheme = LocalIsDarkTheme.current
             val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
@@ -473,7 +470,8 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                         hazeState = hazeState,
                         surfaceColor = scrimSurface,
                         settings = blurSettings,
-                        isScrim = true,
+                        isScrim = false,
+                        role = CobaltBlurSurfaceRole.SCRIM,
                         tintAlphaOverride = scrimTint
                     )
             } else {
@@ -481,7 +479,7 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                     .fillMaxSize()
                     .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
             }
-            
+
             Box(
                 modifier = bgModifier
                     .clickable(
@@ -601,23 +599,18 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                     }
                 }
 
-                val fabBlurSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                val fabModifier = if (useBlur) {
-                    Modifier
-                        .testTag("fab_expand")
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .cobaltHazeEffect(
-                            hazeState = hazeState,
-                            surfaceColor = fabBlurSurfaceColor,
-                            settings = blurSettings
-                        )
-                } else {
-                    Modifier
-                        .testTag("fab_expand")
-                        .size(56.dp)
-                        .clip(CircleShape)
-                }
+                val fabBlurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
+                val fabModifier = Modifier
+                    .testTag("fab_expand")
+                    .size(56.dp)
+                    .cobaltBlurSurface(
+                        hazeState = hazeState,
+                        shape = CircleShape,
+                        role = CobaltBlurSurfaceRole.CHROME,
+                        surfaceColor = fabBlurSurfaceColor,
+                        settings = blurSettings,
+                        enabled = useBlur
+                    )
 
                 val fabInteractionSource = remember { MutableInteractionSource() }
                 FloatingActionButton(

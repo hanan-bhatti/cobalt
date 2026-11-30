@@ -48,14 +48,10 @@ fun TextDocumentImportSheetHost(viewModel: CobaltViewModel) {
 }
 
 /** A completed or failed import stays here until an explicit user action. No timer or auto-navigation. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
     onDismiss: () -> Unit, onCancel: () -> Unit, onOpen: () -> Unit, onRetry: () -> Unit, onSplit: () -> Unit) {
     val running by rememberUpdatedState(state.running)
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        confirmValueChange = { next -> !running || next != SheetValue.Hidden })
     var confirmSplit by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val title = when {
@@ -67,11 +63,9 @@ internal fun TextDocumentImportSheet(state: CobaltViewModel.MarkdownImportState,
         state.partsSaved > 0 -> stringResource(R.string.text_import_imported_notes)
         else -> stringResource(R.string.text_import_complete)
     }
-    ModalBottomSheet(onDismissRequest = { if (!running) onDismiss() }, sheetState = sheetState,
-        containerColor = colors.background, contentColor = colors.onSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)
-            .navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    CobaltBlurredSheetDialog(onDismiss = onDismiss, canDismiss = !running) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, Modifier.testTag("import_status_title"), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Medium)
