@@ -80,7 +80,6 @@ import androidx.compose.animation.core.Spring
 import kotlin.math.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.window.Dialog
 import com.example.R
 import com.example.data.model.SavedItemType
 import com.example.ui.components.bounceClick
@@ -155,79 +154,94 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         RadialMenuItem(R.drawable.ic_custom_code, androidx.compose.ui.res.stringResource(com.example.R.string.settings_category_code), CategoryCode.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.CODE) }
     ), onDismiss = { showMoreActions = false }, hazeState = hazeState, useBlur = useBlur)
     if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { isFabExpanded = false }, hazeState = hazeState, useBlur = useBlur)
+    val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
+    val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()
+    val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
+    val baseFabModifier = Modifier.cobaltBlurSurface(
+        hazeState = hazeState,
+        shape = CircleShape,
+        role = CobaltBlurSurfaceRole.CHROME,
+        surfaceColor = blurSurfaceColor,
+        settings = blurSettings,
+        enabled = useBlur
+    )
+    val fabFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
+
     Box(modifier = Modifier.fillMaxSize()) {
-        // Scrim: must fillMaxSize relative to parent Box, not align(Center)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isFabExpanded && !compactMenu,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.fillMaxSize()
+        if (!isFabExpanded || compactMenu) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = bottomPadding)
+                    .padding(bottom = fabBottomMargin, end = 16.dp)
+            ) {
+                if (compactMenu) FloatingActionButton(onClick = { isFabExpanded = true }, modifier = baseFabModifier.testTag("fab_expand")) {
+                    Icon(painterResource(R.drawable.ic_custom_plus), stringResource(R.string.fab_copy_add_options))
+                } else GestureRadialFab(
+                    items = items,
+                    isExpanded = false,
+                    onToggleExpand = { isFabExpanded = it },
+                    fabBaseModifier = baseFabModifier,
+                    fabContainerColor = if (useBlur) Color.Transparent else fabFallbackColor,
+                    fabContentColor = MaterialTheme.colorScheme.onSurface,
+                    mainIconResId = R.drawable.ic_custom_plus
+                )
+            }
+        }
+    }
+
+    if (isFabExpanded && !compactMenu) {
+        Dialog(
+            onDismissRequest = { isFabExpanded = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
         ) {
+            ApplyCobaltDialogWindowBlur(
+                enabled = useBlur,
+                settings = blurSettings,
+                clearDimBehind = true
+            )
             val isDarkTheme = LocalIsDarkTheme.current
             val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
-            val scrimTint = if (isDarkTheme) {
-                (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+            val scrimAlpha = if (useBlur) {
+                if (isDarkTheme) (blurSettings.tintStrength * 0.85f).coerceIn(0.24f, 0.52f)
+                else (blurSettings.tintStrength * 0.55f).coerceIn(0.14f, 0.36f)
             } else {
-                (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+                if (isDarkTheme) 0.55f else 0.68f
             }
-            val bgModifier = if (useBlur) {
-                Modifier
-                    .fillMaxSize()
-                    .cobaltHazeEffect(
-                        hazeState = hazeState,
-                        surfaceColor = scrimSurface,
-                        settings = blurSettings,
-                        isScrim = false,
-                        role = CobaltBlurSurfaceRole.SCRIM,
-                        tintAlphaOverride = scrimTint
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(scrimSurface.copy(alpha = scrimAlpha))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            isFabExpanded = false
+                        }
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = bottomPadding)
+                        .padding(bottom = fabBottomMargin, end = 16.dp)
+                ) {
+                    GestureRadialFab(
+                        items = items,
+                        isExpanded = true,
+                        onToggleExpand = { isFabExpanded = it },
+                        fabBaseModifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
+                        fabContainerColor = Color.Transparent,
+                        fabContentColor = MaterialTheme.colorScheme.onSurface,
+                        mainIconResId = R.drawable.ic_custom_plus
                     )
-            } else {
-                Modifier
-                    .fillMaxSize()
-                    .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
+                }
             }
-
-            Box(
-                modifier = bgModifier
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        isFabExpanded = false
-                    }
-            )
-        }
-
-        val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
-        val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()
-        
-        val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
-        val baseFabModifier = Modifier.cobaltBlurSurface(
-            hazeState = hazeState,
-            shape = CircleShape,
-            role = CobaltBlurSurfaceRole.CHROME,
-            surfaceColor = blurSurfaceColor,
-            settings = blurSettings,
-            enabled = useBlur
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = bottomPadding)
-                .padding(bottom = fabBottomMargin, end = 16.dp)
-        ) {
-            if (compactMenu) FloatingActionButton(onClick = { isFabExpanded = true }, modifier = baseFabModifier.testTag("fab_expand")) {
-                Icon(painterResource(R.drawable.ic_custom_plus), stringResource(R.string.fab_copy_add_options))
-            } else GestureRadialFab(
-                items = items,
-                isExpanded = isFabExpanded,
-                onToggleExpand = { isFabExpanded = it },
-                fabBaseModifier = baseFabModifier,
-                fabContainerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-                fabContentColor = MaterialTheme.colorScheme.onSurface,
-                mainIconResId = R.drawable.ic_custom_plus
-            )
         }
     }
 

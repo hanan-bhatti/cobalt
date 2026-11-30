@@ -483,8 +483,38 @@ fun Modifier.cobaltGlassContainer(
 }
 
 /**
+ * Applies Android 12+ (`FLAG_BLUR_BEHIND`) window backdrop blur to the enclosing [Dialog] window
+ * so sheets and expanded FAB overlays blur the entire app window behind them consistently.
+ */
+@Composable
+fun ApplyCobaltDialogWindowBlur(
+    enabled: Boolean,
+    settings: CobaltBlurSettings = LocalCobaltBlurSettings.current,
+    clearDimBehind: Boolean = false
+) {
+    val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+    androidx.compose.runtime.SideEffect {
+        if (dialogWindow != null) {
+            if (clearDimBehind) {
+                dialogWindow.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                if (enabled) {
+                    dialogWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    dialogWindow.attributes = dialogWindow.attributes.apply {
+                        blurBehindRadius = (settings.blurRadiusDp * 2).coerceIn(20, 80)
+                    }
+                } else {
+                    dialogWindow.clearFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                }
+            }
+        }
+    }
+}
+
+/**
  * Shared blurred bottom-sheet dialog host so sheets (Import, More, Image Picker, Settings, etc.)
- * consistently get the app's Haze 2.x scrim + frosted/liquid-glass sheet surface.
+ * consistently get the app's scrim + frosted/liquid-glass sheet surface.
  */
 @Composable
 fun CobaltBlurredSheetDialog(
@@ -507,19 +537,7 @@ fun CobaltBlurredSheetDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        androidx.compose.runtime.SideEffect {
-            if (dialogWindow != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                if (useBlur) {
-                    dialogWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                    dialogWindow.attributes = dialogWindow.attributes.apply {
-                        blurBehindRadius = (settings.blurRadiusDp * 2).coerceIn(20, 80)
-                    }
-                } else {
-                    dialogWindow.clearFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                }
-            }
-        }
+        ApplyCobaltDialogWindowBlur(enabled = useBlur, settings = settings)
         AnimatedVisibility(
             visibleState = transitionState,
             enter = fadeIn(),
