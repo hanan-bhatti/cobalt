@@ -551,6 +551,18 @@
     <string name="folders_screen_share">Share</string>
     <string name="folders_screen_delete_folder">Delete Folder</string>
     <string name="folders_screen_delete">Delete</string>
+    <string name="folders_inner_nothing_here_yet">Nothing here yet</string>
+    <string name="folders_inner_empty_subtitle">This folder is empty. Add notes, links, images or any other item to get started.</string>
+    <string name="folders_inner_add_items">Add items</string>
+    <string name="folders_inner_type_custom">Custom folder</string>
+    <string name="folders_inner_type_pinned">Pinned folder</string>
+    <string name="folders_inner_type_system">System category</string>
+    <string name="folders_inner_search_hint">Search in folder…</string>
+    <string name="folders_inner_list_view_a11y">List view</string>
+    <string name="folders_inner_grid_view_a11y">Grid view</string>
+    <string name="folders_inner_more_options_a11y">Folder options</string>
+    <string name="folders_inner_no_matching_items">No matching items</string>
+    <string name="folders_inner_clear_filters">Clear filters</string>
 
     <!-- HomePullSearchBar -->
     <string name="home_pull_search_bar_search_saved_items">Search saved items</string>
@@ -1116,6 +1128,15 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <plurals name="folders_archived_item_count">
+        <item quantity="one">%1$d archived item</item>
+        <item quantity="other">%1$d archived items</item>
+    </plurals>
+    <string name="archive_tagline">Out of sight, still yours.</string>
+    <string name="archive_all_items">All items</string>
+    <string name="archive_recently_archived">RECENTLY ARCHIVED</string>
+    <string name="archive_empty_subtitle">Archived items stay safely out of your main feed until you restore them.</string>
+    <string name="archive_restore_short">Restore</string>
     <string name="detail_note_content">NOTE CONTENT</string>
     <string name="detail_transcription">TRANSCRIPTION</string>
     <string name="detail_description">DESCRIPTION</string>

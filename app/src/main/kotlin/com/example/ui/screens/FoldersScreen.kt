@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -52,10 +54,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -231,6 +236,21 @@ fun FoldersScreen(
 
     var folderSearchQuery by remember { mutableStateOf("") }
 
+    val gridState = rememberLazyGridState()
+    val isGridScrolledToTop by remember(gridState) {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+        }
+    }
+    val pullToSearchState = rememberFoldersPullSearchState(
+        isScrolledToTop = { isGridScrolledToTop },
+        canInteract = { activeBrowseFolder == null && !showAddFolderDialog && folderToCustomize == null }
+    )
+
+    BackHandler(enabled = activeBrowseFolder == null && pullToSearchState.isActive) {
+        pullToSearchState.close { folderSearchQuery = "" }
+    }
+
     var newFolderColorHex by remember { mutableStateOf(folderPresetColors.first().first) }
     var newFolderIconName by remember { mutableStateOf("folder") }
     var newFolderPinned by remember { mutableStateOf(false) }
@@ -303,11 +323,13 @@ fun FoldersScreen(
             val mainScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
             val rootBlurSettings = LocalCobaltBlurSettings.current
             val rootUseBlur = rememberCobaltBlurEnabled(rootBlurSettings)
+            val density = LocalDensity.current
             Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
                         .cobaltHazeSource(state = gridHazeState, enabled = rootUseBlur)
+                        .nestedScroll(pullToSearchState.nestedScrollConnection)
                         .nestedScroll(mainScrollBehavior.nestedScrollConnection),
                     topBar = {
                         TopAppBar(
@@ -322,7 +344,7 @@ fun FoldersScreen(
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.background
                             ),
-                            scrollBehavior = mainScrollBehavior
+                            scrollBehavior = if (pullToSearchState.isActive) null else mainScrollBehavior
                         )
                     },
                     containerColor = MaterialTheme.colorScheme.background
@@ -338,58 +360,40 @@ fun FoldersScreen(
                         }
                     }
 
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
+                            .clipToBounds()
                     ) {
-                        OutlinedTextField(
-                            value = folderSearchQuery,
-                            onValueChange = { folderSearchQuery = it },
-                            placeholder = { Text(stringResource(R.string.folders_screen_search_folders), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_search),
-                                    contentDescription = stringResource(R.string.folders_screen_a11y_search_icon),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            trailingIcon = {
-                                if (folderSearchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { folderSearchQuery = "" }) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_close),
-                                            contentDescription = stringResource(R.string.folders_screen_a11y_clear_search),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                focusedIndicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                unfocusedIndicatorColor = Color.Transparent
+                        if (pullToSearchState.searchVisible) {
+                            FoldersPullSearchBar(
+                                state = pullToSearchState,
+                                query = folderSearchQuery,
+                                onQueryChange = { folderSearchQuery = it },
+                                onClose = { pullToSearchState.close { folderSearchQuery = "" } },
+                                modifier = Modifier.zIndex(1f)
                             )
-                        )
+                        }
 
-                        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                        val searchInset = if (pullToSearchState.isActive) pullToSearchState.searchSpace else 0.dp
+                        val searchInsetPx = with(density) { searchInset.toPx() }
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Fixed(6),
                             modifier = Modifier
                                 .fillMaxSize()
+                                .testTag("folders_grid")
+                                .padding(top = searchInset)
+                                .graphicsLayer { translationY = pullToSearchState.pullOffset - searchInsetPx }
                                 .padding(horizontal = 16.dp),
                             contentPadding = PaddingValues(bottom = if (useMaterialNavBar) 168.dp else 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                         if (folderSearchQuery.isBlank()) {
                             // System Built-in Categories Section
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
                                 Text(
                                     text = stringResource(R.string.folders_screen_system_categories),
                                     style = MaterialTheme.typography.titleMedium,
@@ -399,10 +403,16 @@ fun FoldersScreen(
                                 )
                             }
 
-                            items(SavedItemType.entries.size) { index ->
+                            items(
+                                SavedItemType.entries.size,
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }
+                            ) { index ->
                             val type = SavedItemType.entries[index]
-                            val count = remember(allItems) {
-                                allItems.count { it.type == type && !it.isArchived }
+                            val categoryItems = remember(allItems, type) {
+                                allItems.filter { it.type == type && !it.isArchived }
+                            }
+                            val recentItems = remember(categoryItems) {
+                                categoryItems.sortedByDescending { it.timestamp }.take(4)
                             }
                             val iconResId = when (type) {
                                 SavedItemType.LINK -> R.drawable.ic_custom_link
@@ -414,9 +424,10 @@ fun FoldersScreen(
                             }
                             SystemCategoryCard(
                                 name = stringResource(type.labelResource),
-                                count = count,
+                                count = categoryItems.size,
                                 iconResId = iconResId,
                                 accentColor = type.categoryColor,
+                                recentItems = recentItems,
                                 onClick = { onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -425,7 +436,7 @@ fun FoldersScreen(
 
                         // Pinned Folders Section
                         if (pinnedFolders.isNotEmpty()) {
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
                                 Text(
                                     text = stringResource(R.string.folders_screen_pinned_folders),
                                     style = MaterialTheme.typography.titleMedium,
@@ -435,14 +446,22 @@ fun FoldersScreen(
                                 )
                             }
 
-                            items(pinnedFolders.size, key = { "pinned_${pinnedFolders[it].name}" }) { index ->
+                            items(
+                                pinnedFolders.size,
+                                key = { "pinned_${pinnedFolders[it].name}" },
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }
+                            ) { index ->
                                 val folder = pinnedFolders[index]
-                                val count = remember(allItems) {
+                                val count = remember(allItems, folder.name) {
                                     allItems.count { it.folders.contains(folder.name) }
+                                }
+                                val recentItems = remember(allItems, folder.name) {
+                                    recentFolderItems(allItems, folder.name, limit = 4)
                                 }
                                 PinnedFolderCard(
                                     folder = folder,
                                     count = count,
+                                    recentItems = recentItems,
                                     onClick = { onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name } },
                                     onCustomize = { folderToCustomize = folder },
                                     modifier = Modifier.fillMaxWidth()
@@ -451,7 +470,7 @@ fun FoldersScreen(
                         }
 
                         // Custom Folders Directory Section
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
                             Text(
                                 text = stringResource(R.string.folders_screen_custom_folders),
                                 style = MaterialTheme.typography.titleMedium,
@@ -462,7 +481,7 @@ fun FoldersScreen(
                         }
 
                         if (otherFolders.isEmpty() && pinnedFolders.isEmpty()) {
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -489,15 +508,19 @@ fun FoldersScreen(
                             items(
                                 otherFolders.size,
                                 key = { "other_${otherFolders[it].name}" },
-                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }
                             ) { index ->
                                 val folder = otherFolders[index]
-                                val count = remember(allItems) {
+                                val count = remember(allItems, folder.name) {
                                     allItems.count { it.folders.contains(folder.name) }
+                                }
+                                val recentItems = remember(allItems, folder.name) {
+                                    recentFolderItems(allItems, folder.name, limit = 2)
                                 }
                                 FolderDirectoryItem(
                                     folder = folder,
                                     count = count,
+                                    recentItems = recentItems,
                                     onClick = { onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name } },
                                     onCustomize = { folderToCustomize = folder },
                                     modifier = Modifier.fillMaxWidth()
@@ -506,17 +529,20 @@ fun FoldersScreen(
                         }
 
                         // Archive Section
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
                             Spacer(modifier = Modifier.height(16.dp))
                         }
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-                            val archiveCount = remember(allItems) {
-                                allItems.count { it.isArchived }
+                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
+                            val archivedItems = remember(allItems) {
+                                allItems.filter { it.isArchived }
                             }
-                            SystemCategoryCard(
-                                name = "Archive",
-                                count = archiveCount,
-                                iconResId = com.example.R.drawable.ic_custom_archive,
+                            val recentArchived = remember(archivedItems) {
+                                archivedItems.sortedByDescending { it.timestamp }.take(2)
+                            }
+                            ArchiveCategoryCard(
+                                name = stringResource(R.string.folders_archive_title),
+                                count = archivedItems.size,
+                                recentItems = recentArchived,
                                 onClick = { onOpenFolder?.invoke("Archive") ?: run { activeBrowseFolder = "Archive" } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -593,7 +619,7 @@ fun FoldersScreen(
                 resetNewFolderFields()
             }
         },
-        useBlur = DevicePerformance.isDeviceCapableOfBlur(LocalContext.current) && LocalCobaltBlurSettings.current.enabled,
+        useBlur = rememberCobaltBlurEnabled(),
         hazeState = gridHazeState,
         existingFolderNames = customFolders
     )
@@ -617,9 +643,9 @@ fun SystemCategoryCard(
     iconResId: Int,
     modifier: Modifier = Modifier,
     accentColor: Color? = null,
+    recentItems: List<SavedItem> = emptyList(),
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val baseColor = (accentColor ?: when (name) {
         "Links" -> CategoryLink
@@ -631,48 +657,17 @@ fun SystemCategoryCard(
         "Movies & Anime" -> CategoryMedia
         else -> MaterialTheme.colorScheme.primary
     }).toThemeColor(isDark)
-    val cardAlpha = if (isDark) 0.16f else 0.08f
-    val borderAlpha = if (isDark) 0.35f else 0.20f
-    Surface(
+
+    LayeredFolderCard(
+        name = name,
+        count = count,
+        iconResId = iconResId,
+        accentColor = baseColor,
+        recentItems = recentItems,
+        isCompact = true,
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = baseColor.copy(alpha = cardAlpha),
-        border = BorderStroke(1.dp, baseColor.copy(alpha = borderAlpha)),
         modifier = modifier
-            .height(72.dp)
-            .bounceClick(interactionSource)
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    painter = painterResource(id = iconResId),
-                    contentDescription = null,
-                    tint = baseColor,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = baseColor.copy(alpha = 0.8f)
-            )
-        }
-    }
+    )
 }
 
 @Composable
@@ -680,110 +675,51 @@ fun PinnedFolderCard(
     folder: CustomFolderEntity,
     count: Int,
     modifier: Modifier = Modifier,
+    recentItems: List<SavedItem> = emptyList(),
     onClick: () -> Unit,
     onCustomize: () -> Unit
 ) {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val themeColor = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, isDark)
-    val cardAlpha = if (isDark) 0.22f else 0.12f
-    val borderAlpha = if (isDark) 0.55f else 0.40f
-    Surface(
+    LayeredFolderCard(
+        name = folder.name,
+        count = count,
+        iconResId = getFolderIconRes(folder.iconName),
+        accentColor = themeColor,
+        recentItems = recentItems,
+        isCompact = false,
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = themeColor.copy(alpha = cardAlpha),
-        border = BorderStroke(1.5.dp, themeColor.copy(alpha = borderAlpha)),
+        onLongClick = onCustomize,
+        onLongClickLabel = stringResource(R.string.folders_screen_a11y_customize),
         modifier = modifier
-            .height(115.dp)
-            .bounceClick(interactionSource)
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(12.dp)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.Top
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FolderIcon(
-                    iconName = folder.iconName,
-                    tint = themeColor,
-                    modifier = Modifier.size(26.dp)
-                )
-                IconButton(
-                    onClick = onCustomize,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_settings),
-                        contentDescription = stringResource(R.string.folders_screen_a11y_customize),
-                        tint = themeColor.copy(alpha = 0.6f),
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = folder.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_pin),
-                        contentDescription = stringResource(R.string.folders_screen_a11y_pinned),
-                        tint = themeColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Text(
-                    text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
-fun FolderDirectoryItem(
-    folder: CustomFolderEntity,
+private fun ArchiveCategoryCard(
+    name: String,
     count: Int,
+    recentItems: List<SavedItem>,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onCustomize: () -> Unit
+    onClick: () -> Unit
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
-    val themeColor = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, isDark)
-    val cardAlpha = if (isDark) 0.16f else 0.08f
-    val borderAlpha = if (isDark) 0.35f else 0.20f
-    val boxAlpha = if (isDark) 0.25f else 0.15f
+    val containerColor = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerLowest
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = themeColor.copy(alpha = cardAlpha),
-        border = BorderStroke(1.dp, themeColor.copy(alpha = borderAlpha)),
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier
-            .height(72.dp)
+            .height(78.dp)
             .bounceClick(interactionSource)
     ) {
         Row(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -792,36 +728,99 @@ fun FolderDirectoryItem(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                // Colored Folder Icon Box
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(themeColor.copy(alpha = boxAlpha)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FolderIcon(
-                        iconName = folder.iconName,
-                        tint = themeColor,
-                        modifier = Modifier.size(20.dp)
+                ArchiveBoxBadge(recentItems = recentItems)
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = pluralStringResource(R.plurals.folders_archived_item_count, count, count),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                painter = painterResource(id = R.drawable.ic_custom_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+private fun recentFolderItems(allItems: List<SavedItem>, folderName: String, limit: Int): List<SavedItem> {
+    val active = allItems.filter { it.folders.contains(folderName) && !it.isArchived }
+    val source = if (active.isNotEmpty()) active else allItems.filter { it.folders.contains(folderName) }
+    return source.sortedByDescending { it.timestamp }.take(limit)
+}
+
+@Composable
+fun FolderDirectoryItem(
+    folder: CustomFolderEntity,
+    count: Int,
+    modifier: Modifier = Modifier,
+    recentItems: List<SavedItem> = emptyList(),
+    onClick: () -> Unit,
+    onCustomize: () -> Unit
+) {
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isDark = com.example.ui.theme.LocalIsDarkTheme.current
+    val themeColor = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, isDark)
+    val containerColor = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerLowest
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier
+            .height(78.dp)
+            .bounceClick(interactionSource)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                MiniLayeredFolderBadge(
+                    iconResId = getFolderIconRes(folder.iconName),
+                    accentColor = themeColor,
+                    recentItems = recentItems
+                )
+
+                Spacer(modifier = Modifier.width(14.dp))
 
                 Column {
                     Text(
                         text = folder.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = themeColor.copy(alpha = 0.8f)
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -831,207 +830,11 @@ fun FolderDirectoryItem(
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_settings),
+                    painter = painterResource(id = R.drawable.ic_custom_more_vert),
                     contentDescription = stringResource(R.string.folders_screen_a11y_customize),
-                    tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f),
-                    modifier = Modifier.size(26.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.size(20.dp)
                 )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun FolderContentsBrowser(
-    folderName: String,
-    viewModel: CobaltViewModel,
-    onBack: () -> Unit,
-    hazeState: HazeState,
-    onItemClick: ((SavedItem) -> Unit)? = null,
-    sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
-    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
-    hasBottomBar: Boolean = false
-) {
-    val items by viewModel.allItems.collectAsState()
-    val context = LocalContext.current
-    val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
-    val detailFabBottomOffset by animateDpAsState(
-        targetValue = if (hasBottomBar && useMaterialNavBar) 80.dp else 0.dp,
-        label = "folderDetailFabBottomOffset"
-    )
-
-    val detailHazeState = remember { HazeState() }
-    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val blurRadius by viewModel.blurRadius.collectAsState()
-    val blurOpacity by viewModel.blurOpacity.collectAsState()
-
-    val systemCategory = remember(folderName) {
-        SavedItemType.entries.find { it.displayName == folderName }
-    }
-
-    // Filter items matching current browsing folder (either custom tag or system type)
-    val folderItems = remember(items, folderName) {
-        val isItemArchived: (SavedItem) -> Boolean = { it.isArchived }
-        if (systemCategory != null) {
-            items.filter { it.type == systemCategory && !isItemArchived(it) }
-        } else {
-            if (folderName == "Archive") {
-                items.filter { isItemArchived(it) }
-            } else {
-                items.filter { it.folders.contains(folderName) && !isItemArchived(it) }
-            }
-        }
-    }
-
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = when {
-                                systemCategory != null -> stringResource(systemCategory.labelResource)
-                                folderName == "Archive" -> stringResource(R.string.folders_archive_title)
-                                else -> folderName
-                            },
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = pluralStringResource(R.plurals.folders_item_count, folderItems.size, folderItems.size),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = stringResource(R.string.common_back),
-
-                            )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                scrollBehavior = scrollBehavior
-            )
-        },
-        floatingActionButton = {
-            val targetType = systemCategory ?: SavedItemType.TEXT
-            val fabColor = targetType.categoryColor
-
-            val blurSettings = LocalCobaltBlurSettings.current
-            val useBlurDetail = rememberCobaltBlurEnabled(blurSettings)
-            val detailFabModifier = Modifier
-                .size(56.dp)
-                .cobaltBlurSurface(
-                    hazeState = detailHazeState,
-                    shape = CircleShape,
-                    role = CobaltBlurSurfaceRole.CHROME,
-                    surfaceColor = fabColor,
-                    settings = blurSettings,
-                    enabled = useBlurDetail
-                )
-
-            val detailInteractionSource = remember { MutableInteractionSource() }
-            Box(modifier = Modifier.padding(bottom = detailFabBottomOffset)) {
-                FloatingActionButton(
-                    onClick = {
-                        if (systemCategory != null) {
-                            viewModel.startManualCapture(systemCategory, listOf(folderName))
-                        } else {
-                            viewModel.startManualCapture(SavedItemType.TEXT, listOf(folderName))
-                        }
-                    },
-                    shape = CircleShape,
-                    interactionSource = detailInteractionSource,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp,
-                        focusedElevation = 0.dp,
-                        hoveredElevation = 0.dp
-                    ),
-                    containerColor = if (useBlurDetail) Color.Transparent else fabColor.copy(alpha = 0.92f),
-                    contentColor = MaterialTheme.colorScheme.background,
-                    modifier = detailFabModifier
-                        .bounceClick(detailInteractionSource)
-                        .clip(CircleShape)
-                ) {
-                    val iconRes = when (targetType) {
-                        SavedItemType.LINK -> R.drawable.ic_custom_link
-                        SavedItemType.IMAGE -> R.drawable.ic_custom_image
-                        SavedItemType.VIDEO -> R.drawable.ic_custom_video
-                        SavedItemType.TEXT -> R.drawable.ic_custom_text
-                        SavedItemType.CODE -> R.drawable.ic_custom_code
-                        SavedItemType.AUDIO -> R.drawable.ic_custom_voice
-                        SavedItemType.MEDIA -> R.drawable.ic_custom_movie
-                    }
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = stringResource(R.string.folders_screen_a11y_capture),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .cobaltHazeSource(state = detailHazeState)) {
-            if (folderItems.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                        com.example.ui.components.ExpressiveEmptyStateBadge(
-                            iconRes = R.drawable.ic_custom_folder,
-                            polygon = MaterialShapes.Clover4Leaf,
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.folders_screen_this_folder_is_empty),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.folders_screen_save_links_or_files_then_assign_them_to_this_folder_to),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 100.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(folderItems, key = { it.id }) { item ->
-                        FolderBrowseItemRow(
-                            item = item,
-                            viewModel = viewModel,
-                            onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
-                            modifier = Modifier.animateItem(),
-                            sharedTransitionScope = sharedTransitionScope,
-                            animatedVisibilityScope = animatedVisibilityScope
-                        )
-                    }
-                }
             }
         }
     }
@@ -1045,7 +848,10 @@ fun FolderBrowseItemRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
-    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null
+    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
+    onQuickRestore: (() -> Unit)? = null,
+    quickRestoreTint: Color = MaterialTheme.colorScheme.primary,
+    subtitleOverride: String? = null
 ) {
     val context = LocalContext.current
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
@@ -1165,21 +971,52 @@ fun FolderBrowseItemRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        val rawDesc = if (item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO || item.type == SavedItemType.AUDIO) {
-                            item.extractedText?.trim() ?: ""
-                        } else {
-                            item.linkDescription?.trim() ?: item.content.trim()
-                        }
-                        val cDesc = ItemTitleResolver.getDisplaySafeDescription(rawDesc, item.type)
-                        if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
+                        if (!subtitleOverride.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = cDesc,
+                                text = subtitleOverride,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        } else {
+                            val rawDesc = if (item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO || item.type == SavedItemType.AUDIO) {
+                                item.extractedText?.trim() ?: ""
+                            } else {
+                                item.linkDescription?.trim() ?: item.content.trim()
+                            }
+                            val cDesc = ItemTitleResolver.getDisplaySafeDescription(rawDesc, item.type)
+                            if (cDesc.isNotBlank() && cDesc.lowercase() != item.displayTitle(context).trim().lowercase()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = cDesc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    if (onQuickRestore != null) {
+                        Surface(
+                            onClick = onQuickRestore,
+                            shape = RoundedCornerShape(10.dp),
+                            color = quickRestoreTint.copy(alpha = if (isDark) 0.22f else 0.14f),
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_unarchive),
+                                    contentDescription = stringResource(R.string.archive_restore_action),
+                                    tint = if (isDark) androidx.compose.ui.graphics.lerp(quickRestoreTint, Color.White, 0.45f) else quickRestoreTint,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
 
@@ -1712,7 +1549,7 @@ fun FolderCustomizerDialog(
             }
         },
         onDelete = { showDeleteConfirm = true },
-        useBlur = DevicePerformance.isDeviceCapableOfBlur(LocalContext.current) && LocalCobaltBlurSettings.current.enabled,
+        useBlur = rememberCobaltBlurEnabled(),
         hazeState = hazeState,
         existingFolderNames = customFolders
     )
