@@ -9,7 +9,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.hanan_bhatti.cobalt"
-            android:targetClass="com.example.OcrCaptureActivity" />
+            android:targetClass="com.hanan_bhatti.cobalt.OcrCaptureActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="quick_note"
@@ -18,8 +18,8 @@
         android:shortcutShortLabel="@string/shortcut_quick_note_short"
         android:shortcutLongLabel="@string/shortcut_quick_note_long">
         <intent
-            android:action="com.example.ACTION_QUICK_TEXT"
+            android:action="com.hanan_bhatti.cobalt.ACTION_QUICK_TEXT"
             android:targetPackage="com.hanan_bhatti.cobalt"
-            android:targetClass="com.example.MainActivity" />
+            android:targetClass="com.hanan_bhatti.cobalt.MainActivity" />
     </shortcut>
 </shortcuts>

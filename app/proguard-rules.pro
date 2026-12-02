@@ -24,11 +24,11 @@
 #-renamesourcefileattribute SourceFile
 
 # Keep Room and serialized integration models
--keep class com.example.data.model.** { *; }
--keep class com.example.data.local.** { *; }
+-keep class com.hanan_bhatti.cobalt.data.model.** { *; }
+-keep class com.hanan_bhatti.cobalt.data.local.** { *; }
 
 # Keep Glance App Widget components
--keep class com.example.widget.** { *; }
+-keep class com.hanan_bhatti.cobalt.widget.** { *; }
 -keep class androidx.glance.** { *; }
 
 # General keep rules for Coroutines / Moshi just in case
@@ -44,7 +44,7 @@
 
 
 # WorkManager persists this class name in its durable link-metadata queue.
--keep class com.example.links.LinkPreviewWorker {
+-keep class com.hanan_bhatti.cobalt.links.LinkPreviewWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 

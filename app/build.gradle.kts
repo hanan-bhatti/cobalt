@@ -20,7 +20,7 @@ fun signingSetting(name: String): String? =
     ?: localSigningProperties.getProperty(name)?.takeIf { it.isNotBlank() }
 
 android {
-  namespace = "com.example"
+  namespace = "com.hanan_bhatti.cobalt"
   compileSdk = 37
 
   defaultConfig {

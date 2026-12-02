@@ -160,7 +160,7 @@ class Baseline:
         self.adb('push', str(path), remote, timeout=90)
         start = time.perf_counter()
         launch = self.adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
-                          '-t', 'text/markdown', '-d', uri, '-f', '1', '-n', f'{PACKAGE}/com.example.QuickShareActivity')
+                          '-t', 'text/markdown', '-d', uri, '-f', '1', '-n', f'{PACKAGE}/com.hanan_bhatti.cobalt.QuickShareActivity')
         launch_time = re.search(r'TotalTime:\s*(\d+)', launch)
         found = None
         while time.perf_counter() - start < (12 if refused else 120):

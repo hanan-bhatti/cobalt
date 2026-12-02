@@ -55,7 +55,7 @@ def main():
     cleared = adb('shell', 'pm', 'clear', PACKAGE).decode().strip()
     if cleared != 'Success':
         raise RuntimeError(f'Reset failed: {cleared}')
-    adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/com.example.MainActivity')
+    adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/com.hanan_bhatti.cobalt.MainActivity')
     baseline = Baseline(args.serial)
     ready = False
     for _ in range(30):

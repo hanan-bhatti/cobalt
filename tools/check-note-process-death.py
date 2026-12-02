@@ -12,7 +12,7 @@ args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 adb = ['adb', '-s', args.serial]
 runner = 'com.hanan_bhatti.cobalt.debug.test/androidx.test.runner.AndroidJUnitRunner'
-fixture = 'com.example.notes.NoteSharedStorageDeviceTest'
+fixture = 'com.hanan_bhatti.cobalt.notes.NoteSharedStorageDeviceTest'
 for phase in ('live', 'shared'):
     with (args.out / f'process-death-{phase}-stage.log').open('w') as log:
         process = subprocess.Popen(adb + ['shell', 'am', 'instrument', '-w', '-r', '-e', 'class', fixture + '#stageRealProcessDeath', '-e', 'crashPhase', phase, runner], stdout=log, stderr=subprocess.STDOUT)

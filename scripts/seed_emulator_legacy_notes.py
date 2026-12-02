@@ -57,7 +57,7 @@ def main():
     assert data['count'] == 60
     assert min(n['bytes'] for n in data['notes']) == 1000
     assert max(n['bytes'] for n in data['notes']) == 2000000
-    launch = b'' if args.no_launch else adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/com.example.MainActivity')
+    launch = b'' if args.no_launch else adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/com.hanan_bhatti.cobalt.MainActivity')
     print(result.decode().strip())
     print(json.dumps(dict(backup=str(backup), manifest=str(folder/'manifest.json'),
                          launch=launch.decode().strip(), schema_upgrade_test=False)))
