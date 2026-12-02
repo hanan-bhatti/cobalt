@@ -427,6 +427,13 @@ class MainActivity : ComponentActivity() {
                 val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
                 val useBlur = rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
                 val density = LocalDensity.current.density
+                val isSelectionMode by viewModel.isSelectionMode.collectAsState()
+                val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+                val compactFabMenu = configuration.screenHeightDp < 340 || configuration.screenWidthDp < 300
+                var isFabExpanded by remember(currentRoute, isSelectionMode, activeCaptureItem?.id, activeDetailItem?.id, compactFabMenu) {
+                    mutableStateOf(false)
+                }
+                val blurForRadialFab = isFabExpanded && !compactFabMenu && blurSettings.dialogBackdropBlurEnabled
 
                 LaunchedEffect(activeCaptureItem?.id) { viewModel.dismissUndoForNavigation() }
 
@@ -459,12 +466,16 @@ class MainActivity : ComponentActivity() {
                                             scaleY = scale
                                             clip = true
                                             shape = RoundedCornerShape((activeFraction * 28f).dp)
-                                            if (useBlur && performanceProfile.allowAnimatedScreenBlur) {
-                                                val maxRadiusPx = (performanceProfile.maxBlurRadiusDp * 2).coerceIn(20, 80).toFloat()
-                                                val radiusPx = (activeFraction * 24f * density).coerceAtMost(maxRadiusPx)
-                                                if (radiusPx > 0.5f) {
-                                                    renderEffect = blurEffectCache.get(radiusPx)
-                                                }
+                                        }
+                                        if (useBlur && (blurForRadialFab || performanceProfile.allowAnimatedScreenBlur)) {
+                                            val maxRadiusPx = (performanceProfile.maxBlurRadiusDp * 2).coerceIn(20, 80).toFloat()
+                                            val radiusPx = if (blurForRadialFab) {
+                                                (blurSettings.blurRadiusDp * 2).coerceIn(20, 80).toFloat().coerceAtMost(maxRadiusPx)
+                                            } else {
+                                                (activeFraction * 24f * density).coerceAtMost(maxRadiusPx)
+                                            }
+                                            if (radiusPx > 0.5f) {
+                                                renderEffect = blurEffectCache.get(radiusPx)
                                             }
                                         }
                                     }
@@ -1124,7 +1135,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                             ) {
-                                Box(
+                                if (!isFabExpanded) Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
                                         .fillMaxWidth()
@@ -1156,7 +1167,13 @@ class MainActivity : ComponentActivity() {
 
                                 val routesWithExpandingFab = listOf("home", "search", "profile")
                                 if (currentRoute in routesWithExpandingFab) {
-                                    com.example.ui.components.GlobalExpandingFab(viewModel = viewModel, hazeState = hazeState)
+                                    com.example.ui.components.GlobalExpandingFab(
+                                        viewModel = viewModel,
+                                        hazeState = hazeState,
+                                        compactMenu = compactFabMenu,
+                                        isFabExpanded = isFabExpanded,
+                                        onFabExpandedChange = { isFabExpanded = it }
+                                    )
                                 }
                             }
                             com.example.ui.components.MediaSearchBottomSheet(viewModel = viewModel)

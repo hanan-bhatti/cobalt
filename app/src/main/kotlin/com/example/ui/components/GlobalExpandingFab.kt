@@ -29,9 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.MutableTransitionState
 import com.example.ui.screens.MarkdownAccessoryToolbar
 import com.example.ui.screens.MarkdownVisualTransformation
@@ -66,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -100,8 +96,13 @@ data class RadialMenuItem(
 
 @OptIn(ExperimentalHazeApi::class)
 @Composable
-fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
-    var isFabExpanded by remember { mutableStateOf(false) }
+fun GlobalExpandingFab(
+    viewModel: CobaltViewModel,
+    hazeState: HazeState,
+    compactMenu: Boolean,
+    isFabExpanded: Boolean,
+    onFabExpandedChange: (Boolean) -> Unit
+) {
     var showAddFolderDialog by remember { mutableStateOf(false) }
     var showQuickNoteOverlay by remember { mutableStateOf(false) }
     var userHasEditedInSession by remember(showQuickNoteOverlay) { mutableStateOf(false) }
@@ -136,8 +137,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     var showMoreActions by remember { mutableStateOf(false) }
     val imageAction = rememberFabImageAction(viewModel, hazeState = hazeState, useBlur = useBlur)
-    val compactMenu = LocalConfiguration.current.screenHeightDp < 340 || LocalConfiguration.current.screenWidthDp < 300
-    BackHandler(enabled = isFabExpanded) { isFabExpanded = false }
+    BackHandler(enabled = isFabExpanded) { onFabExpandedChange(false) }
     val items = listOf(
         RadialMenuItem(R.drawable.ic_custom_edit, androidx.compose.ui.res.stringResource(com.example.R.string.dock_action_note), CategoryText.toThemeColor(isDark)) { showQuickNoteOverlay = true },
         RadialMenuItem(R.drawable.ic_custom_link, androidx.compose.ui.res.stringResource(com.example.R.string.dock_action_link), CategoryLink.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.LINK) },
@@ -152,7 +152,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         RadialMenuItem(R.drawable.ic_custom_video, androidx.compose.ui.res.stringResource(com.example.R.string.capture_category_video), CategoryVideo.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.VIDEO) },
         RadialMenuItem(R.drawable.ic_custom_code, androidx.compose.ui.res.stringResource(com.example.R.string.settings_category_code), CategoryCode.toThemeColor(isDark)) { viewModel.startManualCapture(SavedItemType.CODE) }
     ), onDismiss = { showMoreActions = false }, hazeState = hazeState, useBlur = useBlur)
-    if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { isFabExpanded = false }, hazeState = hazeState, useBlur = useBlur)
+    if (compactMenu && isFabExpanded) FabActionSheet(stringResource(R.string.fab_copy_add), items, onDismiss = { onFabExpandedChange(false) }, hazeState = hazeState, useBlur = useBlur)
     val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
     val bottomPadding = navInsets.asPaddingValues().calculateBottomPadding()
     val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
@@ -165,85 +165,47 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         enabled = useBlur
     )
     val fabFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-
     Box(modifier = Modifier.fillMaxSize()) {
-        if (!isFabExpanded || compactMenu) {
+        if (isFabExpanded && !compactMenu) {
+            val scrimColor = if (useBlur && blurSettings.dialogBackdropBlurEnabled) {
+                val scrimBase = if (isDark) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+                val scrimAlpha = if (isDark) {
+                    (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+                } else {
+                    (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+                }
+                scrimBase.copy(alpha = scrimAlpha)
+            } else {
+                cobaltBackdropFallbackColor(isDark)
+            }
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = bottomPadding)
-                    .padding(bottom = fabBottomMargin, end = 16.dp)
-            ) {
-                if (compactMenu) FloatingActionButton(onClick = { isFabExpanded = true }, modifier = baseFabModifier.testTag("fab_expand")) {
-                    Icon(painterResource(R.drawable.ic_custom_plus), stringResource(R.string.fab_copy_add_options))
-                } else GestureRadialFab(
-                    items = items,
-                    isExpanded = false,
-                    onToggleExpand = { isFabExpanded = it },
-                    fabBaseModifier = baseFabModifier,
-                    fabContainerColor = if (useBlur) Color.Transparent else fabFallbackColor,
-                    fabContentColor = MaterialTheme.colorScheme.onSurface,
-                    mainIconResId = R.drawable.ic_custom_plus
-                )
-            }
+                    .fillMaxSize()
+                    .background(scrimColor)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onFabExpandedChange(false) }
+            )
         }
-    }
 
-    if (isFabExpanded && !compactMenu) {
-        Dialog(
-            onDismissRequest = { isFabExpanded = false },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = bottomPadding)
+                .padding(bottom = fabBottomMargin, end = 16.dp)
         ) {
-            val perfProfile = LocalPerformanceProfile.current
-            val useRadialWindowBlur = useBlur && perfProfile.windowBlurAllowed && blurSettings.dialogBackdropBlurEnabled
-            ApplyCobaltDialogWindowBlur(
-                enabled = useRadialWindowBlur,
-                settings = blurSettings,
-                clearDimBehind = true
+            if (compactMenu) FloatingActionButton(onClick = { onFabExpandedChange(true) }, modifier = baseFabModifier.testTag("fab_expand")) {
+                Icon(painterResource(R.drawable.ic_custom_plus), stringResource(R.string.fab_copy_add_options))
+            } else GestureRadialFab(
+                items = items,
+                isExpanded = isFabExpanded,
+                onToggleExpand = onFabExpandedChange,
+                fabBaseModifier = baseFabModifier,
+                fabContainerColor = if (useBlur) Color.Transparent else fabFallbackColor,
+                fabContentColor = MaterialTheme.colorScheme.onSurface,
+                mainIconResId = R.drawable.ic_custom_plus
             )
-            val isDarkTheme = LocalIsDarkTheme.current
-            val scrimColor = if (useRadialWindowBlur) {
-                val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
-                val scrimAlpha = if (isDarkTheme) (blurSettings.tintStrength * 0.85f).coerceIn(0.24f, 0.52f)
-                else (blurSettings.tintStrength * 0.55f).coerceIn(0.14f, 0.36f)
-                scrimSurface.copy(alpha = scrimAlpha)
-            } else {
-                cobaltBackdropFallbackColor(isDarkTheme)
-            }
-            Box(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(scrimColor)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            isFabExpanded = false
-                        }
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = bottomPadding)
-                        .padding(bottom = fabBottomMargin, end = 16.dp)
-                ) {
-                    GestureRadialFab(
-                        items = items,
-                        isExpanded = true,
-                        onToggleExpand = { isFabExpanded = it },
-                        fabBaseModifier = Modifier
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
-                        fabContainerColor = Color.Transparent,
-                        fabContentColor = MaterialTheme.colorScheme.onSurface,
-                        mainIconResId = R.drawable.ic_custom_plus
-                    )
-                }
-            }
         }
     }
 
@@ -760,308 +722,249 @@ fun QuickNoteBottomSheet(
     }
 
     if (transitionState.currentState || transitionState.targetState || !transitionState.isIdle) {
-        Dialog(
-            onDismissRequest = { onDismiss() },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
+        CobaltBlurredSheetDialog(
+            onDismiss = {
+                onDismiss()
+                focusManager.clearFocus()
+            },
+            hazeState = hazeState.takeIf { useBlur },
+            visibilityState = transitionState
         ) {
             CobaltSelectionMenuHost {
-            AnimatedVisibility(
-                visibleState = transitionState,
-                enter = fadeIn(tween(150)),
-                exit = fadeOut(tween(100)),
-                modifier = Modifier.fillMaxSize()
-            ) {
                 val imePadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-                val navPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                val bottomInsetPadding = maxOf(imePadding, navPadding)
-
-                Box(modifier = Modifier.fillMaxSize()) {
-                    val blurSettings = LocalCobaltBlurSettings.current
-                    val isDarkOverlay = LocalIsDarkTheme.current
-                    val scrimSurface = if (isDarkOverlay) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
-                    val scrimTint = if (isDarkOverlay) {
-                        (blurSettings.tintStrength * 0.95f).coerceIn(0.20f, 0.55f)
-                    } else {
-                        (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
-                    }
-                    val scrimModifier = if (useBlur) {
-                        Modifier
-                            .fillMaxSize()
-                            .cobaltHazeEffect(
-                                hazeState = hazeState,
-                                surfaceColor = scrimSurface,
-                                settings = blurSettings,
-                                isScrim = true,
-                                tintAlphaOverride = scrimTint
-                            )
-                    } else {
-                        Modifier
-                            .fillMaxSize()
-                            .background(scrimSurface.copy(alpha = if (isDarkOverlay) 0.55f else 0.68f))
-                    }
-
-                    // Scrim
-                    Box(
-                        modifier = scrimModifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Header: Action row (Cancel & Save)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
                             onClick = {
-                                onDismiss()
+                                onCancel()
                                 focusManager.clearFocus()
                             }
-                        )
+                        ) {
+                            Text(
+                                stringResource(R.string.common_cancel),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.global_expanding_fab_quick_note), style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            onContinueInEditor?.let { continueEditing ->
+                                IconButton(onClick = continueEditing, enabled = !isSaving, modifier = Modifier.size(36.dp)) {
+                                    Icon(painterResource(R.drawable.ic_custom_link_external),
+                                        stringResource(R.string.fab_copy_save_continue), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                onSave()
+                                focusManager.clearFocus()
+                            },
+                            enabled = !isSaving && (captureContent.isNotBlank() || savedDraftPreview != null || hasPendingDraft),
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            if (isSaving) {
+                                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                CircularWavyProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text(
+                                    stringResource(R.string.global_expanding_fab_save),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
-                    // Stable Bottom Sheet Surface - completely free of jittery slide animations
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 6.dp,
+                    // Content area: Title, Divider, and Markdown Body (Adaptive height, no void gaps)
+                    Column(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .padding(bottom = bottomInsetPadding)
+                            .heightIn(max = 240.dp)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            // Header: Action row (Cancel & Save)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TextButton(
-                                    onClick = {
-                                        onCancel()
-                                        focusManager.clearFocus()
-                                    }
-                                ) {
-                                    Text(
-                                        stringResource(R.string.common_cancel),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(R.string.global_expanding_fab_quick_note), style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    onContinueInEditor?.let { continueEditing ->
-                                        IconButton(onClick = continueEditing, enabled = !isSaving, modifier = Modifier.size(36.dp)) {
-                                            Icon(painterResource(R.drawable.ic_custom_link_external),
-                                                stringResource(R.string.fab_copy_save_continue), modifier = Modifier.size(18.dp))
-                                        }
-                                    }
-                                }
-
-                                Button(
-                                    onClick = {
-                                        onSave()
-                                        focusManager.clearFocus()
-                                    },
-                                    enabled = !isSaving && (captureContent.isNotBlank() || savedDraftPreview != null || hasPendingDraft),
-                                    shape = RoundedCornerShape(16.dp),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    if (isSaving) {
-                                        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                                        CircularWavyProgressIndicator(
-                                            modifier = Modifier.size(16.dp),
-                                            color = MaterialTheme.colorScheme.onPrimary
-                                        )
-                                    } else {
+                        // 1. Clean Title Input (Borderless, 200-char limit)
+                        val maxTitleChars = 200
+                        CompositionLocalProvider(LocalLayoutDirection provides resolveInputLayoutDirection(captureTitle)) {
+                            BasicTextField(
+                                value = captureTitle,
+                                onValueChange = { incoming ->
+                                    val clamped = clampWithCharLimit(captureTitle, incoming, maxTitleChars)
+                                    if (clamped != captureTitle) onTitleChange(clamped)
+                                },
+                                enabled = !isSaving,
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.headlineMedium.copy(
+                                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                keyboardActions = KeyboardActions(
+                                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                decorationBox = { innerTextField ->
+                                    if (captureTitle.isEmpty()) {
                                         Text(
-                                            stringResource(R.string.global_expanding_fab_save),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold
+                                            text = stringResource(R.string.global_expanding_fab_title),
+                                            style = MaterialTheme.typography.headlineMedium.copy(
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         )
                                     }
-                                }
-                            }
-
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            // Content area: Title, Divider, and Markdown Body (Adaptive height, no void gaps)
-                            Column(
+                                    innerTextField()
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 240.dp)
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                            ) {
-                                // 1. Clean Title Input (Borderless, 200-char limit)
-                                val maxTitleChars = 200
-                                CompositionLocalProvider(LocalLayoutDirection provides resolveInputLayoutDirection(captureTitle)) {
-                                    BasicTextField(
-                                        value = captureTitle,
-                                        onValueChange = { incoming ->
-                                            val clamped = clampWithCharLimit(captureTitle, incoming, maxTitleChars)
-                                            if (clamped != captureTitle) onTitleChange(clamped)
-                                        },
-                                        enabled = !isSaving,
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.headlineMedium.copy(
-                                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                        keyboardActions = KeyboardActions(
-                                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                                        ),
-                                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                        decorationBox = { innerTextField ->
-                                            if (captureTitle.isEmpty()) {
-                                                Text(
-                                                    text = stringResource(R.string.global_expanding_fab_title),
-                                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                )
-                                            }
-                                            innerTextField()
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .focusRequester(titleFocusRequester)
-                                            .testTag("quick_note_title")
-                                    )
-                                }
+                                    .focusRequester(titleFocusRequester)
+                                    .testTag("quick_note_title")
+                            )
+                        }
 
-                                Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                                // 2. Clean Horizontal Line
-                                HorizontalDivider(
-                                    thickness = 0.75.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                        // 2. Clean Horizontal Line
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
-                                CharacterLimitSubscript(
-                                    text = captureTitle,
-                                    maxLength = maxTitleChars
-                                )
+                        CharacterLimitSubscript(
+                            text = captureTitle,
+                            maxLength = maxTitleChars
+                        )
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                                // 3. Body Input (Borderless or Markdown Preview)
-                                draftError?.let {
-                                    Text(it, color = MaterialTheme.colorScheme.error)
-                                    TextButton(onClick = onRetryDraft) { Text(stringResource(R.string.global_expanding_fab_retry_loading_draft)) }
-                                }
-                                if (savedDraftPreview != null) {
-                                    Text(if (locallyEdited) stringResource(R.string.fab_copy_pasted_saved) else stringResource(R.string.fab_copy_resume_hint))
-                                    Text(savedDraftPreview, maxLines = 3)
-                                    TextButton(onClick = onContinueInEditor ?: onRestoreDraft, enabled = !isSaving) {
-                                        Text(if (locallyEdited) stringResource(R.string.fab_copy_continue_editing) else stringResource(R.string.fab_copy_resume))
-                                    }
-                                } else if (!isPreviewMode) {
-                                    val fabBodyStyle = com.example.ui.theme.LocalCobaltTypography.current.body
-                                    CobaltSelectionFormattingScope(contentValue, { updated ->
-                                        if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
-                                        submitContent(updated.text)
-                                    }) {
-                                    BasicTextField(
-                                        value = contentValue,
-                                        enabled = !isSaving,
-                                        onValueChange = { incoming ->
-                                            val updated = com.example.notes.MarkdownListEditing.adapt(contentValue, incoming)
-                                            if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
-                                            submitContent(updated.text)
-                                        },
-                                        textStyle = fabBodyStyle.copy(
-                                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                        visualTransformation = MarkdownVisualTransformation(),
-                                        decorationBox = { innerTextField ->
-                                            if (contentValue.text.isEmpty()) {
-                                                Text(
-                                                    text = stringResource(R.string.global_expanding_fab_start_typing_thoughts_in_markdown),
-                                                    style = fabBodyStyle.copy(
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                                    )
-                                                )
-                                            }
-                                            innerTextField()
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = 70.dp)
-                                            .testTag("quick_note_body")
-                                    )
-                                    }
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = 70.dp)
-                                            .padding(vertical = 4.dp)
-                                    ) {
-                                        if (contentValue.text.isBlank()) {
-                                            Text(
-                                                text = stringResource(R.string.global_expanding_fab_nothing_to_preview_yet_start_typing_in_edit_mode),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                            )
-                                        } else {
-                                            MarkdownText(
-                                                markdown = contentValue.text,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                onMarkdownChange = { updated ->
-                                                    contentValue = TextFieldValue(text = updated, selection = TextRange(updated.length))
-                                                    submitContent(updated)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
+                        // 3. Body Input (Borderless or Markdown Preview)
+                        draftError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = onRetryDraft) { Text(stringResource(R.string.global_expanding_fab_retry_loading_draft)) }
+                        }
+                        if (savedDraftPreview != null) {
+                            Text(if (locallyEdited) stringResource(R.string.fab_copy_pasted_saved) else stringResource(R.string.fab_copy_resume_hint))
+                            Text(savedDraftPreview, maxLines = 3)
+                            TextButton(onClick = onContinueInEditor ?: onRestoreDraft, enabled = !isSaving) {
+                                Text(if (locallyEdited) stringResource(R.string.fab_copy_continue_editing) else stringResource(R.string.fab_copy_resume))
                             }
-
-                            // 4. Markdown Accessory Toolbar Pinned Above Keyboard
-                            if (!isSaving && savedDraftPreview == null && (imePadding > 0.dp || isPreviewMode)) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        HorizontalDivider(
-                                            thickness = 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        MarkdownAccessoryToolbar(
-                                            textFieldValue = contentValue,
-                                            onApplyFormat = { updated ->
-                                                if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
-                                                submitContent(updated.text)
-                                            },
-                                            isPreviewMode = isPreviewMode,
-                                            onTogglePreview = { isPreviewMode = !isPreviewMode },
-                                            modifier = Modifier.fillMaxWidth()
+                        } else if (!isPreviewMode) {
+                            val fabBodyStyle = com.example.ui.theme.LocalCobaltTypography.current.body
+                            CobaltSelectionFormattingScope(contentValue, { updated ->
+                                if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
+                                submitContent(updated.text)
+                            }) {
+                            BasicTextField(
+                                value = contentValue,
+                                enabled = !isSaving,
+                                onValueChange = { incoming ->
+                                    val updated = com.example.notes.MarkdownListEditing.adapt(contentValue, incoming)
+                                    if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
+                                    submitContent(updated.text)
+                                },
+                                textStyle = fabBodyStyle.copy(
+                                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                ),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                visualTransformation = MarkdownVisualTransformation(),
+                                decorationBox = { innerTextField ->
+                                    if (contentValue.text.isEmpty()) {
+                                        Text(
+                                            text = stringResource(R.string.global_expanding_fab_start_typing_thoughts_in_markdown),
+                                            style = fabBodyStyle.copy(
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                            )
                                         )
                                     }
+                                    innerTextField()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 70.dp)
+                                    .testTag("quick_note_body")
+                            )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 70.dp)
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                if (contentValue.text.isBlank()) {
+                                    Text(
+                                        text = stringResource(R.string.global_expanding_fab_nothing_to_preview_yet_start_typing_in_edit_mode),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    )
+                                } else {
+                                    MarkdownText(
+                                        markdown = contentValue.text,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        onMarkdownChange = { updated ->
+                                            contentValue = TextFieldValue(text = updated, selection = TextRange(updated.length))
+                                            submitContent(updated)
+                                        }
+                                    )
                                 }
                             }
                         }
                     }
+
+                    // 4. Markdown Accessory Toolbar Pinned Above Keyboard
+                    if (!isSaving && savedDraftPreview == null && (imePadding > 0.dp || isPreviewMode)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                MarkdownAccessoryToolbar(
+                                    textFieldValue = contentValue,
+                                    onApplyFormat = { updated ->
+                                        if (!com.example.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
+                                        submitContent(updated.text)
+                                    },
+                                    isPreviewMode = isPreviewMode,
+                                    onTogglePreview = { isPreviewMode = !isPreviewMode },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
                 }
-            }
             }
         }
     }
