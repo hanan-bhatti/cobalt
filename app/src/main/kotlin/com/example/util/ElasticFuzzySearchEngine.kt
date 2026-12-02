@@ -19,17 +19,21 @@
 package com.example.util
 
 import com.example.data.model.SavedItem
+import java.text.Normalizer
+import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * An on-device algorithmic search engine inspired by Elasticsearch / Lucene.
+ * Unified on-device algorithmic search engine inspired by Elasticsearch / Lucene.
  * Features:
  * - Dynamic BM25-style field scoring across title, content, OCR/transcription, metadata, and folders.
- * - Typo-tolerant fuzzy matching with Damerau-Levenshtein distance (e.g. "moblie" -> "mobile").
- * - Character bigram Dice-Sorensen similarity for morphological tolerance.
- * - Zero hardcoded synonym or dictionary tables; 100% algorithmic and adaptive.
+ * - Accent/diacritic folding, CamelCase + letter/digit boundary splitting, and lightweight stemming.
+ * - Abbreviation/subsequence matching (e.g. "lb 03" -> "lab 03", "msg" -> "message").
+ * - Numeric normalization ("03" <-> "3") and symbol query fallback ("C++", "C#").
+ * - Typo-tolerant Damerau-Levenshtein & bigram Dice-Sorensen similarity.
+ * - Soft multi-term partial matching with strong full-match conjunction boost.
  */
 object ElasticFuzzySearchEngine {
 
@@ -42,6 +46,9 @@ object ElasticFuzzySearchEngine {
 
     private val WORD_SPLIT_REGEX = Regex("[^\\p{L}\\p{Nd}]+")
     private val CAMEL_SPLIT_REGEX = Regex("(?<=[\\p{Ll}\\p{Nd}])(?=[\\p{Lu}])|(?<=[\\p{Lu}])(?=[\\p{Lu}][\\p{Ll}])")
+    private val LETTER_DIGIT_SPLIT_REGEX = Regex("(?<=\\p{L})(?=\\p{Nd})|(?<=\\p{Nd})(?=\\p{L})")
+    private val COMBINING_MARKS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val NON_ALNUM_REGEX = Regex("[^\\p{L}\\p{Nd}]")
 
     /**
      * Searches and ranks a list of items against a query string.
@@ -64,9 +71,9 @@ object ElasticFuzzySearchEngine {
 
         val textQuery = parsed.textQuery
         val queryTerms = tokenize(textQuery)
-        val hasTextTerms = queryTerms.isNotEmpty() || parsed.requiredPhrases.isNotEmpty()
+        val symbolTerms = extractSymbolTerms(textQuery)
+        val hasTextTerms = queryTerms.isNotEmpty() || symbolTerms.isNotEmpty() || parsed.requiredPhrases.isNotEmpty()
 
-        // Compute inverse document frequency (IDF) across candidate items for text queries
         val idfByTerm = if (queryTerms.size > 1 && items.size > 2) {
             computeIdfWeights(items, queryTerms)
         } else {
@@ -80,25 +87,25 @@ object ElasticFuzzySearchEngine {
             val score = if (!hasTextTerms) {
                 1.0
             } else {
-                calculateRelevanceScore(item, queryTerms, textQuery, idfByTerm)
+                calculateRelevanceScore(item, queryTerms, textQuery, idfByTerm, symbolTerms)
             }
             if (score > 0.0) item to score else null
         }.sortedWith(compareByDescending<Pair<SavedItem, Double>> { it.second }.thenByDescending { it.first.timestamp })
     }
 
-    private fun computeIdfWeights(items: List<SavedItem>, queryTerms: List<String>): Map<String, Double> {
+    fun computeIdfWeights(items: List<SavedItem>, queryTerms: List<String>): Map<String, Double> {
         val docCount = items.size.toDouble()
         val dfCounts = IntArray(queryTerms.size)
         for (item in items) {
-            val combined = "${item.title} ${item.content} ${item.preview} ${item.extractedText.orEmpty()} ${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()} ${item.folders.joinToString(" ")}"
-            val lower = combined.lowercase()
+            val combined = foldAccents(
+                "${item.title} ${item.content} ${item.preview} ${item.extractedText.orEmpty()} ${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()} ${item.folders.joinToString(" ")}"
+            ).lowercase()
             for (i in queryTerms.indices) {
-                if (lower.contains(queryTerms[i])) dfCounts[i]++
+                if (combined.contains(queryTerms[i])) dfCounts[i]++
             }
         }
         return queryTerms.indices.associate { i ->
             val df = dfCounts[i].toDouble()
-            // Smoothed BM25-style IDF clamped to >= 1.0 so rare terms boost cleanly
             val idf = ln(1.0 + (docCount - df + 0.5) / (df + 0.5)).coerceAtLeast(1.0)
             queryTerms[i] to idf
         }
@@ -106,14 +113,18 @@ object ElasticFuzzySearchEngine {
 
     private fun matchesExcluded(item: SavedItem, excludedTerms: List<String>): Boolean {
         if (excludedTerms.isEmpty()) return true
-        val haystack = "${item.title} ${item.content} ${item.preview} ${item.extractedText.orEmpty()} ${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()} ${item.folders.joinToString(" ")}"
-        return excludedTerms.none { haystack.contains(it, ignoreCase = true) }
+        val haystack = foldAccents(
+            "${item.title} ${item.content} ${item.preview} ${item.extractedText.orEmpty()} ${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()} ${item.folders.joinToString(" ")}"
+        )
+        return excludedTerms.none { haystack.contains(foldAccents(it), ignoreCase = true) }
     }
 
     private fun matchesRequiredPhrases(item: SavedItem, phrases: List<String>): Boolean {
         if (phrases.isEmpty()) return true
-        val haystack = "${item.title}\n${item.content}\n${item.preview}\n${item.extractedText.orEmpty()}\n${item.linkTitle.orEmpty()}\n${item.linkDescription.orEmpty()}\n${item.folders.joinToString(" ")}"
-        return phrases.all { haystack.contains(it, ignoreCase = true) }
+        val haystack = foldAccents(
+            "${item.title}\n${item.content}\n${item.preview}\n${item.extractedText.orEmpty()}\n${item.linkTitle.orEmpty()}\n${item.linkDescription.orEmpty()}\n${item.folders.joinToString(" ")}"
+        )
+        return phrases.all { haystack.contains(foldAccents(it), ignoreCase = true) }
     }
 
     /**
@@ -123,58 +134,88 @@ object ElasticFuzzySearchEngine {
         item: SavedItem,
         queryTerms: List<String>,
         rawQuery: String,
-        idfByTerm: Map<String, Double> = emptyMap()
+        idfByTerm: Map<String, Double> = emptyMap(),
+        symbolTerms: List<String> = extractSymbolTerms(rawQuery)
     ): Double {
-        if (queryTerms.isEmpty()) return 0.0
+        if (queryTerms.isEmpty() && symbolTerms.isEmpty()) return 0.0
 
         var totalScore = 0.0
         var matchedTermCount = 0
 
-        val titleTokens = tokenize(item.title)
-        val contentTokens = tokenize(item.content.ifBlank { item.preview })
-        val ocrTokens = tokenize(item.extractedText)
-        val metaTokens = tokenize("${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()}")
+        val foldedTitle = foldAccents(item.title)
+        val rawBody = item.content.ifBlank { item.preview }
+        val foldedBody = foldAccents(rawBody)
+        val foldedOcr = foldAccents(item.extractedText.orEmpty())
+        val foldedMeta = foldAccents("${item.linkTitle.orEmpty()} ${item.linkDescription.orEmpty()}")
+
+        val titleTokens = tokenize(foldedTitle)
+        val contentTokens = tokenize(foldedBody)
+        val ocrTokens = tokenize(foldedOcr)
+        val metaTokens = tokenize(foldedMeta)
         val folderTokens = item.folders.flatMap { tokenize(it) }
         val typeTokens = tokenize(item.type.displayName)
 
-        // Exact phrase match bonus in title or content
-        val rawLower = rawQuery.lowercase()
-        if (rawLower.length >= 4) {
-            if (item.title.contains(rawLower, ignoreCase = true)) {
+        // Exact phrase match bonus in title, body, or OCR
+        val foldedRaw = foldAccents(rawQuery).trim()
+        if (foldedRaw.length >= 2) {
+            if (foldedTitle.contains(foldedRaw, ignoreCase = true)) {
                 totalScore += 25.0
             }
-            if (item.content.contains(rawLower, ignoreCase = true) || item.preview.contains(rawLower, ignoreCase = true)) {
+            if (foldedBody.contains(foldedRaw, ignoreCase = true)) {
                 totalScore += 15.0
             }
-            if (item.extractedText?.contains(rawLower, ignoreCase = true) == true) {
+            if (foldedOcr.contains(foldedRaw, ignoreCase = true)) {
                 totalScore += 12.0
             }
+        }
+
+        // Spaceless / concatenated match (e.g. "lab 03" <-> "lab03", "todo list" <-> "todolist")
+        if (queryTerms.size >= 2) {
+            val joinedQuery = queryTerms.joinToString("")
+            if (joinedQuery.length >= 3) {
+                val compactTitle = NON_ALNUM_REGEX.replace(foldedTitle.lowercase(), "")
+                if (compactTitle.contains(joinedQuery)) {
+                    totalScore += 18.0
+                }
+            }
+        }
+
+        // Symbol-bearing query terms (e.g. "C++", "C#", ".gitignore")
+        for (sym in symbolTerms) {
+            var symMatched = false
+            if (item.title.contains(sym, ignoreCase = true)) {
+                totalScore += 30.0
+                symMatched = true
+            }
+            if (rawBody.contains(sym, ignoreCase = true)) {
+                totalScore += 18.0
+                symMatched = true
+            }
+            if (item.extractedText?.contains(sym, ignoreCase = true) == true) {
+                totalScore += 18.0
+                symMatched = true
+            }
+            if (symMatched) matchedTermCount++
         }
 
         for (qTerm in queryTerms) {
             var bestTermScore = 0.0
 
-            // 1. Title Field
             val titleScore = scoreField(titleTokens, qTerm) * TITLE_WEIGHT
             if (titleScore > bestTermScore) bestTermScore = titleScore
 
-            // 2. Folders Field
             val folderScore = scoreField(folderTokens, qTerm) * FOLDER_WEIGHT
             if (folderScore > bestTermScore) bestTermScore = folderScore
 
-            // 3. OCR / Transcription Field
             val ocrScore = scoreField(ocrTokens, qTerm) * OCR_WEIGHT
             if (ocrScore > bestTermScore) bestTermScore = ocrScore
 
-            // 4. Metadata Field
             val metaScore = scoreField(metaTokens, qTerm) * METADATA_WEIGHT
             if (metaScore > bestTermScore) bestTermScore = metaScore
 
-            // 5. Main Content Field
             val contentScore = scoreField(contentTokens, qTerm) * CONTENT_WEIGHT
             if (contentScore > bestTermScore) bestTermScore = contentScore
 
-            // 6. Type Field
             val typeScore = scoreField(typeTokens, qTerm) * TYPE_WEIGHT
             if (typeScore > bestTermScore) bestTermScore = typeScore
 
@@ -185,14 +226,150 @@ object ElasticFuzzySearchEngine {
             }
         }
 
-        // Multi-term conjunction bonus: reward documents matching all terms
-        if (queryTerms.size > 1 && matchedTermCount == queryTerms.size) {
-            totalScore *= 1.45
-        } else if (matchedTermCount == 0) {
-            return 0.0
+        val totalCriteriaCount = queryTerms.size + symbolTerms.size
+        if (matchedTermCount == 0 && totalScore <= 0.0) return 0.0
+
+        if (totalCriteriaCount > 1) {
+            if (matchedTermCount >= totalCriteriaCount) {
+                totalScore *= 1.5
+            } else {
+                // Keep partial matches (e.g. 2 of 3 words) below full matches rather than dropping them
+                val coverage = matchedTermCount.toDouble() / totalCriteriaCount.toDouble()
+                totalScore *= (0.35 + 0.45 * coverage)
+            }
         }
 
         return totalScore
+    }
+
+    /**
+     * Scores a full note body against [parsed] using the exact same fuzzy, stemming, subsequence,
+     * numeric, and symbol rules as metadata search, and extracts a contextual snippet if matched.
+     */
+    fun scoreBodyAndExtractSnippet(
+        body: String,
+        parsed: ParsedSearchQuery,
+        idfByTerm: Map<String, Double> = emptyMap()
+    ): Pair<Double, String?> {
+        if (body.isBlank() || !parsed.hasTextCriteria) return 0.0 to null
+
+        val foldedBody = foldAccents(body)
+        for (ex in parsed.excludedTerms) {
+            if (foldedBody.contains(foldAccents(ex), ignoreCase = true)) {
+                return 0.0 to null
+            }
+        }
+        for (phrase in parsed.requiredPhrases) {
+            if (!foldedBody.contains(foldAccents(phrase), ignoreCase = true)) {
+                return 0.0 to null
+            }
+        }
+
+        val textQuery = parsed.textQuery
+        val queryTerms = tokenize(textQuery)
+        val symbolTerms = extractSymbolTerms(textQuery)
+        if (queryTerms.isEmpty() && symbolTerms.isEmpty() && parsed.requiredPhrases.isEmpty()) {
+            return 0.0 to null
+        }
+
+        var score = 0.0
+        var matchedTermCount = 0
+        var bestSnippetAnchor: String? = null
+
+        val foldedRaw = foldAccents(textQuery).trim()
+        if (foldedRaw.length >= 2) {
+            val idx = foldedBody.indexOf(foldedRaw, ignoreCase = true)
+            if (idx >= 0) {
+                score += 22.0
+                bestSnippetAnchor = foldedRaw
+            }
+        }
+
+        // Symbol fallback (e.g. "C++")
+        for (sym in symbolTerms) {
+            val idx = body.indexOf(sym, ignoreCase = true)
+            if (idx >= 0) {
+                score += 20.0
+                matchedTermCount++
+                if (bestSnippetAnchor == null) bestSnippetAnchor = sym
+            }
+        }
+
+        // Spaceless check for multi-term queries (e.g. "lab 03" vs "lab03")
+        if (queryTerms.size >= 2) {
+            val joined = queryTerms.joinToString("")
+            if (joined.length >= 3) {
+                val compactBody = NON_ALNUM_REGEX.replace(foldedBody.lowercase(), "")
+                if (compactBody.contains(joined)) {
+                    score += 14.0
+                }
+            }
+        }
+
+        if (queryTerms.isNotEmpty()) {
+            val bodyTokens = tokenize(foldedBody)
+            var bestMatchedDocToken: String? = null
+            var bestSingleTermWeight = 0.0
+
+            for (qTerm in queryTerms) {
+                var bestSim = 0.0
+                var tf = 0
+                var matchedTokenForTerm: String? = null
+                for (tok in bodyTokens) {
+                    val sim = computeTokenSimilarity(tok, qTerm)
+                    if (sim > bestSim) {
+                        bestSim = sim
+                        matchedTokenForTerm = tok
+                    }
+                    if (sim >= 0.72) tf++
+                }
+                if (bestSim > 0.0) {
+                    val tfSat = if (tf > 0) (tf * 2.2) / (tf + 1.2) else 1.0
+                    val idf = idfByTerm[qTerm] ?: 1.0
+                    val termScore = bestSim * 10.0 * tfSat * CONTENT_WEIGHT * idf
+                    score += termScore
+                    matchedTermCount++
+                    if (termScore > bestSingleTermWeight && matchedTokenForTerm != null) {
+                        bestSingleTermWeight = termScore
+                        bestMatchedDocToken = matchedTokenForTerm
+                    }
+                }
+            }
+            if (bestSnippetAnchor == null) {
+                bestSnippetAnchor = bestMatchedDocToken
+            }
+        }
+
+        val totalCriteria = queryTerms.size + symbolTerms.size
+        if (matchedTermCount == 0 && score <= 0.0) return 0.0 to null
+
+        if (totalCriteria > 1) {
+            if (matchedTermCount >= totalCriteria) {
+                score *= 1.5
+            } else {
+                val coverage = matchedTermCount.toDouble() / totalCriteria.toDouble()
+                score *= (0.35 + 0.45 * coverage)
+            }
+        }
+
+        val anchor = bestSnippetAnchor ?: parsed.requiredPhrases.firstOrNull() ?: queryTerms.firstOrNull()
+        val snippet = if (anchor != null) extractWindowAroundTerm(body, anchor) else null
+        return score to snippet
+    }
+
+    private fun extractWindowAroundTerm(body: String, anchor: String, maxChars: Int = 140): String? {
+        val foldedBody = foldAccents(body)
+        val foldedAnchor = foldAccents(anchor)
+        var hit = foldedBody.indexOf(foldedAnchor, ignoreCase = true)
+        if (hit < 0) hit = 0
+        val clean = body.replace('\n', ' ')
+        if (clean.length <= maxChars) return clean.trim()
+        val start = (hit - 36).coerceAtLeast(0)
+        val end = (start + maxChars).coerceAtMost(clean.length)
+        val adjustedStart = if (end == clean.length) (end - maxChars).coerceAtLeast(0) else start
+        val prefix = if (adjustedStart > 0) "…" else ""
+        val suffix = if (end < clean.length) "…" else ""
+        return prefix + clean.substring(adjustedStart, end).trim() + suffix
     }
 
     private fun scoreField(docTokens: List<String>, qTerm: String): Double {
@@ -206,14 +383,13 @@ object ElasticFuzzySearchEngine {
             if (similarity > bestMatch) {
                 bestMatch = similarity
             }
-            if (similarity >= 0.8) {
+            if (similarity >= 0.72) {
                 termFrequency++
             }
         }
 
         if (bestMatch <= 0.0) return 0.0
 
-        // BM25-style frequency saturation: tf / (tf + 1.2)
         val tfSaturation = if (termFrequency > 0) {
             val tf = termFrequency.toDouble()
             (tf * 2.2) / (tf + 1.2)
@@ -227,28 +403,67 @@ object ElasticFuzzySearchEngine {
     /**
      * Determines the similarity between a document token and query term (0.0 to 1.0).
      */
-    private fun computeTokenSimilarity(token: String, queryTerm: String): Double {
+    internal fun computeTokenSimilarity(token: String, queryTerm: String): Double {
         if (token == queryTerm) return 1.0
+        if (queryTerm.isEmpty() || token.isEmpty()) return 0.0
 
-        // Prefix match (e.g. "mob" matches "mobile")
-        if (token.startsWith(queryTerm) && queryTerm.length >= 3) {
+        // Single-character query terms require exact token match so "a" or "3" don't fuzzily match everything
+        if (queryTerm.length == 1) {
+            // Still allow numeric zero-padding match: "3" <-> "03"
+            if (queryTerm[0].isDigit() && token.all { it.isDigit() }) {
+                val qNum = queryTerm.toLongOrNull()
+                val tNum = token.toLongOrNull()
+                if (qNum != null && qNum == tNum) return 0.95
+            }
+            return 0.0
+        }
+
+        // Numeric equivalence ("03" <-> "3", "007" <-> "7")
+        if (queryTerm.all { it.isDigit() } && token.all { it.isDigit() }) {
+            val qNum = queryTerm.toLongOrNull()
+            val tNum = token.toLongOrNull()
+            if (qNum != null && qNum == tNum) return 0.95
+        }
+
+        // Prefix match (e.g. "mob" matches "mobile", "js" matches "json")
+        if (token.startsWith(queryTerm)) {
             val ratio = queryTerm.length.toDouble() / token.length.toDouble()
             return 0.80 + (ratio * 0.15)
         }
 
-        // Substring match
-        if (token.contains(queryTerm) && queryTerm.length >= 4) {
-            return 0.70
+        // Lightweight morphological stem match (e.g. "notes" <-> "note", "running" <-> "run")
+        if (queryTerm.length >= 3 && token.length >= 3) {
+            val qStem = lightStem(queryTerm)
+            val tStem = lightStem(token)
+            if (qStem.isNotEmpty() && qStem == tStem) {
+                return 0.90
+            }
         }
 
-        // Damerau-Levenshtein Edit Distance (Handles typos e.g. "moblie" -> "mobile", "phne" -> "phone")
+        // Substring match (e.g. "auth" matches "oauth2", "nav" matches "navbar")
+        if (queryTerm.length >= 3 && token.contains(queryTerm)) {
+            return 0.72
+        }
+
+        // Abbreviation / consonant-skip subsequence match (e.g. "lb" -> "lab", "msg" -> "message")
+        if (queryTerm.length in 2..6 &&
+            token.length > queryTerm.length &&
+            token.length <= queryTerm.length * 4 &&
+            token[0] == queryTerm[0] &&
+            isSubsequence(queryTerm, token)
+        ) {
+            val ratio = queryTerm.length.toDouble() / token.length.toDouble()
+            return 0.68 + (ratio * 0.12)
+        }
+
+        // Damerau-Levenshtein Edit Distance (Handles typos & 2-char abbreviations like "lb" -> "lab")
         val maxAllowedDistance = when {
-            queryTerm.length <= 3 -> 0
-            queryTerm.length <= 6 -> 1
+            queryTerm.length == 2 -> if (token.length in 2..3 && token[0] == queryTerm[0]) 1 else 0
+            queryTerm.length <= 5 -> 1
             else -> 2
         }
 
-        if (maxAllowedDistance > 0 && Math.abs(token.length - queryTerm.length) <= maxAllowedDistance) {
+        if (maxAllowedDistance > 0 && abs(token.length - queryTerm.length) <= maxAllowedDistance) {
             val dist = damerauLevenshteinDistance(token, queryTerm, maxAllowedDistance)
             if (dist <= maxAllowedDistance) {
                 val maxLen = max(token.length, queryTerm.length).toDouble()
@@ -259,12 +474,56 @@ object ElasticFuzzySearchEngine {
         // Bigram Dice coefficient for longer words
         if (token.length >= 4 && queryTerm.length >= 4) {
             val dice = diceCoefficient(token, queryTerm)
-            if (dice >= 0.72) {
+            if (dice >= 0.70) {
                 return dice * 0.75
             }
         }
 
         return 0.0
+    }
+
+    private fun isSubsequence(needle: String, haystack: String): Boolean {
+        var ni = 0
+        var hi = 0
+        while (ni < needle.length && hi < haystack.length) {
+            if (needle[ni] == haystack[hi]) ni++
+            hi++
+        }
+        return ni == needle.length
+    }
+
+    internal fun lightStem(word: String): String {
+        if (word.length < 4) return word
+        return when {
+            word.endsWith("ies") && word.length > 4 -> word.dropLast(3) + "y"
+            word.endsWith("ing") && word.length > 5 -> {
+                val base = word.dropLast(3)
+                if (base.length >= 2 && base[base.length - 1] == base[base.length - 2]) base.dropLast(1) else base
+            }
+            word.endsWith("ied") && word.length > 4 -> word.dropLast(3) + "y"
+            word.endsWith("ed") && word.length > 4 -> {
+                val base = word.dropLast(2)
+                if (base.length >= 2 && base[base.length - 1] == base[base.length - 2]) base.dropLast(1) else base
+            }
+            word.endsWith("es") && word.length > 4 -> word.dropLast(2)
+            word.endsWith("ly") && word.length > 4 -> word.dropLast(2)
+            word.endsWith("s") && !word.endsWith("ss") && word.length > 3 -> word.dropLast(1)
+            else -> word
+        }
+    }
+
+    internal fun foldAccents(text: String): String {
+        if (text.isEmpty()) return text
+        var isAscii = true
+        for (ch in text) {
+            if (ch.code >= 128) {
+                isAscii = false
+                break
+            }
+        }
+        if (isAscii) return text
+        val normalized = Normalizer.normalize(text, Normalizer.Form.NFD)
+        return COMBINING_MARKS_REGEX.replace(normalized, "")
     }
 
     private val bufferMatrix = ThreadLocal.withInitial { Array(64) { IntArray(64) } }
@@ -277,7 +536,7 @@ object ElasticFuzzySearchEngine {
         val len1 = s1.length
         val len2 = s2.length
 
-        if (Math.abs(len1 - len2) > maxLimit) return maxLimit + 1
+        if (abs(len1 - len2) > maxLimit) return maxLimit + 1
 
         val d = if (len1 < 63 && len2 < 63) {
             bufferMatrix.get()
@@ -294,7 +553,6 @@ object ElasticFuzzySearchEngine {
                 val cost = if (s1[i - 1] == s2[j - 1]) 0 else 1
                 var minVal = min(d[i - 1][j] + 1, min(d[i][j - 1] + 1, d[i - 1][j - 1] + cost))
 
-                // Transposition
                 if (i > 1 && j > 1 && s1[i - 1] == s2[j - 2] && s1[i - 2] == s2[j - 1]) {
                     minVal = min(minVal, d[i - 2][j - 2] + cost)
                 }
@@ -308,9 +566,6 @@ object ElasticFuzzySearchEngine {
         return d[len1][len2]
     }
 
-    /**
-     * Character bigram Dice-Sorensen coefficient (2 * |A ∩ B| / (|A| + |B|)).
-     */
     private fun diceCoefficient(s1: String, s2: String): Double {
         if (s1 == s2) return 1.0
         if (s1.length < 2 || s2.length < 2) return 0.0
@@ -339,34 +594,59 @@ object ElasticFuzzySearchEngine {
 
     fun tokenize(text: String?): List<String> {
         if (text.isNullOrBlank()) return emptyList()
+        val folded = foldAccents(text)
         val result = ArrayList<String>()
-        for (raw in text.split(WORD_SPLIT_REGEX)) {
-            if (raw.length < 2) continue
+        for (raw in folded.split(WORD_SPLIT_REGEX)) {
+            if (raw.isEmpty()) continue
             val lower = raw.lowercase()
             result.add(lower)
-            // Also index CamelCase sub-parts (e.g. "getUserProfile" -> "get", "user", "profile")
+
+            // Split CamelCase sub-parts (e.g. "getUserProfile" -> "get", "user", "profile")
             val camelParts = raw.split(CAMEL_SPLIT_REGEX)
             if (camelParts.size > 1) {
                 for (part in camelParts) {
-                    if (part.length >= 2) result.add(part.lowercase())
+                    if (part.isNotEmpty()) result.add(part.lowercase())
+                }
+            }
+
+            // Split letter/digit boundaries (e.g. "lab03" -> "lab", "03")
+            val ldParts = raw.split(LETTER_DIGIT_SPLIT_REGEX)
+            if (ldParts.size > 1) {
+                for (part in ldParts) {
+                    if (part.isNotEmpty()) result.add(part.lowercase())
                 }
             }
         }
         return result
     }
 
+    internal fun extractSymbolTerms(text: String): List<String> {
+        if (text.isBlank()) return emptyList()
+        return text.trim()
+            .split(Regex("\\s+"))
+            .filter { token ->
+                token.length >= 2 && token.any { !it.isLetterOrDigit() }
+            }
+    }
+
     /**
-     * Checks whether all query terms match inside [text] using the same fuzzy/prefix
-     * similarity rules as full-item ranking (or raw substring for >= 4 char queries).
+     * Checks whether all query terms match inside [text] using the same fuzzy/prefix/stem/subsequence
+     * similarity rules as full-item ranking (or raw substring for symbol/multi-char queries).
      */
     fun matchesText(text: String?, query: String): Boolean {
         if (text.isNullOrBlank()) return false
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return true
-        val queryTerms = tokenize(trimmed)
-        if (queryTerms.isEmpty()) return text.contains(trimmed, ignoreCase = true)
-        if (trimmed.length >= 4 && text.contains(trimmed, ignoreCase = true)) return true
-        val tokens = tokenize(text)
+        val foldedText = foldAccents(text)
+        val foldedQuery = foldAccents(trimmed)
+        if (foldedQuery.length >= 2 && foldedText.contains(foldedQuery, ignoreCase = true)) return true
+        val symbolTerms = extractSymbolTerms(trimmed)
+        if (symbolTerms.isNotEmpty() && symbolTerms.all { text.contains(it, ignoreCase = true) }) {
+            return true
+        }
+        val queryTerms = tokenize(foldedQuery)
+        if (queryTerms.isEmpty()) return false
+        val tokens = tokenize(foldedText)
         if (tokens.isEmpty()) return false
         return queryTerms.all { qTerm -> scoreField(tokens, qTerm) > 0.0 }
     }

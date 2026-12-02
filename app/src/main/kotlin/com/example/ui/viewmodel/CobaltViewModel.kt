@@ -43,6 +43,8 @@ import com.example.util.displayTitle
 import com.example.util.loadTitleFallbacks
 import com.example.widget.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -357,47 +359,70 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     // Search candidates over all non-deleted items (independent of Home's folder filter)
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val searchCandidates: StateFlow<SearchCandidateSet> = combine(
         allItems,
-        _searchQuery
-    ) { items, query ->
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) {
-            synchronized(searchSessionCache) { searchSessionCache.clear() }
-            return@combine SearchCandidateSet(items, emptySet(), emptyMap())
-        }
-        val cacheKey = "${items.size}:${items.firstOrNull()?.updatedAt ?: 0L}:$trimmed"
-        synchronized(searchSessionCache) { searchSessionCache[cacheKey] }?.let { return@combine it }
+        _searchQuery.debounce { if (it.isBlank()) 0L else 90L }
+    ) { items, query -> items to query }
+        .flatMapLatest { (items, query) ->
+            flow {
+                val trimmed = query.trim()
+                if (trimmed.isEmpty()) {
+                    synchronized(searchSessionCache) { searchSessionCache.clear() }
+                    com.example.notes.NoteSearchIndex.clearSessionCache()
+                    emit(SearchCandidateSet(items, emptySet(), emptyMap()))
+                    return@flow
+                }
+                val maxUpdatedAt = items.maxOfOrNull { it.updatedAt } ?: 0L
+                val cacheKey = "${items.size}:$maxUpdatedAt:$trimmed"
+                synchronized(searchSessionCache) { searchSessionCache[cacheKey] }?.let {
+                    emit(it)
+                    return@flow
+                }
 
-        val parsed = com.example.util.SearchQueryParser.parse(trimmed)
-        val metadataScored = withContext(Dispatchers.Default) {
-            com.example.util.ElasticFuzzySearchEngine.searchWithScores(items, parsed)
-        }
-        val bodyResult = repository.searchNotesWithSnippets(parsed, items)
+                val parsed = com.example.util.SearchQueryParser.parse(trimmed)
+                val metadataScored = withContext(Dispatchers.Default) {
+                    com.example.util.ElasticFuzzySearchEngine.searchWithScores(items, parsed)
+                }
+                val needsBodyScan = parsed.hasTextCriteria &&
+                    (parsed.typeFilters.isEmpty() ||
+                        SavedItemType.TEXT in parsed.typeFilters ||
+                        SavedItemType.CODE in parsed.typeFilters)
+                val bodyResult = if (needsBodyScan) {
+                    repository.searchNotesWithSnippets(parsed, items)
+                } else {
+                    CobaltRepository.NoteBodySearchResult(emptyList(), emptySet(), emptyMap(), emptyMap())
+                }
 
-        val scoreById = HashMap<String, Double>(metadataScored.size + bodyResult.scoresById.size)
-        val itemById = LinkedHashMap<String, SavedItem>(metadataScored.size + bodyResult.items.size)
-        for ((item, score) in metadataScored) {
-            itemById[item.id] = item
-            scoreById[item.id] = score
-        }
-        for (item in bodyResult.items) {
-            itemById.putIfAbsent(item.id, item)
-            val bodyScore = (bodyResult.scoresById[item.id] ?: 1.0) * 4.0
-            scoreById[item.id] = (scoreById[item.id] ?: 0.0) + bodyScore
-        }
+                val scoreById = HashMap<String, Double>(metadataScored.size + bodyResult.scoresById.size)
+                val itemById = LinkedHashMap<String, SavedItem>(metadataScored.size + bodyResult.items.size)
+                for ((item, score) in metadataScored) {
+                    itemById[item.id] = item
+                    scoreById[item.id] = score
+                }
+                for (item in bodyResult.items) {
+                    itemById.putIfAbsent(item.id, item)
+                    val bodyScore = bodyResult.scoresById[item.id] ?: 0.0
+                    val existing = scoreById[item.id]
+                    scoreById[item.id] = if (existing != null) {
+                        maxOf(existing, bodyScore) + minOf(existing, bodyScore) * 0.25
+                    } else {
+                        bodyScore
+                    }
+                }
 
-        val ranked = itemById.values.sortedWith(
-            compareByDescending<SavedItem> { scoreById[it.id] ?: 0.0 }.thenByDescending { it.timestamp }
-        )
-        val result = SearchCandidateSet(
-            items = ranked,
-            fileMatchedIds = bodyResult.fileMatchedIds,
-            snippetsById = bodyResult.snippetsById
-        )
-        synchronized(searchSessionCache) { searchSessionCache[cacheKey] = result }
-        result
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchCandidateSet(initialCachedItems ?: emptyList()))
+                val ranked = itemById.values.sortedWith(
+                    compareByDescending<SavedItem> { scoreById[it.id] ?: 0.0 }.thenByDescending { it.timestamp }
+                )
+                val result = SearchCandidateSet(
+                    items = ranked,
+                    fileMatchedIds = bodyResult.fileMatchedIds,
+                    snippetsById = bodyResult.snippetsById
+                )
+                synchronized(searchSessionCache) { searchSessionCache[cacheKey] = result }
+                emit(result)
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchCandidateSet(initialCachedItems ?: emptyList()))
 
     // Filtered Items (computes search query over folder items using ElasticFuzzySearchEngine)
     val filteredItems: StateFlow<List<SavedItem>> = combine(
@@ -2817,7 +2842,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         val client = okhttp3.OkHttpClient()
                         client.newCall(request).execute().use { response ->
                             if (!response.isSuccessful) throw Exception("Failed to download")
-                            val body = response.body ?: throw Exception("Empty body")
+                            val body = response.body
                             val totalBytes = body.contentLength()
                             body.byteStream().use { input ->
                                 java.io.FileOutputStream(destFile).use { output ->

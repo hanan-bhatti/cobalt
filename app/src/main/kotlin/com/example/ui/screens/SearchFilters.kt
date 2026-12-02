@@ -199,7 +199,8 @@ private fun matchesScope(
     }
     SearchMatchScope.BODIES_ONLY -> {
         val bodyText = item.preview.ifBlank { item.content }
-        item.id in fileMatchedIds || ElasticFuzzySearchEngine.matchesText(bodyText, query)
+        item.type != SavedItemType.LINK &&
+            (item.id in fileMatchedIds || ElasticFuzzySearchEngine.matchesText(bodyText, query))
     }
     SearchMatchScope.OCR_AND_TRANSCRIPTS -> {
         ElasticFuzzySearchEngine.matchesText(item.extractedText, query)

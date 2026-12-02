@@ -23,9 +23,16 @@ import com.example.data.local.AppDatabase
 import com.example.data.model.SavedItem
 import com.example.util.ElasticFuzzySearchEngine
 import com.example.util.ParsedSearchQuery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.ByteArrayOutputStream
+import java.util.Collections
 import java.util.WeakHashMap
 
 data class NoteBodySearchHit(
@@ -35,50 +42,79 @@ data class NoteBodySearchHit(
 )
 
 /**
- * Two-tier full-text note index & streaming deep-scan engine:
- * - Tier 1: Incremental FTS5 (with BM25 + native snippet extraction, falling back to FTS4 if unavailable),
- *   capped per note at [INDEX_CAP_BYTES] (256 KB) to prevent multi-MB SQLite database bloat.
- * - Tier 2: On-the-fly chunked streaming scan over disk-backed Markdown bodies for oversized notes
- *   (> [INDEX_CAP_BYTES]) or symbol/substring queries that SQLite tokenizers miss—using 0 extra disk bytes.
+ * Zero-storage direct parallel note-body search engine (Obsidian / ripgrep style):
+ * - Uses 0 extra SQLite / disk storage (cleans up any legacy `note_fts5` / `note_fts4_body` tables).
+ * - Reads note bodies directly from [NoteBodyStore] / [SavedItemDao] in bounded parallel I/O workers.
+ * - Uses an ephemeral in-memory LRU body cache (~8 MB cap) during an active search session so
+ *   subsequent keystrokes are instantaneous, and clears automatically when search resets.
+ * - Streams oversized notes (> [INDEX_CAP_BYTES]) in 16 KB overlapping chunks with full fuzzy,
+ *   stemming, abbreviation, and symbol matching via [ElasticFuzzySearchEngine].
  */
 object NoteSearchIndex {
 
     const val INDEX_CAP_BYTES = 256 * 1024
     private const val STREAM_OVERLAP_CHARS = 256
-    private const val BACKFILL_BATCH_LIMIT = 40
+    private const val MAX_CACHE_CHARS = 8 * 1024 * 1024
+    private const val IO_PARALLELISM = 4
 
-    private data class SchemaCaps(val fts5Supported: Boolean)
+    private val cleanedDbs = Collections.newSetFromMap(WeakHashMap<SupportSQLiteDatabase, Boolean>())
 
-    private val initializedDbs = WeakHashMap<SupportSQLiteDatabase, SchemaCaps>()
-
-    @Synchronized
-    private fun ensureSchema(db: SupportSQLiteDatabase): SchemaCaps {
-        initializedDbs[db]?.let { return it }
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS note_fts_state (
-                noteId TEXT PRIMARY KEY NOT NULL,
-                updatedAt INTEGER NOT NULL,
-                contentHash TEXT,
-                indexedBytes INTEGER NOT NULL,
-                totalBytes INTEGER NOT NULL
-            )
-            """.trimIndent()
-        )
-        val fts5Ok = try {
-            db.execSQL(
-                "CREATE VIRTUAL TABLE IF NOT EXISTS note_fts5 USING fts5(noteId UNINDEXED, title, body, tokenize='unicode61')"
-            )
-            true
-        } catch (_: Throwable) {
-            db.execSQL(
-                "CREATE VIRTUAL TABLE IF NOT EXISTS note_fts4_body USING FTS4(noteId TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, tokenize=unicode61)"
-            )
-            false
+    private val bodyCacheLock = Any()
+    private var cachedCharsTotal = 0
+    private val bodyCache = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean {
+            if (eldest != null && cachedCharsTotal > MAX_CACHE_CHARS) {
+                cachedCharsTotal = (cachedCharsTotal - eldest.value.length).coerceAtLeast(0)
+                return true
+            }
+            return false
         }
-        return SchemaCaps(fts5Ok).also { initializedDbs[db] = it }
     }
 
+    fun clearSessionCache() {
+        synchronized(bodyCacheLock) {
+            bodyCache.clear()
+            cachedCharsTotal = 0
+        }
+    }
+
+    private fun evictNoteFromCache(noteId: String) {
+        synchronized(bodyCacheLock) {
+            val prefix = "$noteId:"
+            val it = bodyCache.entries.iterator()
+            while (it.hasNext()) {
+                val entry = it.next()
+                if (entry.key.startsWith(prefix)) {
+                    cachedCharsTotal = (cachedCharsTotal - entry.value.length).coerceAtLeast(0)
+                    it.remove()
+                }
+            }
+        }
+    }
+
+    private fun getCachedBody(key: String): String? = synchronized(bodyCacheLock) { bodyCache[key] }
+
+    private fun putCachedBody(key: String, body: String) {
+        if (body.length > MAX_CACHE_CHARS / 2) return
+        synchronized(bodyCacheLock) {
+            bodyCache.put(key, body)?.let { old ->
+                cachedCharsTotal = (cachedCharsTotal - old.length).coerceAtLeast(0)
+            }
+            cachedCharsTotal += body.length
+        }
+    }
+
+    private fun cleanupLegacyFtsTablesIfNeeded(db: SupportSQLiteDatabase) {
+        synchronized(cleanedDbs) {
+            if (cleanedDbs.contains(db)) return
+            cleanedDbs.add(db)
+        }
+        runCatching { db.execSQL("DROP TABLE IF EXISTS note_fts5") }
+        runCatching { db.execSQL("DROP TABLE IF EXISTS note_fts4_body") }
+        runCatching { db.execSQL("DROP TABLE IF EXISTS note_fts_state") }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
     fun indexText(
         db: SupportSQLiteDatabase,
         noteId: String,
@@ -89,33 +125,20 @@ object NoteSearchIndex {
         indexedBytes: Long,
         totalBytes: Long
     ) {
-        val caps = ensureSchema(db)
-        val cleanBody = body.replace('\u0000', ' ')
-        val table = if (caps.fts5Supported) "note_fts5" else "note_fts4_body"
-        db.execSQL("DELETE FROM $table WHERE noteId = ?", arrayOf<Any?>(noteId))
-        db.execSQL(
-            "INSERT INTO $table(noteId, title, body) VALUES(?, ?, ?)",
-            arrayOf<Any?>(noteId, title, cleanBody)
-        )
-        db.execSQL(
-            "INSERT OR REPLACE INTO note_fts_state(noteId, updatedAt, contentHash, indexedBytes, totalBytes) VALUES(?, ?, ?, ?, ?)",
-            arrayOf<Any?>(noteId, updatedAt, contentHash, indexedBytes, totalBytes)
-        )
+        evictNoteFromCache(noteId)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun updateTitle(db: SupportSQLiteDatabase, noteId: String, title: String) {
-        val caps = ensureSchema(db)
-        val table = if (caps.fts5Supported) "note_fts5" else "note_fts4_body"
-        db.execSQL("UPDATE $table SET title = ? WHERE noteId = ?", arrayOf<Any?>(title, noteId))
+        evictNoteFromCache(noteId)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun removeNote(db: SupportSQLiteDatabase, noteId: String) {
-        val caps = ensureSchema(db)
-        val table = if (caps.fts5Supported) "note_fts5" else "note_fts4_body"
-        db.execSQL("DELETE FROM $table WHERE noteId = ?", arrayOf<Any?>(noteId))
-        db.execSQL("DELETE FROM note_fts_state WHERE noteId = ?", arrayOf<Any?>(noteId))
+        evictNoteFromCache(noteId)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun indexFileNote(
         database: AppDatabase,
         store: NoteBodyStore,
@@ -125,93 +148,17 @@ object NoteSearchIndex {
         updatedAt: Long,
         totalBytes: Long
     ) {
-        val db = database.openHelper.writableDatabase
-        val text = readBoundedPrefix(store, noteId, hash, INDEX_CAP_BYTES)
-        val indexedBytes = minOf(totalBytes, INDEX_CAP_BYTES.toLong()).coerceAtLeast(0L)
-        indexText(db, noteId, title, text, updatedAt, hash, indexedBytes, totalBytes)
+        evictNoteFromCache(noteId)
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    suspend fun ensureBackfilled(database: AppDatabase, store: NoteBodyStore, limit: Int = 40) {
+        // No-op: direct on-the-fly scanning requires zero persistent FTS backfill.
     }
 
     /**
-     * Incrementally indexes any live notes that are missing or stale in [note_fts_state].
-     */
-    suspend fun ensureBackfilled(database: AppDatabase, store: NoteBodyStore, limit: Int = BACKFILL_BATCH_LIMIT) {
-        val db = database.openHelper.writableDatabase
-        ensureSchema(db)
-
-        data class PendingNote(
-            val id: String,
-            val title: String,
-            val bodyLocation: String,
-            val contentHash: String?,
-            val byteLength: Long,
-            val updatedAt: Long
-        )
-
-        val pending = mutableListOf<PendingNote>()
-        db.query(
-            """
-            SELECT s.id, s.title, s.bodyLocation, s.contentHash,
-                   CASE WHEN s.bodyLocation = 'FILE' THEN s.byteLength ELSE length(CAST(s.content AS BLOB)) END AS byteLength,
-                   s.updatedAt
-            FROM saved_items s
-            LEFT JOIN note_fts_state st ON st.noteId = s.id
-            WHERE s.isDeleted = 0
-              AND upper(s.type) IN ('TEXT', 'CODE')
-              AND (st.noteId IS NULL
-                   OR st.updatedAt != s.updatedAt
-                   OR COALESCE(st.contentHash, '') != COALESCE(s.contentHash, ''))
-            ORDER BY s.updatedAt DESC
-            LIMIT ?
-            """.trimIndent(),
-            arrayOf<Any?>(limit)
-        ).use { cursor ->
-            val cId = cursor.getColumnIndexOrThrow("id")
-            val cTitle = cursor.getColumnIndexOrThrow("title")
-            val cLoc = cursor.getColumnIndexOrThrow("bodyLocation")
-            val cHash = cursor.getColumnIndexOrThrow("contentHash")
-            val cBytes = cursor.getColumnIndexOrThrow("byteLength")
-            val cUpd = cursor.getColumnIndexOrThrow("updatedAt")
-            while (cursor.moveToNext()) {
-                pending.add(
-                    PendingNote(
-                        id = cursor.getString(cId),
-                        title = cursor.getString(cTitle).orEmpty(),
-                        bodyLocation = cursor.getString(cLoc).orEmpty(),
-                        contentHash = if (cursor.isNull(cHash)) null else cursor.getString(cHash),
-                        byteLength = cursor.getLong(cBytes),
-                        updatedAt = cursor.getLong(cUpd)
-                    )
-                )
-            }
-        }
-
-        if (pending.isEmpty()) return
-        val dao = database.savedItemDao()
-        for (note in pending) {
-            currentCoroutineContext().ensureActive()
-            val text = if (note.bodyLocation == "FILE" && !note.contentHash.isNullOrBlank()) {
-                runCatching { readBoundedPrefix(store, note.id, note.contentHash, INDEX_CAP_BYTES) }.getOrNull()
-            } else {
-                readBoundedInline(dao, note.id, INDEX_CAP_BYTES)
-            } ?: continue
-
-            val indexedBytes = minOf(note.byteLength, INDEX_CAP_BYTES.toLong()).coerceAtLeast(0L)
-            indexText(
-                db = db,
-                noteId = note.id,
-                title = note.title,
-                body = text,
-                updatedAt = note.updatedAt,
-                contentHash = note.contentHash,
-                indexedBytes = indexedBytes,
-                totalBytes = note.byteLength
-            )
-        }
-    }
-
-    /**
-     * Searches indexed notes using Tier 1 (FTS5 BM25 + snippets, or FTS4 fallback)
-     * and Tier 2 (on-the-fly streaming scan for oversized notes > [INDEX_CAP_BYTES] or zero-hit fallback).
+     * Searches all live notes directly in parallel using [ElasticFuzzySearchEngine] on full note
+     * bodies (reading from [bodyCache], [NoteBodyStore], or [SavedItemDao] as needed).
      */
     suspend fun search(
         database: AppDatabase,
@@ -219,118 +166,76 @@ object NoteSearchIndex {
         parsed: ParsedSearchQuery,
         allNotes: List<SavedItem>
     ): List<NoteBodySearchHit> {
-        if (!parsed.hasTextCriteria) return emptyList()
+        if (!parsed.hasTextCriteria || allNotes.isEmpty()) return emptyList()
 
-        ensureBackfilled(database, store, limit = Int.MAX_VALUE)
+        cleanupLegacyFtsTablesIfNeeded(database.openHelper.writableDatabase)
 
-        val db = database.openHelper.writableDatabase
-        val caps = ensureSchema(db)
-        val ftsMatch = parsed.toFtsMatchQuery()
+        val dao = database.savedItemDao()
+        val semaphore = Semaphore(IO_PARALLELISM)
+        val liveNotes = allNotes.filter { !it.isDeleted }
 
-        val tier1Hits = LinkedHashMap<String, NoteBodySearchHit>()
-        if (ftsMatch != null) {
-            val sql = if (caps.fts5Supported) {
-                """
-                SELECT f.noteId,
-                       -bm25(note_fts5, 3.5, 1.0) AS score,
-                       snippet(note_fts5, 2, '', '', '…', 20) AS bodySnippet
-                FROM note_fts5 f
-                JOIN saved_items s ON s.id = f.noteId
-                WHERE s.isDeleted = 0 AND note_fts5 MATCH ?
-                ORDER BY bm25(note_fts5, 3.5, 1.0) ASC
-                LIMIT 200
-                """.trimIndent()
-            } else {
-                """
-                SELECT f.noteId,
-                       10.0 AS score,
-                       '' AS bodySnippet
-                FROM note_fts4_body f
-                JOIN saved_items s ON s.id = f.noteId
-                WHERE s.isDeleted = 0 AND note_fts4_body MATCH ?
-                ORDER BY s.updatedAt DESC
-                LIMIT 200
-                """.trimIndent()
-            }
-
-            runCatching {
-                db.query(sql, arrayOf<Any?>(ftsMatch)).use { cursor ->
-                    val cId = cursor.getColumnIndexOrThrow("noteId")
-                    val cScore = cursor.getColumnIndexOrThrow("score")
-                    val cSnip = cursor.getColumnIndexOrThrow("bodySnippet")
-                    while (cursor.moveToNext()) {
-                        val noteId = cursor.getString(cId)
-                        val score = cursor.getDouble(cScore).coerceAtLeast(1.0)
-                        val rawSnip = cursor.getString(cSnip).orEmpty().replace('\n', ' ').trim()
-                        tier1Hits[noteId] = NoteBodySearchHit(noteId, score, rawSnip)
+        return coroutineScope {
+            liveNotes.map { note ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
+                        currentCoroutineContext().ensureActive()
+                        searchSingleNote(dao, store, note, parsed)
                     }
                 }
-            }
+            }.awaitAll().filterNotNull().sortedByDescending { it.score }
         }
-
-        // Apply exclusions for Tier 1 hits against stored/indexed snippets and titles
-        val itemsById = allNotes.associateBy { it.id }
-        val filteredTier1 = tier1Hits.values.filter { hit ->
-            val item = itemsById[hit.noteId] ?: return@filter false
-            !matchesExcludedTerms(item.title, hit.snippet, parsed.excludedTerms)
-        }
-
-        // Tier 2: Stream-scan any oversized FILE notes (> INDEX_CAP_BYTES), or run a streaming fallback
-        // if Tier 1 found nothing (handles CamelCase/symbol substrings that unicode61 didn't split).
-        val oversizedCandidates = allNotes.filter { note ->
-            note.bodyLocation == "FILE" &&
-                !note.contentHash.isNullOrBlank() &&
-                note.byteLength > INDEX_CAP_BYTES &&
-                note.id !in tier1Hits
-        }
-        val fallbackCandidates = if (filteredTier1.isEmpty()) {
-            allNotes.filter { note ->
-                note.bodyLocation == "FILE" &&
-                    !note.contentHash.isNullOrBlank() &&
-                    note.id !in tier1Hits
-            }
-        } else {
-            emptyList()
-        }
-
-        val streamTargets = (oversizedCandidates + fallbackCandidates).distinctBy { it.id }
-        val streamHits = mutableListOf<NoteBodySearchHit>()
-        for (note in streamTargets) {
-            currentCoroutineContext().ensureActive()
-            val hash = note.contentHash ?: continue
-            val snippet = runCatching { streamScanFile(store, note.id, hash, parsed) }.getOrNull()
-            if (snippet != null) {
-                streamHits.add(NoteBodySearchHit(note.id, score = 8.0, snippet = snippet))
-            }
-        }
-
-        return (filteredTier1 + streamHits).sortedByDescending { it.score }
     }
 
-    private fun matchesExcludedTerms(title: String, snippet: String, excluded: List<String>): Boolean {
-        if (excluded.isEmpty()) return false
-        return excluded.any { term ->
-            title.contains(term, ignoreCase = true) || snippet.contains(term, ignoreCase = true)
+    private suspend fun searchSingleNote(
+        dao: com.example.data.local.SavedItemDao,
+        store: NoteBodyStore,
+        note: SavedItem,
+        parsed: ParsedSearchQuery
+    ): NoteBodySearchHit? {
+        val hash = note.contentHash
+        if (note.bodyLocation == "FILE" && !hash.isNullOrBlank()) {
+            if (note.byteLength > INDEX_CAP_BYTES) {
+                return streamScanFile(store, note.id, hash, parsed)
+            }
+            val cacheKey = "${note.id}:${note.updatedAt}:$hash"
+            val body = getCachedBody(cacheKey)
+                ?: runCatching { readBoundedPrefix(store, note.id, hash, INDEX_CAP_BYTES) }.getOrNull()
+                    ?.also { putCachedBody(cacheKey, it) }
+                ?: return null
+            val (score, snippet) = ElasticFuzzySearchEngine.scoreBodyAndExtractSnippet(body, parsed)
+            return if (score > 0.0) NoteBodySearchHit(note.id, score, snippet.orEmpty()) else null
         }
+
+        // Inline note: SavedItemDao.getAllItems() truncates content at 200 chars, so read full body if needed
+        val body = if (note.content.length >= 200) {
+            val cacheKey = "${note.id}:${note.updatedAt}:inline"
+            getCachedBody(cacheKey)
+                ?: runCatching { readBoundedInline(dao, note.id, INDEX_CAP_BYTES) }.getOrNull()
+                    ?.ifBlank { note.content }
+                    ?.also { putCachedBody(cacheKey, it) }
+                ?: note.content
+        } else {
+            note.content
+        }
+
+        val (score, snippet) = ElasticFuzzySearchEngine.scoreBodyAndExtractSnippet(body, parsed)
+        return if (score > 0.0) NoteBodySearchHit(note.id, score, snippet.orEmpty()) else null
     }
 
     /**
-     * Streams a FILE-backed note in 16 KB chunks with overlap across chunk boundaries so phrases
-     * spanning chunk edges are still detected with minimal RAM and 0 database writes.
+     * Streams a FILE-backed note in 16 KB chunks with overlap across chunk boundaries so phrases,
+     * fuzzy terms, and symbols spanning chunk edges are detected with minimal RAM and 0 DB writes.
      */
     internal suspend fun streamScanFile(
         store: NoteBodyStore,
         noteId: String,
         hash: String,
         parsed: ParsedSearchQuery
-    ): String? {
-        val positiveTargets = (parsed.requiredPhrases + parsed.positiveTerms)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-        if (positiveTargets.isEmpty()) return null
+    ): NoteBodySearchHit? {
+        if (!parsed.hasTextCriteria) return null
 
-        val foundTerms = BooleanArray(positiveTargets.size)
-        var firstSnippet: String? = null
+        var bestScore = 0.0
+        var bestSnippet: String? = null
         var carry = ""
 
         store.open(noteId, hash).use { input ->
@@ -361,19 +266,12 @@ object NoteSearchIndex {
                     }
                 }
 
-                for (idx in positiveTargets.indices) {
-                    val needle = positiveTargets[idx]
-                    val hit = chunkText.indexOf(needle, ignoreCase = true)
-                    if (hit >= 0) {
-                        foundTerms[idx] = true
-                        if (firstSnippet == null) {
-                            firstSnippet = extractWindow(chunkText, hit)
-                        }
+                val (chunkScore, chunkSnippet) = ElasticFuzzySearchEngine.scoreBodyAndExtractSnippet(chunkText, parsed)
+                if (chunkScore > bestScore) {
+                    bestScore = chunkScore
+                    if (!chunkSnippet.isNullOrBlank()) {
+                        bestSnippet = chunkSnippet
                     }
-                }
-
-                if (foundTerms.all { it } && parsed.excludedTerms.isEmpty()) {
-                    return firstSnippet
                 }
 
                 carry = if (chunkText.length > STREAM_OVERLAP_CHARS) {
@@ -384,7 +282,7 @@ object NoteSearchIndex {
             }
         }
 
-        return if (foundTerms.all { it }) firstSnippet else null
+        return if (bestScore > 0.0) NoteBodySearchHit(noteId, bestScore, bestSnippet.orEmpty()) else null
     }
 
     private fun trimIncompleteUtf8Tail(bytes: ByteArray): Int {
@@ -406,17 +304,6 @@ object NoteSearchIndex {
         }
         val available = bytes.size - i
         return if (available < expectedBytes) i else bytes.size
-    }
-
-    private fun extractWindow(text: String, hitIndex: Int, maxChars: Int = 120): String {
-        val clean = text.replace('\n', ' ')
-        if (clean.length <= maxChars) return clean.trim()
-        val start = (hitIndex - 32).coerceAtLeast(0)
-        val end = (start + maxChars).coerceAtMost(clean.length)
-        val adjustedStart = if (end == clean.length) (end - maxChars).coerceAtLeast(0) else start
-        val prefix = if (adjustedStart > 0) "…" else ""
-        val suffix = if (end < clean.length) "…" else ""
-        return prefix + clean.substring(adjustedStart, end).trim() + suffix
     }
 
     private fun readBoundedPrefix(store: NoteBodyStore, id: String, hash: String, limitBytes: Int): String {

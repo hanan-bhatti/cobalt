@@ -26,7 +26,12 @@ class NoteSearchIndexTest {
             .allowMainThreadQueries()
             .build()
         try {
-            val store = PrivateMarkdownStore(context, database = db)
+            val store = PrivateMarkdownStore(
+                context,
+                fileOperations = HostTestNoteFileOperations,
+                sharedStorage = false,
+                database = db
+            )
             val persistence = NotePersistence(context, database = db, store = store)
 
             // Note 1: ~60 KB (past old 32 KB SEARCH_PREFIX_BYTES, inside new 256 KB Tier 1 FTS index)
@@ -70,6 +75,23 @@ class NoteSearchIndexTest {
             )
             assertEquals(listOf("note-310k"), hits310.map { it.noteId })
             assertTrue(hits310.first().snippet.contains("hyperion_deep_needle", ignoreCase = true))
+
+            // Fuzzy / abbreviation query deep inside 60 KB file note ("lb 03" -> "lab 03")
+            val labNote = persistence.save(
+                SavedItem(
+                    id = "note-lab",
+                    type = SavedItemType.TEXT,
+                    title = "Coursework",
+                    content = "intro filler ".repeat(1_000) + "\nCompleted Lab 03 assignment\n"
+                )
+            )
+            val fuzzyHits = NoteSearchIndex.search(
+                database = db,
+                store = store,
+                parsed = SearchQueryParser.parse("lb 03"),
+                allNotes = listOf(saved60, labNote)
+            )
+            assertTrue(fuzzyHits.any { it.noteId == "note-lab" })
 
             // Incremental removal clears note from Tier 1 index
             NoteSearchIndex.removeNote(db.openHelper.writableDatabase, "note-60k")

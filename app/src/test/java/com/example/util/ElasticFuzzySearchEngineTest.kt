@@ -166,4 +166,64 @@ class ElasticFuzzySearchEngineTest {
         assertEquals(1, ElasticFuzzySearchEngine.damerauLevenshteinDistance("mobile", "mobil")) // deletion
         assertEquals(1, ElasticFuzzySearchEngine.damerauLevenshteinDistance("mobile", "moxile")) // substitution
     }
+
+    @Test
+    fun testAbbreviationAndNumericNormalizationMatchesLab03() {
+        val lab03 = SavedItem(
+            id = "lab3",
+            title = "Lab 03 Operating Systems",
+            content = "Process scheduling notes",
+            type = SavedItemType.TEXT
+        )
+        val lab04 = SavedItem(
+            id = "lab4",
+            title = "Lab 04 Memory",
+            content = "Paging notes",
+            type = SavedItemType.TEXT
+        )
+
+        // "lb 03" -> matches "Lab 03" first
+        val lb03 = ElasticFuzzySearchEngine.search(listOf(lab04, lab03), "lb 03")
+        assertTrue(lb03.isNotEmpty())
+        assertEquals("lab3", lb03.first().id)
+
+        // "lab 3" -> single-digit "3" matches "03"
+        val lab3 = ElasticFuzzySearchEngine.search(listOf(lab04, lab03), "lab 3")
+        assertTrue(lab3.isNotEmpty())
+        assertEquals("lab3", lab3.first().id)
+
+        // "lab03" -> concatenated form matches "Lab 03"
+        val compact = ElasticFuzzySearchEngine.search(listOf(lab04, lab03), "lab03")
+        assertTrue(compact.isNotEmpty())
+        assertEquals("lab3", compact.first().id)
+    }
+
+    @Test
+    fun testStemmingAccentsSymbolsAndPartialMatches() {
+        val cppNote = SavedItem(
+            id = "cpp",
+            title = "C++ Pointers & References",
+            content = "Running fast loops in modern C++",
+            type = SavedItemType.CODE
+        )
+        val cafeNote = SavedItem(
+            id = "cafe",
+            title = "Café Recommendations",
+            content = "Great espresso and quiet seating",
+            type = SavedItemType.TEXT
+        )
+
+        // Symbol query "C++"
+        assertEquals(listOf("cpp"), ElasticFuzzySearchEngine.search(listOf(cafeNote, cppNote), "C++").map { it.id })
+
+        // Stemming: "run" <-> "Running"
+        assertEquals(listOf("cpp"), ElasticFuzzySearchEngine.search(listOf(cafeNote, cppNote), "run").map { it.id })
+
+        // Accent folding: "cafe" <-> "Café"
+        assertEquals(listOf("cafe"), ElasticFuzzySearchEngine.search(listOf(cppNote, cafeNote), "cafe").map { it.id })
+
+        // Soft partial match: 2 of 3 words still match instead of returning empty
+        val partial = ElasticFuzzySearchEngine.search(listOf(cppNote), "pointers references nonexistentword")
+        assertEquals(listOf("cpp"), partial.map { it.id })
+    }
 }
