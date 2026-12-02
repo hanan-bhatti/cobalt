@@ -1,0 +1,322 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="500" height="500" name="kobold_restore_complete" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <Shape x="250" y="255" name="HitTarget" id="0:900">
+            <Rectangle width="400" height="380" originX="0.5" originY="0.5" name="Path"/>
+            <Fill name="Fill"><SolidColor colorValue="00000000" name="Color"/></Fill>
+        </Shape>
+
+        <!-- 1. Celebratory Confetti & Sparkles -->
+        <Node x="250" y="210" name="ConfettiGroup" id="0:10">
+            <Shape x="-132" y="-34" rotation="-0.6" name="DashLeftTop">
+                <Rectangle width="26" height="9" cornerRadiusTL="4.5" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFACC15" name="Color"/></Fill>
+            </Shape>
+            <Shape x="-148" y="4" rotation="-0.1" name="DashLeftMid">
+                <Rectangle width="20" height="9" cornerRadiusTL="4.5" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FF818CF8" name="Color"/></Fill>
+            </Shape>
+            <Shape x="132" y="-34" rotation="0.6" name="DashRightTop">
+                <Rectangle width="26" height="9" cornerRadiusTL="4.5" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFACC15" name="Color"/></Fill>
+            </Shape>
+            <Shape x="148" y="4" rotation="0.1" name="DashRightMid">
+                <Rectangle width="20" height="9" cornerRadiusTL="4.5" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FF818CF8" name="Color"/></Fill>
+            </Shape>
+            <Shape x="-118" y="88" name="SparkleLeft">
+                <Star width="28" height="28" points="4" innerRadius="0.28" cornerRadius="2" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFACC15" name="Color"/></Fill>
+            </Shape>
+            <Shape x="122" y="84" name="SparkleRight">
+                <Star width="26" height="26" points="4" innerRadius="0.28" cornerRadius="2" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFDE047" name="Color"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- 2. Happy Kobold Character Group (bounces together) -->
+        <Node x="250" y="275" name="KoboldGroup" id="0:11">
+            <!-- Head & Happy Face -->
+            <Node x="0" y="-42" name="HeadGroup" id="0:12">
+                <Node x="0" y="10" name="FaceGroup">
+                    <!-- Happy open laughing mouth -->
+                    <Shape x="0" y="20" name="Mouth">
+                        <PointsPath isClosed="true" isClockwise="true" name="Path">
+                            <StraightVertex x="-14" y="-6" radius="3"/>
+                            <StraightVertex x="14" y="-6" radius="3"/>
+                            <CubicDetachedVertex x="0" y="14" inRotation="0" inDistance="10" outRotation="3.14" outDistance="10"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FF15123D" name="Color"/></Fill>
+                    </Shape>
+                    <!-- Left Happy Crescent Eye (^ ) -->
+                    <Shape x="-32" y="-2" name="LeftHappyEye">
+                        <PointsPath isClosed="false" name="Path">
+                            <CubicDetachedVertex x="-14" y="4" inRotation="0" inDistance="0" outRotation="-1.1" outDistance="10"/>
+                            <CubicDetachedVertex x="14" y="4" inRotation="-2.04" inDistance="10" outRotation="0" outDistance="0"/>
+                        </PointsPath>
+                        <Stroke thickness="6" cap="round" name="Stroke">
+                            <SolidColor colorValue="FF15123D" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                    <!-- Right Happy Crescent Eye ( ^) -->
+                    <Shape x="32" y="-2" name="RightHappyEye">
+                        <PointsPath isClosed="false" name="Path">
+                            <CubicDetachedVertex x="-14" y="4" inRotation="0" inDistance="0" outRotation="-1.1" outDistance="10"/>
+                            <CubicDetachedVertex x="14" y="4" inRotation="-2.04" inDistance="10" outRotation="0" outDistance="0"/>
+                        </PointsPath>
+                        <Stroke thickness="6" cap="round" name="Stroke">
+                            <SolidColor colorValue="FF15123D" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+
+                <Shape x="0" y="0" name="Head">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <CubicDetachedVertex x="0" y="-60" inRotation="3.14" inDistance="52" outRotation="0" outDistance="52"/>
+                        <CubicDetachedVertex x="86" y="4" inRotation="-1.57" inDistance="36" outRotation="1.57" outDistance="32"/>
+                        <CubicDetachedVertex x="0" y="58" inRotation="0" inDistance="54" outRotation="3.14" outDistance="54"/>
+                        <CubicDetachedVertex x="-86" y="4" inRotation="1.57" inDistance="32" outRotation="-1.57" outDistance="36"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-35" startY="-55" endX="45" endY="58" name="Grad">
+                            <GradientStop colorValue="FF423EC6" position="0"/>
+                            <GradientStop colorValue="FF3633B2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+
+                <Shape x="-60" y="-44" rotation="-0.38" name="LeftEar">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <StraightVertex x="0" y="-38" radius="8"/>
+                        <StraightVertex x="30" y="26" radius="10"/>
+                        <StraightVertex x="-30" y="26" radius="10"/>
+                    </PointsPath>
+                    <Fill name="Fill"><SolidColor colorValue="FF3B38BC" name="Color"/></Fill>
+                </Shape>
+                <Shape x="60" y="-44" rotation="0.38" name="RightEar">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <StraightVertex x="0" y="-38" radius="8"/>
+                        <StraightVertex x="30" y="26" radius="10"/>
+                        <StraightVertex x="-30" y="26" radius="10"/>
+                    </PointsPath>
+                    <Fill name="Fill"><SolidColor colorValue="FF3B38BC" name="Color"/></Fill>
+                </Shape>
+            </Node>
+
+            <!-- Raised Celebratory Arms -->
+            <Shape x="-84" y="-8" rotation="-0.75" name="LeftArm" id="0:13">
+                <Rectangle width="34" height="68" cornerRadiusTL="17" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FF3B38BC" name="Color"/></Fill>
+            </Shape>
+            <Shape x="84" y="-8" rotation="0.75" name="RightArm" id="0:14">
+                <Rectangle width="34" height="68" cornerRadiusTL="17" originX="0.5" originY="0.5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FF3B38BC" name="Color"/></Fill>
+            </Shape>
+
+            <!-- Body -->
+            <Shape x="0" y="42" name="Torso">
+                <PointsPath isClosed="true" isClockwise="true" name="Path">
+                    <CubicDetachedVertex x="0" y="-50" inRotation="3.14" inDistance="38" outRotation="0" outDistance="38"/>
+                    <CubicDetachedVertex x="58" y="10" inRotation="-1.57" inDistance="30" outRotation="1.57" outDistance="28"/>
+                    <CubicDetachedVertex x="0" y="50" inRotation="0" inDistance="40" outRotation="3.14" outDistance="40"/>
+                    <CubicDetachedVertex x="-56" y="10" inRotation="1.57" inDistance="28" outRotation="-1.57" outDistance="30"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <LinearGradient startX="-30" startY="-45" endX="40" endY="50" name="Grad">
+                        <GradientStop colorValue="FF403DC0" position="0"/>
+                        <GradientStop colorValue="FF3532AF" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+
+            <!-- Head Crystal -->
+            <Node x="0" y="-116" name="HeadCrystalGroup">
+                <Shape x="0" y="20" name="CrystalGlow">
+                    <Ellipse width="82" height="54" originX="0.5" originY="0.5" name="Path"/>
+                    <Fill fillRule="clockwise" name="Fill">
+                        <SolidColor colorValue="887C83FD" name="Color"/>
+                        <Feather strength="16" name="Feather"/>
+                    </Fill>
+                </Shape>
+                <Shape x="0" y="0" name="CrystalFacetLeft">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <StraightVertex x="0" y="-52"/>
+                        <StraightVertex x="0" y="24"/>
+                        <StraightVertex x="-38" y="32"/>
+                        <StraightVertex x="-34" y="-10"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-22" startY="-48" endX="0" endY="30" name="Grad">
+                            <GradientStop colorValue="FFB4ECFF" position="0"/>
+                            <GradientStop colorValue="FF7C83FD" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape x="0" y="0" name="CrystalFacetRight">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <StraightVertex x="0" y="-52"/>
+                        <StraightVertex x="36" y="-8"/>
+                        <StraightVertex x="36" y="32"/>
+                        <StraightVertex x="0" y="24"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="4" startY="-48" endX="34" endY="30" name="Grad">
+                            <GradientStop colorValue="FF95CEFF" position="0"/>
+                            <GradientStop colorValue="FF666DF6" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Tail + Tail Crystal (left) -->
+            <Node x="-78" y="60" name="TailGroup" id="0:15">
+                <Shape x="16" y="16" name="TailBody">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <CubicDetachedVertex x="-34" y="-16" inRotation="2.2" inDistance="10" outRotation="-0.5" outDistance="18"/>
+                        <CubicDetachedVertex x="28" y="18" inRotation="-2.4" inDistance="18" outRotation="2.4" outDistance="12"/>
+                        <CubicDetachedVertex x="-14" y="24" inRotation="0.1" inDistance="18" outRotation="2.8" outDistance="20"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-30" startY="-14" endX="24" endY="20" name="Grad">
+                            <GradientStop colorValue="FF7270FA" position="0"/>
+                            <GradientStop colorValue="FF3D3ABD" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Node x="-22" y="-16" rotation="-0.42" name="TailCrystal">
+                    <Shape x="0" y="0" name="TailFacetLeft">
+                        <PointsPath isClosed="true" isClockwise="true" name="Path">
+                            <StraightVertex x="0" y="-32"/>
+                            <StraightVertex x="0" y="14"/>
+                            <StraightVertex x="-24" y="10"/>
+                            <StraightVertex x="-18" y="-10"/>
+                        </PointsPath>
+                        <Fill name="Fill">
+                            <LinearGradient startX="-16" startY="-28" endX="0" endY="14" name="Grad">
+                                <GradientStop colorValue="FFB4ECFF" position="0"/>
+                                <GradientStop colorValue="FF8EA5FF" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0" y="0" name="TailFacetRight">
+                        <PointsPath isClosed="true" isClockwise="true" name="Path">
+                            <StraightVertex x="0" y="-32"/>
+                            <StraightVertex x="22" y="-8"/>
+                            <StraightVertex x="18" y="16"/>
+                            <StraightVertex x="0" y="14"/>
+                        </PointsPath>
+                        <Fill name="Fill">
+                            <LinearGradient startX="4" startY="-28" endX="18" endY="16" name="Grad">
+                                <GradientStop colorValue="FF95CEFF" position="0"/>
+                                <GradientStop colorValue="FF6C72FA" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+            </Node>
+        </Node>
+
+        <Shape x="250" y="382" name="GroundShadow">
+            <Ellipse width="260" height="26" originX="0.5" originY="0.5" name="Path"/>
+            <Fill fillRule="clockwise" name="Fill">
+                <SolidColor colorValue="335C56E0" name="Color"/>
+                <Feather strength="10" name="Feather"/>
+            </Fill>
+        </Shape>
+
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineTrigger name="poke" id="0:901"/>
+            <StateMachineListenerSingle targetId="0:900" listenerTypeValue="down" name="PokeListener" id="0:902">
+                <ListenerTriggerChange inputId="0:901"/>
+            </StateMachineListenerSingle>
+
+            <StateMachineLayer name="IdleCelebrate" id="0:8">
+                <AnyState x="160" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:910"/></EntryState>
+                <AnimationState x="160" y="40" animationId="0:920" id="0:910"/>
+            </StateMachineLayer>
+
+            <StateMachineLayer name="ConfettiPulse" id="0:903">
+                <AnyState x="160" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:911"/></EntryState>
+                <AnimationState x="160" y="40" animationId="0:921" id="0:911"/>
+            </StateMachineLayer>
+
+            <StateMachineLayer name="TapReaction" id="0:904">
+                <AnyState x="160" y="-120"/>
+                <ExitState x="520" y="-120"/>
+                <EntryState><StateTransition stateToId="0:912"/></EntryState>
+                <AnimationState x="160" y="40" animationId="0:922" id="0:912">
+                    <StateTransition stateToId="0:913" duration="40">
+                        <TransitionTriggerCondition inputId="0:901"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="380" y="40" animationId="0:923" reset="true" id="0:913">
+                    <StateTransition stateToId="0:912" duration="120" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="120" name="IdleCelebrate" id="0:920">
+            <KeyedObject objectId="0:11">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="275" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="265" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="275" frame="120" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:13">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.75" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.95" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.75" frame="120" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:14">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.75" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.95" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.75" frame="120" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:15">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.12" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="120" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="96" name="ConfettiPulse" id="0:921">
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.92" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.08" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.92" frame="96" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.92" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.08" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.92" frame="96" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="10" name="Rest" id="0:922"/>
+
+        <LinearAnimation loopValue="oneShot" duration="36" name="PokeReaction" id="0:923">
+            <KeyedObject objectId="0:11">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.2" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.86" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="36" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

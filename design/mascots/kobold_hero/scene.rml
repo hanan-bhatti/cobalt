@@ -1,0 +1,748 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="500" height="500" name="kobold_hero" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Interactive Hit Target (topmost, transparent) -->
+        <Shape x="250" y="255" name="HitTarget" id="0:9900">
+            <Rectangle width="380" height="400" originX="0.5" originY="0.5" name="Path" id="0:9925"/>
+            <Fill name="Fill" id="0:9926"><SolidColor colorValue="00000000" name="Color" id="0:9927"/></Fill>
+        </Shape>
+
+        <!-- PART 5: Spark Lines (top-right of right ear) -->
+        <Node x="406" y="124" name="SparkLines" id="0:10">
+            <Shape x="-16" y="-26" rotation="-0.95" name="SparkTop" id="0:903">
+                <Rectangle width="28" height="10" cornerRadiusTL="5" originX="0.5" originY="0.5" name="Path" id="0:904"/>
+                <Fill name="Fill" id="0:905"><SolidColor colorValue="FF9EA5FB" name="Color" id="0:906"/></Fill>
+            </Shape>
+            <Shape x="2" y="-2" rotation="-0.38" name="SparkMid" id="0:907">
+                <Rectangle width="34" height="10" cornerRadiusTL="5" originX="0.5" originY="0.5" name="Path" id="0:908"/>
+                <Fill name="Fill" id="0:909"><SolidColor colorValue="FF939BFA" name="Color" id="0:910"/></Fill>
+            </Shape>
+            <Shape x="2" y="24" rotation="0.16" name="SparkBot" id="0:911">
+                <Rectangle width="26" height="10" cornerRadiusTL="5" originX="0.5" originY="0.5" name="Path" id="0:912"/>
+                <Fill name="Fill" id="0:913"><SolidColor colorValue="FF9EA5FB" name="Color" id="0:914"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- 1. Resting Right Paw (sits on top book, x: 299..399, y: 268..319) -->
+        <Node x="350" y="294" name="FrontPawGroup" id="0:11">
+            <!-- Soft cast shadow onto book surface -->
+            <Shape x="-2" y="20" name="PawCastShadow" id="0:121">
+                <Ellipse width="92" height="16" originX="0.5" originY="0.5" name="Path" id="0:122"/>
+                <Fill fillRule="clockwise" name="Fill" id="0:123">
+                    <SolidColor colorValue="334842D4" name="Color" id="0:124"/>
+                    <Feather strength="5" name="Feather" id="0:125"/>
+                </Fill>
+            </Shape>
+
+            <!-- Plump asymmetric bean/pillow paw -->
+            <Shape x="0" y="0" name="FrontPaw" id="0:126">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:127">
+                    <!-- Top-right crest -->
+                    <CubicDetachedVertex x="10" y="-24" inRotation="3.14" inDistance="32" outRotation="0" outDistance="28" id="0:128"/>
+                    <!-- Right outer curve -->
+                    <CubicDetachedVertex x="48" y="8" inRotation="-1.57" inDistance="18" outRotation="1.57" outDistance="12" id="0:129"/>
+                    <!-- Flat-ish bottom resting on book -->
+                    <CubicDetachedVertex x="0" y="22" inRotation="0" inDistance="30" outRotation="3.14" outDistance="32" id="0:130"/>
+                    <!-- Left rounded toe tip -->
+                    <CubicDetachedVertex x="-48" y="10" inRotation="1.35" inDistance="14" outRotation="-1.35" outDistance="22" id="0:131"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:132">
+                    <LinearGradient startX="-15" startY="-22" endX="15" endY="22" name="Grad" id="0:133">
+                        <GradientStop colorValue="FF3936B5" position="0" id="0:134"/>
+                        <GradientStop colorValue="FF403DC0" position="1" id="0:135"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- PART 4: Head, Ears & Head Crystal (behind FrontPawGroup, in front of BodyGroup) -->
+        <Node x="284" y="216" rotation="-0.37" name="HeadGroup" id="0:12">
+            <!-- PART 5: Face (Eyes, Eyelids & Mouth) -->
+            <Node x="2" y="12" name="FaceGroup" id="0:13">
+                <!-- Mouth: thick deadpan frown -->
+                <Shape x="4" y="34" name="Mouth" id="0:915">
+                    <PointsPath isClosed="false" name="Path" id="0:916">
+                        <CubicDetachedVertex x="-11" y="5" inRotation="0" inDistance="0" outRotation="-0.70" outDistance="7" id="0:917"/>
+                        <CubicDetachedVertex x="11" y="5" inRotation="-2.44" inDistance="7" outRotation="0" outDistance="0" id="0:918"/>
+                    </PointsPath>
+                    <Stroke thickness="5.5" cap="round" join="round" name="Stroke" id="0:919">
+                        <SolidColor colorValue="FF15123D" name="Color" id="0:920"/>
+                    </Stroke>
+                </Shape>
+
+                <!-- Left Eye -->
+                <Node x="-46" y="4" name="LeftEyeGroup" id="0:14">
+                    <ClippingShape sourceId="0:901" name="LeftEyeClip" id="0:921"/>
+                    <Shape x="-3" y="-1" name="LeftPupil" id="0:922">
+                        <Ellipse width="29" height="31" originX="0.5" originY="0.5" name="Path" id="0:923"/>
+                        <Fill name="Fill" id="0:924"><SolidColor colorValue="FF15123D" name="Color" id="0:925"/></Fill>
+                    </Shape>
+                    <Shape x="0" y="3" name="LeftSclera" id="0:926">
+                        <Ellipse width="74" height="56" originX="0.5" originY="0.5" name="Path" id="0:927"/>
+                        <Fill name="Fill" id="0:928"><SolidColor colorValue="FFFAFBFD" name="Color" id="0:929"/></Fill>
+                    </Shape>
+                </Node>
+                <Shape x="-46" y="4" name="LeftEyeMask" id="0:901">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:930">
+                        <CubicDetachedVertex x="-38" y="-3" inRotation="1.57" inDistance="12" outRotation="0.12" outDistance="24" id="0:931"/>
+                        <CubicDetachedVertex x="38" y="-3" inRotation="3.02" inDistance="24" outRotation="1.57" outDistance="14" id="0:932"/>
+                        <CubicDetachedVertex x="0" y="32" inRotation="0" inDistance="24" outRotation="3.14" outDistance="24" id="0:933"/>
+                    </PointsPath>
+                </Shape>
+
+                <!-- Right Eye -->
+                <Node x="48" y="2" name="RightEyeGroup" id="0:15">
+                    <ClippingShape sourceId="0:902" name="RightEyeClip" id="0:934"/>
+                    <Shape x="-5" y="-1" name="RightPupil" id="0:935">
+                        <Ellipse width="29" height="31" originX="0.5" originY="0.5" name="Path" id="0:936"/>
+                        <Fill name="Fill" id="0:937"><SolidColor colorValue="FF15123D" name="Color" id="0:938"/></Fill>
+                    </Shape>
+                    <Shape x="0" y="3" name="RightSclera" id="0:939">
+                        <Ellipse width="70" height="54" originX="0.5" originY="0.5" name="Path" id="0:940"/>
+                        <Fill name="Fill" id="0:941"><SolidColor colorValue="FFFAFBFD" name="Color" id="0:942"/></Fill>
+                    </Shape>
+                </Node>
+                <Shape x="48" y="2" name="RightEyeMask" id="0:902">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:943">
+                        <CubicDetachedVertex x="-36" y="-3" inRotation="1.57" inDistance="12" outRotation="0.12" outDistance="24" id="0:944"/>
+                        <CubicDetachedVertex x="36" y="-3" inRotation="3.02" inDistance="24" outRotation="1.57" outDistance="14" id="0:945"/>
+                        <CubicDetachedVertex x="0" y="31" inRotation="0" inDistance="23" outRotation="3.14" outDistance="23" id="0:946"/>
+                    </PointsPath>
+                </Shape>
+            </Node>
+
+            <!-- Inner Left Ear (large curved periwinkle-to-indigo ear interior) -->
+            <Shape x="-96" y="-34" name="InnerLeftEar" id="0:947">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:948">
+                    <CubicDetachedVertex x="-48" y="-34" inRotation="1.8" inDistance="16" outRotation="-0.1" outDistance="28" id="0:949"/>
+                    <CubicDetachedVertex x="38" y="-6" inRotation="-2.5" inDistance="22" outRotation="1.6" outDistance="18" id="0:950"/>
+                    <CubicDetachedVertex x="-14" y="42" inRotation="0.6" inDistance="18" outRotation="-2.1" outDistance="28" id="0:951"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:952">
+                    <LinearGradient startX="-40" startY="-34" endX="10" endY="38" name="Grad" id="0:953">
+                        <GradientStop colorValue="FF7166FB" position="0" id="0:954"/>
+                        <GradientStop colorValue="FF352FC5" position="1" id="0:955"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+
+            <!-- Main Head Silhouette (plump rounded bun) -->
+            <Shape x="0" y="0" name="Head" id="0:956">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:957">
+                    <CubicDetachedVertex x="0" y="-82" inRotation="3.14159" inDistance="68" outRotation="0" outDistance="68" id="0:958"/>
+                    <CubicDetachedVertex x="116" y="4" inRotation="-1.5708" inDistance="50" outRotation="1.5708" outDistance="46" id="0:959"/>
+                    <CubicDetachedVertex x="0" y="82" inRotation="0" inDistance="68" outRotation="3.14159" outDistance="68" id="0:960"/>
+                    <CubicDetachedVertex x="-114" y="4" inRotation="1.5708" inDistance="46" outRotation="-1.5708" outDistance="50" id="0:961"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:962">
+                    <LinearGradient startX="-45" startY="-75" endX="55" endY="78" name="Grad" id="0:963">
+                        <GradientStop colorValue="FF423EC6" position="0" id="0:964"/>
+                        <GradientStop colorValue="FF3633B2" position="1" id="0:965"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+
+            <!-- Left Ear (large curved sweeping ear, seamless into cheek) -->
+            <Shape x="-94" y="-36" name="LeftEar" id="0:966">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:967">
+                    <CubicDetachedVertex x="-56" y="-42" inRotation="1.7" inDistance="18" outRotation="-0.15" outDistance="38" id="0:968"/>
+                    <CubicDetachedVertex x="46" y="-8" inRotation="-2.6" inDistance="24" outRotation="1.5" outDistance="26" id="0:969"/>
+                    <CubicDetachedVertex x="-14" y="48" inRotation="0.5" inDistance="22" outRotation="-2.1" outDistance="36" id="0:970"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:971"><SolidColor colorValue="FF3B38BC" name="Color" id="0:972"/></Fill>
+            </Shape>
+
+            <!-- Right Ear (rounded cat ear on top-right) -->
+            <Shape x="68" y="-70" rotation="0.22" name="RightEar" id="0:973">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:974">
+                    <StraightVertex x="0" y="-48" radius="10" id="0:975"/>
+                    <StraightVertex x="38" y="34" radius="14" id="0:976"/>
+                    <StraightVertex x="-38" y="34" radius="14" id="0:977"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:978"><SolidColor colorValue="FF3B38BC" name="Color" id="0:979"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- Head Crystal Cluster (behind head, x: 187..352, y: 39..165) -->
+        <Node x="264" y="114" name="HeadCrystalGroup" id="0:20">
+            <!-- Soft glowing base halo -->
+            <Shape x="-16" y="34" name="CrystalGlow" id="0:980">
+                <Ellipse width="110" height="72" originX="0.5" originY="0.5" name="Path" id="0:981"/>
+                <Fill fillRule="clockwise" name="Fill" id="0:982">
+                    <SolidColor colorValue="887C83FD" name="Color" id="0:983"/>
+                    <Feather strength="22" name="Feather" id="0:984"/>
+                </Fill>
+            </Shape>
+            <!-- Rightmost sky-cyan facet (tucked behind head/ear) -->
+            <Shape x="0" y="0" name="CrystalFacetRight" id="0:985">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:986">
+                    <StraightVertex x="4" y="-75" id="0:987"/>
+                    <StraightVertex x="84" y="28" id="0:988"/>
+                    <StraightVertex x="32" y="56" id="0:989"/>
+                    <StraightVertex x="-4" y="42" id="0:990"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:991">
+                    <LinearGradient startX="4" startY="-70" endX="76" endY="42" name="Grad" id="0:992">
+                        <GradientStop colorValue="FFB4ECFF" position="0" id="0:993"/>
+                        <GradientStop colorValue="FF8FA4FF" position="1" id="0:994"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+            <!-- Center-left bright cyan facet (tucked cleanly behind head) -->
+            <Shape x="0" y="0" name="CrystalFacetMid" id="0:995">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:996">
+                    <StraightVertex x="4" y="-75" id="0:997"/>
+                    <StraightVertex x="-4" y="28" id="0:998"/>
+                    <StraightVertex x="-44" y="60" id="0:999"/>
+                    <StraightVertex x="-66" y="-8" id="0:1000"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:1001">
+                    <LinearGradient startX="-25" startY="-65" endX="-10" endY="50" name="Grad" id="0:1002">
+                        <GradientStop colorValue="FF95CEFF" position="0" id="0:1003"/>
+                        <GradientStop colorValue="FF7C83FD" position="1" id="0:1004"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+            <!-- Outer-left violet-periwinkle facet (tucked behind head/ear) -->
+            <Shape x="0" y="0" name="CrystalFacetOuterLeft" id="0:1005">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1006">
+                    <StraightVertex x="-66" y="-8" id="0:1007"/>
+                    <StraightVertex x="-44" y="60" id="0:1008"/>
+                    <StraightVertex x="-76" y="72" id="0:1009"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:1010">
+                    <LinearGradient startX="-72" startY="-5" endX="-50" endY="50" name="Grad" id="0:1011">
+                        <GradientStop colorValue="FF7E78FC" position="0" id="0:1012"/>
+                        <GradientStop colorValue="FF5C58E6" position="1" id="0:1013"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- 2. Planted Front-Left Paw (beside books, x: 201..288, y: 345..428) -->
+        <Node x="246" y="388" name="PlantedPawGroup" id="0:17">
+            <!-- Soft crease shadow on left where it meets hind leg -->
+            <Shape x="-28" y="14" rotation="-0.28" name="PlantedPawCreaseShadow" id="0:136">
+                <Ellipse width="22" height="44" originX="0.5" originY="0.5" name="Path" id="0:137"/>
+                <Fill fillRule="clockwise" name="Fill" id="0:138">
+                    <SolidColor colorValue="AA2D2999" name="Color" id="0:139"/>
+                    <Feather strength="6" name="Feather" id="0:140"/>
+                </Fill>
+            </Shape>
+
+            <!-- Chunky forward-tilted mitten paw -->
+            <Shape x="0" y="0" name="PlantedPaw" id="0:141">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:142">
+                    <!-- Top-left attachment from torso -->
+                    <CubicDetachedVertex x="-24" y="-42" inRotation="2.9" inDistance="16" outRotation="-0.2" outDistance="24" id="0:143"/>
+                    <!-- Right side curving down beside book -->
+                    <CubicDetachedVertex x="40" y="8" inRotation="-1.85" inDistance="28" outRotation="1.45" outDistance="22" id="0:144"/>
+                    <!-- Rounded bottom toe on ground -->
+                    <CubicDetachedVertex x="10" y="38" inRotation="-0.15" inDistance="22" outRotation="2.95" outDistance="24" id="0:145"/>
+                    <!-- Left inner curve up toward leg crease -->
+                    <CubicDetachedVertex x="-36" y="-8" inRotation="1.25" inDistance="24" outRotation="-1.5" outDistance="22" id="0:146"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:147">
+                    <LinearGradient startX="-25" startY="-30" endX="30" endY="35" name="Grad" id="0:148">
+                        <GradientStop colorValue="FF3A37B8" position="0" id="0:149"/>
+                        <GradientStop colorValue="FF403DC0" position="1" id="0:150"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- 3. PART 2: Stacked Books (x: 258..414, y: 304..438) -->
+        <Node x="336" y="370" name="BooksGroup" id="0:16">
+            <!-- Top Book (light lavender-periwinkle C-cover on right, crisp pages on left) -->
+            <Node x="0" y="-36" name="TopBook" id="0:1014">
+                <!-- Subtle spine crease on right -->
+                <Shape x="52" y="0" name="TopBookSpineCrease" id="0:1015">
+                    <PointsPath isClosed="false" name="Path" id="0:1016">
+                        <CubicDetachedVertex x="0" y="-13" inRotation="0" inDistance="0" outRotation="1.25" outDistance="8" id="0:1017"/>
+                        <CubicDetachedVertex x="0" y="13" inRotation="-1.25" inDistance="8" outRotation="0" outDistance="0" id="0:1018"/>
+                    </PointsPath>
+                    <Stroke thickness="2.5" cap="round" name="Stroke" id="0:1019">
+                        <SolidColor colorValue="FF9BA1F0" name="Color" id="0:1020"/>
+                    </Stroke>
+                </Shape>
+                <!-- Open pages block -->
+                <Shape x="-12" y="0" name="TopBookPages" id="0:1021">
+                    <Rectangle width="128" height="30" cornerRadiusTL="6" cornerRadiusTR="12" cornerRadiusBL="6" cornerRadiusBR="12" linkCornerRadius="false" originX="0.5" originY="0.5" name="Path" id="0:1022"/>
+                    <Fill name="Fill" id="0:1023">
+                        <LinearGradient startX="-60" startY="-15" endX="60" endY="15" name="Grad" id="0:1024">
+                            <GradientStop colorValue="FFF2F4FC" position="0" id="0:1025"/>
+                            <GradientStop colorValue="FFE3E6FA" position="1" id="0:1026"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <!-- Outer lavender-periwinkle cover -->
+                <Shape x="0" y="0" name="TopBookCover" id="0:1027">
+                    <Rectangle width="156" height="50" cornerRadiusTL="12" cornerRadiusTR="20" cornerRadiusBL="12" cornerRadiusBR="20" linkCornerRadius="false" originX="0.5" originY="0.5" name="Path" id="0:1028"/>
+                    <Fill name="Fill" id="0:1029">
+                        <LinearGradient startX="-75" startY="-25" endX="75" endY="25" name="Grad" id="0:1030">
+                            <GradientStop colorValue="FFC4C8FB" position="0" id="0:1031"/>
+                            <GradientStop colorValue="FFA8AEF5" position="1" id="0:1032"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Bottom Book (purple-indigo cover on left, concave recessed pages on right) -->
+            <Node x="-2" y="28" name="BottomBook" id="0:1033">
+                <!-- Subtle horizontal page-edge line -->
+                <Shape x="36" y="2" name="BottomBookPageLine" id="0:1034">
+                    <Rectangle width="38" height="3" cornerRadiusTL="1.5" originX="0.5" originY="0.5" name="Path" id="0:1035"/>
+                    <Fill name="Fill" id="0:1036"><SolidColor colorValue="FFB2B6F5" name="Color" id="0:1037"/></Fill>
+                </Shape>
+                <!-- Recessed pages with concave right fore-edge -->
+                <Shape x="24" y="0" name="BottomBookPages" id="0:1038">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1039">
+                        <StraightVertex x="-52" y="-23" radius="14" id="0:1040"/>
+                        <StraightVertex x="50" y="-23" radius="4" id="0:1041"/>
+                        <CubicDetachedVertex x="43" y="0" inRotation="-1.57" inDistance="12" outRotation="1.57" outDistance="12" id="0:1042"/>
+                        <StraightVertex x="50" y="23" radius="4" id="0:1043"/>
+                        <StraightVertex x="-52" y="23" radius="14" id="0:1044"/>
+                    </PointsPath>
+                    <Fill name="Fill" id="0:1045">
+                        <LinearGradient startX="-40" startY="-22" endX="45" endY="22" name="Grad" id="0:1046">
+                            <GradientStop colorValue="FFD3D7FC" position="0" id="0:1047"/>
+                            <GradientStop colorValue="FFC3C6F8" position="1" id="0:1048"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <!-- Purple-indigo cover & spine -->
+                <Shape x="0" y="0" name="BottomBookCover" id="0:1049">
+                    <Rectangle width="160" height="68" cornerRadiusTL="12" cornerRadiusTR="10" cornerRadiusBL="12" cornerRadiusBR="10" linkCornerRadius="false" originX="0.5" originY="0.5" name="Path" id="0:1050"/>
+                    <Fill name="Fill" id="0:1051">
+                        <LinearGradient startX="-75" startY="-30" endX="75" endY="30" name="Grad" id="0:1052">
+                            <GradientStop colorValue="FF625CE8" position="0" id="0:1053"/>
+                            <GradientStop colorValue="FF4F49CC" position="1" id="0:1054"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- 4. PART 3: Body, Hind Leg, Tail & Tail Crystal -->
+        <Node x="210" y="346" name="BodyGroup" id="0:18">
+            <!-- Soft crease shadow in the V-arch between hind hip & planted paw -->
+            <Shape x="2" y="42" rotation="-0.25" name="LegArchShadow" id="0:1055">
+                <Ellipse width="28" height="46" originX="0.5" originY="0.5" name="Path" id="0:1056"/>
+                <Fill fillRule="clockwise" name="Fill" id="0:1057">
+                    <SolidColor colorValue="BB2E2AA2" name="Color" id="0:1058"/>
+                    <Feather strength="8" name="Feather" id="0:1059"/>
+                </Fill>
+            </Shape>
+
+            <!-- Plump sitting torso & hind hip -->
+            <Shape x="-8" y="-4" name="Torso" id="0:1060">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1061">
+                    <CubicDetachedVertex x="26" y="-84" inRotation="3.14" inDistance="44" outRotation="0" outDistance="44" id="0:1062"/>
+                    <CubicDetachedVertex x="76" y="-10" inRotation="-1.57" inDistance="38" outRotation="1.57" outDistance="38" id="0:1063"/>
+                    <CubicDetachedVertex x="22" y="56" inRotation="0" inDistance="22" outRotation="-2.5" outDistance="18" id="0:1064"/>
+                    <CubicDetachedVertex x="-10" y="46" inRotation="0.6" inDistance="14" outRotation="2.5" outDistance="18" id="0:1065"/>
+                    <CubicDetachedVertex x="-48" y="66" inRotation="0" inDistance="24" outRotation="3.14" outDistance="28" id="0:1066"/>
+                    <CubicDetachedVertex x="-66" y="14" inRotation="1.57" inDistance="32" outRotation="-1.4" outDistance="44" id="0:1067"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:1068">
+                    <LinearGradient startX="-40" startY="-60" endX="50" endY="65" name="Grad" id="0:1069">
+                        <GradientStop colorValue="FF403DC0" position="0" id="0:1070"/>
+                        <GradientStop colorValue="FF3532AF" position="1" id="0:1071"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- Tail + Tail Crystal (behind body on left, x: 85..173, y: 298..408) -->
+        <Node x="128" y="366" name="TailGroup" id="0:19">
+            <Shape x="16" y="22" name="TailBody" id="0:1072">
+                <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1073">
+                    <CubicDetachedVertex x="-52" y="-22" inRotation="2.2" inDistance="14" outRotation="-0.5" outDistance="26" id="0:1074"/>
+                    <CubicDetachedVertex x="36" y="22" inRotation="-2.4" inDistance="24" outRotation="2.4" outDistance="14" id="0:1075"/>
+                    <CubicDetachedVertex x="-18" y="34" inRotation="0.1" inDistance="24" outRotation="2.8" outDistance="30" id="0:1076"/>
+                </PointsPath>
+                <Fill name="Fill" id="0:1077">
+                    <LinearGradient startX="-48" startY="-20" endX="42" endY="32" name="Grad" id="0:1078">
+                        <GradientStop colorValue="FF7270FA" position="0" id="0:1079"/>
+                        <GradientStop colorValue="FF3D3ABD" position="1" id="0:1080"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+
+            <Node x="-12" y="-14" name="TailCrystal" id="0:1081">
+                <Shape x="0" y="0" name="TailFacetTop" id="0:1082">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1083">
+                        <StraightVertex x="2" y="-54" id="0:1084"/>
+                        <StraightVertex x="14" y="6" id="0:1085"/>
+                        <StraightVertex x="-32" y="10" id="0:1086"/>
+                        <StraightVertex x="-28" y="-24" id="0:1087"/>
+                    </PointsPath>
+                    <Fill name="Fill" id="0:1088">
+                        <LinearGradient startX="-20" startY="-48" endX="8" endY="10" name="Grad" id="0:1089">
+                            <GradientStop colorValue="FFB4ECFF" position="0" id="0:1090"/>
+                            <GradientStop colorValue="FF8EA5FF" position="1" id="0:1091"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape x="0" y="0" name="TailFacetRight" id="0:1092">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1093">
+                        <StraightVertex x="2" y="-54" id="0:1094"/>
+                        <StraightVertex x="54" y="-12" id="0:1095"/>
+                        <StraightVertex x="42" y="34" id="0:1096"/>
+                        <StraightVertex x="14" y="6" id="0:1097"/>
+                    </PointsPath>
+                    <Fill name="Fill" id="0:1098">
+                        <LinearGradient startX="8" startY="-48" endX="46" endY="28" name="Grad" id="0:1099">
+                            <GradientStop colorValue="FF95CEFF" position="0" id="0:1100"/>
+                            <GradientStop colorValue="FF6C72FA" position="1" id="0:1101"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape x="0" y="0" name="TailFacetBottom" id="0:1102">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path" id="0:1103">
+                        <StraightVertex x="-32" y="10" id="0:1104"/>
+                        <StraightVertex x="14" y="6" id="0:1105"/>
+                        <StraightVertex x="42" y="34" id="0:1106"/>
+                        <StraightVertex x="-4" y="42" id="0:1107"/>
+                    </PointsPath>
+                    <Fill name="Fill" id="0:1108">
+                        <LinearGradient startX="-20" startY="12" endX="34" endY="38" name="Grad" id="0:1109">
+                            <GradientStop colorValue="FF6B6CF8" position="0" id="0:1110"/>
+                            <GradientStop colorValue="FF524EE0" position="1" id="0:1111"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- Ground Shadow (bottommost) -->
+        <Shape x="256" y="434" name="GroundShadow" id="0:1112">
+            <Ellipse width="340" height="32" originX="0.5" originY="0.5" name="Path" id="0:1113"/>
+            <Fill fillRule="clockwise" name="Fill" id="0:1114">
+                <SolidColor colorValue="335C56E0" name="Color" id="0:1115"/>
+                <Feather strength="10" name="Feather" id="0:1116"/>
+            </Fill>
+        </Shape>
+
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineTrigger name="poke" id="0:9901"/>
+
+            <StateMachineListenerSingle targetId="0:9900" listenerTypeValue="down" name="PokeListener" id="0:9902">
+                <ListenerTriggerChange inputId="0:9901" id="0:9928"/>
+            </StateMachineListenerSingle>
+
+            <!-- Layer 1: Continuous breathing & tail sway -->
+            <StateMachineLayer name="IdleBreath" id="0:8">
+                <AnyState x="160" y="-120" id="0:9929"/>
+                <ExitState x="400" y="-120" id="0:9930"/>
+                <EntryState id="0:9931">
+                    <StateTransition stateToId="0:9910" id="0:9932"/>
+                </EntryState>
+                <AnimationState x="160" y="40" animationId="0:9920" id="0:9910"/>
+            </StateMachineLayer>
+
+            <!-- Layer 2: Crystal glow & spark pulse -->
+            <StateMachineLayer name="CrystalSparks" id="0:9903">
+                <AnyState x="160" y="-120" id="0:9933"/>
+                <ExitState x="400" y="-120" id="0:9934"/>
+                <EntryState id="0:9935">
+                    <StateTransition stateToId="0:9911" id="0:9936"/>
+                </EntryState>
+                <AnimationState x="160" y="40" animationId="0:9921" id="0:9911"/>
+            </StateMachineLayer>
+
+            <!-- Layer 3: Natural blink & cheeky side-eye glance -->
+            <StateMachineLayer name="BlinkAndGlance" id="0:9904">
+                <AnyState x="160" y="-120" id="0:9937"/>
+                <ExitState x="400" y="-120" id="0:9938"/>
+                <EntryState id="0:9939">
+                    <StateTransition stateToId="0:9912" id="0:9940"/>
+                </EntryState>
+                <AnimationState x="160" y="40" animationId="0:9922" id="0:9912"/>
+            </StateMachineLayer>
+
+            <!-- Layer 4: Tap/Poke sarcastic flinch reaction -->
+            <StateMachineLayer name="TapReaction" id="0:9905">
+                <AnyState x="160" y="-120" id="0:9941"/>
+                <ExitState x="520" y="-120" id="0:9942"/>
+                <EntryState id="0:9943">
+                    <StateTransition stateToId="0:9913" id="0:9944"/>
+                </EntryState>
+                <AnimationState x="160" y="40" animationId="0:9923" id="0:9913">
+                    <StateTransition stateToId="0:9914" duration="40" id="0:9945">
+                        <TransitionTriggerCondition inputId="0:9901" id="0:9946"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="380" y="40" animationId="0:9924" reset="true" id="0:9914">
+                    <StateTransition stateToId="0:9913" duration="140" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100" id="0:9947"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Timeline 1: IdleBreath (240 frames = 4.0s loop) -->
+        <LinearAnimation loopValue="loop" duration="240" name="IdleBreath" id="0:9920">
+            <!-- Head bob & subtle tilt -->
+            <KeyedObject objectId="0:12" id="0:9948">
+                <KeyedProperty property="y" id="0:9949">
+                    <KeyFrameDouble value="216" frame="0" interpolationType="cubic" id="0:9950">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9951"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="219.5" frame="120" interpolationType="cubic" id="0:9952">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9953"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="216" frame="240" interpolationType="linear" id="0:9954"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation" id="0:9955">
+                    <KeyFrameDouble value="-0.37" frame="0" interpolationType="cubic" id="0:9956">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9957"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.345" frame="120" interpolationType="cubic" id="0:9958">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9959"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.37" frame="240" interpolationType="linear" id="0:9960"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Body squash & stretch breathing -->
+            <KeyedObject objectId="0:18" id="0:9961">
+                <KeyedProperty property="scaleY" id="0:9962">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic" id="0:9963">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9964"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.028" frame="120" interpolationType="cubic" id="0:9965">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9966"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="240" interpolationType="linear" id="0:9967"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX" id="0:9968">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic" id="0:9969">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9970"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.988" frame="120" interpolationType="cubic" id="0:9971">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9972"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="240" interpolationType="linear" id="0:9973"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Lazy tail sway -->
+            <KeyedObject objectId="0:19" id="0:9974">
+                <KeyedProperty property="rotation" id="0:9975">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic" id="0:9976">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9977"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.065" frame="90" interpolationType="cubic" id="0:9978">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9979"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.025" frame="180" interpolationType="cubic" id="0:9980">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9981"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="240" interpolationType="linear" id="0:9982"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Front paw subtle settle -->
+            <KeyedObject objectId="0:11" id="0:9983">
+                <KeyedProperty property="y" id="0:9984">
+                    <KeyFrameDouble value="294" frame="0" interpolationType="cubic" id="0:9985">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9986"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="295.5" frame="120" interpolationType="cubic" id="0:9987">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9988"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="294" frame="240" interpolationType="linear" id="0:9989"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Timeline 2: CrystalSparks (180 frames = 3.0s loop) -->
+        <LinearAnimation loopValue="loop" duration="180" name="CrystalSparks" id="0:9921">
+            <!-- Head crystal glow pulse -->
+            <KeyedObject objectId="0:980" id="0:9990">
+                <KeyedProperty property="scaleX" id="0:9991">
+                    <KeyFrameDouble value="0.94" frame="0" interpolationType="cubic" id="0:9992">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9993"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="90" interpolationType="cubic" id="0:9994">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9995"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" frame="180" interpolationType="linear" id="0:9996"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:9997">
+                    <KeyFrameDouble value="0.94" frame="0" interpolationType="cubic" id="0:9998">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:9999"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="90" interpolationType="cubic" id="0:10000">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10001"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" frame="180" interpolationType="linear" id="0:10002"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity" id="0:10003">
+                    <KeyFrameDouble value="0.65" frame="0" interpolationType="cubic" id="0:10004">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10005"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="90" interpolationType="cubic" id="0:10006">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10007"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.65" frame="180" interpolationType="linear" id="0:10008"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Tail crystal shimmer -->
+            <KeyedObject objectId="0:1081" id="0:10009">
+                <KeyedProperty property="scaleX" id="0:10010">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic" id="0:10011">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10012"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.05" frame="90" interpolationType="cubic" id="0:10013">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10014"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="180" interpolationType="linear" id="0:10015"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:10016">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic" id="0:10017">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10018"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.05" frame="90" interpolationType="cubic" id="0:10019">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10020"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="180" interpolationType="linear" id="0:10021"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Spark lines rhythmic pulse -->
+            <KeyedObject objectId="0:10" id="0:10022">
+                <KeyedProperty property="opacity" id="0:10023">
+                    <KeyFrameDouble value="0.55" frame="0" interpolationType="cubic" id="0:10024">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10025"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="90" interpolationType="cubic" id="0:10026">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10027"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.55" frame="180" interpolationType="linear" id="0:10028"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Timeline 3: BlinkAndGlance (240 frames = 4.0s loop) -->
+        <LinearAnimation loopValue="loop" duration="240" name="BlinkAndGlance" id="0:9922">
+            <!-- Left eye blink -->
+            <KeyedObject objectId="0:14" id="0:10029">
+                <KeyedProperty property="scaleY" id="0:10030">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold" id="0:10031"/>
+                    <KeyFrameDouble value="1" frame="100" interpolationType="cubic" id="0:10032">
+                        <CubicEaseInterpolator x1="0.4" y1="0" x2="0.2" y2="1" id="0:10033"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.06" frame="107" interpolationType="cubic" id="0:10034">
+                        <CubicEaseInterpolator x1="0.4" y1="0" x2="0.2" y2="1" id="0:10035"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="115" interpolationType="hold" id="0:10036"/>
+                    <KeyFrameDouble value="1" frame="240" interpolationType="linear" id="0:10037"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Right eye blink -->
+            <KeyedObject objectId="0:15" id="0:10038">
+                <KeyedProperty property="scaleY" id="0:10039">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold" id="0:10040"/>
+                    <KeyFrameDouble value="1" frame="100" interpolationType="cubic" id="0:10041">
+                        <CubicEaseInterpolator x1="0.4" y1="0" x2="0.2" y2="1" id="0:10042"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.06" frame="107" interpolationType="cubic" id="0:10043">
+                        <CubicEaseInterpolator x1="0.4" y1="0" x2="0.2" y2="1" id="0:10044"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="115" interpolationType="hold" id="0:10045"/>
+                    <KeyFrameDouble value="1" frame="240" interpolationType="linear" id="0:10046"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Cheeky side-eye glance (left pupil) -->
+            <KeyedObject objectId="0:922" id="0:10047">
+                <KeyedProperty property="x" id="0:10048">
+                    <KeyFrameDouble value="-3" frame="0" interpolationType="hold" id="0:10049"/>
+                    <KeyFrameDouble value="-3" frame="140" interpolationType="cubic" id="0:10050">
+                        <CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1" id="0:10051"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-10" frame="158" interpolationType="hold" id="0:10052"/>
+                    <KeyFrameDouble value="-10" frame="198" interpolationType="cubic" id="0:10053">
+                        <CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1" id="0:10054"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-3" frame="216" interpolationType="hold" id="0:10055"/>
+                    <KeyFrameDouble value="-3" frame="240" interpolationType="linear" id="0:10056"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Cheeky side-eye glance (right pupil) -->
+            <KeyedObject objectId="0:935" id="0:10057">
+                <KeyedProperty property="x" id="0:10058">
+                    <KeyFrameDouble value="-5" frame="0" interpolationType="hold" id="0:10059"/>
+                    <KeyFrameDouble value="-5" frame="140" interpolationType="cubic" id="0:10060">
+                        <CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1" id="0:10061"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-12" frame="158" interpolationType="hold" id="0:10062"/>
+                    <KeyFrameDouble value="-12" frame="198" interpolationType="cubic" id="0:10063">
+                        <CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1" id="0:10064"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-5" frame="216" interpolationType="hold" id="0:10065"/>
+                    <KeyFrameDouble value="-5" frame="240" interpolationType="linear" id="0:10066"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Timeline 4: Rest (empty base state for TapReaction) -->
+        <LinearAnimation duration="10" name="Rest" id="0:9923"/>
+
+        <!-- Timeline 5: PokeReaction (48 frames = 0.8s annoyed flinch + ear flick) -->
+        <LinearAnimation loopValue="oneShot" duration="48" name="PokeReaction" id="0:9924">
+            <KeyedObject objectId="0:12" id="0:10067">
+                <KeyedProperty property="rotation" id="0:10068">
+                    <KeyFrameDouble value="-0.37" frame="0" interpolationType="cubic" id="0:10069">
+                        <CubicEaseInterpolator x1="0.2" y1="0" x2="0.2" y2="1" id="0:10070"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.47" frame="8" interpolationType="cubic" id="0:10071">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10072"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.33" frame="24" interpolationType="cubic" id="0:10073">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10074"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.37" frame="48" interpolationType="linear" id="0:10075"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:966" id="0:10076">
+                <KeyedProperty property="rotation" id="0:10077">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic" id="0:10078">
+                        <CubicEaseInterpolator x1="0.2" y1="0" x2="0.2" y2="1" id="0:10079"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.16" frame="8" interpolationType="cubic" id="0:10080">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10081"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="40" interpolationType="linear" id="0:10082"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:973" id="0:10083">
+                <KeyedProperty property="rotation" id="0:10084">
+                    <KeyFrameDouble value="0.22" frame="0" interpolationType="cubic" id="0:10085">
+                        <CubicEaseInterpolator x1="0.2" y1="0" x2="0.2" y2="1" id="0:10086"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.40" frame="8" interpolationType="cubic" id="0:10087">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10088"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.22" frame="40" interpolationType="linear" id="0:10089"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:10" id="0:10090">
+                <KeyedProperty property="scaleX" id="0:10091">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic" id="0:10092">
+                        <CubicEaseInterpolator x1="0.2" y1="0" x2="0.2" y2="1" id="0:10093"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.32" frame="8" interpolationType="cubic" id="0:10094">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10095"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="36" interpolationType="linear" id="0:10096"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:10097">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic" id="0:10098">
+                        <CubicEaseInterpolator x1="0.2" y1="0" x2="0.2" y2="1" id="0:10099"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.32" frame="8" interpolationType="cubic" id="0:10100">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1" id="0:10101"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="36" interpolationType="linear" id="0:10102"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>
