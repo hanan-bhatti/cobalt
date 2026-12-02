@@ -249,7 +249,38 @@ fun DetailScreen(
     val detailHeader: @Composable () -> Unit = {
             // HEADER SECTION (Only for non-MEDIA types; MEDIA items use redesigned MediaDetailSection hero header)
             if (item.type != SavedItemType.MEDIA) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Eyebrow: Type icon + label · Date
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val iconResId = when (item.type) {
+                            SavedItemType.LINK -> R.drawable.ic_custom_link
+                            SavedItemType.IMAGE -> R.drawable.ic_custom_image
+                            SavedItemType.VIDEO, SavedItemType.MEDIA -> R.drawable.ic_custom_video
+                            SavedItemType.CODE -> R.drawable.ic_custom_code
+                            SavedItemType.TEXT -> R.drawable.ic_custom_text
+                            SavedItemType.AUDIO -> R.drawable.ic_custom_voice
+                        }
+                        Icon(
+                            painter = painterResource(id = iconResId),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${stringResource(item.type.labelResource).uppercase(Locale.getDefault())}  ·  ${formattedDate.uppercase(Locale.getDefault())}",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.7.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
                     // Title
                     val displayTitle = item.displayTitle(context)
                     val isTitleRtl = remember(displayTitle) { isRtlText(displayTitle) }
@@ -268,53 +299,13 @@ fun DetailScreen(
                         )
                     }
 
-                    // Meta row
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = formattedDate,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            val iconResId = when (item.type) {
-                                SavedItemType.LINK -> R.drawable.ic_custom_link
-                                SavedItemType.IMAGE -> R.drawable.ic_custom_image
-                                SavedItemType.VIDEO, SavedItemType.MEDIA -> R.drawable.ic_custom_video
-                                SavedItemType.CODE -> R.drawable.ic_custom_code
-                                SavedItemType.TEXT -> R.drawable.ic_custom_text
-                                SavedItemType.AUDIO -> R.drawable.ic_custom_voice
-                            }
-                            Icon(
-                                painter = painterResource(id = iconResId),
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = stringResource(item.type.labelResource),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                    }
-
-                    // Folders
+                    // Folders (soft tonal pills)
                     if (item.folders.isNotEmpty()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             item.folders.forEach { folder ->
@@ -350,13 +341,13 @@ fun DetailScreen(
                                     }
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = resolvedColor.copy(alpha = if (isDark) 0.15f else 0.08f),
-                                    border = BorderStroke(1.dp, resolvedColor),
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    color = resolvedColor.copy(alpha = if (isDark) 0.16f else 0.10f),
+                                    border = BorderStroke(0.5.dp, resolvedColor.copy(alpha = 0.25f)),
                                     modifier = Modifier.testTag("detail_folder_chip_$folder")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
@@ -364,7 +355,7 @@ fun DetailScreen(
                                             painter = painterResource(id = folderIconRes),
                                             contentDescription = null,
                                             tint = resolvedColor,
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = folder,
@@ -400,7 +391,7 @@ fun DetailScreen(
     val isNote = com.example.notes.NotePersistence.isNote(item)
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val detailTopPillClearance = statusBarTop + 68.dp
+    val detailTopPillClearance = statusBarTop + 58.dp
     val detailBottomBarHeight = if (!isSearchingNote) navBarBottom + 76.dp else 0.dp
 
     var scrollBarsVisible by remember(item.id) { mutableStateOf(true) }
@@ -455,18 +446,18 @@ fun DetailScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .maybeSharedBounds(
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                key = "card_${item.id}",
-                clipShape = RoundedCornerShape(0.dp)
-            )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .cobaltHazeSource(state = localHazeState, enabled = useBlur)
+                .maybeSharedBounds(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    key = "card_${item.id}",
+                    clipShape = RoundedCornerShape(0.dp)
+                )
+                .background(MaterialTheme.colorScheme.background)
         ) {
             var showFullscreenImage by remember { mutableStateOf(false) }
             if (isNote) {
@@ -793,7 +784,8 @@ fun DetailScreen(
                     viewModel = viewModel,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
-                    edgeToEdgeHero = true
+                    edgeToEdgeHero = true,
+                    scrollOffsetProvider = { scrollState.value }
                 )
             }
 
@@ -1075,16 +1067,15 @@ fun DetailScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .padding(horizontal = 40.dp, vertical = 12.dp)
                 .offset {
                     IntOffset(0, barsOffsetY.roundToPx() + scrollBottomHideY.roundToPx())
                 }
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .widthIn(min = 240.dp, max = 320.dp)
                     .cobaltBlurSurface(
                         hazeState = localHazeState,
                         shape = bottomPillShape,
@@ -1094,13 +1085,17 @@ fun DetailScreen(
                         enabled = useBlur
                     )
                     .border(0.5.dp, pillBorderColor, bottomPillShape)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
+                    color = if (useBlur) {
+                        Color.Transparent
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+                    },
                     modifier = Modifier.size(44.dp)
                 ) {
                     IconButton(

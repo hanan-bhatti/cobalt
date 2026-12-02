@@ -143,8 +143,26 @@ fun BookmarkTransferHost(viewModel: CobaltViewModel) {
         }
     }
     when (state.phase) {
-        Phase.CHOOSER -> SettingsBottomSheet(stringResource(R.string.bookmark_transfer_import), stringResource(R.string.bookmark_transfer_what_would_you_like_to_bring), transfer::dismiss) {
-            Column(Modifier.padding(bottom = 24.dp).navigationBarsPadding()) {
+        Phase.CHOOSER -> CobaltBlurredSheetDialog(onDismiss = transfer::dismiss) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.bookmark_transfer_import),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    IconButton(onClick = transfer::dismiss) {
+                        Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.common_close))
+                    }
+                }
+                Text(
+                    stringResource(R.string.bookmark_transfer_what_would_you_like_to_bring),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsActionItem(
                         title = stringResource(com.example.R.string.nav_bookmark_transfer_screen_browser_bookmarks),
@@ -387,13 +405,18 @@ private fun BookmarkExportSelection(state: BookmarkTransferController.State, tra
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransferReviewSheet(title: String, onDismiss: () -> Unit, footer: @Composable ColumnScope.() -> Unit,
     busy: Boolean = false, content: LazyListScope.() -> Unit) {
     val currentBusy by rememberUpdatedState(busy)
-    CobaltBlurredSheetDialog(onDismiss = onDismiss, canDismiss = !currentBusy) {
-        Column(Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.80f)
-            .padding(horizontal = 20.dp, vertical = 16.dp)) {
+    ModalBottomSheet(onDismissRequest = { if (!currentBusy) onDismiss() },
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            confirmValueChange = { !currentBusy || it != SheetValue.Hidden }),
+        containerColor = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        Column(Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.85f)
+            .navigationBarsPadding().imePadding().padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 if (!busy) IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_custom_close), stringResource(R.string.common_close)) }

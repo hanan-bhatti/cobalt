@@ -967,11 +967,13 @@ fun HomeScreen(
                         val showEditorialDayHeaders = isEditorialStyle &&
                             searchQuery.isBlank() &&
                             (homeSortOrder == "Newest" || homeSortOrder == "Oldest" || homeSortOrder.isBlank())
-                        val dayKeys = remember(items, showEditorialDayHeaders) {
-                            if (!showEditorialDayHeaders) emptyList() else items.map { editorialDayKey(it.timestamp) }
+                        // Lazy content can be measured after the flow emits a newer list.
+                        val feedItems = items
+                        val dayKeys = remember(feedItems, showEditorialDayHeaders) {
+                            if (!showEditorialDayHeaders) emptyList() else feedItems.map { editorialDayKey(it.timestamp) }
                         }
-                        val dayLabels = remember(items, showEditorialDayHeaders) {
-                            if (!showEditorialDayHeaders) emptyList() else items.map { formatEditorialDayHeader(it.timestamp) }
+                        val dayLabels = remember(feedItems, showEditorialDayHeaders) {
+                            if (!showEditorialDayHeaders) emptyList() else feedItems.map { formatEditorialDayHeader(it.timestamp) }
                         }
                         val kineticListState = rememberKineticListScrollState(listState, searchAnimationsEnabled)
                         val kineticGridState = rememberKineticGridScrollState(gridState, searchAnimationsEnabled)
@@ -1006,18 +1008,18 @@ fun HomeScreen(
                                         }
                                     }
                                     itemsIndexed(
-                                        items = items,
+                                        items = feedItems,
                                         key = { _, item -> item.id },
                                         contentType = { _, item -> "${item.type.name}_${!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()}_${item.isUnavailable}" }
                                     ) { index, item ->
                                         val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
                                         val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
-                                        val nextDayKey = if (showEditorialDayHeaders && index < items.lastIndex) dayKeys[index + 1] else null
+                                        val nextDayKey = if (showEditorialDayHeaders && index < feedItems.lastIndex) dayKeys[index + 1] else null
                                         val isNewDaySection = showEditorialDayHeaders && currDayKey != prevDayKey
                                         val isLastInDaySection = if (showEditorialDayHeaders) {
                                             currDayKey != nextDayKey
                                         } else {
-                                            index == items.lastIndex
+                                            index == feedItems.lastIndex
                                         }
 
                                         Column(
@@ -1115,7 +1117,7 @@ fun HomeScreen(
                                             HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
                                         }
                                     }
-                                    if (isEditorialStyle && !showEditorialDayHeaders && items.isNotEmpty()) {
+                                    if (isEditorialStyle && !showEditorialDayHeaders && feedItems.isNotEmpty()) {
                                         item(key = "editorial_grid_top_rule", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
                                             HorizontalDivider(
                                                 thickness = 1.dp,
@@ -1123,7 +1125,7 @@ fun HomeScreen(
                                             )
                                         }
                                     }
-                                    items.forEachIndexed { index, item ->
+                                    feedItems.forEachIndexed { index, item ->
                                         val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
                                         val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
                                         val isNewDaySection = showEditorialDayHeaders && currDayKey != prevDayKey
