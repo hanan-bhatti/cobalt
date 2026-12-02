@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,8 +75,18 @@ import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import com.example.data.model.getBestImagePath
+import com.example.ui.components.LocalCobaltBlurSettings
 import com.example.ui.components.bounceClick
+import com.example.ui.components.cobaltHazeSource
+import com.example.ui.components.rememberCobaltBlurEnabled
 import com.example.ui.theme.LocalIsDarkTheme
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 private data class PeekSlot(
     val offsetX: Dp,
@@ -99,32 +111,72 @@ internal data class FolderLayerPalette(
 )
 
 @Composable
-internal fun rememberFolderLayerPalette(accentColor: Color, isDark: Boolean): FolderLayerPalette {
-    return remember(accentColor, isDark) {
+internal fun rememberArchiveBoxAccent(): Color {
+    val colors = MaterialTheme.colorScheme
+    return remember(colors.secondary, colors.primary) {
+        lerp(colors.secondary, colors.primary, 0.25f)
+    }
+}
+
+@Composable
+internal fun rememberFolderLayerPalette(
+    accentColor: Color,
+    isDark: Boolean,
+    blurActive: Boolean = false
+): FolderLayerPalette {
+    val colors = MaterialTheme.colorScheme
+    return remember(accentColor, isDark, blurActive, colors) {
         val safeAccent = if (!isDark && accentColor.luminance() > 0.62f) {
-            lerp(accentColor, Color(0xFF1F242D), 0.25f)
+            lerp(accentColor, colors.onSurface, 0.25f)
         } else {
             accentColor
         }
+        val topAlpha = if (blurActive) 0.56f else 0.84f
+        val midAlpha = if (blurActive) 0.82f else 0.94f
+        val bottomAlpha = if (blurActive) 0.95f else 0.98f
+        val darkBase = if (isDark) colors.surfaceContainerLowest else colors.onSurface
         FolderLayerPalette(
             safeAccent = safeAccent,
-            backFillTop = if (isDark) lerp(Color(0xFF151922), safeAccent, 0.24f) else lerp(Color(0xFFECEFF4), safeAccent, 0.20f),
-            backFillBottom = if (isDark) lerp(Color(0xFF0C0F14), safeAccent, 0.14f) else lerp(Color(0xFFE1E5ED), safeAccent, 0.14f),
-            backBorderTop = safeAccent.copy(alpha = if (isDark) 0.34f else 0.30f),
-            backBorderBottom = if (isDark) Color.White.copy(alpha = 0.05f) else safeAccent.copy(alpha = 0.12f),
-            frontTopLeft = if (isDark) lerp(safeAccent, Color.White, 0.16f).copy(alpha = 0.92f) else lerp(safeAccent, Color.White, 0.14f).copy(alpha = 0.94f),
-            frontMid = if (isDark) lerp(safeAccent, Color(0xFF12161E), 0.34f).copy(alpha = 0.95f) else safeAccent.copy(alpha = 0.94f),
-            frontBottomRight = if (isDark) lerp(safeAccent, Color(0xFF0B0E14), 0.66f).copy(alpha = 0.98f) else lerp(safeAccent, Color(0xFF12161E), 0.34f).copy(alpha = 0.97f),
-            frontRimStart = lerp(safeAccent, Color.White, 0.45f).copy(alpha = 0.68f),
-            frontRimEnd = safeAccent.copy(alpha = if (isDark) 0.20f else 0.26f),
-            iconTint = lerp(safeAccent, Color.White, 0.72f)
+            backFillTop = lerp(colors.surfaceContainerHigh, safeAccent, if (isDark) 0.28f else 0.22f),
+            backFillBottom = lerp(colors.surfaceContainerLowest, safeAccent, if (isDark) 0.16f else 0.15f),
+            backBorderTop = safeAccent.copy(alpha = if (isDark) 0.38f else 0.32f),
+            backBorderBottom = colors.outlineVariant.copy(alpha = if (isDark) 0.30f else 0.38f),
+            frontTopLeft = lerp(safeAccent, Color.White, if (isDark) 0.22f else 0.18f).copy(alpha = topAlpha),
+            frontMid = (if (isDark) lerp(safeAccent, colors.surfaceContainerLowest, 0.26f) else safeAccent).copy(alpha = midAlpha),
+            frontBottomRight = (if (isDark) lerp(safeAccent, colors.surfaceContainerLowest, 0.64f) else lerp(safeAccent, darkBase, 0.34f)).copy(alpha = bottomAlpha),
+            frontRimStart = lerp(safeAccent, Color.White, 0.54f).copy(alpha = 0.78f),
+            frontRimEnd = safeAccent.copy(alpha = if (isDark) 0.22f else 0.28f),
+            iconTint = lerp(safeAccent, Color.White, 0.76f)
         )
     }
 }
 
+@Composable
+private fun rememberFolderFrontBlurModifier(
+    hazeState: HazeState,
+    accentColor: Color,
+    blurRadius: Dp,
+    enabled: Boolean
+): Modifier {
+    if (!enabled) return Modifier
+    val blurStyle = remember(accentColor, blurRadius) {
+        HazeBlurStyle {
+            backgroundColor(Color.Transparent)
+            colorEffects(listOf(HazeColorEffect.tint(accentColor.copy(alpha = 0.14f))))
+            blurRadius(blurRadius)
+            progressive(HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0.12f))
+        }
+    }
+    return Modifier.hazeBlur(
+        input = HazeInput.Sources(hazeState),
+        style = blurStyle,
+        performanceMode = HazePerformanceMode.Performance
+    )
+}
+
 /**
  * 3-layer tactile folder card with recessed back shell, 3-4 fanned recent items
- * (or faint dashed ghost placeholders when empty), and a frosted gradient front pocket.
+ * (or faint dashed ghost placeholders when empty), and a frosted blurred front pocket.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -141,13 +193,35 @@ internal fun LayeredFolderCard(
     onLongClickLabel: String? = null
 ) {
     val isDark = LocalIsDarkTheme.current
+    val density = LocalDensity.current
+    val blurSettings = LocalCobaltBlurSettings.current
+    val blurEnabled = rememberCobaltBlurEnabled(blurSettings)
+    val cardBlurRadius = (blurSettings.blurRadiusDp * 0.8f).coerceIn(8f, 24f).dp
+    val cardHazeState = remember { HazeState() }
     val interactionSource = remember { MutableInteractionSource() }
     val cardHeight = if (isCompact) 118.dp else 126.dp
 
     val visibleItems = remember(recentItems) {
         recentItems.take(4).reversed()
     }
-    val palette = rememberFolderLayerPalette(accentColor, isDark)
+    val palette = rememberFolderLayerPalette(accentColor, isDark, blurActive = blurEnabled)
+    val frontShape = remember(isCompact, density) {
+        val topR = with(density) { 14.dp.toPx() }
+        val bottomR = with(density) { 18.dp.toPx() }
+        GenericShape { size, _ ->
+            addPath(
+                buildFolderSilhouettePath(
+                    size = size,
+                    tabTopFraction = 0.25f,
+                    pocketTopFraction = 0.40f,
+                    tabFlatFraction = if (isCompact) 0.30f else 0.22f,
+                    slopeEndFraction = if (isCompact) 0.48f else 0.36f,
+                    topRadiusPx = topR,
+                    bottomRadiusPx = bottomR
+                )
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -162,171 +236,187 @@ internal fun LayeredFolderCard(
                 onLongClickLabel = onLongClickLabel
             )
     ) {
-        // Layer 1: Recessed folder back silhouette
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val backPath = buildFolderSilhouettePath(
-                size = size,
-                tabTopFraction = 0.04f,
-                pocketTopFraction = 0.13f,
-                tabFlatFraction = if (isCompact) 0.32f else 0.24f,
-                slopeEndFraction = if (isCompact) 0.48f else 0.37f,
-                topRadiusPx = 14.dp.toPx(),
-                bottomRadiusPx = 18.dp.toPx()
-            )
-            drawPath(
-                path = backPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.backFillTop, palette.backFillBottom),
-                    startY = 0f,
-                    endY = size.height
-                )
-            )
-            drawPath(
-                path = backPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.backBorderTop, palette.backBorderBottom),
-                    startY = 0f,
-                    endY = size.height
-                ),
-                style = Stroke(width = 1.dp.toPx())
-            )
-        }
-
-        // Layer 2: Middle peeking recent item cards (or faint dashed ghost placeholders when empty)
+        // Source container: Back shell + peeking cards so the front flap blurs them in real time
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 2.dp, start = if (isCompact) 22.dp else 36.dp, end = 8.dp),
-            contentAlignment = Alignment.TopCenter
+                .cobaltHazeSource(state = cardHazeState, enabled = blurEnabled)
         ) {
-            val peekWidth = if (isCompact) 48.dp else 68.dp
-            val peekHeight = if (isCompact) 54.dp else 60.dp
+            // Layer 1: Recessed folder back silhouette
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val backPath = buildFolderSilhouettePath(
+                    size = size,
+                    tabTopFraction = 0.04f,
+                    pocketTopFraction = 0.13f,
+                    tabFlatFraction = if (isCompact) 0.32f else 0.24f,
+                    slopeEndFraction = if (isCompact) 0.48f else 0.37f,
+                    topRadiusPx = 14.dp.toPx(),
+                    bottomRadiusPx = 18.dp.toPx()
+                )
+                drawPath(
+                    path = backPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(palette.backFillTop, palette.backFillBottom),
+                        startY = 0f,
+                        endY = size.height
+                    )
+                )
+                drawPath(
+                    path = backPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(palette.backBorderTop, palette.backBorderBottom),
+                        startY = 0f,
+                        endY = size.height
+                    ),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
 
-            if (visibleItems.isEmpty()) {
-                val ghostSlots = if (isCompact) {
-                    listOf(
-                        PeekSlot(offsetX = (-7).dp, offsetY = 6.dp, rotation = -6f, scale = 0.94f),
-                        PeekSlot(offsetX = 8.dp, offsetY = 4.dp, rotation = 5f, scale = 1.0f)
-                    )
+            // Layer 2: Middle peeking recent item cards (or faint dashed ghost placeholders when empty)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 1.dp, start = if (isCompact) 20.dp else 32.dp, end = 6.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                val peekWidth = if (isCompact) 50.dp else 72.dp
+                val peekHeight = if (isCompact) 58.dp else 64.dp
+
+                if (visibleItems.isEmpty()) {
+                    val ghostSlots = if (isCompact) {
+                        listOf(
+                            PeekSlot(offsetX = (-8).dp, offsetY = 6.dp, rotation = -7f, scale = 0.94f),
+                            PeekSlot(offsetX = 9.dp, offsetY = 4.dp, rotation = 6f, scale = 1.0f)
+                        )
+                    } else {
+                        listOf(
+                            PeekSlot(offsetX = (-15).dp, offsetY = 6.dp, rotation = -7f, scale = 0.94f),
+                            PeekSlot(offsetX = 15.dp, offsetY = 4.dp, rotation = 6f, scale = 1.0f)
+                        )
+                    }
+                    ghostSlots.forEachIndexed { idx, slot ->
+                        EmptyFolderGhostCard(
+                            accentColor = palette.safeAccent,
+                            isDark = isDark,
+                            alphaFactor = if (idx == 0) 0.65f else 1f,
+                            modifier = Modifier
+                                .offset(x = slot.offsetX, y = slot.offsetY)
+                                .size(width = peekWidth, height = peekHeight)
+                                .graphicsLayer {
+                                    rotationZ = slot.rotation
+                                    scaleX = slot.scale
+                                    scaleY = slot.scale
+                                }
+                        )
+                    }
                 } else {
-                    listOf(
-                        PeekSlot(offsetX = (-14).dp, offsetY = 6.dp, rotation = -6f, scale = 0.94f),
-                        PeekSlot(offsetX = 14.dp, offsetY = 4.dp, rotation = 5f, scale = 1.0f)
-                    )
-                }
-                ghostSlots.forEachIndexed { idx, slot ->
-                    EmptyFolderGhostCard(
-                        accentColor = palette.safeAccent,
-                        isDark = isDark,
-                        alphaFactor = if (idx == 0) 0.65f else 1f,
-                        modifier = Modifier
-                            .offset(x = slot.offsetX, y = slot.offsetY)
-                            .size(width = peekWidth, height = peekHeight)
-                            .graphicsLayer {
-                                rotationZ = slot.rotation
-                                scaleX = slot.scale
-                                scaleY = slot.scale
-                            }
-                    )
-                }
-            } else {
-                val slots = peekSlotsFor(count = visibleItems.size, isCompact = isCompact)
-                visibleItems.forEachIndexed { index, item ->
-                    val slot = slots[index]
-                    FolderPeekItemCard(
-                        item = item,
-                        accentColor = palette.safeAccent,
-                        isDark = isDark,
-                        modifier = Modifier
-                            .offset(x = slot.offsetX, y = slot.offsetY)
-                            .size(width = peekWidth, height = peekHeight)
-                            .graphicsLayer {
-                                rotationZ = slot.rotation
-                                scaleX = slot.scale
-                                scaleY = slot.scale
-                            }
-                    )
+                    val slots = peekSlotsFor(count = visibleItems.size, isCompact = isCompact)
+                    visibleItems.forEachIndexed { index, item ->
+                        val slot = slots[index]
+                        FolderPeekItemCard(
+                            item = item,
+                            accentColor = palette.safeAccent,
+                            isDark = isDark,
+                            modifier = Modifier
+                                .offset(x = slot.offsetX, y = slot.offsetY)
+                                .size(width = peekWidth, height = peekHeight)
+                                .graphicsLayer {
+                                    rotationZ = slot.rotation
+                                    scaleX = slot.scale
+                                    scaleY = slot.scale
+                                }
+                        )
+                    }
                 }
             }
         }
 
-        // Layer 3: Frosted gradient front pocket flap + rim + metadata
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val frontPath = buildFolderSilhouettePath(
-                size = size,
-                tabTopFraction = 0.25f,
-                pocketTopFraction = 0.40f,
-                tabFlatFraction = if (isCompact) 0.30f else 0.22f,
-                slopeEndFraction = if (isCompact) 0.48f else 0.36f,
-                topRadiusPx = 14.dp.toPx(),
-                bottomRadiusPx = 18.dp.toPx()
-            )
-            // Soft depth shadow behind the front flap lip onto the peeking cards
-            drawPath(
-                path = frontPath,
-                color = Color.Black.copy(alpha = if (isDark) 0.36f else 0.14f),
-                style = Stroke(width = 4.dp.toPx())
-            )
-            drawPath(
-                path = frontPath,
-                brush = Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to palette.frontTopLeft,
-                        0.45f to palette.frontMid,
-                        1.0f to palette.frontBottomRight
-                    ),
-                    start = Offset(0f, size.height * 0.24f),
-                    end = Offset(size.width * 0.95f, size.height)
-                )
-            )
-            drawPath(
-                path = frontPath,
-                brush = Brush.linearGradient(
-                    colors = listOf(palette.frontRimStart, palette.frontRimEnd),
-                    start = Offset(0f, size.height * 0.24f),
-                    end = Offset(size.width, size.height)
-                ),
-                style = Stroke(width = 1.1.dp.toPx())
-            )
-        }
-
-        // Metadata inside the front pocket
-        Column(
+        // Layer 3: Upper-blurred frosted gradient front pocket flap + rim + metadata
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    start = if (isCompact) 12.dp else 16.dp,
-                    end = if (isCompact) 10.dp else 14.dp,
-                    bottom = if (isCompact) 10.dp else 13.dp
-                ),
-            verticalArrangement = Arrangement.Bottom
+                .clip(frontShape)
+                .then(
+                    rememberFolderFrontBlurModifier(
+                        hazeState = cardHazeState,
+                        accentColor = palette.safeAccent,
+                        blurRadius = cardBlurRadius,
+                        enabled = blurEnabled
+                    )
+                )
         ) {
-            Icon(
-                painter = painterResource(id = iconResId),
-                contentDescription = null,
-                tint = palette.iconTint,
-                modifier = Modifier.size(if (isCompact) 20.dp else 23.dp)
-            )
-            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 5.dp))
-            Text(
-                text = name,
-                style = if (isCompact) {
-                    MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp)
-                } else {
-                    MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp)
-                },
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.96f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = Color.White.copy(alpha = 0.66f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val frontPath = buildFolderSilhouettePath(
+                    size = size,
+                    tabTopFraction = 0.25f,
+                    pocketTopFraction = 0.40f,
+                    tabFlatFraction = if (isCompact) 0.30f else 0.22f,
+                    slopeEndFraction = if (isCompact) 0.48f else 0.36f,
+                    topRadiusPx = 14.dp.toPx(),
+                    bottomRadiusPx = 18.dp.toPx()
+                )
+                drawPath(
+                    path = frontPath,
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0.0f to palette.frontTopLeft,
+                            0.42f to palette.frontMid,
+                            1.0f to palette.frontBottomRight
+                        ),
+                        start = Offset(0f, size.height * 0.24f),
+                        end = Offset(size.width * 0.95f, size.height)
+                    )
+                )
+                // Soft inner top-lip specular sheen
+                drawPath(
+                    path = frontPath,
+                    brush = Brush.linearGradient(
+                        colors = listOf(palette.frontRimStart, palette.frontRimEnd),
+                        start = Offset(0f, size.height * 0.24f),
+                        end = Offset(size.width, size.height)
+                    ),
+                    style = Stroke(width = 1.25.dp.toPx())
+                )
+            }
+
+            // Metadata inside the front pocket
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = if (isCompact) 12.dp else 16.dp,
+                        end = if (isCompact) 10.dp else 14.dp,
+                        bottom = if (isCompact) 10.dp else 13.dp
+                    ),
+                verticalArrangement = Arrangement.Bottom
+            ) {
+                Icon(
+                    painter = painterResource(id = iconResId),
+                    contentDescription = null,
+                    tint = palette.iconTint,
+                    modifier = Modifier.size(if (isCompact) 20.dp else 23.dp)
+                )
+                Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 5.dp))
+                Text(
+                    text = name,
+                    style = if (isCompact) {
+                        MaterialTheme.typography.labelLarge
+                    } else {
+                        MaterialTheme.typography.titleSmall
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.96f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.folders_item_count, count, count),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.68f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -344,161 +434,199 @@ internal fun MiniLayeredFolderBadge(
     scaleFactor: Float = 1f
 ) {
     val isDark = LocalIsDarkTheme.current
-    val palette = rememberFolderLayerPalette(accentColor, isDark)
+    val density = LocalDensity.current
+    val blurSettings = LocalCobaltBlurSettings.current
+    val blurEnabled = rememberCobaltBlurEnabled(blurSettings)
+    val badgeBlurRadius = (blurSettings.blurRadiusDp * 0.55f).coerceIn(6f, 18f).dp * scaleFactor
+    val badgeHazeState = remember { HazeState() }
+    val palette = rememberFolderLayerPalette(accentColor, isDark, blurActive = blurEnabled)
     val visibleItems = remember(recentItems) {
         recentItems.take(2).reversed()
     }
     val w = 58.dp * scaleFactor
     val h = 50.dp * scaleFactor
     val corner = 10.dp * scaleFactor
-    val peekW = 27.dp * scaleFactor
-    val peekH = 28.dp * scaleFactor
-    val peekCorner = 5.dp * scaleFactor
+    val peekW = 28.dp * scaleFactor
+    val peekH = 30.dp * scaleFactor
+    val peekCorner = 5.5.dp * scaleFactor
+    val frontShape = remember(scaleFactor, density) {
+        val topR = with(density) { (6.dp * scaleFactor).toPx() }
+        val bottomR = with(density) { corner.toPx() }
+        GenericShape { size, _ ->
+            addPath(
+                buildFolderSilhouettePath(
+                    size = size,
+                    tabTopFraction = 0.24f,
+                    pocketTopFraction = 0.40f,
+                    tabFlatFraction = 0.30f,
+                    slopeEndFraction = 0.48f,
+                    topRadiusPx = topR,
+                    bottomRadiusPx = bottomR
+                )
+            )
+        }
+    }
 
     Box(
         modifier = modifier
             .size(width = w, height = h)
             .clip(RoundedCornerShape(corner))
     ) {
-        // Layer 1: Back shell
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val backPath = buildFolderSilhouettePath(
-                size = size,
-                tabTopFraction = 0.04f,
-                pocketTopFraction = 0.14f,
-                tabFlatFraction = 0.34f,
-                slopeEndFraction = 0.50f,
-                topRadiusPx = (6.dp * scaleFactor).toPx(),
-                bottomRadiusPx = corner.toPx()
-            )
-            drawPath(
-                path = backPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.backFillTop, palette.backFillBottom),
-                    startY = 0f,
-                    endY = size.height
-                )
-            )
-            drawPath(
-                path = backPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.backBorderTop, palette.backBorderBottom),
-                    startY = 0f,
-                    endY = size.height
-                ),
-                style = Stroke(width = 0.85.dp.toPx())
-            )
-        }
-
-        // Layer 2: 1-2 peeking items (or faint dashed ghost placeholders when empty)
+        // Source container: Back shell + peeking items
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 1.dp * scaleFactor, start = 10.dp * scaleFactor, end = 4.dp * scaleFactor),
-            contentAlignment = Alignment.TopCenter
+                .cobaltHazeSource(state = badgeHazeState, enabled = blurEnabled)
         ) {
-            if (visibleItems.isEmpty()) {
-                val ghostSlots = listOf(
-                    PeekSlot(offsetX = (-3).dp * scaleFactor, offsetY = 3.dp * scaleFactor, rotation = -6f, scale = 0.93f),
-                    PeekSlot(offsetX = 4.dp * scaleFactor, offsetY = 2.dp * scaleFactor, rotation = 5f, scale = 1.0f)
+            // Layer 1: Back shell
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val backPath = buildFolderSilhouettePath(
+                    size = size,
+                    tabTopFraction = 0.04f,
+                    pocketTopFraction = 0.14f,
+                    tabFlatFraction = 0.34f,
+                    slopeEndFraction = 0.50f,
+                    topRadiusPx = (6.dp * scaleFactor).toPx(),
+                    bottomRadiusPx = corner.toPx()
                 )
-                ghostSlots.forEachIndexed { idx, slot ->
-                    EmptyFolderGhostCard(
-                        accentColor = palette.safeAccent,
-                        isDark = isDark,
-                        alphaFactor = if (idx == 0) 0.65f else 1f,
-                        cornerRadius = peekCorner,
-                        modifier = Modifier
-                            .offset(x = slot.offsetX, y = slot.offsetY)
-                            .size(width = peekW, height = peekH)
-                            .graphicsLayer {
-                                rotationZ = slot.rotation
-                                scaleX = slot.scale
-                                scaleY = slot.scale
-                            }
+                drawPath(
+                    path = backPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(palette.backFillTop, palette.backFillBottom),
+                        startY = 0f,
+                        endY = size.height
                     )
-                }
-            } else {
-                val slots = if (visibleItems.size == 1) {
-                    listOf(PeekSlot(offsetX = 1.dp * scaleFactor, offsetY = 2.dp * scaleFactor, rotation = 3f, scale = 1.0f))
+                )
+                drawPath(
+                    path = backPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(palette.backBorderTop, palette.backBorderBottom),
+                        startY = 0f,
+                        endY = size.height
+                    ),
+                    style = Stroke(width = 0.85.dp.toPx())
+                )
+            }
+
+            // Layer 2: 1-2 peeking items (or faint dashed ghost placeholders when empty)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 1.dp * scaleFactor, start = 10.dp * scaleFactor, end = 4.dp * scaleFactor),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                if (visibleItems.isEmpty()) {
+                    val ghostSlots = listOf(
+                        PeekSlot(offsetX = (-4).dp * scaleFactor, offsetY = 3.dp * scaleFactor, rotation = -7f, scale = 0.93f),
+                        PeekSlot(offsetX = 4.dp * scaleFactor, offsetY = 2.dp * scaleFactor, rotation = 6f, scale = 1.0f)
+                    )
+                    ghostSlots.forEachIndexed { idx, slot ->
+                        EmptyFolderGhostCard(
+                            accentColor = palette.safeAccent,
+                            isDark = isDark,
+                            alphaFactor = if (idx == 0) 0.65f else 1f,
+                            cornerRadius = peekCorner,
+                            modifier = Modifier
+                                .offset(x = slot.offsetX, y = slot.offsetY)
+                                .size(width = peekW, height = peekH)
+                                .graphicsLayer {
+                                    rotationZ = slot.rotation
+                                    scaleX = slot.scale
+                                    scaleY = slot.scale
+                                }
+                        )
+                    }
                 } else {
-                    listOf(
-                        PeekSlot(offsetX = (-5).dp * scaleFactor, offsetY = 3.dp * scaleFactor, rotation = -7f, scale = 0.94f),
-                        PeekSlot(offsetX = 5.dp * scaleFactor, offsetY = 1.5.dp * scaleFactor, rotation = 6f, scale = 1.0f)
-                    )
-                }
-                visibleItems.forEachIndexed { index, item ->
-                    val slot = slots[index]
-                    FolderPeekItemCard(
-                        item = item,
-                        accentColor = palette.safeAccent,
-                        isDark = isDark,
-                        cornerRadius = peekCorner,
-                        isMini = scaleFactor < 1.15f,
-                        modifier = Modifier
-                            .offset(x = slot.offsetX, y = slot.offsetY)
-                            .size(width = peekW, height = peekH)
-                            .graphicsLayer {
-                                rotationZ = slot.rotation
-                                scaleX = slot.scale
-                                scaleY = slot.scale
-                            }
-                    )
+                    val slots = if (visibleItems.size == 1) {
+                        listOf(PeekSlot(offsetX = 1.dp * scaleFactor, offsetY = 1.5.dp * scaleFactor, rotation = 4f, scale = 1.0f))
+                    } else {
+                        listOf(
+                            PeekSlot(offsetX = (-5).dp * scaleFactor, offsetY = 3.dp * scaleFactor, rotation = -8f, scale = 0.94f),
+                            PeekSlot(offsetX = 5.dp * scaleFactor, offsetY = 1.5.dp * scaleFactor, rotation = 6f, scale = 1.0f)
+                        )
+                    }
+                    visibleItems.forEachIndexed { index, item ->
+                        val slot = slots[index]
+                        FolderPeekItemCard(
+                            item = item,
+                            accentColor = palette.safeAccent,
+                            isDark = isDark,
+                            cornerRadius = peekCorner,
+                            isMini = scaleFactor < 1.15f,
+                            modifier = Modifier
+                                .offset(x = slot.offsetX, y = slot.offsetY)
+                                .size(width = peekW, height = peekH)
+                                .graphicsLayer {
+                                    rotationZ = slot.rotation
+                                    scaleX = slot.scale
+                                    scaleY = slot.scale
+                                }
+                        )
+                    }
                 }
             }
         }
 
-        // Layer 3: Front pocket flap + centered folder icon
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val frontPath = buildFolderSilhouettePath(
-                size = size,
-                tabTopFraction = 0.24f,
-                pocketTopFraction = 0.40f,
-                tabFlatFraction = 0.30f,
-                slopeEndFraction = 0.48f,
-                topRadiusPx = (6.dp * scaleFactor).toPx(),
-                bottomRadiusPx = corner.toPx()
-            )
-            drawPath(
-                path = frontPath,
-                color = Color.Black.copy(alpha = if (isDark) 0.34f else 0.14f),
-                style = Stroke(width = (2.2.dp * scaleFactor).toPx())
-            )
-            drawPath(
-                path = frontPath,
-                brush = Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to palette.frontTopLeft,
-                        0.45f to palette.frontMid,
-                        1.0f to palette.frontBottomRight
-                    ),
-                    start = Offset(0f, size.height * 0.22f),
-                    end = Offset(size.width * 0.95f, size.height)
-                )
-            )
-            drawPath(
-                path = frontPath,
-                brush = Brush.linearGradient(
-                    colors = listOf(palette.frontRimStart, palette.frontRimEnd),
-                    start = Offset(0f, size.height * 0.22f),
-                    end = Offset(size.width, size.height)
-                ),
-                style = Stroke(width = (0.9.dp * scaleFactor).toPx())
-            )
-        }
-
+        // Layer 3: Upper-blurred front pocket flap + centered folder icon
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 18.dp * scaleFactor),
-            contentAlignment = Alignment.Center
+                .clip(frontShape)
+                .then(
+                    rememberFolderFrontBlurModifier(
+                        hazeState = badgeHazeState,
+                        accentColor = palette.safeAccent,
+                        blurRadius = badgeBlurRadius,
+                        enabled = blurEnabled
+                    )
+                )
         ) {
-            Icon(
-                painter = painterResource(id = iconResId),
-                contentDescription = null,
-                tint = palette.iconTint,
-                modifier = Modifier.size(19.dp * scaleFactor)
-            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val frontPath = buildFolderSilhouettePath(
+                    size = size,
+                    tabTopFraction = 0.24f,
+                    pocketTopFraction = 0.40f,
+                    tabFlatFraction = 0.30f,
+                    slopeEndFraction = 0.48f,
+                    topRadiusPx = (6.dp * scaleFactor).toPx(),
+                    bottomRadiusPx = corner.toPx()
+                )
+                drawPath(
+                    path = frontPath,
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0.0f to palette.frontTopLeft,
+                            0.42f to palette.frontMid,
+                            1.0f to palette.frontBottomRight
+                        ),
+                        start = Offset(0f, size.height * 0.22f),
+                        end = Offset(size.width * 0.95f, size.height)
+                    )
+                )
+                drawPath(
+                    path = frontPath,
+                    brush = Brush.linearGradient(
+                        colors = listOf(palette.frontRimStart, palette.frontRimEnd),
+                        start = Offset(0f, size.height * 0.22f),
+                        end = Offset(size.width, size.height)
+                    ),
+                    style = Stroke(width = (1.dp * scaleFactor).toPx())
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 18.dp * scaleFactor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconResId),
+                    contentDescription = null,
+                    tint = palette.iconTint,
+                    modifier = Modifier.size(19.dp * scaleFactor)
+                )
+            }
         }
     }
 }
@@ -506,40 +634,40 @@ internal fun MiniLayeredFolderBadge(
 private fun peekSlotsFor(count: Int, isCompact: Boolean): List<PeekSlot> {
     return if (isCompact) {
         when (count) {
-            1 -> listOf(PeekSlot(2.dp, 4.dp, 3f, 1.0f))
+            1 -> listOf(PeekSlot(2.dp, 3.dp, 4f, 1.0f))
             2 -> listOf(
-                PeekSlot((-9).dp, 6.dp, -6f, 0.95f),
-                PeekSlot(10.dp, 4.dp, 6f, 1.0f)
+                PeekSlot((-10).dp, 5.dp, -7f, 0.95f),
+                PeekSlot(10.dp, 3.dp, 7f, 1.0f)
             )
             3 -> listOf(
-                PeekSlot((-16).dp, 7.dp, -8f, 0.92f),
-                PeekSlot(0.dp, 3.dp, 1f, 0.97f),
-                PeekSlot(15.dp, 6.dp, 8f, 1.0f)
+                PeekSlot((-17).dp, 6.dp, -9f, 0.92f),
+                PeekSlot(0.dp, 2.dp, 1f, 0.97f),
+                PeekSlot(16.dp, 5.dp, 9f, 1.0f)
             )
             else -> listOf(
-                PeekSlot((-20).dp, 8.dp, -10f, 0.90f),
-                PeekSlot((-8).dp, 4.dp, -4f, 0.94f),
-                PeekSlot(5.dp, 3.dp, 3f, 0.97f),
-                PeekSlot(17.dp, 6.dp, 9f, 1.0f)
+                PeekSlot((-21).dp, 7.dp, -11f, 0.90f),
+                PeekSlot((-8).dp, 3.dp, -4f, 0.94f),
+                PeekSlot(5.dp, 2.dp, 4f, 0.97f),
+                PeekSlot(18.dp, 6.dp, 10f, 1.0f)
             )
         }
     } else {
         when (count) {
-            1 -> listOf(PeekSlot(4.dp, 4.dp, 3f, 1.0f))
+            1 -> listOf(PeekSlot(4.dp, 3.dp, 4f, 1.0f))
             2 -> listOf(
-                PeekSlot((-15).dp, 6.dp, -6f, 0.95f),
-                PeekSlot(16.dp, 4.dp, 6f, 1.0f)
+                PeekSlot((-16).dp, 5.dp, -7f, 0.95f),
+                PeekSlot(16.dp, 3.dp, 7f, 1.0f)
             )
             3 -> listOf(
-                PeekSlot((-28).dp, 7.dp, -8f, 0.93f),
-                PeekSlot(0.dp, 3.dp, 1f, 0.97f),
-                PeekSlot(27.dp, 6.dp, 8f, 1.0f)
+                PeekSlot((-30).dp, 6.dp, -9f, 0.93f),
+                PeekSlot(0.dp, 2.dp, 1f, 0.97f),
+                PeekSlot(29.dp, 5.dp, 9f, 1.0f)
             )
             else -> listOf(
-                PeekSlot((-36).dp, 8.dp, -10f, 0.91f),
-                PeekSlot((-13).dp, 4.dp, -4f, 0.95f),
-                PeekSlot(11.dp, 3.dp, 4f, 0.98f),
-                PeekSlot(33.dp, 7.dp, 10f, 1.0f)
+                PeekSlot((-38).dp, 7.dp, -11f, 0.91f),
+                PeekSlot((-14).dp, 3.dp, -4f, 0.95f),
+                PeekSlot(11.dp, 2.dp, 4f, 0.98f),
+                PeekSlot(35.dp, 6.dp, 11f, 1.0f)
             )
         }
     }
@@ -592,27 +720,27 @@ private fun EmptyFolderGhostCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 8.dp
 ) {
-    val fill = accentColor.copy(alpha = (if (isDark) 0.08f else 0.11f) * alphaFactor)
+    val fillTop = accentColor.copy(alpha = (if (isDark) 0.14f else 0.15f) * alphaFactor)
+    val fillBottom = accentColor.copy(alpha = (if (isDark) 0.04f else 0.05f) * alphaFactor)
     val stroke = (if (isDark) Color.White else accentColor).copy(
-        alpha = (if (isDark) 0.24f else 0.36f) * alphaFactor
+        alpha = (if (isDark) 0.28f else 0.40f) * alphaFactor
     )
     Canvas(modifier = modifier) {
         val radius = cornerRadius.toPx()
         val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()), 0f)
         drawRoundRect(
-            color = fill,
+            brush = Brush.verticalGradient(listOf(fillTop, fillBottom)),
             cornerRadius = CornerRadius(radius, radius)
         )
         drawRoundRect(
             color = stroke,
             cornerRadius = CornerRadius(radius, radius),
-            style = Stroke(width = 0.9.dp.toPx(), pathEffect = dash)
+            style = Stroke(width = 1.dp.toPx(), pathEffect = dash)
         )
-        // Subtle ghost placeholder line near the visible top edge
-        val barWidth = size.width * 0.48f
-        val barTop = (size.height * 0.16f).coerceIn(4.dp.toPx(), 9.dp.toPx())
+        val barWidth = size.width * 0.46f
+        val barTop = (size.height * 0.16f).coerceIn(4.dp.toPx(), 8.dp.toPx())
         drawRoundRect(
-            color = stroke.copy(alpha = stroke.alpha * 0.65f),
+            color = stroke.copy(alpha = stroke.alpha * 0.72f),
             topLeft = Offset((size.width - barWidth) * 0.5f, barTop),
             size = Size(barWidth, 2.5.dp.toPx()),
             cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
@@ -630,16 +758,16 @@ private fun FolderPeekItemCard(
     isMini: Boolean = false
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.12f)
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.26f) else Color.White.copy(alpha = 0.72f)
     val imagePath = remember(item.id, item.thumbnailPath, item.content, item.linkImage, item.backdropUrl) {
         item.getBestImagePath()
     }
 
     Box(
         modifier = modifier
-            .shadow(elevation = if (isMini) 2.dp else 4.dp, shape = shape, clip = false)
+            .shadow(elevation = if (isMini) 3.dp else 5.dp, shape = shape, clip = false)
             .clip(shape)
-            .border(0.75.dp, borderColor, shape)
+            .border(0.85.dp, borderColor, shape)
     ) {
         if (!imagePath.isNullOrBlank()) {
             AsyncImage(
@@ -648,15 +776,26 @@ private fun FolderPeekItemCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+            // Subtle glossy top highlight on photo/media cards
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxSize(0.45f)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.18f), Color.Transparent)
+                        )
+                    )
+            )
             if (item.type == SavedItemType.VIDEO) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = if (isMini) 3.dp else 7.dp)
-                        .size(if (isMini) 12.dp else 18.dp)
+                        .padding(top = if (isMini) 3.dp else 6.dp)
+                        .size(if (isMini) 13.dp else 19.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+                        .background(Color.Black.copy(alpha = 0.58f))
+                        .border(0.9.dp, Color.White.copy(alpha = 0.88f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -670,7 +809,7 @@ private fun FolderPeekItemCard(
         } else {
             when (item.type) {
                 SavedItemType.LINK -> LinkPeekSurface(accentColor, isMini = isMini)
-                SavedItemType.TEXT -> TextPeekSurface(isMini = isMini)
+                SavedItemType.TEXT -> TextPeekSurface(accentColor, isMini = isMini)
                 SavedItemType.CODE -> CodePeekSurface(isMini = isMini)
                 SavedItemType.AUDIO -> AudioPeekSurface(accentColor, isMini = isMini)
                 SavedItemType.VIDEO, SavedItemType.MEDIA -> MediaFallbackPeekSurface(accentColor, isMini = isMini)
@@ -682,45 +821,81 @@ private fun FolderPeekItemCard(
 
 @Composable
 private fun LinkPeekSurface(accentColor: Color, isMini: Boolean = false) {
-    val topBg = remember(accentColor) { lerp(Color(0xFFE7F0FA), accentColor, 0.22f) }
-    val bottomBg = remember(accentColor) { lerp(Color(0xFFCFE2F6), accentColor, 0.30f) }
-    Box(
+    val topBarBg = remember(accentColor) { lerp(Color(0xFFD9E9FF), accentColor, 0.25f) }
+    val bodyTopBg = remember(accentColor) { lerp(Color(0xFFF3F8FF), accentColor, 0.12f) }
+    val bodyBottomBg = remember(accentColor) { lerp(Color(0xFFCDE1FA), accentColor, 0.34f) }
+    val badgeTint = remember(accentColor) { lerp(Color(0xFF1D4ED8), accentColor, 0.4f) }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(topBg, bottomBg)))
-            .padding(horizontal = if (isMini) 3.dp else 5.dp, vertical = if (isMini) 3.dp else 5.dp)
+            .background(Brush.verticalGradient(listOf(bodyTopBg, bodyBottomBg)))
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(if (isMini) 2.dp else 4.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (isMini) 1.5.dp else 2.dp)
-            ) {
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (isMini) 1.8.dp else 2.5.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF3E6896).copy(alpha = 0.45f))
-                    )
-                }
-                Spacer(modifier = Modifier.width(1.dp))
+        // Miniature browser header bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(topBarBg)
+                .padding(horizontal = if (isMini) 3.dp else 5.dp, vertical = if (isMini) 2.dp else 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (isMini) 1.5.dp else 2.dp)
+        ) {
+            repeat(3) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(if (isMini) 2.dp else 3.dp)
+                        .size(if (isMini) 1.8.dp else 2.4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.7f))
+                        .background(badgeTint.copy(alpha = 0.5f))
                 )
             }
+            Spacer(modifier = Modifier.width(1.dp))
             Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter
+                modifier = Modifier
+                    .weight(1f)
+                    .height(if (isMini) 2.2.dp else 3.2.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.85f))
+            )
+        }
+        // Visible link emblem + domain/title lines in upper peeking zone
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isMini) 3.dp else 5.dp, vertical = if (isMini) 3.dp else 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (isMini) 2.5.dp else 4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isMini) 10.dp else 15.dp)
+                    .clip(CircleShape)
+                    .background(badgeTint.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_custom_globe),
                     contentDescription = null,
-                    tint = Color(0xFF2B6CB0).copy(alpha = 0.85f),
-                    modifier = Modifier.size(if (isMini) 10.dp else 16.dp)
+                    tint = badgeTint,
+                    modifier = Modifier.size(if (isMini) 7.dp else 10.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(if (isMini) 1.5.dp else 2.5.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .height(if (isMini) 2.dp else 2.8.dp)
+                        .clip(CircleShape)
+                        .background(badgeTint.copy(alpha = 0.65f))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.65f)
+                        .height(if (isMini) 1.6.dp else 2.2.dp)
+                        .clip(CircleShape)
+                        .background(badgeTint.copy(alpha = 0.30f))
                 )
             }
         }
@@ -728,36 +903,60 @@ private fun LinkPeekSurface(accentColor: Color, isMini: Boolean = false) {
 }
 
 @Composable
-private fun TextPeekSurface(isMini: Boolean = false) {
+private fun TextPeekSurface(accentColor: Color, isMini: Boolean = false) {
+    val ribbonColor = remember(accentColor) { lerp(accentColor, Color(0xFFD97706), 0.35f) }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFF6F2EB), Color(0xFFE5DFD4))
+                    listOf(Color(0xFFFAF6EE), Color(0xFFE7DFD0))
                 )
             )
-            .padding(horizontal = if (isMini) 3.5.dp else 6.dp, vertical = if (isMini) 4.dp else 6.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(if (isMini) 2.dp else 3.5.dp)) {
+        // Subtle bookmark ribbon at top-right of the note sheet
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val rW = if (isMini) 4.dp.toPx() else 6.dp.toPx()
+            val rH = if (isMini) 6.dp.toPx() else 9.dp.toPx()
+            val rLeft = size.width - rW - (if (isMini) 3.dp.toPx() else 5.dp.toPx())
+            val ribbon = Path().apply {
+                moveTo(rLeft, 0f)
+                lineTo(rLeft + rW, 0f)
+                lineTo(rLeft + rW, rH)
+                lineTo(rLeft + rW * 0.5f, rH - 2.dp.toPx())
+                lineTo(rLeft, rH)
+                close()
+            }
+            drawPath(ribbon, color = ribbonColor.copy(alpha = 0.85f))
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = if (isMini) 3.5.dp else 6.dp,
+                    end = if (isMini) 8.dp else 13.dp,
+                    top = if (isMini) 4.dp else 6.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (isMini) 2.dp else 3.dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(if (isMini) 2.2.dp else 3.5.dp)
+                    .fillMaxWidth(0.75f)
+                    .height(if (isMini) 2.4.dp else 3.5.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF3B3732).copy(alpha = 0.65f))
+                    .background(Color(0xFF2E2A25).copy(alpha = 0.78f))
             )
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.88f)
-                    .height(if (isMini) 1.8.dp else 2.5.dp)
+                    .fillMaxWidth()
+                    .height(if (isMini) 1.6.dp else 2.3.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF5A554E).copy(alpha = 0.36f))
+                    .background(Color(0xFF5A554E).copy(alpha = 0.38f))
             )
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.72f)
-                    .height(if (isMini) 1.8.dp else 2.5.dp)
+                    .fillMaxWidth(0.82f)
+                    .height(if (isMini) 1.6.dp else 2.3.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF5A554E).copy(alpha = 0.28f))
             )
@@ -773,26 +972,41 @@ private fun CodePeekSurface(isMini: Boolean = false) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF1A222C), Color(0xFF10151C))
+                    listOf(Color(0xFF19222D), Color(0xFF0E131A))
                 )
             )
             .padding(horizontal = if (isMini) 3.dp else 5.dp, vertical = if (isMini) 3.dp else 5.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(if (isMini) 2.dp else 3.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(if (isMini) 1.5.dp else 2.5.dp)) {
-                val dotSize = if (isMini) 1.8.dp else 2.5.dp
+        Column(verticalArrangement = Arrangement.spacedBy(if (isMini) 2.dp else 2.8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isMini) 1.4.dp else 2.2.dp)
+            ) {
+                val dotSize = if (isMini) 1.8.dp else 2.4.dp
                 Box(Modifier.size(dotSize).clip(CircleShape).background(Color(0xFFFF5F56)))
                 Box(Modifier.size(dotSize).clip(CircleShape).background(Color(0xFFFFBD2E)))
                 Box(Modifier.size(dotSize).clip(CircleShape).background(Color(0xFF27C93F)))
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .width(if (isMini) 7.dp else 12.dp)
+                        .height(if (isMini) 1.6.dp else 2.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF58A6FF).copy(alpha = 0.45f))
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Box(Modifier.width(if (isMini) 7.dp else 12.dp).height(lineH).clip(CircleShape).background(Color(0xFF66BB6A)))
-                Box(Modifier.width(if (isMini) 10.dp else 16.dp).height(lineH).clip(CircleShape).background(Color(0xFF42A5F5)))
+                Box(Modifier.width(if (isMini) 6.dp else 11.dp).height(lineH).clip(CircleShape).background(Color(0xFFD2A8FF)))
+                Box(Modifier.width(if (isMini) 11.dp else 18.dp).height(lineH).clip(CircleShape).background(Color(0xFF79C0FF)))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Spacer(Modifier.width(if (isMini) 2.dp else 4.dp))
-                Box(Modifier.width(if (isMini) 11.dp else 18.dp).height(lineH).clip(CircleShape).background(Color(0xFFFFA726)))
-                Box(Modifier.width(if (isMini) 5.dp else 9.dp).height(lineH).clip(CircleShape).background(Color(0xFFCFD8DC).copy(alpha = 0.6f)))
+                Spacer(Modifier.width(if (isMini) 2.5.dp else 5.dp))
+                Box(Modifier.width(if (isMini) 9.dp else 15.dp).height(lineH).clip(CircleShape).background(Color(0xFF7EE787)))
+                Box(Modifier.width(if (isMini) 7.dp else 12.dp).height(lineH).clip(CircleShape).background(Color(0xFFFFA657)))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Spacer(Modifier.width(if (isMini) 2.5.dp else 5.dp))
+                Box(Modifier.width(if (isMini) 12.dp else 20.dp).height(lineH).clip(CircleShape).background(Color(0xFFE2E8F0).copy(alpha = 0.55f)))
             }
         }
     }
@@ -800,29 +1014,37 @@ private fun CodePeekSurface(isMini: Boolean = false) {
 
 @Composable
 private fun AudioPeekSurface(accentColor: Color, isMini: Boolean = false) {
-    val startBg = remember(accentColor) { lerp(Color(0xFF155E75), accentColor, 0.45f) }
-    val endBg = remember(accentColor) { lerp(Color(0xFF312E81), accentColor, 0.30f) }
+    val startBg = remember(accentColor) { lerp(Color(0xFF0284C7), accentColor, 0.35f) }
+    val endBg = remember(accentColor) { lerp(Color(0xFF4338CA), accentColor, 0.25f) }
     Canvas(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.linearGradient(listOf(startBg, endBg)))
     ) {
         val barHeights = if (isMini) {
-            floatArrayOf(0.32f, 0.72f, 0.92f, 0.48f, 0.80f, 0.36f, 0.58f)
+            floatArrayOf(0.30f, 0.68f, 0.96f, 0.52f, 0.88f, 0.42f, 0.64f)
         } else {
-            floatArrayOf(0.28f, 0.55f, 0.85f, 0.45f, 0.92f, 0.60f, 0.36f, 0.78f, 0.42f, 0.65f, 0.30f)
+            floatArrayOf(0.24f, 0.52f, 0.88f, 0.46f, 0.96f, 0.66f, 0.38f, 0.82f, 0.48f, 0.72f, 0.32f)
         }
         val count = barHeights.size
         val hPad = if (isMini) 3.dp.toPx() else 5.dp.toPx()
         val step = (size.width - hPad * 2f) / (count - 1).coerceAtLeast(1)
-        val centerY = size.height * 0.28f
-        val maxAmp = size.height * 0.20f
+        val centerY = size.height * 0.26f
+        val maxAmp = size.height * 0.19f
+        val glowW = (if (isMini) 2.6.dp else 3.6.dp).toPx()
         val strokeW = (if (isMini) 1.3.dp else 1.8.dp).toPx()
         barHeights.forEachIndexed { idx, frac ->
             val x = hPad + idx * step
             val half = maxAmp * frac
             drawLine(
-                color = Color.White.copy(alpha = 0.88f),
+                color = Color(0xFF67E8F9).copy(alpha = 0.38f),
+                start = Offset(x, centerY - half),
+                end = Offset(x, centerY + half),
+                strokeWidth = glowW,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color.White.copy(alpha = 0.95f),
                 start = Offset(x, centerY - half),
                 end = Offset(x, centerY + half),
                 strokeWidth = strokeW,
@@ -899,14 +1121,24 @@ internal fun ArchiveBoxBadge(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val colors = MaterialTheme.colorScheme
     val visibleItems = remember(recentItems) { recentItems.take(2).reversed() }
-    val accentColor = if (isDark) Color(0xFF6B7EB8) else Color(0xFF4F6299)
-    val boxBodyTop = if (isDark) Color(0xFF404B66) else Color(0xFF697BA3)
-    val boxBodyBottom = if (isDark) Color(0xFF2D364C) else Color(0xFF4F5F86)
-    val boxLipTop = if (isDark) Color(0xFF536182) else Color(0xFF7B8DB6)
-    val boxLipBottom = if (isDark) Color(0xFF414D6A) else Color(0xFF63749B)
-    val strokeColor = if (isDark) Color(0xFF7B8EB8).copy(alpha = 0.72f) else Color(0xFF415075).copy(alpha = 0.75f)
-    val handleStroke = if (isDark) Color(0xFF93A6D1).copy(alpha = 0.88f) else Color.White.copy(alpha = 0.9f)
+    val accentColor = rememberArchiveBoxAccent()
+    val boxBodyTop = remember(colors, accentColor, isDark) {
+        lerp(colors.surfaceContainerHighest, accentColor, if (isDark) 0.34f else 0.38f)
+    }
+    val boxBodyBottom = remember(colors, accentColor, isDark) {
+        lerp(colors.surfaceContainerLow, accentColor, if (isDark) 0.24f else 0.28f)
+    }
+    val boxLipTop = remember(colors, accentColor, isDark) {
+        lerp(colors.surfaceContainerHighest, accentColor, if (isDark) 0.46f else 0.50f)
+    }
+    val boxLipBottom = remember(colors, accentColor, isDark) {
+        lerp(colors.surfaceContainerHigh, accentColor, if (isDark) 0.36f else 0.40f)
+    }
+    val strokeColor = accentColor.copy(alpha = if (isDark) 0.65f else 0.72f)
+    val handleFill = lerp(colors.surfaceContainerLowest, accentColor, 0.18f)
+    val handleStroke = if (isDark) lerp(accentColor, Color.White, 0.45f).copy(alpha = 0.85f) else colors.onPrimary.copy(alpha = 0.9f)
 
     Box(
         modifier = modifier
@@ -957,7 +1189,7 @@ internal fun ArchiveBoxBadge(
                             .size(width = 24.dp, height = 24.dp)
                             .graphicsLayer { rotationZ = -9f }
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (isDark) Color(0xFF6E80AA).copy(alpha = 0.72f) else Color(0xFF9FB0D6))
+                            .background(lerp(colors.surfaceContainerHigh, accentColor, 0.48f))
                     )
                 }
                 visibleItems.forEachIndexed { index, item ->
@@ -1042,7 +1274,7 @@ internal fun ArchiveBoxBadge(
             val handleTop = lipBottom + (h - lipBottom - handleH) * 0.46f
             val handleR = 2.5.dp.toPx()
             drawRoundRect(
-                color = if (isDark) Color(0xFF283044) else Color(0xFF465578),
+                color = handleFill,
                 topLeft = Offset(handleLeft, handleTop),
                 size = Size(handleW, handleH),
                 cornerRadius = CornerRadius(handleR, handleR)
@@ -1074,14 +1306,27 @@ internal fun ArchiveBoxIllustration(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
-    val accentBlue = if (isDark) Color(0xFF6B7EB8) else Color(0xFF4F6299)
-    val rimInnerDark = if (isDark) Color(0xFF1F2636) else Color(0xFF394563)
-    val rimTopColor = if (isDark) Color(0xFF667391) else Color(0xFF8393B8)
-    val collarTop = if (isDark) Color(0xFF5A6785) else Color(0xFF7283A8)
-    val collarBottom = if (isDark) Color(0xFF495571) else Color(0xFF5C6D93)
-    val bodyTop = if (isDark) Color(0xFF49546E) else Color(0xFF607096)
-    val bodyBottom = if (isDark) Color(0xFF3A4359) else Color(0xFF4A597D)
-    val handleColor = if (isDark) Color(0xFFB7C3DF) else Color(0xFFE7ECF8)
+    val colors = MaterialTheme.colorScheme
+    val accentBlue = rememberArchiveBoxAccent()
+    val rimInnerDark = remember(colors, accentBlue, isDark) {
+        lerp(colors.surfaceContainerLowest, accentBlue, if (isDark) 0.14f else 0.24f)
+    }
+    val rimTopColor = remember(colors, accentBlue, isDark) {
+        lerp(colors.surfaceContainerHighest, accentBlue, if (isDark) 0.48f else 0.56f)
+    }
+    val collarTop = remember(colors, accentBlue, isDark) {
+        lerp(colors.surfaceContainerHighest, accentBlue, if (isDark) 0.44f else 0.52f)
+    }
+    val collarBottom = remember(colors, accentBlue, isDark) {
+        lerp(colors.surfaceContainerHigh, accentBlue, if (isDark) 0.34f else 0.42f)
+    }
+    val bodyTop = remember(colors, accentBlue, isDark) {
+        lerp(colors.surfaceContainerHigh, accentBlue, if (isDark) 0.32f else 0.40f)
+    }
+    val bodyBottom = remember(colors, accentBlue, isDark) {
+        lerp(colors.surfaceContainerLow, accentBlue, if (isDark) 0.24f else 0.30f)
+    }
+    val handleColor = if (isDark) lerp(accentBlue, Color.White, 0.58f) else colors.onPrimary.copy(alpha = 0.92f)
 
     Box(
         modifier = modifier.size(width = 122.dp, height = 98.dp),
@@ -1146,7 +1391,7 @@ internal fun ArchiveBoxIllustration(
                         .size(width = 52.dp, height = 48.dp)
                         .graphicsLayer { rotationZ = -10f }
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isDark) Color(0xFF4F5C79) else Color(0xFF7B8BB0))
+                        .background(lerp(colors.surfaceContainerHighest, accentBlue, 0.42f))
                 )
                 Canvas(
                     modifier = Modifier

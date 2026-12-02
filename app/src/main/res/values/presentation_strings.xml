@@ -913,6 +913,13 @@
     <string name="trakt_controls_watching">Watching</string>
     <string name="trakt_controls_completed">Completed</string>
     <string name="trakt_controls_dropped">Dropped</string>
+    <string name="media_status_not_started">Not Started</string>
+    <string name="media_status_rewatching">Rewatching</string>
+    <string name="media_status_on_hold">On Hold</string>
+    <string name="media_status_planned">Planned</string>
+    <string name="media_sheet_watch_status_title">Watch Status</string>
+    <string name="media_sheet_your_rating_title">Your Rating</string>
+    <string name="media_rate_action">Rate</string>
     <string name="trakt_controls_specials">Specials</string>
     <string name="trakt_controls_season_number">Season %1$d</string>
     <string name="trakt_controls_rewatch_progress">Watching again · %1$d%%</string>
@@ -1137,6 +1144,7 @@
     <string name="archive_recently_archived">RECENTLY ARCHIVED</string>
     <string name="archive_empty_subtitle">Archived items stay safely out of your main feed until you restore them.</string>
     <string name="archive_restore_short">Restore</string>
+    <string name="archive_item_subtitle_format">%1$s · %2$s</string>
     <string name="detail_note_content">NOTE CONTENT</string>
     <string name="detail_transcription">TRANSCRIPTION</string>
     <string name="detail_description">DESCRIPTION</string>
@@ -1379,6 +1387,7 @@
     <string name="widget_copy_no_matching_folders">No matching folders.</string>
     <string name="widget_copy_screening_preview">Screening card preview</string>
     <string name="capture_paste_link_domain">Paste link from %1$s</string>
+    <string name="media_provider_stream">Stream</string>
     <string name="media_provider_buy">Buy</string>
     <string name="media_provider_rent">Rent</string>
     <string name="media_provider_ads">Stream with ads</string>
