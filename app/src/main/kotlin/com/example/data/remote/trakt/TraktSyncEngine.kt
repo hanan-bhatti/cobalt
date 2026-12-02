@@ -1057,7 +1057,7 @@ object TraktSyncEngine {
 
     suspend fun setWatchStatus(context: Context, item: SavedItem, status: String, db: AppDatabase = AppDatabase.getDatabase(context)): Result<Unit> = withContext(Dispatchers.IO) {
         mutate {
-            require(status in listOf("Plan to Watch", "Watching", "Completed", "Dropped"))
+            require(status in listOf("Not Started", "Watching", "Completed", "Rewatching", "On Hold", "Dropped", "Plan to Watch"))
             val movie = item.mediaType.equals("movie", true)
             val identity = ids(item)
             val payload = if (movie) TraktSyncPayload(movies = listOf(TraktSyncItemPayload(identity)))

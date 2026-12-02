@@ -17,9 +17,12 @@ internal fun mediaTypeLabel(context: Context, mediaType: String?): String = cont
 internal fun mediaStatusLabel(context: Context, status: String?, mediaType: String?): String {
     val reading = mediaType.equals("manga", true)
     val label = when (status) {
-        null, "Plan to Watch" -> if (reading) R.string.media_status_plan_to_read else R.string.trakt_controls_plan_to_watch
+        "Not Started" -> R.string.media_status_not_started
+        null, "Plan to Watch", "Planned" -> if (reading) R.string.media_status_plan_to_read else R.string.media_status_planned
         "Watching" -> if (reading) R.string.media_status_reading else R.string.trakt_controls_watching
         "Completed" -> R.string.trakt_controls_completed
+        "Rewatching" -> R.string.media_status_rewatching
+        "On Hold" -> R.string.media_status_on_hold
         "Dropped" -> R.string.trakt_controls_dropped
         else -> return status
     }

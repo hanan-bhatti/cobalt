@@ -80,6 +80,61 @@ fun TraktMediaControls(item: SavedItem, notify: (String) -> Unit) {
     }
 }
 
+/** Renders Trakt movie/episode playback progress and season chips without duplicating status/rating controls. */
+@Composable
+fun TraktProgressControls(item: SavedItem) {
+    if (!item.hasTraktIdentity()) return
+    val context = LocalContext.current
+    val auth = remember(context) { TraktAuthManager.getInstance(context) }
+    val playbackSession by auth.playbackSession.collectAsState()
+    val playbackDao = remember(context) { AppDatabase.getDatabase(context).traktPlaybackDao() }
+    val positions by remember(playbackSession) {
+        playbackSession?.let(playbackDao::observe) ?: flowOf(emptyList())
+    }.collectAsState(initial = emptyList())
+    val playback = TraktPlaybackRepository.find(item, positions.filter { it.session == playbackSession })
+    LaunchedEffect(item.id, playbackSession) {
+        if (playbackSession != null && item.mediaType == "movie" && TraktPlaybackRepository.refresh(context)) {
+            com.example.widget.WidgetUpdater.update(context)
+        }
+    }
+    var season by rememberSaveable(item.id) { mutableStateOf<Int?>(null) }
+
+    val hasMovieProgress = item.mediaType == "movie" && playback?.progress?.let { it.isFinite() && it > 0.0 && it < 100.0 } == true
+    val progress = item.showProgress
+    val hasShowProgress = progress != null && (progress.totalAired > 0 || progress.seasons.isNotEmpty())
+    val hasTvSeasons = item.mediaType == "tv" && progress?.seasons.isNullOrEmpty()
+
+    if (hasMovieProgress || hasShowProgress || hasTvSeasons) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hasMovieProgress) MediaMoviePlaybackProgress(playback.progress)
+            if (hasShowProgress) {
+                MediaWatchProgress(progress)
+                if (progress.seasons.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(progress.seasons.sortedBy { it.seasonNumber }, key = { it.seasonNumber }) { s ->
+                            AssistChip(
+                                onClick = { season = s.seasonNumber },
+                                label = {
+                                    Text(stringResource(R.string.trakt_controls_season_progress, seasonLabel(s.seasonNumber), s.watchedEpisodes, s.totalEpisodes))
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            if (hasTvSeasons) {
+                TextButton(onClick = { season = 1 }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Text(stringResource(R.string.trakt_media_controls_seasons_episodes))
+                }
+            }
+        }
+    }
+
+    season?.let { number ->
+        TraktEpisodeSheet(item, number, onSeason = { season = it }, onDismiss = { season = null })
+    }
+}
+
 /** One frameless activity area; the poster's status is the only watch-status label. */
 @Composable
 internal fun MediaActivityContent(item: SavedItem, busy: Boolean, onRate: (Int) -> Unit,

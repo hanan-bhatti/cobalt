@@ -19,10 +19,19 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.util.lerp
 import coil3.request.ImageRequest
 import coil3.request.transformations
 import com.example.ui.components.LocalCobaltBlurSettings
@@ -97,10 +106,13 @@ fun MediaDetailSection(
     onWatchStatusChanged: ((String) -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    edgeToEdgeHero: Boolean = false
+    edgeToEdgeHero: Boolean = false,
+    scrollOffsetProvider: () -> Int = { 0 }
 ) {
     var showPosterZoom by remember { mutableStateOf(false) }
+    var posterOriginBounds by remember { mutableStateOf<Rect?>(null) }
     var showMoreInfoSheet by remember { mutableStateOf(false) }
+    var showFullscreenTrailer by remember { mutableStateOf(false) }
     var showStatusSheet by remember { mutableStateOf(false) }
     var showRatingSheet by remember { mutableStateOf(false) }
     var mediaActionBusy by remember(item.id) { mutableStateOf(false) }
@@ -160,6 +172,7 @@ fun MediaDetailSection(
             Modifier
                 .fillMaxWidth()
                 .height(380.dp)
+                .clipToBounds()
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         } else {
             Modifier
@@ -175,6 +188,16 @@ fun MediaDetailSection(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        if (edgeToEdgeHero) {
+                            val sy = scrollOffsetProvider()
+                            translationY = (sy * 0.38f).coerceAtLeast(0f)
+                            val overscroll = (-sy).coerceAtLeast(0)
+                            val scale = 1f + (overscroll / 900f).coerceIn(0f, 0.12f)
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    }
                     .then(if (useBlur) Modifier.hazeSource(state = heroHazeState) else Modifier)
             ) {
                 if (!backdropImage.isNullOrBlank()) {
@@ -325,6 +348,9 @@ fun MediaDetailSection(
                         modifier = Modifier
                             .width(92.dp)
                             .aspectRatio(0.68f)
+                            .onGloballyPositioned { coords ->
+                                posterOriginBounds = coords.boundsInWindow()
+                            }
                             .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .border(
@@ -687,7 +713,7 @@ fun MediaDetailSection(
 
         // GENRES SECTION
         if (item.genres.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = stringResource(R.string.media_detail_screen_genres),
                     style = MaterialTheme.typography.labelSmall,
@@ -695,22 +721,23 @@ fun MediaDetailSection(
                     letterSpacing = 1.sp,
                     color = MaterialTheme.colorScheme.secondary
                 )
-                LazyRow(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(item.genres, key = { it }) { genre ->
+                    item.genres.forEach { genre ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                         ) {
                             Text(
                                 text = genre,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -718,23 +745,100 @@ fun MediaDetailSection(
             }
         }
 
+        // WHERE TO WATCH SECTION
         // Provider logos remain untinted; show prices only when supplied, never infer them.
         val providers = item.richWatchProviders.ifEmpty { item.watchProviders.map { com.example.data.model.MediaWatchProvider(it) } }
             .distinctBy { Triple(it.name, it.type, it.url) }
-        if (providers.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.media_detail_screen_where_to_watch), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                providers.forEach { provider ->
-                    val url = provider.url?.takeIf { Uri.parse(it).scheme == "https" } ?: getStreamingWatchUrl(provider.name, item.title)
-                    AssistChip(onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, url) },
-                        leadingIcon = provider.logoUrl?.let { logo -> { AsyncImage(logo, null, Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))) } },
-                        label = { Text(listOfNotNull(provider.name, provider.price?.takeIf { it.isNotBlank() } ?: when (provider.type) {
-                            "Stream" -> null
+        if (providers.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.media_detail_screen_where_to_watch),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(providers, key = { "${it.name}_${it.type}_${it.url}" }) { provider ->
+                        val url = provider.url?.takeIf { Uri.parse(it).scheme == "https" } ?: getStreamingWatchUrl(provider.name, item.title)
+                        val typeLabel = when (provider.type) {
+                            "Stream" -> stringResource(R.string.media_provider_stream)
                             "Buy" -> stringResource(R.string.media_provider_buy)
                             "Rent" -> stringResource(R.string.media_provider_rent)
                             "ADS Stream" -> stringResource(R.string.media_provider_ads)
                             else -> provider.type
-                        }).joinToString(" · ")) })
+                        }
+                        val subtitle = listOfNotNull(
+                            typeLabel.takeIf { it.isNotBlank() },
+                            provider.price?.takeIf { it.isNotBlank() }
+                        ).joinToString(" · ")
+
+                        Surface(
+                            onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, url) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (!provider.logoUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = provider.logoUrl,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                    )
+                                } else {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_custom_play),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = provider.name,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (subtitle.isNotBlank()) {
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_link_external),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -744,7 +848,10 @@ fun MediaDetailSection(
             ?: item.content.takeIf { !it.startsWith("http://") && !it.startsWith("https://") }
             ?: ""
 
-        if (cleanSynopsis.isNotBlank()) {
+        if (!item.tagline.isNullOrBlank() || cleanSynopsis.isNotBlank()) {
+            var synopsisExpanded by remember(item.id) { mutableStateOf(false) }
+            val isLongSynopsis = cleanSynopsis.length > 220
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.media_detail_screen_synopsis),
@@ -753,52 +860,137 @@ fun MediaDetailSection(
                     letterSpacing = 1.sp,
                     color = MaterialTheme.colorScheme.secondary
                 )
-                MarkdownText(
-                    markdown = cleanSynopsis,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                if (!item.tagline.isNullOrBlank()) {
+                    Text(
+                        text = "“${item.tagline}”",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (cleanSynopsis.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize()
+                            .then(
+                                if (isLongSynopsis && !synopsisExpanded) {
+                                    Modifier.heightIn(max = 104.dp).clipToBounds()
+                                } else {
+                                    Modifier
+                                }
+                            )
+                    ) {
+                        MarkdownText(
+                            markdown = cleanSynopsis,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    if (isLongSynopsis) {
+                        TextButton(
+                            onClick = { synopsisExpanded = !synopsisExpanded },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (synopsisExpanded) "Show less" else "Read more",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        if (item.mediaFacts != null || item.showProgress != null || item.traktId != null || item.tmdbId != null || item.imdbId != null ||
-            item.tagline?.isNotBlank() == true || item.runtime != null || item.budget != null || item.revenue != null || item.status != null || item.productionCompanies.isNotEmpty()) {
-            TextButton(onClick = { showMoreInfoSheet = true }, modifier = Modifier.align(Alignment.End),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                Text(stringResource(R.string.media_detail_screen_view_more_info), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            }
-        }
+        val hasMoreInfo = item.mediaFacts != null || item.showProgress != null || item.traktId != null || item.tmdbId != null || item.imdbId != null ||
+            item.tagline?.isNotBlank() == true || item.runtime != null || item.budget != null || item.revenue != null || item.status != null || item.productionCompanies.isNotEmpty()
+        val hasSourceUrl = item.content.startsWith("http://") || item.content.startsWith("https://")
 
-        // SOURCE / WEB LINK (e.g. Trakt.tv page)
-        if (item.content.startsWith("http://") || item.content.startsWith("https://")) {
-            OutlinedButton(
-                onClick = {
-                    com.example.util.CobaltCustomTabsLauncher.launch(context, item.content)
-                },
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
+        if (hasMoreInfo || hasSourceUrl) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (item.traktId != null && item.traktId > 0) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_trakt),
-                            contentDescription = null,
-                            tint = Color(0xFFED1C24),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(stringResource(R.string.media_detail_screen_view_on_trakt_tv), color = MaterialTheme.colorScheme.onSurface)
-                    } else {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_link_external),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(stringResource(R.string.media_detail_screen_open_source_link), color = MaterialTheme.colorScheme.onSurface)
+                if (hasMoreInfo) {
+                    Surface(
+                        onClick = { showMoreInfoSheet = true },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.media_detail_screen_view_more_info),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                if (hasSourceUrl) {
+                    Surface(
+                        onClick = { com.example.util.CobaltCustomTabsLauncher.launch(context, item.content) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        ) {
+                            if (item.traktId != null && item.traktId > 0) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_trakt),
+                                    contentDescription = null,
+                                    tint = Color(0xFFED1C24),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.media_detail_screen_view_on_trakt_tv),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_link_external),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.media_detail_screen_open_source_link),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -806,24 +998,54 @@ fun MediaDetailSection(
 
         // TRAILER VIDEO PLAYER SECTION
         if (!item.trailerUrl.isNullOrBlank()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_custom_play),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.media_detail_screen_trailer),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_custom_play),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.media_detail_screen_trailer),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                    Surface(
+                        onClick = { showFullscreenTrailer = true },
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_custom_fullscreen),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Fullscreen",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
                 YouTubeTrailerPlayer(trailerUrl = item.trailerUrl)
             }
@@ -831,28 +1053,122 @@ fun MediaDetailSection(
         }
     }
 
-    // POSTER ZOOM DIALOG
+    if (showFullscreenTrailer && !item.trailerUrl.isNullOrBlank()) {
+        com.example.ui.components.FullscreenTrailerDialog(
+            trailerUrl = item.trailerUrl,
+            onDismiss = { showFullscreenTrailer = false }
+        )
+    }
+
+    // ORIGIN-BASED POSTER EXPAND & COLLAPSE DIALOG
     if (showPosterZoom && !posterPath.isNullOrBlank()) {
-        Dialog(
-            onDismissRequest = { showPosterZoom = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+        OriginPosterZoomDialog(
+            posterPath = posterPath,
+            title = item.title,
+            originBounds = posterOriginBounds,
+            onDismiss = { showPosterZoom = false }
+        )
+    }
+
+    // MORE INFO BOTTOM SHEET
+    if (showMoreInfoSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showMoreInfoSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp
         ) {
-            var scale by remember { mutableStateOf(1f) }
-            var offset by remember { mutableStateOf(Offset.Zero) }
+            com.example.ui.components.MediaMoreInfoContent(item)
+        }
+    }
+}
+
+@Composable
+private fun OriginPosterZoomDialog(
+    posterPath: String,
+    title: String,
+    originBounds: Rect?,
+    onDismiss: () -> Unit
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val progress = remember { Animatable(0f) }
+    var closing by remember { mutableStateOf(false) }
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 420f))
+    }
+
+    fun triggerClose() {
+        if (closing) return
+        closing = true
+        coroutineScope.launch {
+            scale = 1f
+            offset = Offset.Zero
+            progress.animateTo(0f, spring(dampingRatio = 0.90f, stiffness = 480f))
+            onDismiss()
+        }
+    }
+
+    Dialog(
+        onDismissRequest = { triggerClose() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        BackHandler { triggerClose() }
+
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.92f * progress.value.coerceIn(0f, 1f)))
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null
+                ) {
+                    if (scale <= 1.01f) triggerClose()
+                }
+        ) {
+            val fullW = with(density) { maxWidth.toPx() }
+            val fullH = with(density) { maxHeight.toPx() }
+            val t = progress.value.coerceIn(0f, 1f)
+
+            val startRect = originBounds ?: Rect(
+                left = fullW * 0.25f,
+                top = fullH * 0.25f,
+                right = fullW * 0.75f,
+                bottom = fullH * 0.75f
+            )
+            val curLeft = lerp(startRect.left, 0f, t)
+            val curTop = lerp(startRect.top, 0f, t)
+            val curWidth = lerp(startRect.width.coerceAtLeast(1f), fullW, t)
+            val curHeight = lerp(startRect.height.coerceAtLeast(1f), fullH, t)
+            val curCorner = with(density) { lerp(14f, 0f, t).dp }
 
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.92f)),
-                contentAlignment = Alignment.Center
+                    .offset {
+                        androidx.compose.ui.unit.IntOffset(
+                            curLeft.toInt(),
+                            curTop.toInt()
+                        )
+                    }
+                    .size(
+                        width = with(density) { curWidth.toDp() },
+                        height = with(density) { curHeight.toDp() }
+                    )
+                    .clip(RoundedCornerShape(curCorner))
             ) {
                 AsyncImage(
                     model = posterPath,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Fit,
+                    contentDescription = title,
+                    contentScale = if (t < 0.85f) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(Unit) {
+                        .pointerInput(t > 0.95f) {
+                            if (t <= 0.95f) return@pointerInput
                             detectTransformGestures { _, pan, zoom, _ ->
                                 val newScale = (scale * zoom).coerceIn(1f, 5f)
                                 if (newScale > 1f) {
@@ -868,7 +1184,8 @@ fun MediaDetailSection(
                                 scale = newScale
                             }
                         }
-                        .pointerInput(Unit) {
+                        .pointerInput(t > 0.95f) {
+                            if (t <= 0.95f) return@pointerInput
                             detectTapGestures(
                                 onDoubleTap = {
                                     if (scale > 1f) {
@@ -877,6 +1194,9 @@ fun MediaDetailSection(
                                     } else {
                                         scale = 2.5f
                                     }
+                                },
+                                onTap = {
+                                    if (scale <= 1.01f) triggerClose()
                                 }
                             )
                         }
@@ -887,31 +1207,28 @@ fun MediaDetailSection(
                             translationY = offset.y
                         )
                 )
+            }
 
-                IconButton(
-                    onClick = { showPosterZoom = false },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(16.dp)
-                ) {
+            Surface(
+                onClick = { triggerClose() },
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.55f * t),
+                contentColor = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(16.dp)
+                    .size(40.dp)
+                    .graphicsLayer { alpha = t }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.ic_custom_close),
                         contentDescription = stringResource(R.string.common_close),
-                        tint = Color.White
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-        }
-    }
-
-    // MORE INFO BOTTOM SHEET
-    if (showMoreInfoSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showMoreInfoSheet = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
-        ) {
-            com.example.ui.components.MediaMoreInfoContent(item)
         }
     }
 }
