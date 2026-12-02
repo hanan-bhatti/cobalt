@@ -31,10 +31,12 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -48,6 +50,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +60,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -70,9 +77,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -80,13 +84,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -112,6 +113,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -128,7 +130,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -139,15 +140,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.data.model.SavedItem
 import com.example.data.model.SavedItemType
 import com.example.ui.categoryColor
+import com.example.ui.components.CobaltBlurSettings
 import com.example.ui.components.CobaltBlurSurfaceRole
+import com.example.ui.components.CobaltCleanMenuItem
+import com.example.ui.components.CobaltOriginPopupMenu
 import com.example.ui.components.ExpressiveConfirmationDialog
 import com.example.ui.components.LocalCobaltBlurSettings
 import com.example.ui.components.bounceClick
 import com.example.ui.components.cobaltBlurSurface
+import com.example.ui.components.cobaltBlurSurfaceColor
+import com.example.ui.components.cobaltGlassContainer
 import com.example.ui.components.cobaltHazeSource
 import com.example.ui.components.rememberCobaltBlurEnabled
 import com.example.ui.labelResource
@@ -168,7 +175,6 @@ private enum class FolderSortOption(val labelRes: Int) {
 }
 
 @OptIn(
-    ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class
 )
@@ -187,6 +193,7 @@ fun FolderContentsBrowser(
     val customFolderEntities by viewModel.customFolderEntities.collectAsState()
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
+    val density = LocalDensity.current
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
     val detailFabBottomOffset by animateDpAsState(
         targetValue = if (hasBottomBar && useMaterialNavBar) 80.dp else 0.dp,
@@ -208,43 +215,45 @@ fun FolderContentsBrowser(
         }
     }
 
+    val archiveAccent = rememberArchiveBoxAccent()
     val folderColor = when {
         systemCategory != null -> systemCategory.categoryColor.toThemeColor(isDark)
-        isArchive -> if (isDark) Color(0xFF6B7EB8) else Color(0xFF4F6299)
+        isArchive -> archiveAccent
         folderEntity != null -> parseHexColor(folderEntity.colorHex, MaterialTheme.colorScheme.primary, isDark)
         else -> MaterialTheme.colorScheme.primary.toThemeColor(isDark)
     }
+    val darkInk = if (isDark) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.onSurface
 
     val folderIconRes = when {
         systemCategory != null -> iconResForItemType(systemCategory)
-        folderName == "Archive" -> R.drawable.ic_custom_archive
+        isArchive -> R.drawable.ic_custom_archive
         folderEntity != null -> getFolderIconRes(folderEntity.iconName)
         else -> R.drawable.ic_custom_folder
     }
 
     val folderTitle = when {
         systemCategory != null -> stringResource(systemCategory.labelResource)
-        folderName == "Archive" -> stringResource(R.string.folders_archive_title)
+        isArchive -> stringResource(R.string.folders_archive_title)
         else -> folderName
     }
 
     val folderKindLabel = when {
         systemCategory != null -> stringResource(R.string.folders_inner_type_system)
-        folderName == "Archive" -> stringResource(R.string.folders_archive_title)
+        isArchive -> stringResource(R.string.folders_archive_title)
         folderEntity?.isPinned == true -> stringResource(R.string.folders_inner_type_pinned)
         else -> stringResource(R.string.folders_inner_type_custom)
     }
     val folderKindIconRes = when {
         systemCategory != null -> folderIconRes
-        folderName == "Archive" -> R.drawable.ic_custom_archive
+        isArchive -> R.drawable.ic_custom_archive
         folderEntity?.isPinned == true -> R.drawable.ic_custom_pin
         else -> R.drawable.ic_custom_folder
     }
 
-    val folderItems = remember(items, folderName, systemCategory) {
+    val folderItems = remember(items, folderName, systemCategory, isArchive) {
         if (systemCategory != null) {
             items.filter { it.type == systemCategory && !it.isArchived }
-        } else if (folderName == "Archive") {
+        } else if (isArchive) {
             items.filter { it.isArchived }
         } else {
             items.filter { it.folders.contains(folderName) && !it.isArchived }
@@ -300,11 +309,11 @@ fun FolderContentsBrowser(
 
     val startCapture = {
         val targetType = selectedTypeFilter ?: systemCategory ?: SavedItemType.TEXT
-        val targetFolders = if (systemCategory == null && folderName != "Archive") listOf(folderName) else emptyList()
+        val targetFolders = if (systemCategory == null && !isArchive) listOf(folderName) else emptyList()
         viewModel.startManualCapture(targetType, targetFolders)
     }
 
-    // Collapsible hero header state (enterAlways scroll reaction for the section above filter chips)
+    // Collapsible hero header state (enterAlways scroll reaction with smooth clipping)
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var heroOffsetPx by remember { mutableFloatStateOf(0f) }
     val coroutineScope = rememberCoroutineScope()
@@ -346,7 +355,7 @@ fun FolderContentsBrowser(
                     val target = if (-heroOffsetPx > heroHeightPx * 0.5f) minOffset else 0f
                     coroutineScope.launch {
                         val anim = Animatable(heroOffsetPx)
-                        anim.animateTo(target, spring(dampingRatio = 0.85f, stiffness = 420f)) {
+                        anim.animateTo(target, spring(dampingRatio = 0.84f, stiffness = 420f)) {
                             heroOffsetPx = value
                         }
                     }
@@ -360,7 +369,7 @@ fun FolderContentsBrowser(
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(isSearchExpanded) {
         if (isSearchExpanded) {
-            delay(80L)
+            delay(90L)
             try {
                 searchFocusRequester.requestFocus()
                 keyboardController?.show()
@@ -369,6 +378,11 @@ fun FolderContentsBrowser(
             keyboardController?.hide()
         }
     }
+
+    val topPillBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+    val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.30f else 0.42f)
+    val statusTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val floatingBarClearance = statusTopPadding + 64.dp
 
     Scaffold(
         modifier = Modifier
@@ -380,186 +394,6 @@ fun FolderContentsBrowser(
                     Modifier
                 }
             ),
-        topBar = {
-            val topTitleAlpha = if (folderItems.isEmpty() || isArchive) {
-                1f
-            } else {
-                ((heroCollapseFraction - 0.52f) / 0.48f).coerceIn(0f, 1f)
-            }
-            val topSubAlpha = if (folderItems.isEmpty()) {
-                1f
-            } else {
-                ((heroCollapseFraction - 0.52f) / 0.48f).coerceIn(0f, 1f)
-            }
-            TopAppBar(
-                title = {
-                    if (isArchive) {
-                        Column {
-                            Text(
-                                text = folderTitle,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (topSubAlpha > 0.02f) {
-                                Text(
-                                    text = pluralStringResource(R.plurals.folders_archived_item_count, folderItems.size, folderItems.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.graphicsLayer { alpha = topSubAlpha }
-                                )
-                            }
-                        }
-                    } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.graphicsLayer { alpha = topTitleAlpha }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(folderColor.copy(alpha = if (isDark) 0.20f else 0.14f))
-                                    .border(
-                                        0.75.dp,
-                                        folderColor.copy(alpha = if (isDark) 0.36f else 0.25f),
-                                        RoundedCornerShape(10.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = folderIconRes),
-                                    contentDescription = null,
-                                    tint = if (isDark) lerp(folderColor, Color.White, 0.48f) else folderColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = folderTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = pluralStringResource(R.plurals.folders_item_count, folderItems.size, folderItems.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_back),
-                            contentDescription = stringResource(R.string.common_back)
-                        )
-                    }
-                },
-                actions = {
-                    if (folderItems.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                if (isSearchExpanded) {
-                                    isSearchExpanded = false
-                                    innerSearchQuery = ""
-                                } else {
-                                    isSearchExpanded = true
-                                }
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isSearchExpanded) R.drawable.ic_custom_close else R.drawable.ic_custom_search
-                                ),
-                                contentDescription = stringResource(R.string.folders_screen_a11y_search_icon),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Box {
-                        IconButton(onClick = { showFolderMenu = true }) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_more_vert),
-                                contentDescription = stringResource(R.string.folders_inner_more_options_a11y),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showFolderMenu,
-                            onDismissRequest = { showFolderMenu = false },
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            if (!isArchive) {
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_plus),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    text = { Text(stringResource(R.string.folders_inner_add_items)) },
-                                    onClick = {
-                                        showFolderMenu = false
-                                        startCapture()
-                                    }
-                                )
-                            }
-                            if (folderEntity != null) {
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_custom_settings),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    text = { Text(stringResource(R.string.folders_screen_a11y_customize)) },
-                                    onClick = {
-                                        showFolderMenu = false
-                                        showCustomizeSheet = true
-                                    }
-                                )
-                            }
-                            if (folderItems.isNotEmpty()) {
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            painter = painterResource(
-                                                id = if (isGridView) R.drawable.ic_custom_list else R.drawable.ic_custom_grid
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    text = {
-                                        Text(
-                                            stringResource(
-                                                if (isGridView) R.string.folders_inner_list_view_a11y
-                                                else R.string.folders_inner_grid_view_a11y
-                                            )
-                                        )
-                                    },
-                                    onClick = {
-                                        showFolderMenu = false
-                                        isGridView = !isGridView
-                                    }
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        },
         floatingActionButton = {
             if (!isArchive && folderItems.isNotEmpty()) {
                 val targetType = selectedTypeFilter ?: systemCategory ?: SavedItemType.TEXT
@@ -586,7 +420,7 @@ fun FolderContentsBrowser(
                             hoveredElevation = 0.dp
                         ),
                         containerColor = if (useBlurDetail) Color.Transparent else folderColor.copy(alpha = 0.92f),
-                        contentColor = if (folderColor.luminance() > 0.55f) Color(0xFF14161D) else Color.White,
+                        contentColor = if (folderColor.luminance() > 0.55f) darkInk else Color.White,
                         modifier = detailFabModifier
                             .bounceClick(detailInteractionSource)
                             .clip(CircleShape)
@@ -602,110 +436,94 @@ fun FolderContentsBrowser(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
+        val bottomInset = innerPadding.calculateBottomPadding()
         Box(
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize()
-                .cobaltHazeSource(state = detailHazeState, enabled = useBlurDetail)
+                .cobaltGlassContainer(blurSettings)
         ) {
-            if (folderItems.isEmpty()) {
-                if (isArchive) {
-                    ArchiveInnerEmptyState(
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    FolderInnerEmptyState(
-                        folderIconRes = folderIconRes,
-                        folderColor = folderColor,
-                        isDark = isDark,
-                        onAddClick = startCapture,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    // Inline Search Field
-                    AnimatedVisibility(
-                        visible = isSearchExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        FolderInnerSearchPill(
-                            query = innerSearchQuery,
-                            onQueryChange = { innerSearchQuery = it },
-                            accentColor = folderColor,
-                            focusRequester = searchFocusRequester,
-                            onSubmit = { keyboardController?.hide() },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
-
-                    // Collapsible Hero Header (above filter chips; reacts to scroll)
-                    val recentPreviewItems = remember(folderItems) {
-                        folderItems.sortedByDescending { it.timestamp }.take(2)
-                    }
+            // Haze-sampled scrolling content layer (flows underneath the floating glass top pills)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .cobaltHazeSource(state = detailHazeState, enabled = useBlurDetail)
+            ) {
+                if (folderItems.isEmpty()) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clipToBounds()
-                            .layout { measurable, constraints ->
-                                val placeable = measurable.measure(constraints)
-                                val visibleHeight = (placeable.height + heroOffsetPx.roundToInt())
-                                    .coerceIn(0, placeable.height)
-                                layout(placeable.width, visibleHeight) {
-                                    placeable.placeRelative(0, heroOffsetPx.roundToInt())
-                                }
-                            }
+                            .fillMaxSize()
+                            .padding(top = floatingBarClearance, bottom = bottomInset)
                     ) {
                         if (isArchive) {
-                            ArchiveHeroHeader(
-                                itemCount = folderItems.size,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onSizeChanged { heroHeightPx = it.height }
-                                    .graphicsLayer {
-                                        alpha = (1f - heroCollapseFraction * 1.25f).coerceIn(0f, 1f)
-                                        translationY = -heroOffsetPx * 0.25f
-                                    }
-                            )
+                            ArchiveInnerEmptyState(modifier = Modifier.fillMaxSize())
                         } else {
-                            FolderHeroHeader(
-                                title = folderTitle,
-                                itemCount = folderItems.size,
-                                kindLabel = folderKindLabel,
-                                kindIconRes = folderKindIconRes,
+                            FolderInnerEmptyState(
                                 folderIconRes = folderIconRes,
                                 folderColor = folderColor,
-                                recentItems = recentPreviewItems,
                                 isDark = isDark,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onSizeChanged { heroHeightPx = it.height }
-                                    .graphicsLayer {
-                                        alpha = (1f - heroCollapseFraction * 1.25f).coerceIn(0f, 1f)
-                                        translationY = -heroOffsetPx * 0.25f
-                                    }
+                                onAddClick = startCapture,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
                     }
-
-                    if (isArchive) {
-                        ArchiveFilterAndSortRow(
-                            availableTypes = availableTypes,
-                            selectedType = selectedTypeFilter,
-                            onSelectType = { selectedTypeFilter = it },
-                            sortOption = sortOption,
-                            onSortChange = { sortOption = it },
-                            isGridView = isGridView,
-                            onToggleGridView = { isGridView = it },
-                            accentColor = folderColor,
-                            isDark = isDark,
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = floatingBarClearance)
+                    ) {
+                        // Clipped scroll-collapsing Hero Header (above filter chips; smoothly morphs into floating pill)
+                        val recentPreviewItems = remember(folderItems) {
+                            folderItems.sortedByDescending { it.timestamp }.take(2)
+                        }
+                        val heroLiftPx = with(density) { 12.dp.toPx() }
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    } else {
-                        // Type Filter Chips (adapted to real Cobalt types present in this folder)
+                                .clipToBounds()
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    val visibleHeight = (placeable.height + heroOffsetPx.roundToInt())
+                                        .coerceIn(0, placeable.height)
+                                    layout(placeable.width, visibleHeight) {
+                                        placeable.placeRelative(0, heroOffsetPx.roundToInt())
+                                    }
+                                }
+                        ) {
+                            val heroScale = 1f - 0.14f * heroCollapseFraction
+                            val heroAlpha = (1f - heroCollapseFraction * 1.40f).coerceIn(0f, 1f)
+                            val heroOrigin = if (isArchive) TransformOrigin(0.5f, 0f) else TransformOrigin(0.15f, 0f)
+                            val heroMod = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { heroHeightPx = it.height }
+                                .graphicsLayer {
+                                    alpha = heroAlpha
+                                    scaleX = heroScale
+                                    scaleY = heroScale
+                                    transformOrigin = heroOrigin
+                                    translationY = -heroOffsetPx * 0.35f - heroCollapseFraction * heroLiftPx
+                                }
+
+                            if (isArchive) {
+                                ArchiveHeroHeader(
+                                    itemCount = folderItems.size,
+                                    modifier = heroMod
+                                )
+                            } else {
+                                FolderHeroHeader(
+                                    title = folderTitle,
+                                    itemCount = folderItems.size,
+                                    kindLabel = folderKindLabel,
+                                    kindIconRes = folderKindIconRes,
+                                    folderIconRes = folderIconRes,
+                                    folderColor = folderColor,
+                                    recentItems = recentPreviewItems,
+                                    modifier = heroMod
+                                )
+                            }
+                        }
+
+                        // Unified Type Filter Chips (shown for Archive, Custom Folders, and multi-type collections)
                         if (systemCategory == null && availableTypes.size > 1) {
                             FolderTypeFilterRow(
                                 availableTypes = availableTypes,
@@ -713,11 +531,12 @@ fun FolderContentsBrowser(
                                 accentColor = folderColor,
                                 isDark = isDark,
                                 onSelectType = { selectedTypeFilter = it },
+                                allLabelRes = if (isArchive) R.string.archive_all_items else R.string.filter_all_folders,
                                 modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
                             )
                         }
 
-                        // Sort + Spring List/Grid Toggle Bar
+                        // Unified Controls Bar: Filter/Sort on the left, Spring List/Grid Toggle on the right
                         FolderSortAndViewBar(
                             sortOption = sortOption,
                             onSortChange = { sortOption = it },
@@ -725,120 +544,409 @@ fun FolderContentsBrowser(
                             onToggleGridView = { isGridView = it },
                             accentColor = folderColor,
                             isDark = isDark,
+                            hazeState = detailHazeState,
+                            blurSettings = blurSettings,
+                            useBlur = useBlurDetail,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 6.dp)
                         )
-                    }
 
-                    if (isArchive && filteredItems.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.archive_recently_archived),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.8.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
-                        )
-                    }
+                        if (isArchive && filteredItems.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.archive_recently_archived),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.8.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 4.dp)
+                            )
+                        }
 
-                    if (filteredItems.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_search),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = stringResource(R.string.folders_inner_no_matching_items),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        selectedTypeFilter = null
-                                        innerSearchQuery = ""
-                                    },
-                                    shape = CircleShape
-                                ) {
-                                    Text(stringResource(R.string.folders_inner_clear_filters))
+                        if (filteredItems.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_custom_search),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = stringResource(R.string.folders_inner_no_matching_items),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedTypeFilter = null
+                                            innerSearchQuery = ""
+                                        },
+                                        shape = CircleShape
+                                    ) {
+                                        Text(stringResource(R.string.folders_inner_clear_filters))
+                                    }
+                                }
+                            }
+                        } else {
+                            AnimatedContent(
+                                targetState = isGridView,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                                },
+                                label = "folder_list_grid_switch",
+                                modifier = Modifier.fillMaxSize()
+                            ) { gridMode ->
+                                if (gridMode) {
+                                    LazyVerticalStaggeredGrid(
+                                        columns = StaggeredGridCells.Fixed(2),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            start = 14.dp,
+                                            top = 6.dp,
+                                            end = 14.dp,
+                                            bottom = 100.dp + bottomInset
+                                        ),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalItemSpacing = 10.dp
+                                    ) {
+                                        items(filteredItems, key = { it.id }) { item ->
+                                            FolderBrowseGridCard(
+                                                item = item,
+                                                viewModel = viewModel,
+                                                folderColors = folderColorsMap,
+                                                hazeState = detailHazeState,
+                                                blurSettings = blurSettings,
+                                                useBlur = useBlurDetail,
+                                                onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
+                                                onManageFolders = { itemToManageFoldersGrid = item },
+                                                onRequestDelete = { itemToDeleteGrid = item },
+                                                sharedTransitionScope = sharedTransitionScope,
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                modifier = Modifier.animateItem()
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            start = 16.dp,
+                                            top = 6.dp,
+                                            end = 16.dp,
+                                            bottom = 100.dp + bottomInset
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        items(filteredItems, key = { it.id }) { item ->
+                                            val archiveSubtitle = if (isArchive) {
+                                                val typeName = stringResource(item.type.labelResource)
+                                                val relDate = DateUtils.getRelativeTimeSpanString(
+                                                    item.updatedAt,
+                                                    System.currentTimeMillis(),
+                                                    DateUtils.DAY_IN_MILLIS,
+                                                    DateUtils.FORMAT_ABBREV_RELATIVE
+                                                ).toString()
+                                                stringResource(R.string.archive_item_subtitle_format, typeName, relDate)
+                                            } else {
+                                                null
+                                            }
+                                            FolderBrowseItemRow(
+                                                item = item,
+                                                viewModel = viewModel,
+                                                onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
+                                                modifier = Modifier.animateItem(),
+                                                sharedTransitionScope = sharedTransitionScope,
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                onQuickRestore = if (isArchive) ({ viewModel.unarchiveItem(item) }) else null,
+                                                quickRestoreTint = folderColor,
+                                                subtitleOverride = archiveSubtitle,
+                                                hazeState = detailHazeState,
+                                                blurSettings = blurSettings,
+                                                useBlur = useBlurDetail
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    } else {
-                        AnimatedContent(
-                            targetState = isGridView,
-                            transitionSpec = {
-                                fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                            },
-                            label = "folder_list_grid_switch",
-                            modifier = Modifier.fillMaxSize()
-                        ) { gridMode ->
-                            if (gridMode) {
-                                LazyVerticalStaggeredGrid(
-                                    columns = StaggeredGridCells.Fixed(2),
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(start = 14.dp, top = 6.dp, end = 14.dp, bottom = 100.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalItemSpacing = 10.dp
-                                ) {
-                                    items(filteredItems, key = { it.id }) { item ->
-                                        FolderBrowseGridCard(
-                                            item = item,
-                                            viewModel = viewModel,
-                                            folderColors = folderColorsMap,
-                                            onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
-                                            onManageFolders = { itemToManageFoldersGrid = item },
-                                            onRequestDelete = { itemToDeleteGrid = item },
-                                            sharedTransitionScope = sharedTransitionScope,
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            modifier = Modifier.animateItem()
-                                        )
-                                    }
-                                }
+                    }
+                }
+            }
+
+            // Floating Glass Top Bar (DetailScreen-style pills + origin-animated center header & search bar)
+            val rawHeaderTarget = if (folderItems.isEmpty()) {
+                1f
+            } else {
+                ((heroCollapseFraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
+            }
+            val centerPillVisible = rawHeaderTarget > 0.04f && !isSearchExpanded
+            val centerPillProgress by animateFloatAsState(
+                targetValue = if (centerPillVisible) rawHeaderTarget else 0f,
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 440f),
+                label = "floating_folder_header_pill"
+            )
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .zIndex(2f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Left floating Back glass circle
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .cobaltBlurSurface(
+                            hazeState = detailHazeState,
+                            shape = CircleShape,
+                            role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                            surfaceColor = topPillBg,
+                            settings = blurSettings,
+                            enabled = useBlurDetail
+                        )
+                        .border(0.5.dp, pillBorderColor, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (isSearchExpanded) {
+                                isSearchExpanded = false
+                                innerSearchQuery = ""
                             } else {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 100.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    items(filteredItems, key = { it.id }) { item ->
-                                        val archiveSubtitle = if (isArchive) {
-                                            val typeName = stringResource(item.type.labelResource)
-                                            val relDate = DateUtils.getRelativeTimeSpanString(
-                                                item.updatedAt,
-                                                System.currentTimeMillis(),
-                                                DateUtils.DAY_IN_MILLIS,
-                                                DateUtils.FORMAT_ABBREV_RELATIVE
-                                            ).toString()
-                                            "$typeName · $relDate"
-                                        } else {
-                                            null
-                                        }
-                                        FolderBrowseItemRow(
-                                            item = item,
-                                            viewModel = viewModel,
-                                            onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
-                                            modifier = Modifier.animateItem(),
-                                            sharedTransitionScope = sharedTransitionScope,
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            onQuickRestore = if (isArchive) ({ viewModel.unarchiveItem(item) }) else null,
-                                            quickRestoreTint = folderColor,
-                                            subtitleOverride = archiveSubtitle
-                                        )
-                                    }
-                                }
+                                onBack()
                             }
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .bounceClick()
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_back),
+                            contentDescription = stringResource(R.string.common_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // Middle area: Smooth origin-animated floating folder pill OR origin-expanding search pill
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp)
+                        .clipToBounds(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (centerPillProgress > 0.01f) {
+                        val risePx = with(density) { 10.dp.toPx() }
+                        Row(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .widthIn(max = 230.dp)
+                                .graphicsLayer {
+                                    alpha = centerPillProgress
+                                    val s = 0.84f + 0.16f * centerPillProgress
+                                    scaleX = s
+                                    scaleY = s
+                                    transformOrigin = TransformOrigin(0.5f, 1f)
+                                    translationY = (1f - centerPillProgress) * risePx
+                                }
+                                .cobaltBlurSurface(
+                                    hazeState = detailHazeState,
+                                    shape = CircleShape,
+                                    role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                    surfaceColor = topPillBg,
+                                    settings = blurSettings,
+                                    enabled = useBlurDetail
+                                )
+                                .border(0.5.dp, pillBorderColor, CircleShape)
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(folderColor.copy(alpha = if (isDark) 0.24f else 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = folderIconRes),
+                                    contentDescription = null,
+                                    tint = if (isDark) lerp(folderColor, Color.White, 0.50f) else folderColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                            Text(
+                                text = folderTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Text(
+                                text = folderItems.size.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    // Origin-animated floating glass Search Bar expanding from the Search icon on the right
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isSearchExpanded,
+                        enter = expandHorizontally(
+                            expandFrom = Alignment.End,
+                            animationSpec = spring(dampingRatio = 0.82f, stiffness = 440f)
+                        ) + scaleIn(
+                            initialScale = 0.84f,
+                            transformOrigin = TransformOrigin(1f, 0.5f),
+                            animationSpec = spring(dampingRatio = 0.80f, stiffness = 440f)
+                        ) + fadeIn(tween(150)),
+                        exit = shrinkHorizontally(
+                            shrinkTowards = Alignment.End,
+                            animationSpec = spring(dampingRatio = 0.88f, stiffness = 500f)
+                        ) + scaleOut(
+                            targetScale = 0.86f,
+                            transformOrigin = TransformOrigin(1f, 0.5f),
+                            animationSpec = tween(140)
+                        ) + fadeOut(tween(120))
+                    ) {
+                        FolderFloatingSearchPill(
+                            query = innerSearchQuery,
+                            onQueryChange = { innerSearchQuery = it },
+                            accentColor = folderColor,
+                            focusRequester = searchFocusRequester,
+                            onSubmit = { keyboardController?.hide() },
+                            hazeState = detailHazeState,
+                            pillBg = topPillBg,
+                            pillBorderColor = pillBorderColor,
+                            blurSettings = blurSettings,
+                            useBlur = useBlurDetail
+                        )
+                    }
+                }
+
+                // Right merged floating Actions glass pill (Search + Vert)
+                val actionsPillShape = RoundedCornerShape(50)
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .height(44.dp)
+                            .cobaltBlurSurface(
+                                hazeState = detailHazeState,
+                                shape = actionsPillShape,
+                                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                surfaceColor = topPillBg,
+                                settings = blurSettings,
+                                enabled = useBlurDetail
+                            )
+                            .border(0.5.dp, pillBorderColor, actionsPillShape)
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        if (folderItems.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    if (isSearchExpanded) {
+                                        isSearchExpanded = false
+                                        innerSearchQuery = ""
+                                    } else {
+                                        isSearchExpanded = true
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .bounceClick()
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isSearchExpanded) R.drawable.ic_custom_close else R.drawable.ic_custom_search
+                                    ),
+                                    contentDescription = stringResource(R.string.folders_screen_a11y_search_icon),
+                                    tint = if (isSearchExpanded) folderColor else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { showFolderMenu = true },
+                            modifier = Modifier
+                                .size(38.dp)
+                                .bounceClick()
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_custom_more_vert),
+                                contentDescription = stringResource(R.string.folders_inner_more_options_a11y),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+
+                    // Origin-animated clean glass Popup Menu for the top-right Vert button
+                    CobaltOriginPopupMenu(
+                        expanded = showFolderMenu,
+                        onDismissRequest = { showFolderMenu = false },
+                        alignment = Alignment.TopEnd,
+                        transformOrigin = TransformOrigin(1f, 0f),
+                        hazeState = detailHazeState,
+                        blurSettings = blurSettings,
+                        useBlur = useBlurDetail
+                    ) {
+                        if (!isArchive) {
+                            CobaltCleanMenuItem(
+                                label = stringResource(R.string.folders_inner_add_items),
+                                iconRes = R.drawable.ic_custom_plus,
+                                accentColor = folderColor,
+                                onClick = {
+                                    showFolderMenu = false
+                                    startCapture()
+                                }
+                            )
+                        }
+                        if (folderEntity != null) {
+                            CobaltCleanMenuItem(
+                                label = stringResource(R.string.folders_screen_a11y_customize),
+                                iconRes = R.drawable.ic_custom_settings,
+                                accentColor = folderColor,
+                                onClick = {
+                                    showFolderMenu = false
+                                    showCustomizeSheet = true
+                                }
+                            )
+                        }
+                        if (folderItems.isNotEmpty()) {
+                            CobaltCleanMenuItem(
+                                label = stringResource(
+                                    if (isGridView) R.string.folders_inner_list_view_a11y
+                                    else R.string.folders_inner_grid_view_a11y
+                                ),
+                                iconRes = if (isGridView) R.drawable.ic_custom_list else R.drawable.ic_custom_grid,
+                                accentColor = folderColor,
+                                onClick = {
+                                    showFolderMenu = false
+                                    isGridView = !isGridView
+                                }
+                            )
                         }
                     }
                 }
@@ -888,7 +996,6 @@ private fun FolderHeroHeader(
     folderIconRes: Int,
     folderColor: Color,
     recentItems: List<SavedItem>,
-    isDark: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -907,7 +1014,7 @@ private fun FolderHeroHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp),
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
@@ -922,10 +1029,10 @@ private fun FolderHeroHeader(
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
                 shape = CircleShape,
-                color = if (isDark) Color.White.copy(alpha = 0.05f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(
                     0.85.dp,
-                    if (isDark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                 )
             ) {
                 Row(
@@ -957,14 +1064,14 @@ private fun ArchiveHeroHeader(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 14.dp),
+        modifier = modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         ArchiveBoxIllustration(isEmpty = false)
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = stringResource(R.string.folders_archive_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp),
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -1020,117 +1127,6 @@ private fun ArchiveInnerEmptyState(
 }
 
 @Composable
-private fun ArchiveFilterAndSortRow(
-    availableTypes: List<SavedItemType>,
-    selectedType: SavedItemType?,
-    onSelectType: (SavedItemType?) -> Unit,
-    sortOption: FolderSortOption,
-    onSortChange: (FolderSortOption) -> Unit,
-    isGridView: Boolean,
-    onToggleGridView: (Boolean) -> Unit,
-    accentColor: Color,
-    isDark: Boolean,
-    modifier: Modifier = Modifier
-) {
-    var showMenu by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FolderTypeFilterRow(
-            availableTypes = availableTypes,
-            selectedType = selectedType,
-            accentColor = accentColor,
-            isDark = isDark,
-            onSelectType = onSelectType,
-            allLabelRes = R.string.archive_all_items,
-            contentPadding = PaddingValues(end = 8.dp),
-            modifier = Modifier.weight(1f)
-        )
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        Box {
-            Surface(
-                onClick = { showMenu = true },
-                shape = RoundedCornerShape(11.dp),
-                color = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(
-                    1.dp,
-                    if (isDark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                ),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_filter),
-                        contentDescription = stringResource(R.string.home_screen_a11y_filter_and_sort),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                FolderSortOption.entries.forEach { option ->
-                    val isSelected = option == sortOption
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(option.labelRes),
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        trailingIcon = if (isSelected) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_check),
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null,
-                        onClick = {
-                            onSortChange(option)
-                            showMenu = false
-                        }
-                    )
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = if (isGridView) R.drawable.ic_custom_list else R.drawable.ic_custom_grid),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = {
-                        Text(
-                            stringResource(
-                                if (isGridView) R.string.folders_inner_list_view_a11y
-                                else R.string.folders_inner_grid_view_a11y
-                            )
-                        )
-                    },
-                    onClick = {
-                        onToggleGridView(!isGridView)
-                        showMenu = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun FolderTypeFilterRow(
     availableTypes: List<SavedItemType>,
     selectedType: SavedItemType?,
@@ -1141,10 +1137,11 @@ private fun FolderTypeFilterRow(
     allLabelRes: Int = R.string.filter_all_folders,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
 ) {
+    val darkInk = if (isDark) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.onSurface
     val activeBg = if (isDark) lerp(accentColor, Color.White, 0.12f) else accentColor
-    val activeContent = if (activeBg.luminance() > 0.55f) Color(0xFF14161D) else Color.White
-    val inactiveBg = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerLow
-    val inactiveBorder = if (isDark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val activeContent = if (activeBg.luminance() > 0.55f) darkInk else Color.White
+    val inactiveBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val inactiveBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
@@ -1208,6 +1205,9 @@ private fun FolderSortAndViewBar(
     onToggleGridView: (Boolean) -> Unit,
     accentColor: Color,
     isDark: Boolean,
+    hazeState: HazeState,
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean,
     modifier: Modifier = Modifier
 ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -1217,54 +1217,55 @@ private fun FolderSortAndViewBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        // Left: Filter/Sort pill
         Box {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable { showSortMenu = true }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            Surface(
+                onClick = { showSortMenu = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             ) {
-                Text(
-                    text = stringResource(sortOption.labelRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_chevron_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_filter),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = stringResource(sortOption.labelRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_chevron_down),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
 
-            DropdownMenu(
+            CobaltOriginPopupMenu(
                 expanded = showSortMenu,
                 onDismissRequest = { showSortMenu = false },
-                shape = RoundedCornerShape(16.dp)
+                alignment = Alignment.TopStart,
+                transformOrigin = TransformOrigin(0f, 0f),
+                hazeState = hazeState,
+                blurSettings = blurSettings,
+                useBlur = useBlur
             ) {
                 FolderSortOption.entries.forEach { option ->
-                    val isSelected = option == sortOption
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(option.labelRes),
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        trailingIcon = if (isSelected) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_check),
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null,
+                    CobaltCleanMenuItem(
+                        label = stringResource(option.labelRes),
+                        iconRes = null,
+                        accentColor = accentColor,
+                        selected = option == sortOption,
                         onClick = {
                             onSortChange(option)
                             showSortMenu = false
@@ -1274,6 +1275,7 @@ private fun FolderSortAndViewBar(
             }
         }
 
+        // Right: BlurSettings-style spring sliding pill List/Grid toggle
         FolderListGridSwitch(
             isGridView = isGridView,
             accentColor = accentColor,
@@ -1296,13 +1298,15 @@ private fun FolderListGridSwitch(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
     val listA11y = stringResource(R.string.folders_inner_list_view_a11y)
     val gridA11y = stringResource(R.string.folders_inner_grid_view_a11y)
 
-    val thumbColor = remember(accentColor, isDark) {
-        if (isDark) lerp(accentColor, Color(0xFF14161D), 0.35f) else accentColor
+    val darkInk = if (isDark) colors.surfaceContainerLowest else colors.onSurface
+    val thumbColor = remember(accentColor, isDark, colors.surfaceContainerLowest) {
+        if (isDark) lerp(accentColor, colors.surfaceContainerLowest, 0.35f) else accentColor
     }
-    val activeIconTint = if (thumbColor.luminance() > 0.55f) Color(0xFF14161D) else Color.White
+    val activeIconTint = if (thumbColor.luminance() > 0.55f) darkInk else Color.White
 
     val thumbOffset by animateDpAsState(
         targetValue = if (isGridView) 38.dp else 0.dp,
@@ -1332,10 +1336,10 @@ private fun FolderListGridSwitch(
 
     Surface(
         shape = CircleShape,
-        color = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         border = BorderStroke(
             0.75.dp,
-            if (isDark) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
         ),
         modifier = modifier
             .width(80.dp)
@@ -1365,7 +1369,6 @@ private fun FolderListGridSwitch(
                         .semantics {
                             role = Role.RadioButton
                             selected = !isGridView
-                            contentDescription = listA11y
                         }
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -1398,7 +1401,6 @@ private fun FolderListGridSwitch(
                         .semantics {
                             role = Role.RadioButton
                             selected = isGridView
-                            contentDescription = gridA11y
                         }
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -1429,35 +1431,45 @@ private fun FolderListGridSwitch(
 }
 
 @Composable
-private fun FolderInnerSearchPill(
+private fun FolderFloatingSearchPill(
     query: String,
     onQueryChange: (String) -> Unit,
     accentColor: Color,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
+    hazeState: HazeState,
+    pillBg: Color,
+    pillBorderColor: Color,
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalIsDarkTheme.current
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp),
-        shape = CircleShape,
-        color = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.25.dp, accentColor.copy(alpha = 0.75f))
+            .height(44.dp)
+            .cobaltBlurSurface(
+                hazeState = hazeState,
+                shape = CircleShape,
+                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                surfaceColor = pillBg,
+                settings = blurSettings,
+                enabled = useBlur
+            )
+            .border(0.75.dp, accentColor.copy(alpha = 0.55f).let { if (query.isNotEmpty()) it else pillBorderColor }, CircleShape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 15.dp, end = 6.dp),
+                .padding(start = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_custom_search),
                 contentDescription = null,
                 tint = accentColor,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
             Box(
                 modifier = Modifier.weight(1f),
@@ -1493,13 +1505,13 @@ private fun FolderInnerSearchPill(
             if (query.isNotEmpty()) {
                 IconButton(
                     onClick = { onQueryChange("") },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_custom_close),
                         contentDescription = stringResource(R.string.folders_screen_a11y_clear_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
@@ -1515,8 +1527,9 @@ private fun FolderInnerEmptyState(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val darkInk = if (isDark) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.onSurface
     val ctaContainer = if (isDark) lerp(folderColor, Color.White, 0.36f) else folderColor
-    val ctaContent = if (ctaContainer.luminance() > 0.52f) Color(0xFF14161D) else Color.White
+    val ctaContent = if (ctaContainer.luminance() > 0.52f) darkInk else Color.White
 
     Box(
         modifier = modifier.padding(horizontal = 32.dp),
@@ -1652,7 +1665,7 @@ private fun FolderEmptyIllustration(
                         .size(width = 58.dp, height = 56.dp)
                         .graphicsLayer { rotationZ = -9f }
                         .clip(RoundedCornerShape(9.dp))
-                        .background(lerp(Color(0xFF3E4558), accentColor, 0.30f))
+                        .background(lerp(MaterialTheme.colorScheme.surfaceContainerHighest, accentColor, 0.30f))
                 )
                 Canvas(
                     modifier = Modifier
@@ -1687,7 +1700,6 @@ private fun FolderEmptyIllustration(
                         size = Size(size.width * 0.48f, lineH),
                         cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
-                    // Little bookmark ribbon at top-right of the peeking sheet
                     val ribbonLeft = size.width * 0.68f
                     val ribbonW = 10.dp.toPx()
                     val ribbonH = 16.dp.toPx()
@@ -1766,6 +1778,9 @@ private fun FolderBrowseGridCard(
     item: SavedItem,
     viewModel: CobaltViewModel,
     folderColors: Map<String, String>,
+    hazeState: HazeState,
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean,
     onClick: () -> Unit,
     onManageFolders: () -> Unit,
     onRequestDelete: () -> Unit,
@@ -1793,23 +1808,21 @@ private fun FolderBrowseGridCard(
             animatedVisibilityScope = animatedVisibilityScope
         )
 
-        DropdownMenu(
+        CobaltOriginPopupMenu(
             expanded = showContextMenu,
             onDismissRequest = { showContextMenu = false },
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.width(220.dp)
+            alignment = Alignment.TopEnd,
+            transformOrigin = TransformOrigin(1f, 0f),
+            hazeState = hazeState,
+            blurSettings = blurSettings,
+            useBlur = useBlur,
+            verticalOffset = 8.dp
         ) {
             if (item.type == SavedItemType.LINK) {
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_globe),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(stringResource(R.string.folders_screen_open_in_browser), fontWeight = FontWeight.SemiBold) },
+                CobaltCleanMenuItem(
+                    label = stringResource(R.string.folders_screen_open_in_browser),
+                    iconRes = R.drawable.ic_custom_globe,
+                    accentColor = MaterialTheme.colorScheme.primary,
                     onClick = {
                         showContextMenu = false
                         com.example.util.CobaltCustomTabsLauncher.launch(
@@ -1822,16 +1835,10 @@ private fun FolderBrowseGridCard(
                     }
                 )
             } else if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) {
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_copy),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(stringResource(R.string.folders_screen_copy_to_clipboard), fontWeight = FontWeight.SemiBold) },
+                CobaltCleanMenuItem(
+                    label = stringResource(R.string.folders_screen_copy_to_clipboard),
+                    iconRes = R.drawable.ic_custom_copy,
+                    accentColor = MaterialTheme.colorScheme.primary,
                     onClick = {
                         showContextMenu = false
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -1842,83 +1849,50 @@ private fun FolderBrowseGridCard(
                 )
             }
 
-            DropdownMenuItem(
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_folder),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                text = { Text(stringResource(R.string.folders_screen_move_assign_folders), fontWeight = FontWeight.SemiBold) },
+            CobaltCleanMenuItem(
+                label = stringResource(R.string.folders_screen_move_assign_folders),
+                iconRes = R.drawable.ic_custom_folder,
+                accentColor = MaterialTheme.colorScheme.primary,
                 onClick = {
                     showContextMenu = false
                     onManageFolders()
                 }
             )
 
-            DropdownMenuItem(
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(id = if (item.isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                text = {
-                    Text(
-                        stringResource(if (item.isArchived) R.string.archive_restore_action else R.string.archive_move_action),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
+            CobaltCleanMenuItem(
+                label = stringResource(if (item.isArchived) R.string.archive_restore_action else R.string.archive_move_action),
+                iconRes = if (item.isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive,
+                accentColor = MaterialTheme.colorScheme.primary,
                 onClick = {
                     showContextMenu = false
                     if (item.isArchived) viewModel.unarchiveItem(item) else viewModel.archiveItem(item)
                 }
             )
 
-            DropdownMenuItem(
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_share),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                text = { Text(stringResource(R.string.folders_screen_share), fontWeight = FontWeight.SemiBold) },
+            CobaltCleanMenuItem(
+                label = stringResource(R.string.folders_screen_share),
+                iconRes = R.drawable.ic_custom_share,
+                accentColor = MaterialTheme.colorScheme.primary,
                 onClick = {
                     showContextMenu = false
                     viewModel.shareItem(item, context)
                 }
             )
 
-            DropdownMenuItem(
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_delete),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                text = {
-                    Text(
-                        viewModel.deletionAction(),
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+
+            CobaltCleanMenuItem(
+                label = viewModel.deletionAction(),
+                iconRes = R.drawable.ic_custom_delete,
+                accentColor = MaterialTheme.colorScheme.error,
                 onClick = {
                     showContextMenu = false
                     onRequestDelete()
                 },
-                colors = MenuDefaults.itemColors(
-                    textColor = MaterialTheme.colorScheme.error,
-                    leadingIconColor = MaterialTheme.colorScheme.error
-                )
+                isDestructive = true
             )
         }
     }

@@ -54,6 +54,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -78,7 +79,10 @@ import androidx.compose.ui.layout.ContentScale
 import com.example.ui.components.bounceClick
 import com.example.ui.viewmodel.CobaltViewModel
 import dev.chrisbanes.haze.HazeState
+import com.example.ui.components.CobaltBlurSettings
 import com.example.ui.components.CobaltBlurSurfaceRole
+import com.example.ui.components.CobaltCleanMenuItem
+import com.example.ui.components.CobaltOriginPopupMenu
 import com.example.ui.components.LocalCobaltBlurSettings
 import com.example.ui.components.cobaltBlurSurface
 import com.example.ui.components.cobaltBlurSurfaceColor
@@ -705,8 +709,8 @@ private fun ArchiveCategoryCard(
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
-    val containerColor = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerLowest
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.55f)
 
     Surface(
         onClick = onClick,
@@ -735,7 +739,7 @@ private fun ArchiveCategoryCard(
                 Column {
                     Text(
                         text = name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -743,7 +747,7 @@ private fun ArchiveCategoryCard(
                     )
                     Text(
                         text = pluralStringResource(R.plurals.folders_archived_item_count, count, count),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -777,8 +781,8 @@ fun FolderDirectoryItem(
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     val themeColor = parseHexColor(folder.colorHex, MaterialTheme.colorScheme.primary, isDark)
-    val containerColor = if (isDark) Color(0xFF14161D) else MaterialTheme.colorScheme.surfaceContainerLowest
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.55f)
 
     Surface(
         onClick = onClick,
@@ -811,7 +815,7 @@ fun FolderDirectoryItem(
                 Column {
                     Text(
                         text = folder.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -819,7 +823,7 @@ fun FolderDirectoryItem(
                     )
                     Text(
                         text = pluralStringResource(R.plurals.folders_item_count, count, count),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -851,7 +855,10 @@ fun FolderBrowseItemRow(
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     onQuickRestore: (() -> Unit)? = null,
     quickRestoreTint: Color = MaterialTheme.colorScheme.primary,
-    subtitleOverride: String? = null
+    subtitleOverride: String? = null,
+    hazeState: HazeState? = null,
+    blurSettings: CobaltBlurSettings = LocalCobaltBlurSettings.current,
+    useBlur: Boolean = rememberCobaltBlurEnabled(blurSettings)
 ) {
     val context = LocalContext.current
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
@@ -1241,209 +1248,132 @@ fun FolderBrowseItemRow(
             }
         }
 
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surfaceContainer = MaterialTheme.colorScheme.surface,
-                surfaceContainerLow = MaterialTheme.colorScheme.surface,
-                surfaceContainerHigh = MaterialTheme.colorScheme.surface,
-                surfaceContainerHighest = MaterialTheme.colorScheme.surface
-            )
+        CobaltOriginPopupMenu(
+            expanded = showContextMenu,
+            onDismissRequest = { showContextMenu = false },
+            alignment = Alignment.TopEnd,
+            transformOrigin = TransformOrigin(1f, 0f),
+            hazeState = hazeState,
+            blurSettings = blurSettings,
+            useBlur = useBlur,
+            verticalOffset = 8.dp
         ) {
-            DropdownMenu(
-                expanded = showContextMenu,
-                onDismissRequest = { showContextMenu = false },
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.width(220.dp)
-            ) {
-                // 1. View Detail Action (Toggles in-place animated expansion)
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = if (isExpanded) R.drawable.ic_custom_close else R.drawable.ic_custom_eye),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(stringResource(if (isExpanded) R.string.folder_hide_details else R.string.folder_show_details), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                    onClick = {
-                        showContextMenu = false
-                        isExpanded = !isExpanded
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        leadingIconColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+            val menuAccent = MaterialTheme.colorScheme.primary
 
-                // 2. Content Aware Action
-                when (item.type) {
-                    SavedItemType.LINK -> {
-                        DropdownMenuItem(
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_globe),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            text = { Text(stringResource(R.string.folders_screen_open_in_browser), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                            onClick = {
-                                showContextMenu = false
-                                com.example.util.CobaltCustomTabsLauncher.launch(
-                                    context = context,
-                                    url = item.content,
-                                    isDarkTheme = isDark,
-                                    itemId = item.id,
-                                    itemTitle = item.displayTitle(context)
-                                )
-                            },
-                            colors = MenuDefaults.itemColors(
-                                textColor = MaterialTheme.colorScheme.onSurface,
-                                leadingIconColor = MaterialTheme.colorScheme.primary
+            // 1. View Detail Action (Toggles in-place animated expansion)
+            CobaltCleanMenuItem(
+                label = stringResource(if (isExpanded) R.string.folder_hide_details else R.string.folder_show_details),
+                iconRes = if (isExpanded) R.drawable.ic_custom_close else R.drawable.ic_custom_eye,
+                accentColor = menuAccent,
+                onClick = {
+                    showContextMenu = false
+                    isExpanded = !isExpanded
+                }
+            )
+
+            // 2. Content Aware Action
+            when (item.type) {
+                SavedItemType.LINK -> {
+                    CobaltCleanMenuItem(
+                        label = stringResource(R.string.folders_screen_open_in_browser),
+                        iconRes = R.drawable.ic_custom_globe,
+                        accentColor = menuAccent,
+                        onClick = {
+                            showContextMenu = false
+                            com.example.util.CobaltCustomTabsLauncher.launch(
+                                context = context,
+                                url = item.content,
+                                isDarkTheme = isDark,
+                                itemId = item.id,
+                                itemTitle = item.displayTitle(context)
                             )
-                        )
-                    }
-                    SavedItemType.TEXT, SavedItemType.CODE -> {
-                        DropdownMenuItem(
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_copy),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            text = { Text(stringResource(R.string.folders_screen_copy_to_clipboard), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                            onClick = {
-                                showContextMenu = false
-                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                val clip = android.content.ClipData.newPlainText(context.getString(R.string.share_chooser_cobalt_note), item.content)
-                                clipboard.setPrimaryClip(clip)
-                                android.widget.Toast.makeText(context, com.example.R.string.dock_copied, android.widget.Toast.LENGTH_SHORT).show()
-                            },
-                            colors = MenuDefaults.itemColors(
-                                textColor = MaterialTheme.colorScheme.onSurface,
-                                leadingIconColor = MaterialTheme.colorScheme.primary
-                            )
-                        )
-                    }
-                    SavedItemType.AUDIO -> {
-                        DropdownMenuItem(
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_play),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            text = { Text(stringResource(R.string.folders_screen_listen_play_audio), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                            onClick = {
-                                showContextMenu = false
-                                onClick()
-                            },
-                            colors = MenuDefaults.itemColors(
-                                textColor = MaterialTheme.colorScheme.onSurface,
-                                leadingIconColor = MaterialTheme.colorScheme.primary
-                            )
-                        )
-                    }
-                    SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.MEDIA -> {
-                        // "View Fullscreen" removed as requested: onClick() on card already handles this and View Details provides in-place preview
+                        }
+                    )
+                }
+                SavedItemType.TEXT, SavedItemType.CODE -> {
+                    CobaltCleanMenuItem(
+                        label = stringResource(R.string.folders_screen_copy_to_clipboard),
+                        iconRes = R.drawable.ic_custom_copy,
+                        accentColor = menuAccent,
+                        onClick = {
+                            showContextMenu = false
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val clip = android.content.ClipData.newPlainText(context.getString(R.string.share_chooser_cobalt_note), item.content)
+                            clipboard.setPrimaryClip(clip)
+                            android.widget.Toast.makeText(context, com.example.R.string.dock_copied, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
+                SavedItemType.AUDIO -> {
+                    CobaltCleanMenuItem(
+                        label = stringResource(R.string.folders_screen_listen_play_audio),
+                        iconRes = R.drawable.ic_custom_play,
+                        accentColor = menuAccent,
+                        onClick = {
+                            showContextMenu = false
+                            onClick()
+                        }
+                    )
+                }
+                SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.MEDIA -> {
+                    // "View Fullscreen" removed as requested: onClick() on card already handles this and View Details provides in-place preview
+                }
+            }
+
+            // 3. Move Action (For all)
+            CobaltCleanMenuItem(
+                label = stringResource(R.string.folders_screen_move_assign_folders),
+                iconRes = R.drawable.ic_custom_folder,
+                accentColor = menuAccent,
+                onClick = {
+                    showContextMenu = false
+                    showMoveDialog = true
+                }
+            )
+
+            // 4. Archive Action (For all)
+            val isArchived = item.isArchived
+            CobaltCleanMenuItem(
+                label = stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action),
+                iconRes = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive,
+                accentColor = menuAccent,
+                onClick = {
+                    showContextMenu = false
+                    if (isArchived) {
+                        viewModel.unarchiveItem(item)
+                    } else {
+                        viewModel.archiveItem(item)
                     }
                 }
+            )
 
-                // 3. Move Action (For all)
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_folder),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(stringResource(R.string.folders_screen_move_assign_folders), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                    onClick = {
-                        showContextMenu = false
-                        showMoveDialog = true
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        leadingIconColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+            // 5. Share Action (For all)
+            CobaltCleanMenuItem(
+                label = stringResource(R.string.folders_screen_share),
+                iconRes = R.drawable.ic_custom_share,
+                accentColor = menuAccent,
+                onClick = {
+                    showContextMenu = false
+                    viewModel.shareItem(item, context)
+                }
+            )
 
-                // 4. Archive Action (For all)
-                val isArchived = item.isArchived || item.isArchived
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = if (isArchived) R.drawable.ic_custom_unarchive else R.drawable.ic_custom_archive),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                    onClick = {
-                        showContextMenu = false
-                        if (isArchived) {
-                            viewModel.unarchiveItem(item)
-                        } else {
-                            viewModel.archiveItem(item)
-                        }
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        leadingIconColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            )
 
-                // 5. Share Action (For all)
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_share),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(stringResource(R.string.folders_screen_share), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                    onClick = {
-                        showContextMenu = false
-                        viewModel.shareItem(item, context)
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        leadingIconColor = MaterialTheme.colorScheme.primary
-                    )
-                )
-
-                // 6. Delete Action (For all)
-                DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_delete),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    text = { Text(viewModel.deletionAction(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) },
-                    onClick = {
-                        showContextMenu = false
-                        confirmDelete = true
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.error,
-                        leadingIconColor = MaterialTheme.colorScheme.error
-                    )
-                )
-            }
+            // 6. Delete Action (For all)
+            CobaltCleanMenuItem(
+                label = viewModel.deletionAction(),
+                iconRes = R.drawable.ic_custom_delete,
+                accentColor = MaterialTheme.colorScheme.error,
+                onClick = {
+                    showContextMenu = false
+                    confirmDelete = true
+                },
+                isDestructive = true
+            )
         }
     }
     if (confirmDelete) com.example.ui.components.ExpressiveConfirmationDialog(
