@@ -1648,7 +1648,7 @@ fun CaptureScreen(
 
     val localHazeState = remember { HazeState() }
     val blurSettings = LocalCobaltBlurSettings.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+    val useBlur = com.example.ui.components.rememberCobaltBlurEnabled(blurSettings)
     val blurSurfaceBg = MaterialTheme.colorScheme.background
     val clipboard = LocalClipboard.current
 
@@ -1708,16 +1708,20 @@ fun CaptureScreen(
         ),
         label = "saveProgress"
     )
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val shimmerTranslate by transition.animateFloat(
-        initialValue = -1000f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmerTranslate"
-    )
+    val shimmerTranslate = if (isSavingActive && com.example.ui.components.LocalPerformanceProfile.current.allowInfiniteAnimations) {
+        val transition = rememberInfiniteTransition(label = "shimmer")
+        transition.animateFloat(
+            initialValue = -1000f,
+            targetValue = 1000f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shimmerTranslate"
+        ).value
+    } else {
+        0f
+    }
     val primaryColor = MaterialTheme.colorScheme.primary
     val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
 
@@ -2045,7 +2049,7 @@ fun CaptureScreen(
 
                 Surface(
                     modifier = bottomBarModifier,
-                    color = if (useBlur) Color.Transparent else blurSurfaceBg.copy(alpha = blurSettings.fallbackOpacity),
+                    color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                     tonalElevation = 0.dp,
                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                 ) {
@@ -2196,7 +2200,7 @@ fun CaptureScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = localHazeState)
+                .then(if (useBlur) Modifier.hazeSource(state = localHazeState) else Modifier)
         ) {
             // HORIZONTAL PAGER (Fill available height with independent scrollable pages)
             androidx.compose.foundation.pager.HorizontalPager(

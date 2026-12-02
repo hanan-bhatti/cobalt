@@ -102,6 +102,7 @@ import com.example.ui.components.CollapsibleCommonTopBar
 import com.example.ui.components.ExpressiveSegmentedChoiceItem
 import com.example.ui.components.ExpressiveSettingsActionItem
 import com.example.ui.components.ExpressiveSettingsGroup
+import com.example.ui.components.ExpressiveSettingsNavigationItem
 import com.example.ui.components.ExpressiveSettingsSectionHeader
 import com.example.ui.components.ExpressiveSettingsSwitchItem
 import com.example.ui.components.ExpressiveTypographySliderItem
@@ -133,6 +134,7 @@ import kotlin.math.roundToInt
 fun BlurSettingsScreen(
     viewModel: CobaltViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToPerformanceSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val repository = viewModel.settingsRepository
@@ -147,6 +149,14 @@ fun BlurSettingsScreen(
     val context = LocalContext.current
     val appIsDark = LocalIsDarkTheme.current
     val canUseBlur = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
+    val perfProfile by viewModel.performanceProfile.collectAsState()
+    val batterySaverPolicy by viewModel.batterySaverBlurPolicy.collectAsState()
+    val activeTierBadge = when (perfProfile.tier) {
+        com.example.core.performance.PerformanceTier.ULTRA -> "Optimal"
+        com.example.core.performance.PerformanceTier.BALANCED -> "Balanced"
+        com.example.core.performance.PerformanceTier.LOW_POWER -> "Saving"
+        com.example.core.performance.PerformanceTier.MINIMAL -> "Minimal"
+    }
 
     var previewDark by rememberSaveable(appIsDark) { mutableStateOf(appIsDark) }
     var isPreviewCollapsed by rememberSaveable { mutableStateOf(false) }
@@ -185,7 +195,7 @@ fun BlurSettingsScreen(
                         BlurLivePreviewSection(
                             previewDark = previewDark,
                             onPreviewDarkChanged = { previewDark = it },
-                            useBlur = canUseBlur && !forceDisableBlur,
+                            useBlur = canUseBlur && !forceDisableBlur && perfProfile.blurAllowed,
                             blurSettings = blurSettings,
                             dynamicColor = dynamicColor,
                             colorTheme = colorTheme,
@@ -206,7 +216,16 @@ fun BlurSettingsScreen(
                             forceDisableBlur = forceDisableBlur,
                             blurRadius = blurRadius,
                             blurOpacity = blurOpacity,
-                            blurSettings = blurSettings
+                            blurSettings = blurSettings,
+                            activeTierLabel = activeTierBadge,
+                            disableInBatterySaver = batterySaverPolicy == com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE,
+                            onDisableInBatterySaverChanged = { disable ->
+                                viewModel.setBatterySaverBlurPolicy(
+                                    if (disable) com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE
+                                    else com.example.core.performance.BatterySaverBlurPolicy.ALWAYS_KEEP
+                                )
+                            },
+                            onNavigateToPerformanceSettings = onNavigateToPerformanceSettings
                         )
                     }
                 }
@@ -228,7 +247,7 @@ fun BlurSettingsScreen(
                 BlurLivePreviewSection(
                     previewDark = previewDark,
                     onPreviewDarkChanged = { previewDark = it },
-                    useBlur = canUseBlur && !forceDisableBlur,
+                    useBlur = canUseBlur && !forceDisableBlur && perfProfile.blurAllowed,
                     blurSettings = blurSettings,
                     dynamicColor = dynamicColor,
                     colorTheme = colorTheme,
@@ -258,7 +277,16 @@ fun BlurSettingsScreen(
                         forceDisableBlur = forceDisableBlur,
                         blurRadius = blurRadius,
                         blurOpacity = blurOpacity,
-                        blurSettings = blurSettings
+                        blurSettings = blurSettings,
+                        activeTierLabel = activeTierBadge,
+                        disableInBatterySaver = batterySaverPolicy == com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE,
+                        onDisableInBatterySaverChanged = { disable ->
+                            viewModel.setBatterySaverBlurPolicy(
+                                if (disable) com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE
+                                else com.example.core.performance.BatterySaverBlurPolicy.ALWAYS_KEEP
+                            )
+                        },
+                        onNavigateToPerformanceSettings = onNavigateToPerformanceSettings
                     )
                 }
             }
@@ -272,7 +300,11 @@ private fun LazyListScope.blurSettingsItems(
     forceDisableBlur: Boolean,
     blurRadius: Int,
     blurOpacity: Float,
-    blurSettings: CobaltBlurSettings
+    blurSettings: CobaltBlurSettings,
+    activeTierLabel: String,
+    disableInBatterySaver: Boolean,
+    onDisableInBatterySaverChanged: (Boolean) -> Unit,
+    onNavigateToPerformanceSettings: () -> Unit
 ) {
     item(key = "blur_master_toggle") {
         ExpressiveSettingsGroup {
@@ -537,7 +569,37 @@ private fun LazyListScope.blurSettingsItems(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     },
-                    shape = connectedPillShape(0, 1),
+                    shape = connectedPillShape(0, 3),
+                    compact = true
+                )
+                ExpressiveSettingsSwitchItem(
+                    title = stringResource(R.string.settings_performance_battery_switch),
+                    subtitle = stringResource(R.string.settings_performance_battery_switch_desc),
+                    checked = disableInBatterySaver,
+                    onCheckedChange = onDisableInBatterySaverChanged,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_custom_battery_power),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    shape = connectedPillShape(1, 3),
+                    compact = true
+                )
+                ExpressiveSettingsNavigationItem(
+                    title = stringResource(R.string.settings_performance_title),
+                    subtitle = stringResource(R.string.settings_performance_nav_summary),
+                    trailingBadge = activeTierLabel,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_blur_performance),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    onClick = onNavigateToPerformanceSettings,
+                    shape = connectedPillShape(2, 3),
                     compact = true
                 )
             }
@@ -1032,7 +1094,7 @@ private fun BlurInteractiveViewport(
                     glassShape = shape
                 )
             } else {
-                base.background(surfaceColor.copy(alpha = blurSettings.fallbackOpacity))
+                base.background(surfaceColor)
             }
         }
 

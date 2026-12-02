@@ -24,7 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.utils.BatteryOptimizationHelper
 
 @Composable
-fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
+fun BackgroundActivitySettingsScreen(
+    onBack: () -> Unit,
+    onNavigateToPerformanceSettings: (() -> Unit)? = null,
+    performanceBadge: String? = null
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var exempt by remember { mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)) }
@@ -67,6 +71,22 @@ fun BackgroundActivitySettingsScreen(onBack: () -> Unit) {
                     if (!exempt) TextButton(onClick = ::openAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.background_activity_settings_screen_open_app_settings))
                     }
+                }
+            }
+        }
+        if (onNavigateToPerformanceSettings != null) {
+            item {
+                SettingsGroupLabel(stringResource(R.string.settings_performance_title))
+                ExpressiveSettingsGroup {
+                    ExpressiveSettingsNavigationItem(
+                        title = stringResource(R.string.settings_performance_title),
+                        subtitle = stringResource(R.string.settings_performance_nav_summary),
+                        trailingBadge = performanceBadge,
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_blur_performance) },
+                        onClick = onNavigateToPerformanceSettings,
+                        compact = true,
+                        shape = connectedPillShape(0, 1)
+                    )
                 }
             }
         }

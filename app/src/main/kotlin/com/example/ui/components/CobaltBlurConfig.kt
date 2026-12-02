@@ -154,7 +154,7 @@ data class CobaltBlurSettings(
         const val DEFAULT_EFFECT_ALPHA = 1.00f
         const val DEFAULT_VIBRANCY = 0.35f
         const val DEFAULT_EDGE_FADE = 0.00f
-        const val DEFAULT_FALLBACK_OPACITY = 0.94f
+        const val DEFAULT_FALLBACK_OPACITY = 1.00f
         const val DEFAULT_GLASS_BLUR_RADIUS_DP = 6
         const val DEFAULT_GLASS_REFRACTION = 0.72f
         const val DEFAULT_GLASS_SPECULAR = 0.55f
@@ -178,8 +178,9 @@ fun rememberCobaltBlurEnabled(
     settings: CobaltBlurSettings = LocalCobaltBlurSettings.current
 ): Boolean {
     val context = LocalContext.current
+    val profile = LocalPerformanceProfile.current
     val deviceCapable = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
-    return deviceCapable && settings.enabled
+    return deviceCapable && settings.enabled && profile.blurAllowed
 }
 
 /**
@@ -242,7 +243,7 @@ fun buildCobaltHazeStyle(
         }
         add(baseTint)
     }
-    val fallbackAlpha = if (isScrim) 0.55f else settings.fallbackOpacity.coerceIn(0.40f, 0.98f)
+    val fallbackAlpha = if (isScrim) 0.56f else settings.fallbackOpacity.coerceIn(0.40f, 1.0f)
     val resolvedRadius = blurRadiusOverride ?: if (isScrim) {
         (settings.blurRadiusDp * 0.65f).coerceIn(10f, 28f).dp
     } else {
@@ -365,18 +366,37 @@ fun Modifier.cobaltHazeEffect(
     progressiveVertical: Boolean = false
 ): Modifier {
     val isDarkTheme = LocalIsDarkTheme.current
+    val profile = LocalPerformanceProfile.current
     if (isScrim && !settings.dialogBackdropBlurEnabled) {
-        return background(surfaceColor.copy(alpha = 0.55f))
+        return background(cobaltBackdropFallbackColor(isDarkTheme))
     }
-    val performanceMode = if (isScrim) {
-        HazePerformanceMode.Performance
-    } else {
-        settings.performanceMode.toHazeMode()
+    val effectiveSettings = remember(settings, profile.maxBlurRadiusDp) {
+        val capped = if (profile.maxBlurRadiusDp > 0) {
+            settings.blurRadiusDp.coerceAtMost(profile.maxBlurRadiusDp)
+        } else {
+            settings.blurRadiusDp
+        }
+        val cappedGlass = if (profile.maxBlurRadiusDp > 0) {
+            settings.glassBlurRadiusDp.coerceAtMost(profile.maxBlurRadiusDp)
+        } else {
+            settings.glassBlurRadiusDp
+        }
+        if (capped == settings.blurRadiusDp && cappedGlass == settings.glassBlurRadiusDp) {
+            settings
+        } else {
+            settings.copy(blurRadiusDp = capped, glassBlurRadiusDp = cappedGlass)
+        }
     }
-    if (!isScrim && settings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS) {
+    val performanceMode = when {
+        isScrim -> HazePerformanceMode.Performance
+        profile.tier == com.example.core.performance.PerformanceTier.BALANCED ->
+            HazePerformanceMode.Fixed(profile.hazeQualityFraction)
+        else -> effectiveSettings.performanceMode.toHazeMode()
+    }
+    if (!isScrim && effectiveSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS && profile.allowLiquidGlass) {
         val glassStyle = remember(
             surfaceColor,
-            settings,
+            effectiveSettings,
             isDarkTheme,
             tintAlphaOverride,
             blurRadiusOverride,
@@ -385,7 +405,7 @@ fun Modifier.cobaltHazeEffect(
         ) {
             buildCobaltGlassStyle(
                 surfaceColor = surfaceColor,
-                settings = settings,
+                settings = effectiveSettings,
                 isDarkTheme = isDarkTheme,
                 tintAlphaOverride = tintAlphaOverride,
                 blurRadiusOverride = blurRadiusOverride,
@@ -401,7 +421,7 @@ fun Modifier.cobaltHazeEffect(
     }
     val blurStyle = remember(
         surfaceColor,
-        settings,
+        effectiveSettings,
         isScrim,
         role,
         tintAlphaOverride,
@@ -411,7 +431,7 @@ fun Modifier.cobaltHazeEffect(
     ) {
         buildCobaltHazeStyle(
             surfaceColor = surfaceColor,
-            settings = settings,
+            settings = effectiveSettings,
             isScrim = isScrim,
             role = role,
             tintAlphaOverride = tintAlphaOverride,
@@ -429,8 +449,8 @@ fun Modifier.cobaltHazeEffect(
 
 /**
  * Unified surface modifier for all blurred/glass chrome, floating pills, and scrims.
- * Automatically handles clipping, Haze 2.x blur/glass when enabled, and app-theme fallback
- * background when disabled or unsupported.
+ * Automatically handles clipping, Haze 2.x blur/glass when enabled, and pure solid
+ * theme surface (or dark theme-anchored scrim) when disabled or unsupported.
  */
 @Composable
 fun Modifier.cobaltBlurSurface(
@@ -446,12 +466,11 @@ fun Modifier.cobaltBlurSurface(
 ): Modifier {
     val clipped = if (shape != RectangleShape) clip(shape) else this
     if (!enabled || hazeState == null) {
-        val fallbackAlpha = if (role == CobaltBlurSurfaceRole.SCRIM) {
-            0.55f
+        return if (role == CobaltBlurSurfaceRole.SCRIM) {
+            clipped.background(cobaltBackdropFallbackColor(), shape)
         } else {
-            settings.fallbackOpacity.coerceIn(0.40f, 0.98f)
+            clipped.background(surfaceColor.copy(alpha = 1f), shape)
         }
-        return clipped.background(surfaceColor.copy(alpha = fallbackAlpha), shape)
     }
     return clipped.cobaltHazeEffect(
         hazeState = hazeState,
@@ -512,9 +531,42 @@ fun ApplyCobaltDialogWindowBlur(
     }
 }
 
+@Composable
+internal fun cobaltDialogScrimModifier(
+    @Suppress("UNUSED_PARAMETER") hazeState: HazeState?,
+    settings: CobaltBlurSettings,
+    useBlur: Boolean
+): Modifier {
+    val isDarkTheme = LocalIsDarkTheme.current
+    val context = LocalContext.current
+    val windowBlurSupported = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        try {
+            context.getSystemService(android.view.WindowManager::class.java)?.isCrossWindowBlurEnabled == true
+        } catch (_: Throwable) {
+            false
+        }
+    } else {
+        false
+    }
+    val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+    val scrimColor = if (useBlur && settings.dialogBackdropBlurEnabled && windowBlurSupported) {
+        val scrimTint = if (isDarkTheme) {
+            (settings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
+        } else {
+            (settings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
+        }
+        scrimSurface.copy(alpha = scrimTint)
+    } else {
+        cobaltBackdropFallbackColor(isDarkTheme)
+    }
+    return Modifier
+        .fillMaxSize()
+        .background(scrimColor)
+}
+
 /**
  * Shared blurred bottom-sheet dialog host so sheets (Import, More, Image Picker, Settings, etc.)
- * consistently get the app's scrim + frosted/liquid-glass sheet surface.
+ * use Android window `FLAG_BLUR_BEHIND` for the backdrop scrim and Haze for the sheet surface.
  */
 @Composable
 fun CobaltBlurredSheetDialog(
@@ -522,13 +574,16 @@ fun CobaltBlurredSheetDialog(
     canDismiss: Boolean = true,
     hazeState: HazeState? = LocalCobaltHazeState.current,
     shape: RoundedCornerShape = RoundedCornerShape(28.dp),
+    visibilityState: MutableTransitionState<Boolean>? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val settings = LocalCobaltBlurSettings.current
-    val useBlur = rememberCobaltBlurEnabled(settings) && hazeState != null
     val isDarkTheme = LocalIsDarkTheme.current
-    val transitionState = remember { MutableTransitionState(true) }
-    transitionState.targetState = true
+    val profile = LocalPerformanceProfile.current
+    val blurEnabled = rememberCobaltBlurEnabled(settings)
+    val useBackdropWindowBlur = blurEnabled && profile.windowBlurAllowed && settings.dialogBackdropBlurEnabled
+    val useHazeSurface = blurEnabled && hazeState != null
+    val transitionState = visibilityState ?: remember { MutableTransitionState(true) }
 
     Dialog(
         onDismissRequest = { if (canDismiss) onDismiss() },
@@ -537,7 +592,7 @@ fun CobaltBlurredSheetDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        ApplyCobaltDialogWindowBlur(enabled = useBlur, settings = settings)
+        ApplyCobaltDialogWindowBlur(enabled = useBackdropWindowBlur, settings = settings)
         AnimatedVisibility(
             visibleState = transitionState,
             enter = fadeIn(),
@@ -545,30 +600,8 @@ fun CobaltBlurredSheetDialog(
             modifier = Modifier.fillMaxSize()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
-                val scrimTint = if (isDarkTheme) {
-                    (settings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
-                } else {
-                    (settings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
-                }
-                val scrimModifier = if (useBlur) {
-                    Modifier
-                        .fillMaxSize()
-                        .cobaltHazeEffect(
-                            hazeState = hazeState,
-                            surfaceColor = scrimSurface,
-                            settings = settings,
-                            isScrim = true,
-                            tintAlphaOverride = scrimTint
-                        )
-                } else {
-                    Modifier
-                        .fillMaxSize()
-                        .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
-                }
-
                 Box(
-                    modifier = scrimModifier.clickable(
+                    modifier = cobaltDialogScrimModifier(null, settings, useBackdropWindowBlur).clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = { if (canDismiss) onDismiss() }
@@ -588,7 +621,7 @@ fun CobaltBlurredSheetDialog(
                         role = CobaltBlurSurfaceRole.CHROME,
                         surfaceColor = sheetSurfaceColor,
                         settings = settings,
-                        enabled = useBlur
+                        enabled = useHazeSurface
                     )
                     .border(
                         BorderStroke(

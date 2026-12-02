@@ -188,8 +188,10 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                         }
                     }
                 }
+                val perfProfile by viewModel.performanceProfile.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler
+                    androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
+                    com.example.ui.components.LocalPerformanceProfile provides perfProfile
                 ) {
                     OcrOverlayUI()
                 }
@@ -278,7 +280,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
         var shownToast by remember { mutableStateOf(false) }
 
         val blurSettings by viewModel.blurSettings.collectAsState()
-        val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+        val useBlur = com.example.ui.components.rememberCobaltBlurEnabled(blurSettings)
         val hazeState = remember { HazeState() }
         val ocrSurface = MaterialTheme.colorScheme.surface
 
@@ -305,7 +307,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .hazeSource(state = hazeState)
+                            .then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier)
                     ) {
                         ImageMarkingCanvas(
                             bitmap = capturedBitmap!!,
@@ -320,7 +322,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                     // Floating Exit / Close Button (Always visible at top-right)
                     Surface(
                         shape = CircleShape,
-                        color = if (useBlur) Color.Transparent else ocrSurface.copy(alpha = blurSettings.fallbackOpacity),
+                        color = if (useBlur) Color.Transparent else ocrSurface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -423,7 +425,7 @@ class OcrCaptureActivity : ComponentActivity(), ScreenCaptureService.CaptureCall
                                 .fillMaxWidth()
                                 .padding(16.dp)
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(ocrSurface.copy(alpha = blurSettings.fallbackOpacity), RoundedCornerShape(28.dp))
+                                .background(ocrSurface, RoundedCornerShape(28.dp))
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
                         }
 
@@ -1079,7 +1081,7 @@ private fun OcrProgressOverlay(
             .widthIn(max = 310.dp)
             .clip(RoundedCornerShape(32.dp))
             .background(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(32.dp)
             )
             .border(

@@ -220,19 +220,24 @@ internal fun CobaltFloatingPillBottomBar(
     val selectedIndex = items.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
     var lastSelectedIndex by remember { mutableIntStateOf(selectedIndex) }
     val selectionImpulse = remember { Animatable(0f) }
+    val perfProfile = LocalPerformanceProfile.current
 
     val fluidColorEasing = remember { CubicBezierEasing(0.32f, 0.72f, 0f, 1f) }
-    LaunchedEffect(selectedIndex) {
+    LaunchedEffect(selectedIndex, perfProfile.motionTier) {
         if (lastSelectedIndex != selectedIndex) {
             lastSelectedIndex = selectedIndex
-            selectionImpulse.snapTo(1f)
-            selectionImpulse.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(
-                    dampingRatio = 0.46f,
-                    stiffness = 260f
+            if (perfProfile.motionTier.level >= com.example.core.performance.MotionTier.BALANCED.level) {
+                selectionImpulse.snapTo(1f)
+                selectionImpulse.animateTo(
+                    targetValue = 0f,
+                    animationSpec = perfProfile.adaptiveSpring(
+                        dampingRatio = 0.46f,
+                        stiffness = 260f
+                    )
                 )
-            )
+            } else {
+                selectionImpulse.snapTo(0f)
+            }
         }
     }
 
@@ -252,31 +257,33 @@ internal fun CobaltFloatingPillBottomBar(
                 val isPressed by interactionSource.collectIsPressedAsState()
 
                 val pressScale by animateFloatAsState(
-                    targetValue = if (isPressed) 0.88f else 1f,
-                    animationSpec = spring(
+                    targetValue = if (isPressed && perfProfile.motionTier != com.example.core.performance.MotionTier.MINIMAL) 0.88f else 1f,
+                    animationSpec = perfProfile.adaptiveSpring(
                         dampingRatio = 0.50f,
-                        stiffness = 420f
+                        stiffness = 420f,
+                        reducedTweenMillis = 100
                     ),
                     label = "pressScale"
                 )
 
                 val backgroundColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    animationSpec = tween(240, easing = fluidColorEasing),
+                    animationSpec = perfProfile.adaptiveTween(240, easing = fluidColorEasing),
                     label = "backgroundColor"
                 )
 
                 val iconColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = tween(240, easing = fluidColorEasing),
+                    animationSpec = perfProfile.adaptiveTween(240, easing = fluidColorEasing),
                     label = "iconColor"
                 )
 
                 val horizontalPadding by animateDpAsState(
                     targetValue = if (isSelected) 12.dp else 8.dp,
-                    animationSpec = spring(
+                    animationSpec = perfProfile.adaptiveSpring(
                         dampingRatio = 0.60f,
-                        stiffness = 300f
+                        stiffness = 300f,
+                        reducedTweenMillis = 120
                     ),
                     label = "horizontalPadding"
                 )

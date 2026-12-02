@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.CobaltBlurSurfaceStyle
 import com.example.ui.components.LocalCobaltBlurSettings
+import com.example.ui.components.LocalPerformanceProfile
 
 /** The miniature and the real dock render the same surface and transform, at different scale. */
 @Composable
@@ -47,6 +48,7 @@ internal fun SideDockMorphSurface(
     val morph = morphState()
     val colors = MaterialTheme.colorScheme
     val blurSettings = LocalCobaltBlurSettings.current
+    val profile = LocalPerformanceProfile.current
     val resolvedTint = (if (useBlur) blurSettings.tintStrength else blurOpacity)
     val baseSurface = if (useBlur) {
         val dockAlpha = ((0.28f + resolvedTint * 0.62f) * blurSettings.effectAlpha).coerceIn(0.24f, 0.90f)
@@ -57,7 +59,7 @@ internal fun SideDockMorphSurface(
         }
         tintedSurface.copy(alpha = dockAlpha)
     } else {
-        colors.surfaceContainerHigh.copy(alpha = blurSettings.fallbackOpacity.coerceIn(0.75f, 1f))
+        colors.surfaceContainerHigh
     }
     val primaryLum = colors.primary.luminance()
     val balancedHandle = if (primaryLum > 0.88f || primaryLum < 0.08f) {
@@ -73,13 +75,13 @@ internal fun SideDockMorphSurface(
         topEnd = morph.innerCornerDp.dp, bottomEnd = morph.innerCornerDp.dp,
         topStart = morph.outerCornerDp.dp, bottomStart = morph.outerCornerDp.dp
     )
-    val isLiquidGlass = useBlur && blurSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS
+    val isLiquidGlass = useBlur && profile.allowLiquidGlass && blurSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS
     val noiseAlpha = if (useBlur && !isLiquidGlass) (blurSettings.noiseFactor * 4.5f).coerceIn(0f, 0.65f) else 0f
     val vibrancyGlow = if (useBlur) {
         val baseGlow = (blurSettings.vibrancy * 0.14f).coerceIn(0f, 0.16f)
         if (isLiquidGlass) (baseGlow + 0.08f).coerceIn(0f, 0.24f) else baseGlow
     } else 0f
-    val edgeFade = if (useBlur) blurSettings.edgeFade.coerceIn(0f, 0.75f) else 0f
+    val edgeFade = if (useBlur && profile.allowOffscreenEffects) blurSettings.edgeFade.coerceIn(0f, 0.75f) else 0f
     val glassBorderColor = lerp(
         colors.outlineVariant,
         Color.White,

@@ -107,19 +107,37 @@ private fun rootTabExit(directionSign: Int): ExitTransition =
 fun mainRootEnterTransition(
     fromRoute: String?,
     toRoute: String?,
-    fallback: EnterTransition
+    fallback: EnterTransition,
+    motionTier: com.example.core.performance.MotionTier = com.example.core.performance.MotionTier.FULL
 ): EnterTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> rootTabEnter(directionSign = 1)
-    MainRootDirection.BACKWARD -> rootTabEnter(directionSign = -1)
+    MainRootDirection.FORWARD -> when (motionTier) {
+        com.example.core.performance.MotionTier.MINIMAL -> EnterTransition.None
+        com.example.core.performance.MotionTier.REDUCED -> fadeIn(tween(120))
+        else -> rootTabEnter(directionSign = 1)
+    }
+    MainRootDirection.BACKWARD -> when (motionTier) {
+        com.example.core.performance.MotionTier.MINIMAL -> EnterTransition.None
+        com.example.core.performance.MotionTier.REDUCED -> fadeIn(tween(120))
+        else -> rootTabEnter(directionSign = -1)
+    }
     null -> fallback
 }
 
 fun mainRootExitTransition(
     fromRoute: String?,
     toRoute: String?,
-    fallback: ExitTransition
+    fallback: ExitTransition,
+    motionTier: com.example.core.performance.MotionTier = com.example.core.performance.MotionTier.FULL
 ): ExitTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> rootTabExit(directionSign = -1)
-    MainRootDirection.BACKWARD -> rootTabExit(directionSign = 1)
+    MainRootDirection.FORWARD -> when (motionTier) {
+        com.example.core.performance.MotionTier.MINIMAL -> ExitTransition.None
+        com.example.core.performance.MotionTier.REDUCED -> fadeOut(tween(90))
+        else -> rootTabExit(directionSign = -1)
+    }
+    MainRootDirection.BACKWARD -> when (motionTier) {
+        com.example.core.performance.MotionTier.MINIMAL -> ExitTransition.None
+        com.example.core.performance.MotionTier.REDUCED -> fadeOut(tween(90))
+        else -> rootTabExit(directionSign = 1)
+    }
     null -> fallback
 }

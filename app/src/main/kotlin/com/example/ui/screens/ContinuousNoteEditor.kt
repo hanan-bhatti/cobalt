@@ -79,7 +79,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
     val blurRadius by viewModel.blurRadius.collectAsState()
     val blurOpacity by viewModel.blurOpacity.collectAsState()
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && !forceDisableBlur
+    val useBlur = com.example.ui.components.rememberCobaltBlurEnabled() && !forceDisableBlur
     val editorHazeState = remember { HazeState() }
 
     LaunchedEffect(message) {
@@ -113,7 +113,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(bottom = bodyBottomPadding)
-                    .hazeSource(state = editorHazeState)
+                    .then(if (useBlur) Modifier.hazeSource(state = editorHazeState) else Modifier)
             ) {
                 if (document == null) {
                     if (state.error == null) NoteBodySkeleton()

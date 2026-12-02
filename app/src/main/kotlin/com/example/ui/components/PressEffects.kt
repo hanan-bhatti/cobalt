@@ -41,6 +41,7 @@ fun Modifier.bounceClick(
     val isPressed by interactionSource.collectIsPressedAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val profile = LocalPerformanceProfile.current
 
     androidx.compose.runtime.LaunchedEffect(isPressed) {
         if (isPressed) {
@@ -48,11 +49,16 @@ fun Modifier.bounceClick(
         }
     }
 
+    if (profile.motionTier == com.example.core.performance.MotionTier.MINIMAL) {
+        return@composed this
+    }
+
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.90f else 1.0f,
-        animationSpec = spring(
+        animationSpec = profile.adaptiveSpring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
+            stiffness = Spring.StiffnessMedium,
+            reducedTweenMillis = 100
         ),
         label = "bounceScale"
     )
@@ -83,11 +89,13 @@ fun PressableScale(
     content: @Composable () -> Unit
 ) {
     val isPressed by interactionSource.collectIsPressedAsState()
+    val profile = LocalPerformanceProfile.current
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.90f else 1.0f,
-        animationSpec = spring(
+        targetValue = if (isPressed && enabled && profile.motionTier != com.example.core.performance.MotionTier.MINIMAL) 0.90f else 1.0f,
+        animationSpec = profile.adaptiveSpring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
+            stiffness = Spring.StiffnessMedium,
+            reducedTweenMillis = 100
         ),
         label = "pressScale"
     )

@@ -112,6 +112,10 @@ fun FolderBottomSheet(
                 decorFitsSystemWindows = false
             )
         ) {
+            val blurSettings = LocalCobaltBlurSettings.current
+            val profile = LocalPerformanceProfile.current
+            val useBackdropWindowBlur = useBlur && profile.blurAllowed && profile.windowBlurAllowed && blurSettings.dialogBackdropBlurEnabled
+            ApplyCobaltDialogWindowBlur(enabled = useBackdropWindowBlur, settings = blurSettings)
             AnimatedVisibility(
                 visibleState = transitionState,
                 enter = fadeIn(),
@@ -119,29 +123,11 @@ fun FolderBottomSheet(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    val blurSettings = LocalCobaltBlurSettings.current
-                    val isDarkTheme = com.example.ui.theme.LocalIsDarkTheme.current
-                    val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
-                    val scrimTint = if (isDarkTheme) {
-                        (blurSettings.tintStrength * 0.9f).coerceIn(0.18f, 0.50f)
-                    } else {
-                        (blurSettings.tintStrength * 0.65f).coerceIn(0.12f, 0.34f)
-                    }
-                    val scrimModifier = if (useBlur && hazeState != null) {
-                        Modifier
-                            .fillMaxSize()
-                            .cobaltHazeEffect(
-                                hazeState = hazeState,
-                                surfaceColor = scrimSurface,
-                                settings = blurSettings,
-                                isScrim = true,
-                                tintAlphaOverride = scrimTint
-                            )
-                    } else {
-                        Modifier
-                            .fillMaxSize()
-                            .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
-                    }
+                    val scrimModifier = cobaltDialogScrimModifier(
+                        hazeState = null,
+                        settings = blurSettings,
+                        useBlur = useBackdropWindowBlur
+                    )
 
                     // Blurred Scrim
                     Box(

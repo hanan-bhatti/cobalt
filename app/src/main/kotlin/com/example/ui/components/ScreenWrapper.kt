@@ -123,8 +123,9 @@ fun ScreenWrapper(
     val shouldDim = myEntry != null && previousEntryId == myEntry.id
 
     val context = LocalContext.current
+    val profile = LocalPerformanceProfile.current
     val forceDisableBlur = viewModel?.forceDisableBlur?.collectAsState()?.value ?: false
-    val isBlurDisabled = disableBlur ?: (!DevicePerformance.isDeviceCapableOfBlur(context) || forceDisableBlur)
+    val isBlurDisabled = disableBlur ?: (!DevicePerformance.isDeviceCapableOfBlur(context) || forceDisableBlur || !profile.blurAllowed || !profile.allowAnimatedScreenBlur)
 
     val transition = animatedVisibilityScope?.transition
 
@@ -132,7 +133,7 @@ fun ScreenWrapper(
     val targetRadius = if (shouldRunDepthEffects && !isResumed) 32f else 0f
     val animatedCornerRadius = if (transition != null) {
         val animatedValue by transition.animateFloat(
-            transitionSpec = { tween(durationMillis = 350, easing = FastOutSlowInEasing) },
+            transitionSpec = { profile.adaptiveTween(durationMillis = 350, easing = FastOutSlowInEasing) },
             label = "cornerRadius"
         ) { state ->
             if (shouldRunDepthEffects && (state == EnterExitState.PostExit || state == EnterExitState.PreEnter)) {
@@ -144,25 +145,25 @@ fun ScreenWrapper(
         animatedValue
     } else {
         val fallbackCornerRadius = remember { Animatable(targetRadius) }
-        LaunchedEffect(targetRadius) {
-            fallbackCornerRadius.animateTo(targetRadius, animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing))
+        LaunchedEffect(targetRadius, profile.motionScale) {
+            fallbackCornerRadius.animateTo(targetRadius, animationSpec = profile.adaptiveTween(durationMillis = 350, easing = FastOutSlowInEasing))
         }
         fallbackCornerRadius.value
     }
 
-    // Dim: If strictly behind Top -> 0.4f (or 0.75f if blur is disabled). Else -> 0f.
+    // Dim: If strictly behind Top -> 0.4f (or 0.72f if blur is disabled). Else -> 0f.
     val targetDim = if (shouldRunDepthEffects && shouldDim) {
-        if (isBlurDisabled) 0.75f else 0.4f
+        if (isBlurDisabled) 0.72f else 0.4f
     } else {
         0f
     }
     val animatedDimAlpha = if (transition != null) {
         val animatedValue by transition.animateFloat(
-            transitionSpec = { tween(durationMillis = 350, easing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)) },
+            transitionSpec = { profile.adaptiveTween(durationMillis = 350, easing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)) },
             label = "dimAlpha"
         ) { state ->
             if (shouldRunDepthEffects && shouldDim && (state == EnterExitState.PostExit || state == EnterExitState.PreEnter)) {
-                if (isBlurDisabled) 0.75f else 0.4f
+                if (isBlurDisabled) 0.72f else 0.4f
             } else {
                 0f
             }
@@ -170,8 +171,8 @@ fun ScreenWrapper(
         animatedValue
     } else {
         val fallbackDimAlpha = remember { Animatable(targetDim) }
-        LaunchedEffect(targetDim) {
-            fallbackDimAlpha.animateTo(targetDim, animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing))
+        LaunchedEffect(targetDim, profile.motionScale) {
+            fallbackDimAlpha.animateTo(targetDim, animationSpec = profile.adaptiveTween(durationMillis = 350, easing = FastOutSlowInEasing))
         }
         fallbackDimAlpha.value
     }
@@ -180,7 +181,7 @@ fun ScreenWrapper(
     val targetBlur = if (shouldRunDepthEffects && shouldDim && !isBlurDisabled) 24f else 0f
     val animatedBlurRadius = if (transition != null) {
         val animatedValue by transition.animateDp(
-            transitionSpec = { tween(durationMillis = 350, easing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)) },
+            transitionSpec = { profile.adaptiveTween(durationMillis = 350, easing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)) },
             label = "blurRadius"
         ) { state ->
             if (shouldRunDepthEffects && shouldDim && !isBlurDisabled && (state == EnterExitState.PostExit || state == EnterExitState.PreEnter)) {
@@ -192,8 +193,8 @@ fun ScreenWrapper(
         animatedValue
     } else {
         val fallbackBlurRadius = remember { Animatable(targetBlur) }
-        LaunchedEffect(targetBlur) {
-            fallbackBlurRadius.animateTo(targetBlur, animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing))
+        LaunchedEffect(targetBlur, profile.motionScale) {
+            fallbackBlurRadius.animateTo(targetBlur, animationSpec = profile.adaptiveTween(durationMillis = 350, easing = FastOutSlowInEasing))
         }
         fallbackBlurRadius.value.dp
     }

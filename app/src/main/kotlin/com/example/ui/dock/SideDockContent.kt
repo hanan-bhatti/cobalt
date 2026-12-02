@@ -144,10 +144,10 @@ private data class DockGlassColors(
 private fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
     val scheme = MaterialTheme.colorScheme
     val blur = com.example.ui.components.LocalCobaltBlurSettings.current
-    val cardAlpha = if (useBlur) ((0.22f + blur.tintStrength * 0.46f) * blur.effectAlpha).coerceIn(0.20f, 0.72f) else blur.fallbackOpacity
-    val inputAlpha = if (useBlur) ((0.28f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.24f, 0.78f) else blur.fallbackOpacity
-    val badgeAlpha = if (useBlur) ((0.68f + blur.tintStrength * 0.24f) * (0.5f + 0.5f * blur.effectAlpha)).coerceIn(0.60f, 0.94f) else blur.fallbackOpacity
-    val pillAlpha = if (useBlur) ((0.44f + blur.tintStrength * 0.44f) * blur.effectAlpha).coerceIn(0.38f, 0.88f) else blur.fallbackOpacity
+    val cardAlpha = if (useBlur) ((0.22f + blur.tintStrength * 0.46f) * blur.effectAlpha).coerceIn(0.20f, 0.72f) else 1f
+    val inputAlpha = if (useBlur) ((0.28f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.24f, 0.78f) else 1f
+    val badgeAlpha = if (useBlur) ((0.68f + blur.tintStrength * 0.24f) * (0.5f + 0.5f * blur.effectAlpha)).coerceIn(0.60f, 0.94f) else 1f
+    val pillAlpha = if (useBlur) ((0.44f + blur.tintStrength * 0.44f) * blur.effectAlpha).coerceIn(0.38f, 0.88f) else 1f
     val borderMix = if (useBlur) (0.26f + blur.vibrancy * 0.45f).coerceIn(0.20f, 0.75f) else 0f
     val borderColor = lerp(scheme.outlineVariant, Color.White, borderMix).copy(alpha = if (useBlur) 0.36f else 0.45f)
     val baseCard = if (blur.vibrancy > 0.01f && useBlur) {
@@ -212,8 +212,14 @@ fun SideDockContent(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isRightSide = side == "Right"
 
-    val physics = remember(animPreset, animStiffness, animDamping) {
-        sideDockPhysics(animPreset, animStiffness, animDamping)
+    val perfProfile = com.example.ui.components.LocalPerformanceProfile.current
+    val effectiveAnimPreset = when (perfProfile.motionTier) {
+        com.example.core.performance.MotionTier.MINIMAL -> "Instant"
+        com.example.core.performance.MotionTier.REDUCED -> "Snappy"
+        else -> animPreset
+    }
+    val physics = remember(effectiveAnimPreset, animStiffness, animDamping) {
+        sideDockPhysics(effectiveAnimPreset, animStiffness, animDamping)
     }
     val enterSpec = remember(physics) { physics.openingSpec() }
     val exitSpec = remember(physics) { physics.closingSpec() }
@@ -1891,7 +1897,8 @@ private fun DockItemDetailBody(
                     }
 
                     SavedItemType.TEXT, SavedItemType.CODE -> {
-                        val fadeModifier = if (isNoteTruncated) {
+                        val allowOffscreen = com.example.ui.components.LocalPerformanceProfile.current.allowOffscreenEffects
+                        val fadeModifier = if (isNoteTruncated && allowOffscreen) {
                             Modifier
                                 .fillMaxWidth()
                                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

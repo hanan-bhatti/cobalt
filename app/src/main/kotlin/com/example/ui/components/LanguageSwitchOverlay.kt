@@ -107,18 +107,23 @@ fun LanguageSwitchOverlay(
 
     val context = LocalContext.current
     val blurSettings = LocalCobaltBlurSettings.current
+    val profile = LocalPerformanceProfile.current
     val veilAlpha = remember(transition.requestId) { Animatable(0f) }
     val crestScale = remember(transition.requestId) { Animatable(0.72f) }
     val portalScale = remember(transition.requestId) { Animatable(0.18f) }
     var swappedToNewLanguage by remember(transition.requestId) { mutableStateOf(false) }
 
-    val infiniteSpin = rememberInfiniteTransition(label = "languageCrestSpin")
-    val crestRotation by infiniteSpin.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 12000, easing = LinearEasing)),
-        label = "crestRotation"
-    )
+    val crestRotation = if (profile.allowInfiniteAnimations) {
+        val infiniteSpin = rememberInfiniteTransition(label = "languageCrestSpin")
+        infiniteSpin.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 12000, easing = LinearEasing)),
+            label = "crestRotation"
+        ).value
+    } else {
+        0f
+    }
 
     val fluidEase = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
     val exitEase = remember { CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
@@ -127,15 +132,15 @@ fun LanguageSwitchOverlay(
         onVeilProgressChanged(0f)
         // Phase 1: radial glass portal + crest bloom in
         val alphaJob = launch {
-            veilAlpha.animateTo(1f, tween(durationMillis = 250, easing = fluidEase))
+            veilAlpha.animateTo(1f, profile.adaptiveTween(durationMillis = 250, easing = fluidEase))
         }
         val portalJob = launch {
-            portalScale.animateTo(1.35f, tween(durationMillis = 320, easing = fluidEase))
+            portalScale.animateTo(1.35f, profile.adaptiveTween(durationMillis = 320, easing = fluidEase))
         }
         val crestJob = launch {
-            crestScale.animateTo(1f, spring(dampingRatio = 0.56f, stiffness = 360f))
+            crestScale.animateTo(1f, profile.adaptiveSpring(dampingRatio = 0.56f, stiffness = 360f))
         }
-        delay(230L)
+        delay(profile.scaledDurationMillis(230, minMillis = 40).toLong())
         onVeilProgressChanged(1f)
         alphaJob.join()
         portalJob.join()
@@ -145,16 +150,16 @@ fun LanguageSwitchOverlay(
         HapticManager.performSwipeTick(context)
         swappedToNewLanguage = true
         onCommitLocale(transition.targetKey)
-        delay(300L)
+        delay(profile.scaledDurationMillis(300, minMillis = 60).toLong())
         HapticManager.performSuccess(context)
 
         // Phase 3: dissolve veil to reveal freshly localized interface
         onVeilProgressChanged(0f)
         val outAlpha = launch {
-            veilAlpha.animateTo(0f, tween(durationMillis = 280, easing = exitEase))
+            veilAlpha.animateTo(0f, profile.adaptiveTween(durationMillis = 280, easing = exitEase))
         }
         val outCrest = launch {
-            crestScale.animateTo(1.10f, tween(durationMillis = 280, easing = exitEase))
+            crestScale.animateTo(1.10f, profile.adaptiveTween(durationMillis = 280, easing = exitEase))
         }
         outAlpha.join()
         outCrest.join()
@@ -176,7 +181,7 @@ fun LanguageSwitchOverlay(
     } else {
         Modifier
             .fillMaxSize()
-            .background(surfaceBase.copy(alpha = 0.94f))
+            .background(surfaceBase)
     }
 
     Box(

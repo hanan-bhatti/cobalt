@@ -193,16 +193,20 @@ fun AudioRecorderComponent(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "alpha"
-    )
+    val pulseAlpha = if (isRecording && LocalPerformanceProfile.current.allowInfiniteAnimations) {
+        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+        infiniteTransition.animateFloat(
+            initialValue = 0.4f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(800, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "alpha"
+        ).value
+    } else {
+        1f
+    }
 
     val onAccent = if (accentColor.luminance() > 0.35f) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
     val mins = recordingDurationSeconds / 60

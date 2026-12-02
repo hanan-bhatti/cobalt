@@ -315,8 +315,9 @@ fun SettingsScreen(
     onNavigateToArchiveSettings: (() -> Unit)? = null,
     onNavigateToRemindersSettings: (() -> Unit)? = null,
     onNavigateToTextFontsSettings: (() -> Unit)? = null,
-    onNavigateToBlurSettings: (() -> Unit)? = null
-    , onNavigateToScreeningWidgetSettings: (() -> Unit)? = null
+    onNavigateToBlurSettings: (() -> Unit)? = null,
+    onNavigateToPerformanceSettings: (() -> Unit)? = null,
+    onNavigateToScreeningWidgetSettings: (() -> Unit)? = null
 ) {
     var selectedCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     var showEdgePanelSettings by remember { mutableStateOf(false) }
@@ -325,9 +326,11 @@ fun SettingsScreen(
     var showEdgeAnimSettings by remember { mutableStateOf(false) }
     var showTextFontsSettings by remember { mutableStateOf(false) }
     var showBlurSettings by remember { mutableStateOf(false) }
+    var showPerformanceSettings by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = (onNavigateToCategory == null && selectedCategory != null) || (onNavigateToEdgePanelSettings == null && showEdgePanelSettings) || (onNavigateToWidgetSettings == null && showWidgetSettings) || (onNavigateToScreeningWidgetSettings == null && showScreeningWidgetSettings) || (onNavigateToEdgeAnimSettings == null && showEdgeAnimSettings) || (onNavigateToTextFontsSettings == null && showTextFontsSettings) || (onNavigateToBlurSettings == null && showBlurSettings)) {
+    BackHandler(enabled = (onNavigateToCategory == null && selectedCategory != null) || (onNavigateToEdgePanelSettings == null && showEdgePanelSettings) || (onNavigateToWidgetSettings == null && showWidgetSettings) || (onNavigateToScreeningWidgetSettings == null && showScreeningWidgetSettings) || (onNavigateToEdgeAnimSettings == null && showEdgeAnimSettings) || (onNavigateToTextFontsSettings == null && showTextFontsSettings) || (onNavigateToBlurSettings == null && showBlurSettings) || (onNavigateToPerformanceSettings == null && showPerformanceSettings)) {
         when {
+            showPerformanceSettings -> showPerformanceSettings = false
             showScreeningWidgetSettings -> showScreeningWidgetSettings = false
             showBlurSettings -> showBlurSettings = false
             showTextFontsSettings -> showTextFontsSettings = false
@@ -338,8 +341,17 @@ fun SettingsScreen(
         }
     }
 
+    if (showPerformanceSettings && onNavigateToPerformanceSettings == null) {
+        PerformanceSettingsScreen(viewModel = viewModel, onNavigateBack = { showPerformanceSettings = false })
+        return
+    }
+
     if (showBlurSettings && onNavigateToBlurSettings == null) {
-        BlurSettingsScreen(viewModel = viewModel, onNavigateBack = { showBlurSettings = false })
+        BlurSettingsScreen(
+            viewModel = viewModel,
+            onNavigateBack = { showBlurSettings = false },
+            onNavigateToPerformanceSettings = onNavigateToPerformanceSettings ?: { showPerformanceSettings = true }
+        )
         return
     }
 
@@ -380,7 +392,8 @@ fun SettingsScreen(
             onNavigateToGeminiUsage = onNavigateToGeminiUsage ?: {},
             onNavigateToArchiveSettings = onNavigateToArchiveSettings ?: {},
             onNavigateToTextFontsSettings = onNavigateToTextFontsSettings ?: { showTextFontsSettings = true },
-            onNavigateToBlurSettings = onNavigateToBlurSettings ?: { showBlurSettings = true }
+            onNavigateToBlurSettings = onNavigateToBlurSettings ?: { showBlurSettings = true },
+            onNavigateToPerformanceSettings = onNavigateToPerformanceSettings ?: { showPerformanceSettings = true }
         )
         return
     }
@@ -483,11 +496,23 @@ fun SettingsCategoryDetailScreen(
     onNavigateToArchiveSettings: () -> Unit = {},
     onNavigateToRemindersSettings: () -> Unit = {},
     onNavigateToTextFontsSettings: () -> Unit = {},
-    onNavigateToBlurSettings: () -> Unit = {}
-    , onNavigateToScreeningWidgetSettings: () -> Unit = {}
+    onNavigateToBlurSettings: () -> Unit = {},
+    onNavigateToPerformanceSettings: () -> Unit = {},
+    onNavigateToScreeningWidgetSettings: () -> Unit = {}
 ) {
     if (category == SettingsCategory.SYSTEM_HEALTH) {
-        BackgroundActivitySettingsScreen(onNavigateBack)
+        val perfProfile by viewModel.performanceProfile.collectAsState()
+        val perfBadge = when (perfProfile.tier) {
+            com.example.core.performance.PerformanceTier.ULTRA -> "Optimal"
+            com.example.core.performance.PerformanceTier.BALANCED -> "Balanced"
+            com.example.core.performance.PerformanceTier.LOW_POWER -> "Saving"
+            com.example.core.performance.PerformanceTier.MINIMAL -> "Minimal"
+        }
+        BackgroundActivitySettingsScreen(
+            onBack = onNavigateBack,
+            onNavigateToPerformanceSettings = onNavigateToPerformanceSettings,
+            performanceBadge = perfBadge
+        )
         return
     }
     if (category == SettingsCategory.INTELLIGENCE) {
@@ -495,7 +520,12 @@ fun SettingsCategoryDetailScreen(
         return
     }
     if (category == SettingsCategory.APPEARANCE) {
-        AppearanceSettingsScreen(viewModel, onNavigateBack, onNavigateToTextFontsSettings, onNavigateToBlurSettings)
+        AppearanceSettingsScreen(
+            viewModel = viewModel,
+            onNavigateBack = onNavigateBack,
+            onNavigateToTextFonts = onNavigateToTextFontsSettings,
+            onNavigateToBlurSettings = onNavigateToBlurSettings
+        )
         return
     }
     if (category == SettingsCategory.ORGANIZATION) {

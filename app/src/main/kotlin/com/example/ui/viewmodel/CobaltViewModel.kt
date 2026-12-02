@@ -213,6 +213,24 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     fun resetBlurSettings() = settingsRepository.resetBlurSettings()
 
+    private val performanceEngine = com.example.core.performance.AdaptivePerformanceEngine.get(application)
+    val performanceMode = settingsRepository.performanceMode
+    val batterySaverBlurPolicy = settingsRepository.batterySaverBlurPolicy
+    val reduceAnimations = settingsRepository.reduceAnimations
+    val performanceProfile = performanceEngine.profile
+    val liveTelemetry = performanceEngine.telemetry
+    val hardwareCapabilities = performanceEngine.hardware
+
+    fun setPerformanceMode(mode: com.example.core.performance.PerformanceModePreference) =
+        settingsRepository.setPerformanceMode(mode)
+
+    fun setBatterySaverBlurPolicy(policy: com.example.core.performance.BatterySaverBlurPolicy) =
+        settingsRepository.setBatterySaverBlurPolicy(policy)
+
+    fun setReduceAnimations(reduced: Boolean) = settingsRepository.setReduceAnimations(reduced)
+
+    fun refreshPerformanceDiagnostics() = performanceEngine.refreshDiagnostics()
+
     val floatingScrollbarEnabled = settingsRepository.floatingScrollbarEnabled
     fun setFloatingScrollbarEnabled(enabled: Boolean) = settingsRepository.setFloatingScrollbarEnabled(enabled)
 

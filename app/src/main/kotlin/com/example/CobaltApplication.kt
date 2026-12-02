@@ -29,6 +29,7 @@ class CobaltApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        val performanceEngine = com.example.core.performance.AdaptivePerformanceEngine.get(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var startedActivities = 0
             override fun onActivityStarted(activity: android.app.Activity) {
@@ -42,10 +43,13 @@ class CobaltApplication : Application(), SingletonImageLoader.Factory {
             }
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
             override fun onActivityResumed(activity: android.app.Activity) {
+                activity.window?.let { performanceEngine.attachWindow(it) }
                 com.example.media.recommendation.ScreeningReadModel.get(this@CobaltApplication).refreshIfExpired()
                 com.example.widget.WidgetInventory.get(this@CobaltApplication).refresh()
             }
-            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {
+                activity.window?.let { performanceEngine.detachWindow(it) }
+            }
             override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
             override fun onActivityDestroyed(activity: android.app.Activity) {}
         })

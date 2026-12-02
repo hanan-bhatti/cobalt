@@ -131,25 +131,33 @@ fun TrashMascotEmptyState(
         }
     }
 
-    val infinite = rememberInfiniteTransition(label = "trash_mascot_idle")
-    val idlePhase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "idle_phase"
-    )
-    val twinklePhase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "twinkle_phase"
-    )
+    val allowInfinite = LocalPerformanceProfile.current.allowInfiniteAnimations
+    val idlePhase: Float
+    val twinklePhase: Float
+    if (allowInfinite) {
+        val infinite = rememberInfiniteTransition(label = "trash_mascot_idle")
+        idlePhase = infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "idle_phase"
+        ).value
+        twinklePhase = infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "twinkle_phase"
+        ).value
+    } else {
+        idlePhase = 0f
+        twinklePhase = 0f
+    }
 
     val mascotDescription = stringResource(R.string.trash_buddy_a11y)
 

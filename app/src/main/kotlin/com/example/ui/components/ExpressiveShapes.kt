@@ -89,7 +89,7 @@ fun sideDockActionColors(
         } else if (useBlur) {
             opaqueRest.copy(alpha = restGlassAlpha)
         } else {
-            opaqueRest.copy(alpha = blurSettings.fallbackOpacity.coerceIn(0.75f, 1f))
+            opaqueRest
         }
         val content = if (isSelected) selContent else restContent
         val border = if (isSelected) scheme.primary else restContent.copy(alpha = restBorderBoost)
@@ -145,7 +145,7 @@ fun sideDockActionColors(
         } else if (useBlur) {
             opaqueRestBg.copy(alpha = restGlassAlpha)
         } else {
-            opaqueRestBg.copy(alpha = blurSettings.fallbackOpacity.coerceIn(0.75f, 1f))
+            opaqueRestBg
         },
         content = if (isSelected) selContent else restContent,
         border = if (isSelected) selContainer else restContent.copy(alpha = restBorderBoost),

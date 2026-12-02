@@ -80,7 +80,8 @@ fun Modifier.maybeSharedElement(
     clipShape: Shape? = null,
     enabled: Boolean = true
 ): Modifier = composed {
-    if (enabled && sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val allowShared = com.example.ui.components.LocalPerformanceProfile.current.allowSharedBounds
+    if (enabled && allowShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             val clip = if (clipShape != null) OverlayClip(clipShape) else null
             if (clip != null) {
@@ -114,7 +115,8 @@ fun Modifier.maybeSharedBounds(
     clipShape: Shape? = null,
     enabled: Boolean = true
 ): Modifier = composed {
-    if (enabled && sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val allowShared = com.example.ui.components.LocalPerformanceProfile.current.allowSharedBounds
+    if (enabled && allowShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             val clip = if (clipShape != null) OverlayClip(clipShape) else null
             val enterSpec = fadeIn(

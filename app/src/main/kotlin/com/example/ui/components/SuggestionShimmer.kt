@@ -40,6 +40,9 @@ fun Modifier.folderSuggestionShimmer(
     color: Color,
     enabled: Boolean = true
 ): Modifier = if (!enabled) this else composed {
+    if (!LocalPerformanceProfile.current.allowInfiniteAnimations) {
+        return@composed this
+    }
     val transition = rememberInfiniteTransition(label = "folder_suggestion_shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = -1f,

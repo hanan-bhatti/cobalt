@@ -51,6 +51,7 @@ import com.example.ui.components.ExpressiveSettingsGroup
 import com.example.ui.components.ExpressiveSettingsActionItem
 import com.example.ui.components.ExpressiveSettingsNavigationItem
 import com.example.ui.components.ExpressiveSettingsSwitchItem
+import com.example.ui.components.LocalPerformanceProfile
 import com.example.ui.components.SettingsIconBadge
 import com.example.ui.components.connectedPillShape
 import com.example.ui.components.rememberCollapsibleTopBarState
@@ -220,6 +221,7 @@ internal fun SideDockSlider(
 @Composable
 fun rememberSystemAnimationsEnabled(): Boolean {
     val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
+    val profile = LocalPerformanceProfile.current
     fun isEnabled() = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     var enabled by remember(resolver) { mutableStateOf(isEnabled()) }
     DisposableEffect(resolver) {
@@ -229,7 +231,7 @@ fun rememberSystemAnimationsEnabled(): Boolean {
         resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer)
         onDispose { resolver.unregisterContentObserver(observer) }
     }
-    return enabled
+    return enabled && profile.allowPhysicsLoops
 }
 
 /** Shares the approved collapsing header, safe-area spacing, and wide-screen arrangement. */

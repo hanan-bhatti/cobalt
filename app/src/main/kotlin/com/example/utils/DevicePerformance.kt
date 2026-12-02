@@ -27,39 +27,16 @@ import android.os.Build
  * Checks API version, low RAM flag, and total RAM to decide if blur is supported.
  */
 object DevicePerformance {
-    private var cachedBlurTier: Boolean? = null
-
     fun isDeviceCapableOfBlur(context: Context): Boolean {
-        // 1. Return in-memory cached value if already computed
-        cachedBlurTier?.let { return it }
-
-        // 2. SharedPreferences persistent cache
-        val perfPrefs = context.getSharedPreferences("device_performance", Context.MODE_PRIVATE)
-        if (perfPrefs.contains("device_blur_tier")) {
-            val cachedValue = perfPrefs.getBoolean("device_blur_tier", false)
-            cachedBlurTier = cachedValue
-            return cachedValue
-        }
-
-        // 3. Compute once
-        val computedValue = computeBlurTier(context)
-        
-        // Save to cache
-        perfPrefs.edit().putBoolean("device_blur_tier", computedValue).apply()
-        cachedBlurTier = computedValue
-        
-        return computedValue
+        return com.example.core.performance.AdaptivePerformanceEngine.get(context).hardware.supportsGpuBlur
     }
 
     fun shouldUseBlur(context: Context): Boolean {
-        // 1. Check manual override first
         val prefs = context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
         if (prefs.getBoolean("force_disable_blur", false)) {
             return false
         }
-
-        // 2. Delegate to capability check
-        return isDeviceCapableOfBlur(context)
+        return com.example.core.performance.AdaptivePerformanceEngine.get(context).profile.value.blurAllowed
     }
 
     fun getDeviceType(context: Context): String {
@@ -68,29 +45,5 @@ object DevicePerformance {
         val heightDp = metrics.heightPixels / metrics.density
         val smallestWidthDp = minOf(widthDp, heightDp)
         return if (smallestWidthDp >= 600) "TABLET" else "MOBILE"
-    }
-
-    private fun computeBlurTier(context: Context): Boolean {
-        // a. API level gate: Android 12+ (API 31) minimum
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            return false
-        }
-
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            ?: return false
-
-        // b. Low RAM device flag check
-        if (activityManager.isLowRamDevice) {
-            return false
-        }
-
-        // c. Total memory limit check (minimum 3GB RAM proxy)
-        val memoryInfo = ActivityManager.MemoryInfo()
-        activityManager.getMemoryInfo(memoryInfo)
-        if (memoryInfo.totalMem < 3_000_000_000L) {
-            return false
-        }
-
-        return true
     }
 }

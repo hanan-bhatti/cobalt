@@ -162,6 +162,8 @@ class CobaltSideDockService : Service() {
     private fun getBlurOpacity(): Float = prefs.getFloat("blur_opacity", 0.30f)
     private fun canUseBlur(): Boolean {
         if (!DevicePerformance.shouldUseBlur(this)) return false
+        val profile = com.example.core.performance.AdaptivePerformanceEngine.get(this).profile.value
+        if (!profile.windowBlurAllowed) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return try {
                 windowManager.isCrossWindowBlurEnabled
@@ -844,6 +846,7 @@ class CobaltSideDockService : Service() {
                     val blurSettings = remember(themeRevision.intValue, flowBlurSettings) {
                         SettingsRepository.readBlurSettings(prefs)
                     }
+                    val perfProfile by com.example.core.performance.AdaptivePerformanceEngine.get(this@CobaltSideDockService).profile.collectAsState()
                     val customTabsUriHandler = androidx.compose.runtime.remember(this@CobaltSideDockService, isDark) {
                         object : androidx.compose.ui.platform.UriHandler {
                             override fun openUri(uri: String) {
@@ -870,7 +873,8 @@ class CobaltSideDockService : Service() {
                         androidx.compose.ui.platform.LocalLayoutDirection provides localizedLayoutDir,
                         LocalOnBackPressedDispatcherOwner provides lifecycleOwner,
                         androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
-                        com.example.ui.components.LocalCobaltBlurSettings provides blurSettings
+                        com.example.ui.components.LocalCobaltBlurSettings provides blurSettings,
+                        com.example.ui.components.LocalPerformanceProfile provides perfProfile
                     ) {
                         MyApplicationTheme(
                             darkTheme = isDark,
@@ -879,6 +883,7 @@ class CobaltSideDockService : Service() {
                             dynamicColorVariant = dynamicColorVariant,
                             typographyPrefs = typographyPrefs
                         ) {
+                            val effectiveDockBlur = isBlurSupported && blurSettings.enabled && perfProfile.windowBlurAllowed
                             SideDockContent(
                                 side = getEdgePanelSide(),
                                 yPercent = getEdgePanelYPercent(),
@@ -889,8 +894,8 @@ class CobaltSideDockService : Service() {
                                 animPreset = getAnimPreset(),
                                 animStiffness = getAnimStiffness(),
                                 animDamping = getAnimDamping(),
-                                useBlur = isBlurSupported && blurSettings.enabled,
-                                blurRadius = blurSettings.blurRadiusDp,
+                                useBlur = effectiveDockBlur,
+                                blurRadius = blurSettings.blurRadiusDp.coerceAtMost(perfProfile.maxBlurRadiusDp.coerceAtLeast(4)),
                                 blurOpacity = blurSettings.tintStrength,
                                 standaloneCardWindow = true,
                                 repository = repository,
@@ -905,11 +910,12 @@ class CobaltSideDockService : Service() {
                                 externalGestureReleaseFlow = gestureReleaseFlow,
                                 onProgressChanged = { progress ->
                                     val p = progress.coerceIn(0f, 1f)
-                                    scrimView?.alpha = p * 0.14f
+                                    val useDockBlur = isBlurSupported && blurSettings.enabled && perfProfile.windowBlurAllowed
+                                    scrimView?.alpha = p * if (useDockBlur) 0.14f else 0.45f
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && decorView.isAttachedToWindow) {
-                                        val useDockBlur = isBlurSupported && blurSettings.enabled
+                                        val effectiveRadiusDp = blurSettings.blurRadiusDp.coerceAtMost(perfProfile.maxBlurRadiusDp.coerceAtLeast(4))
                                         val alphaScale = (0.4f + 0.6f * blurSettings.effectAlpha).coerceIn(0.35f, 1f)
-                                        val targetPx = if (useDockBlur) (dpToPx(blurSettings.blurRadiusDp) * alphaScale).roundToInt().coerceIn(8, 120) else 0
+                                        val targetPx = if (useDockBlur) (dpToPx(effectiveRadiusDp) * alphaScale).roundToInt().coerceIn(8, 120) else 0
                                         val blurFrac = ((p - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                         val quantizedPx = if (blurFrac <= 0f) 0 else ((blurFrac * targetPx) / 6f).roundToInt() * 6
                                         if (quantizedPx != lastBlurRadiusPx) {

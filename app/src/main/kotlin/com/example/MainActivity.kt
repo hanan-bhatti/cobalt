@@ -107,6 +107,8 @@ import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import com.example.ui.components.cobaltHazeSource
 import com.example.ui.components.rememberCobaltBlurEnabled
+import com.example.ui.components.LocalPerformanceProfile
+import com.example.ui.components.adaptiveTween
 import dev.chrisbanes.haze.HazeState
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.material3.NavigationBar
@@ -253,6 +255,7 @@ class MainActivity : ComponentActivity() {
             val dynamicColorVariant by viewModel.settingsRepository.dynamicColorVariant.collectAsState()
             val typographyPrefs by viewModel.typographyPrefs.collectAsState()
             val blurSettings by viewModel.blurSettings.collectAsState()
+            val performanceProfile by viewModel.performanceProfile.collectAsState()
             val isDarkTheme = when (themeMode) {
                 "Dark" -> true
                 "Light" -> false
@@ -322,7 +325,8 @@ class MainActivity : ComponentActivity() {
                     com.example.ui.components.LocalLanguageSwitchHandler provides triggerLanguageSwitch,
                     androidx.compose.ui.platform.LocalUriHandler provides customTabsUriHandler,
                     com.example.ui.components.LocalCobaltBlurSettings provides blurSettings,
-                    com.example.ui.components.LocalCobaltHazeState provides hazeState
+                    com.example.ui.components.LocalCobaltHazeState provides hazeState,
+                    com.example.ui.components.LocalPerformanceProfile provides performanceProfile
                 ) {
                     val navController = rememberNavController()
                     com.example.ui.components.TextDocumentImportSheetHost(viewModel)
@@ -428,12 +432,12 @@ class MainActivity : ComponentActivity() {
 
                 val captureBlurFraction by animateFloatAsState(
                     targetValue = if (activeCaptureItem != null) 1f else 0f,
-                    animationSpec = tween(durationMillis = 350, easing = M3EmphasizedEasing),
+                    animationSpec = performanceProfile.adaptiveTween(durationMillis = 350, easing = M3EmphasizedEasing),
                     label = "captureBlurFraction"
                 )
                 val languageVeilFraction by animateFloatAsState(
                     targetValue = languageVeilTarget,
-                    animationSpec = tween(durationMillis = 300, easing = M3EmphasizedEasing),
+                    animationSpec = performanceProfile.adaptiveTween(durationMillis = 300, easing = M3EmphasizedEasing),
                     label = "languageVeilFraction"
                 )
 
@@ -455,8 +459,9 @@ class MainActivity : ComponentActivity() {
                                             scaleY = scale
                                             clip = true
                                             shape = RoundedCornerShape((activeFraction * 28f).dp)
-                                            if (useBlur) {
-                                                val radiusPx = activeFraction * 24f * density
+                                            if (useBlur && performanceProfile.allowAnimatedScreenBlur) {
+                                                val maxRadiusPx = (performanceProfile.maxBlurRadiusDp * 2).coerceIn(20, 80).toFloat()
+                                                val radiusPx = (activeFraction * 24f * density).coerceAtMost(maxRadiusPx)
                                                 if (radiusPx > 0.5f) {
                                                     renderEffect = blurEffectCache.get(radiusPx)
                                                 }
@@ -469,54 +474,70 @@ class MainActivity : ComponentActivity() {
                                      navController = navController,
                                      startDestination = "home",
                                      enterTransition = {
+                                         val tier = performanceProfile.motionTier
                                          if (targetState.destination.route?.startsWith("detail") == true) {
-                                             fadeIn(
-                                                 animationSpec = tween(durationMillis = 280, easing = LinearEasing)
-                                             )
+                                             when (tier) {
+                                                 com.example.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
+                                                 com.example.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 140, easing = LinearEasing))
+                                                 else -> fadeIn(tween(durationMillis = 280, easing = LinearEasing))
+                                             }
                                          } else {
                                              mainRootEnterTransition(
                                                  fromRoute = initialState.destination.route,
                                                  toRoute = targetState.destination.route,
-                                                 fallback = aospSharedAxisEnter()
+                                                 fallback = aospSharedAxisEnter(tier),
+                                                 motionTier = tier
                                              )
                                          }
                                      },
                                      exitTransition = {
+                                         val tier = performanceProfile.motionTier
                                          if (targetState.destination.route?.startsWith("detail") == true) {
-                                             fadeOut(
-                                                 animationSpec = tween(durationMillis = 200, easing = LinearEasing)
-                                             )
+                                             when (tier) {
+                                                 com.example.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
+                                                 com.example.core.performance.MotionTier.REDUCED -> fadeOut(tween(durationMillis = 100, easing = LinearEasing))
+                                                 else -> fadeOut(tween(durationMillis = 200, easing = LinearEasing))
+                                             }
                                          } else {
                                              mainRootExitTransition(
                                                  fromRoute = initialState.destination.route,
                                                  toRoute = targetState.destination.route,
-                                                 fallback = aospSharedAxisExit()
+                                                 fallback = aospSharedAxisExit(tier),
+                                                 motionTier = tier
                                              )
                                          }
                                      },
                                      popEnterTransition = {
+                                         val tier = performanceProfile.motionTier
                                          if (initialState.destination.route?.startsWith("detail") == true) {
-                                             fadeIn(
-                                                 animationSpec = tween(durationMillis = 280, easing = LinearEasing)
-                                             )
+                                             when (tier) {
+                                                 com.example.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
+                                                 com.example.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 140, easing = LinearEasing))
+                                                 else -> fadeIn(tween(durationMillis = 280, easing = LinearEasing))
+                                             }
                                          } else {
                                              mainRootEnterTransition(
                                                  fromRoute = initialState.destination.route,
                                                  toRoute = targetState.destination.route,
-                                                 fallback = aospSharedAxisPopEnter()
+                                                 fallback = aospSharedAxisPopEnter(tier),
+                                                 motionTier = tier
                                              )
                                          }
                                      },
                                      popExitTransition = {
+                                         val tier = performanceProfile.motionTier
                                          if (initialState.destination.route?.startsWith("detail") == true) {
-                                             fadeOut(
-                                                 animationSpec = tween(durationMillis = 220, easing = LinearEasing)
-                                             )
+                                             when (tier) {
+                                                 com.example.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
+                                                 com.example.core.performance.MotionTier.REDUCED -> fadeOut(tween(durationMillis = 110, easing = LinearEasing))
+                                                 else -> fadeOut(tween(durationMillis = 220, easing = LinearEasing))
+                                             }
                                          } else {
                                              mainRootExitTransition(
                                                  fromRoute = initialState.destination.route,
                                                  toRoute = targetState.destination.route,
-                                                 fallback = aospSharedAxisPopExit()
+                                                 fallback = aospSharedAxisPopExit(tier),
+                                                 motionTier = tier
                                              )
                                          }
                                      }
@@ -691,7 +712,8 @@ class MainActivity : ComponentActivity() {
                                                 onNavigateToArchiveSettings = { navController.navigate("archive_organization_settings") },
                                                 onNavigateToRemindersSettings = { navController.navigate("adaptive_reminders_settings") },
                                                 onNavigateToTextFontsSettings = { navController.navigate("text_fonts_settings") },
-                                                onNavigateToBlurSettings = { navController.navigate("blur_settings") }
+                                                onNavigateToBlurSettings = { navController.navigate("blur_settings") },
+                                                onNavigateToPerformanceSettings = { navController.navigate("performance_settings") }
                                             )
                                         }
                                     }
@@ -706,6 +728,15 @@ class MainActivity : ComponentActivity() {
                                     composable("blur_settings") {
                                         ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.example.ui.screens.BlurSettingsScreen(
+                                                viewModel = viewModel,
+                                                onNavigateBack = { navController.popBackStack() },
+                                                onNavigateToPerformanceSettings = { navController.navigate("performance_settings") }
+                                            )
+                                        }
+                                    }
+                                    composable("performance_settings") {
+                                        ScreenWrapper(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
+                                            com.example.ui.screens.PerformanceSettingsScreen(
                                                 viewModel = viewModel,
                                                 onNavigateBack = { navController.popBackStack() }
                                             )
@@ -992,24 +1023,32 @@ class MainActivity : ComponentActivity() {
                         // Sliding overlay for the capture screen - smooth M3 deceleration and fade
                         AnimatedVisibility(
                             visible = activeCaptureItem != null,
-                            enter = slideInVertically(
-                                initialOffsetY = { (it * 0.35f).toInt() },
-                                animationSpec = tween(durationMillis = 350, easing = EmphasizedDecelerateEasing)
-                            ) + scaleIn(
-                                initialScale = 0.94f,
-                                animationSpec = tween(durationMillis = 350, easing = EmphasizedDecelerateEasing)
-                            ) + fadeIn(
-                                animationSpec = tween(durationMillis = 250, easing = LinearEasing)
-                            ),
-                            exit = slideOutVertically(
-                                targetOffsetY = { (it * 0.35f).toInt() },
-                                animationSpec = tween(durationMillis = 280, easing = EmphasizedAccelerateEasing)
-                            ) + scaleOut(
-                                targetScale = 0.94f,
-                                animationSpec = tween(durationMillis = 280, easing = EmphasizedAccelerateEasing)
-                            ) + fadeOut(
-                                animationSpec = tween(durationMillis = 200, easing = LinearEasing)
-                            )
+                            enter = when (performanceProfile.motionTier) {
+                                com.example.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
+                                com.example.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 140, easing = LinearEasing))
+                                else -> slideInVertically(
+                                    initialOffsetY = { (it * 0.35f).toInt() },
+                                    animationSpec = tween(durationMillis = 350, easing = EmphasizedDecelerateEasing)
+                                ) + scaleIn(
+                                    initialScale = 0.94f,
+                                    animationSpec = tween(durationMillis = 350, easing = EmphasizedDecelerateEasing)
+                                ) + fadeIn(
+                                    animationSpec = tween(durationMillis = 250, easing = LinearEasing)
+                                )
+                            },
+                            exit = when (performanceProfile.motionTier) {
+                                com.example.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
+                                com.example.core.performance.MotionTier.REDUCED -> fadeOut(tween(durationMillis = 110, easing = LinearEasing))
+                                else -> slideOutVertically(
+                                    targetOffsetY = { (it * 0.35f).toInt() },
+                                    animationSpec = tween(durationMillis = 280, easing = EmphasizedAccelerateEasing)
+                                ) + scaleOut(
+                                    targetScale = 0.94f,
+                                    animationSpec = tween(durationMillis = 280, easing = EmphasizedAccelerateEasing)
+                                ) + fadeOut(
+                                    animationSpec = tween(durationMillis = 200, easing = LinearEasing)
+                                )
+                            }
                         ) {
                             CaptureScreen(viewModel = viewModel)
                         }

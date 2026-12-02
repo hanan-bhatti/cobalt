@@ -208,6 +208,15 @@ class SettingsRepository(private val context: Context) {
     private val _blurSettings = MutableStateFlow(readBlurSettings(prefs))
     val blurSettings: StateFlow<CobaltBlurSettings> = _blurSettings.asStateFlow()
 
+    private val _performanceMode = MutableStateFlow(readPerformanceMode(prefs))
+    val performanceMode: StateFlow<com.example.core.performance.PerformanceModePreference> = _performanceMode.asStateFlow()
+
+    private val _batterySaverBlurPolicy = MutableStateFlow(readBatterySaverBlurPolicy(prefs))
+    val batterySaverBlurPolicy: StateFlow<com.example.core.performance.BatterySaverBlurPolicy> = _batterySaverBlurPolicy.asStateFlow()
+
+    private val _reduceAnimations = MutableStateFlow(prefs.getBoolean(KEY_REDUCE_ANIMATIONS, false))
+    val reduceAnimations: StateFlow<Boolean> = _reduceAnimations.asStateFlow()
+
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean(KEY_DYNAMIC_COLOR, true))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
@@ -444,6 +453,34 @@ class SettingsRepository(private val context: Context) {
         prefs.edit().putBoolean(KEY_FORCE_DISABLE_BLUR, disabled).apply()
         _forceDisableBlur.value = disabled
         syncBlurSettings()
+        syncPerformanceEngineControls()
+    }
+
+    fun setPerformanceMode(mode: com.example.core.performance.PerformanceModePreference) {
+        prefs.edit().putString(KEY_PERFORMANCE_MODE, mode.name).apply()
+        _performanceMode.value = mode
+        syncPerformanceEngineControls()
+    }
+
+    fun setBatterySaverBlurPolicy(policy: com.example.core.performance.BatterySaverBlurPolicy) {
+        prefs.edit().putString(KEY_BATTERY_SAVER_BLUR_POLICY, policy.name).apply()
+        _batterySaverBlurPolicy.value = policy
+        syncPerformanceEngineControls()
+    }
+
+    fun setReduceAnimations(reduced: Boolean) {
+        prefs.edit().putBoolean(KEY_REDUCE_ANIMATIONS, reduced).apply()
+        _reduceAnimations.value = reduced
+        syncPerformanceEngineControls()
+    }
+
+    private fun syncPerformanceEngineControls() {
+        com.example.core.performance.AdaptivePerformanceEngine.get(context).updateUserControls(
+            mode = _performanceMode.value,
+            batterySaverBlurPolicy = _batterySaverBlurPolicy.value,
+            forceDisableBlur = _forceDisableBlur.value,
+            reduceAnimations = _reduceAnimations.value
+        )
     }
 
     fun setBlurRadius(radius: Int) {
@@ -702,6 +739,19 @@ class SettingsRepository(private val context: Context) {
             KEY_FORCE_DISABLE_BLUR -> {
                 _forceDisableBlur.value = prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false)
                 syncBlurSettings()
+                syncPerformanceEngineControls()
+            }
+            KEY_PERFORMANCE_MODE -> {
+                _performanceMode.value = readPerformanceMode(prefs)
+                syncPerformanceEngineControls()
+            }
+            KEY_BATTERY_SAVER_BLUR_POLICY -> {
+                _batterySaverBlurPolicy.value = readBatterySaverBlurPolicy(prefs)
+                syncPerformanceEngineControls()
+            }
+            KEY_REDUCE_ANIMATIONS -> {
+                _reduceAnimations.value = prefs.getBoolean(KEY_REDUCE_ANIMATIONS, false)
+                syncPerformanceEngineControls()
             }
             KEY_BLUR_RADIUS -> {
                 _blurRadius.value = prefs.getInt(KEY_BLUR_RADIUS, CobaltBlurSettings.DEFAULT_BLUR_RADIUS_DP)
@@ -800,6 +850,7 @@ class SettingsRepository(private val context: Context) {
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(listener)
+        syncPerformanceEngineControls()
     }
 
     companion object {
@@ -840,6 +891,9 @@ URL EXTRACTION RULES for urls:
         private const val KEY_IS_LIST_VIEW = "is_list_view"
         private const val KEY_MEDIA_HUB_IS_LIST_VIEW = "media_hub_is_list_view"
         const val KEY_FORCE_DISABLE_BLUR = "force_disable_blur"
+        const val KEY_PERFORMANCE_MODE = "performance_mode"
+        const val KEY_BATTERY_SAVER_BLUR_POLICY = "battery_saver_blur_policy"
+        const val KEY_REDUCE_ANIMATIONS = "reduce_animations"
         const val KEY_BLUR_RADIUS = "blur_radius"
         const val KEY_BLUR_OPACITY = "blur_opacity"
         const val KEY_BLUR_NOISE_FACTOR = "blur_noise_factor"
@@ -925,6 +979,22 @@ URL EXTRACTION RULES for urls:
                         ?: CobaltBlurPerformanceMode.BALANCED.name
                 )
             }.getOrDefault(CobaltBlurPerformanceMode.BALANCED)
+
+        fun readPerformanceMode(prefs: SharedPreferences): com.example.core.performance.PerformanceModePreference =
+            runCatching {
+                com.example.core.performance.PerformanceModePreference.valueOf(
+                    prefs.getString(KEY_PERFORMANCE_MODE, com.example.core.performance.PerformanceModePreference.AUTO.name)
+                        ?: com.example.core.performance.PerformanceModePreference.AUTO.name
+                )
+            }.getOrDefault(com.example.core.performance.PerformanceModePreference.AUTO)
+
+        fun readBatterySaverBlurPolicy(prefs: SharedPreferences): com.example.core.performance.BatterySaverBlurPolicy =
+            runCatching {
+                com.example.core.performance.BatterySaverBlurPolicy.valueOf(
+                    prefs.getString(KEY_BATTERY_SAVER_BLUR_POLICY, com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE.name)
+                        ?: com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE.name
+                )
+            }.getOrDefault(com.example.core.performance.BatterySaverBlurPolicy.AUTO_DISABLE)
 
         fun readBlurSettings(prefs: SharedPreferences): CobaltBlurSettings {
             return CobaltBlurSettings(

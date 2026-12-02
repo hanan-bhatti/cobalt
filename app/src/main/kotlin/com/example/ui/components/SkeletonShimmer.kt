@@ -55,6 +55,11 @@ fun Modifier.skeletonShimmer(
 ): Modifier = composed {
     val bg = baseColor ?: MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.75f)
     val hl = highlightColor ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+    if (!LocalPerformanceProfile.current.allowInfiniteAnimations) {
+        return@composed this
+            .clip(shape)
+            .background(bg)
+    }
     val transition = rememberInfiniteTransition(label = "skeleton_shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = -1f,

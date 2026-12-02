@@ -77,6 +77,7 @@ fun AppearanceSettingsScreen(
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
     val canUseBlur = remember(context) { DevicePerformance.isDeviceCapableOfBlur(context) }
+    val perfProfile by viewModel.performanceProfile.collectAsState()
     var haptics by remember { mutableStateOf(HapticManager.isHapticsEnabled(context)) }
     var showColorPaletteSheet by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -290,22 +291,25 @@ fun AppearanceSettingsScreen(
             item(key = "text_surfaces") {
                 SettingsGroupLabel(stringResource(R.string.settings_reading_surfaces))
                 ExpressiveSettingsGroup {
+                    val rowCount = if (canUseBlur) 2 else 1
                     ExpressiveSettingsNavigationItem(
                         title = stringResource(R.string.text_fonts_title),
                         subtitle = stringResource(R.string.settings_text_fonts_summary),
                         trailingBadge = stringResource(R.string.settings_font_size_value, if (typography.useCustomFont) typography.fontSize else 16),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_settings_font) },
                         onClick = onNavigateToTextFonts,
-                        shape = connectedPillShape(0, 2), compact = true
+                        shape = connectedPillShape(0, rowCount), compact = true
                     )
-                    ExpressiveSettingsNavigationItem(
-                        title = stringResource(R.string.settings_blur),
-                        subtitle = if (canUseBlur) stringResource(R.string.settings_blur_summary) else stringResource(R.string.settings_blur_unavailable),
-                        trailingBadge = stringResource(if (canUseBlur && !forceDisableBlur) R.string.settings_on else R.string.settings_off),
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_settings_blur) },
-                        onClick = onNavigateToBlurSettings,
-                        shape = connectedPillShape(1, 2), compact = true
-                    )
+                    if (canUseBlur) {
+                        ExpressiveSettingsNavigationItem(
+                            title = stringResource(R.string.settings_blur),
+                            subtitle = stringResource(R.string.settings_blur_summary),
+                            trailingBadge = stringResource(if (!forceDisableBlur && perfProfile.blurAllowed) R.string.settings_on else R.string.settings_off),
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_settings_blur) },
+                            onClick = onNavigateToBlurSettings,
+                            shape = connectedPillShape(1, rowCount), compact = true
+                        )
+                    }
                 }
             }
             item(key = "interaction_privacy") {

@@ -405,7 +405,7 @@ fun MediaHubScreen(
             FloatingActionButton(
                 onClick = { viewModel.openMediaSearchSheet() },
                 shape = CircleShape,
-                containerColor = if (useBlur) Color.Transparent else fabColor.copy(alpha = blurSettings.fallbackOpacity),
+                containerColor = if (useBlur) Color.Transparent else fabColor,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 elevation = FloatingActionButtonDefaults.elevation(
                     defaultElevation = 0.dp,

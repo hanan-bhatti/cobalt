@@ -124,7 +124,7 @@ fun MediaDetailSection(
     val context = LocalContext.current
     val blurSettings = LocalCobaltBlurSettings.current
     val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled && !forceDisableBlur
+    val useBlur = com.example.ui.components.rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
     val isTransitionSettled = animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible || animatedVisibilityScope == null
     val heroHazeState = remember { HazeState() }
     val coroutineScope = rememberCoroutineScope()
@@ -175,7 +175,7 @@ fun MediaDetailSection(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = heroHazeState)
+                    .then(if (useBlur) Modifier.hazeSource(state = heroHazeState) else Modifier)
             ) {
                 if (!backdropImage.isNullOrBlank()) {
                     val blurTransformation = remember(useBlur, blurSettings.blurRadiusDp) {

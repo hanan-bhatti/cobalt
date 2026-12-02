@@ -131,8 +131,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
 
     if (isSelectionMode) return
 
-    val context = LocalContext.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
 
     val isDark = com.example.ui.theme.LocalIsDarkTheme.current
     var showMoreActions by remember { mutableStateOf(false) }
@@ -165,7 +164,7 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
         settings = blurSettings,
         enabled = useBlur
     )
-    val fabFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
+    val fabFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (!isFabExpanded || compactMenu) {
@@ -198,24 +197,27 @@ fun GlobalExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                 decorFitsSystemWindows = false
             )
         ) {
+            val perfProfile = LocalPerformanceProfile.current
+            val useRadialWindowBlur = useBlur && perfProfile.windowBlurAllowed && blurSettings.dialogBackdropBlurEnabled
             ApplyCobaltDialogWindowBlur(
-                enabled = useBlur,
+                enabled = useRadialWindowBlur,
                 settings = blurSettings,
                 clearDimBehind = true
             )
             val isDarkTheme = LocalIsDarkTheme.current
-            val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
-            val scrimAlpha = if (useBlur) {
-                if (isDarkTheme) (blurSettings.tintStrength * 0.85f).coerceIn(0.24f, 0.52f)
+            val scrimColor = if (useRadialWindowBlur) {
+                val scrimSurface = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
+                val scrimAlpha = if (isDarkTheme) (blurSettings.tintStrength * 0.85f).coerceIn(0.24f, 0.52f)
                 else (blurSettings.tintStrength * 0.55f).coerceIn(0.14f, 0.36f)
+                scrimSurface.copy(alpha = scrimAlpha)
             } else {
-                if (isDarkTheme) 0.55f else 0.68f
+                cobaltBackdropFallbackColor(isDarkTheme)
             }
             Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(scrimSurface.copy(alpha = scrimAlpha))
+                        .background(scrimColor)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
@@ -459,8 +461,7 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
 
     if (isSelectionMode) return
 
-    val context = LocalContext.current
-    val useBlur = DevicePerformance.isDeviceCapableOfBlur(context) && blurSettings.enabled
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Scrim: fillMaxSize so it covers HomeScreen lazy list date headers
@@ -491,7 +492,7 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             } else {
                 Modifier
                     .fillMaxSize()
-                    .background(scrimSurface.copy(alpha = if (isDarkTheme) 0.55f else 0.68f))
+                    .background(cobaltBackdropFallbackColor(isDarkTheme))
             }
 
             Box(
@@ -637,7 +638,7 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
                         focusedElevation = 0.dp,
                         hoveredElevation = 0.dp
                     ),
-                    containerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                    containerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier = fabModifier
                         .bounceClick(fabInteractionSource)
