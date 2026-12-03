@@ -83,6 +83,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
 import com.hanan_bhatti.cobalt.data.model.getBestImagePath
@@ -119,7 +121,12 @@ import com.hanan_bhatti.cobalt.ui.components.archive.getFolderIconRes
 import com.hanan_bhatti.cobalt.ui.components.archive.parseHexColor
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.ScrollAdapter
+import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
+import com.hanan_bhatti.cobalt.ui.components.common.maybeOverlayChrome
 import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedBounds
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedTitleAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSkipToLookaheadSize
 import com.hanan_bhatti.cobalt.ui.components.markdown.CodeHighlighter
 import com.hanan_bhatti.cobalt.ui.components.media.AudioPlayer
 import com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder
@@ -255,12 +262,7 @@ fun DetailScreen(
         )
     }
 
-    val isScreenVisible = animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible || animatedVisibilityScope == null
-    val barsOffsetY by animateDpAsState(
-        targetValue = if (isScreenVisible) 0.dp else 24.dp,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
-        label = "detailBarsOffsetY"
-    )
+    val thumbCacheKey = remember(item.id) { TransitionCoordinator.getThumbCacheKey(item.id) }
 
     val detailHeader: @Composable () -> Unit = {
             // HEADER SECTION (Only for non-MEDIA types; MEDIA items use redesigned MediaDetailSection hero header)
@@ -305,7 +307,13 @@ fun DetailScreen(
                     ) {
                         Text(
                             text = displayTitle,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}"
+                                )
+                                .fillMaxWidth(),
                             textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 fontWeight = FontWeight.Bold,
@@ -459,21 +467,20 @@ fun DetailScreen(
     )
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = modifier.fillMaxSize()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .cobaltHazeSource(state = localHazeState, enabled = useBlur)
                 .maybeSharedBounds(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     key = "card_${item.id}",
-                    clipShape = RoundedCornerShape(0.dp)
+                    clipShape = RoundedCornerShape(0.dp),
+                    zIndexInOverlay = 1f
                 )
                 .background(MaterialTheme.colorScheme.background)
+                .cobaltHazeSource(state = localHazeState, enabled = useBlur)
         ) {
             var showFullscreenImage by remember { mutableStateOf(false) }
             if (isNote) {
@@ -482,7 +489,9 @@ fun DetailScreen(
                     viewModel = viewModel,
                     plain = plainNote,
                     jump = noteJump,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .maybeSkipToLookaheadSize(sharedTransitionScope)
                         .padding(horizontal = 24.dp),
                     contentPadding = PaddingValues(top = detailTopPillClearance, bottom = detailBottomBarHeight + 24.dp),
                     header = detailHeader,
@@ -495,6 +504,7 @@ fun DetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .maybeSkipToLookaheadSize(sharedTransitionScope)
                             .verticalScroll(scrollState)
                             .then(
                                 if (item.type == SavedItemType.MEDIA) Modifier
@@ -527,11 +537,27 @@ fun DetailScreen(
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     )
                 } else {
+                    val imagePath = item.getBestImagePath()
+                    val imageRequest = remember(context, imagePath, thumbCacheKey) {
+                        ImageRequest.Builder(context)
+                            .data(imagePath)
+                            .apply {
+                                if (!thumbCacheKey.isNullOrBlank()) placeholderMemoryCacheKey(thumbCacheKey)
+                            }
+                            .crossfade(false)
+                            .build()
+                    }
                     AsyncImage(
-                        model = item.getBestImagePath(),
+                        model = imageRequest,
                         contentDescription = item.displayTitle(context),
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
+                            .maybeSharedHeroAnchor(
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                key = "media_${item.id}",
+                                clipShape = RoundedCornerShape(20.dp)
+                            )
                             .clip(RoundedCornerShape(20.dp))
                             .background(Color.Black.copy(alpha = 0.05f))
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
@@ -542,11 +568,27 @@ fun DetailScreen(
 
             // LINK PREVIEW IMAGE
             if (item.type == SavedItemType.LINK && !item.linkImage.isNullOrBlank()) {
+                val linkImageUrl = item.linkImage
+                val linkImageRequest = remember(context, linkImageUrl, thumbCacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(linkImageUrl)
+                        .apply {
+                            if (!thumbCacheKey.isNullOrBlank()) placeholderMemoryCacheKey(thumbCacheKey)
+                        }
+                        .crossfade(false)
+                        .build()
+                }
                 AsyncImage(
-                    model = item.linkImage,
+                    model = linkImageRequest,
                     contentDescription = item.linkTitle,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
+                        .maybeSharedHeroAnchor(
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            key = "media_${item.id}",
+                            clipShape = RoundedCornerShape(20.dp)
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                 )
@@ -945,6 +987,13 @@ fun DetailScreen(
     FloatingScrollPill(
         adapter = scrollAdapter,
         localHazeState = localHazeState,
+        modifier = Modifier.maybeOverlayChrome(
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            enter = fadeIn(tween(durationMillis = 200, delayMillis = 120, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(durationMillis = 90, easing = LinearEasing)),
+            zIndexInOverlay = 4f
+        ),
         enabled = floatingScrollbarEnabled && floatingScrollbarNotes,
         useBlur = useBlur,
         blurRadius = blurRadius,
@@ -970,11 +1019,20 @@ fun DetailScreen(
     Row(
         modifier = Modifier
             .align(Alignment.TopCenter)
+            .maybeOverlayChrome(
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                enter = fadeIn(tween(durationMillis = 220, delayMillis = 70, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(durationMillis = 260, delayMillis = 70, easing = FastOutSlowInEasing)) { -it / 2 },
+                exit = fadeOut(tween(durationMillis = 100, easing = LinearEasing)) +
+                    slideOutVertically(tween(durationMillis = 120, easing = FastOutSlowInEasing)) { -it / 2 },
+                zIndexInOverlay = 4f
+            )
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .offset {
-                IntOffset(0, (-barsOffsetY.roundToPx()) + scrollTopHideY.roundToPx())
+                IntOffset(0, scrollTopHideY.roundToPx())
             },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -1083,10 +1141,19 @@ fun DetailScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .maybeOverlayChrome(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    enter = fadeIn(tween(durationMillis = 220, delayMillis = 90, easing = FastOutSlowInEasing)) +
+                        slideInVertically(tween(durationMillis = 280, delayMillis = 90, easing = FastOutSlowInEasing)) { it / 2 },
+                    exit = fadeOut(tween(durationMillis = 100, easing = LinearEasing)) +
+                        slideOutVertically(tween(durationMillis = 120, easing = FastOutSlowInEasing)) { it / 2 },
+                    zIndexInOverlay = 4f
+                )
                 .navigationBarsPadding()
                 .padding(horizontal = 40.dp, vertical = 12.dp)
                 .offset {
-                    IntOffset(0, barsOffsetY.roundToPx() + scrollBottomHideY.roundToPx())
+                    IntOffset(0, scrollBottomHideY.roundToPx())
                 }
         ) {
             Row(

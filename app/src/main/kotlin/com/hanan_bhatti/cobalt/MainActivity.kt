@@ -45,6 +45,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -537,7 +538,7 @@ class MainActivity : ComponentActivity() {
                                     }
                             ) {
                                  // Standard Home and Authentication navigation flow
-                                 NavHost(
+                                     NavHost(
                                      navController = navController,
                                      startDestination = "home",
                                      enterTransition = {
@@ -546,7 +547,7 @@ class MainActivity : ComponentActivity() {
                                              when (tier) {
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 140, easing = LinearEasing))
-                                                 else -> fadeIn(tween(durationMillis = 280, easing = LinearEasing))
+                                                 else -> fadeIn(tween(durationMillis = 260, easing = FastOutSlowInEasing))
                                              }
                                          } else {
                                              mainRootEnterTransition(
@@ -563,7 +564,7 @@ class MainActivity : ComponentActivity() {
                                              when (tier) {
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeOut(tween(durationMillis = 100, easing = LinearEasing))
-                                                 else -> fadeOut(tween(durationMillis = 200, easing = LinearEasing))
+                                                 else -> fadeOut(tween(durationMillis = 240, delayMillis = 50, easing = FastOutSlowInEasing))
                                              }
                                          } else {
                                              mainRootExitTransition(
@@ -580,7 +581,7 @@ class MainActivity : ComponentActivity() {
                                              when (tier) {
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 140, easing = LinearEasing))
-                                                 else -> fadeIn(tween(durationMillis = 280, easing = LinearEasing))
+                                                 else -> fadeIn(tween(durationMillis = 220, easing = FastOutSlowInEasing))
                                              }
                                          } else {
                                              mainRootEnterTransition(
@@ -597,7 +598,7 @@ class MainActivity : ComponentActivity() {
                                              when (tier) {
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeOut(tween(durationMillis = 110, easing = LinearEasing))
-                                                 else -> fadeOut(tween(durationMillis = 220, easing = LinearEasing))
+                                                 else -> fadeOut(tween(durationMillis = 240, easing = FastOutSlowInEasing))
                                              }
                                          } else {
                                              mainRootExitTransition(
@@ -829,10 +830,22 @@ class MainActivity : ComponentActivity() {
                                         navArgument("source") { type = NavType.StringType; defaultValue = "ALL" }
                                     )) { entry ->
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningRecommendationsScreen(viewModel, onNavigateBack = { navController.popBackStack() },
+                                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningRecommendationsScreen(
+                                                viewModel = viewModel,
+                                                onNavigateBack = { navController.popBackStack() },
                                                 initialItemId = entry.arguments?.getString("itemId")?.takeIf { it.isNotBlank() },
                                                 source = runCatching { com.hanan_bhatti.cobalt.widget.ScreeningSource.valueOf(entry.arguments?.getString("source").orEmpty()) }.getOrDefault(com.hanan_bhatti.cobalt.widget.ScreeningSource.ALL),
-                                                onTaste = { itemId, source -> navController.navigate("screening_taste?itemId=${android.net.Uri.encode(itemId.orEmpty())}&source=${source.name}") })
+                                                onTaste = { itemId, source -> navController.navigate("screening_taste?itemId=${android.net.Uri.encode(itemId.orEmpty())}&source=${source.name}") },
+                                                onMorningCheckIn = { navController.navigate("screening_morning_settings") },
+                                                onWidgetSetup = { navController.navigate("screening_widget_settings") },
+                                                onOpenMedia = {
+                                                    navController.navigate("media_hub") {
+                                                        popUpTo("home") { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
                                     composable("screening_taste?itemId={itemId}&source={source}", arguments = listOf(
@@ -840,19 +853,59 @@ class MainActivity : ComponentActivity() {
                                         navArgument("source") { type = NavType.StringType; defaultValue = "ALL" }
                                     )) { entry ->
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningTasteScreen(viewModel, onNavigateBack = { navController.popBackStack() },
+                                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningTasteScreen(
+                                                viewModel = viewModel,
+                                                onNavigateBack = { navController.popBackStack() },
                                                 initialItemId = entry.arguments?.getString("itemId")?.takeIf { it.isNotBlank() },
-                                                source = runCatching { com.hanan_bhatti.cobalt.widget.ScreeningSource.valueOf(entry.arguments?.getString("source").orEmpty()) }.getOrDefault(com.hanan_bhatti.cobalt.widget.ScreeningSource.ALL))
+                                                source = runCatching { com.hanan_bhatti.cobalt.widget.ScreeningSource.valueOf(entry.arguments?.getString("source").orEmpty()) }.getOrDefault(com.hanan_bhatti.cobalt.widget.ScreeningSource.ALL),
+                                                onBrowsePicks = { itemId, source ->
+                                                    navController.navigate("screening_recommendations?itemId=${android.net.Uri.encode(itemId.orEmpty())}&source=${source.name}") {
+                                                        launchSingleTop = true
+                                                    }
+                                                },
+                                                onOpenMedia = {
+                                                    navController.navigate("media_hub") {
+                                                        popUpTo("home") { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
                                     composable("screening_morning_settings") {
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.hanan_bhatti.cobalt.ui.screens.settings.ScreeningMorningSettingsScreen(onNavigateBack = { navController.popBackStack() })
+                                            com.hanan_bhatti.cobalt.ui.screens.settings.ScreeningMorningSettingsScreen(
+                                                onNavigateBack = { navController.popBackStack() },
+                                                onBrowsePicks = {
+                                                    navController.navigate("screening_recommendations") { launchSingleTop = true }
+                                                },
+                                                onTaste = {
+                                                    navController.navigate("screening_taste") { launchSingleTop = true }
+                                                }
+                                            )
                                         }
                                     }
                                     composable("screening_feedback/{token}") { entry ->
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningQuestionScreen(entry.arguments?.getString("token").orEmpty(), viewModel, onNavigateBack = { navController.popBackStack() })
+                                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningQuestionScreen(
+                                                token = entry.arguments?.getString("token").orEmpty(),
+                                                viewModel = viewModel,
+                                                onNavigateBack = { navController.popBackStack() },
+                                                onBrowsePicks = { itemId ->
+                                                    navController.navigate("screening_recommendations?itemId=${android.net.Uri.encode(itemId.orEmpty())}") {
+                                                        launchSingleTop = true
+                                                    }
+                                                },
+                                                onMorningCheckIn = { navController.navigate("screening_morning_settings") },
+                                                onOpenMedia = {
+                                                    navController.navigate("media_hub") {
+                                                        popUpTo("home") { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
                                     composable("adaptive_reminders_settings") {
@@ -860,6 +913,8 @@ class MainActivity : ComponentActivity() {
                                             com.hanan_bhatti.cobalt.ui.screens.settings.AdaptiveRemindersSettingsScreen(
                                                 viewModel = viewModel,
                                                 onScreening = { navController.navigate("screening_recommendations") },
+                                                onMorningCheckIn = { navController.navigate("screening_morning_settings") },
+                                                onTaste = { navController.navigate("screening_taste") },
                                                 onNavigateBack = { navController.popBackStack() }
                                             )
                                         }
@@ -915,11 +970,20 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("screening_widget_settings") {
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            com.hanan_bhatti.cobalt.ui.screens.settings.ScreeningWidgetSettingsScreen(viewModel,
+                                            com.hanan_bhatti.cobalt.ui.screens.settings.ScreeningWidgetSettingsScreen(
+                                                viewModel = viewModel,
                                                 onNavigateBack = { navController.popBackStack() },
                                                 onRecommendations = { itemId, source -> navController.navigate("screening_recommendations?itemId=${android.net.Uri.encode(itemId.orEmpty())}&source=${source.name}") },
                                                 onTaste = { itemId, source -> navController.navigate("screening_taste?itemId=${android.net.Uri.encode(itemId.orEmpty())}&source=${source.name}") },
-                                                onMorningCheckIn = { navController.navigate("screening_morning_settings") })
+                                                onMorningCheckIn = { navController.navigate("screening_morning_settings") },
+                                                onOpenMedia = {
+                                                    navController.navigate("media_hub") {
+                                                        popUpTo("home") { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
                                     composable("edge_anim_settings") {
@@ -1175,8 +1239,29 @@ class MainActivity : ComponentActivity() {
                         // Floating CobaltBottomBar / Material 3 NavigationBar Overlay
                         val hideSearchInBottomBar by viewModel.hideSearchInBottomBar.collectAsState()
                         val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+                        val visibleNavEntries by navController.visibleEntries.collectAsState()
+                        val isDetailVisibleInBackStack = visibleNavEntries.any {
+                            it.destination.route?.startsWith("detail") == true
+                        }
                         val routesWithBottomBar = listOf("home", "search", "folders", "profile", "media_hub")
-                        if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItem == null) {
+                        val showBottomBarOverlay = currentRoute in routesWithBottomBar &&
+                            activeCaptureItem == null &&
+                            activeDetailItem == null &&
+                            !isDetailVisibleInBackStack
+                        AnimatedVisibility(
+                            visible = showBottomBarOverlay,
+                            enter = when (performanceProfile.motionTier) {
+                                com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
+                                com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 120, easing = LinearEasing))
+                                else -> fadeIn(tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
+                                    slideInVertically(tween(durationMillis = 220, easing = FastOutSlowInEasing)) { it / 3 }
+                            },
+                            exit = when (performanceProfile.motionTier) {
+                                com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
+                                else -> fadeOut(tween(durationMillis = 90, easing = LinearEasing))
+                            }
+                        ) {
+                            val activeBarRoute = currentRoute ?: "home"
                             val items = listOfNotNull(
                                 CobaltBottomBarItem("home", R.drawable.ic_nav_home_outline, stringResource(R.string.nav_tab_home), selectedIconResId = R.drawable.ic_nav_home_bold),
                                 if (!hideSearchInBottomBar) CobaltBottomBarItem("search", R.drawable.ic_nav_search_outline, stringResource(R.string.nav_tab_search), selectedIconResId = R.drawable.ic_nav_search_bold) else null,
@@ -1198,12 +1283,12 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     CobaltBottomBar(
                                         items = items,
-                                        currentRoute = currentRoute,
+                                        currentRoute = activeBarRoute,
                                         hazeState = hazeState,
                                         viewModel = viewModel,
                                         useMaterialNavBar = useMaterialNavBar,
                                         onNavigate = { route ->
-                                            if (currentRoute == "home" && route == "media_hub") {
+                                            if (activeBarRoute == "home" && route == "media_hub") {
                                                 com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator.homeVisibleItemIdsProvider?.invoke()?.let {
                                                     com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator.homeVisibleItemIds = it
                                                 }
@@ -1221,7 +1306,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 val routesWithExpandingFab = listOf("home", "search", "profile")
-                                if (currentRoute in routesWithExpandingFab) {
+                                if (activeBarRoute in routesWithExpandingFab) {
                                     com.hanan_bhatti.cobalt.ui.components.navigation.CobaltExpandingFab(
                                         viewModel = viewModel,
                                         hazeState = hazeState,
@@ -1231,6 +1316,8 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
+                        }
+                        if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItem == null) {
                             com.hanan_bhatti.cobalt.ui.components.media.MediaSearchBottomSheet(viewModel = viewModel)
                         }
 

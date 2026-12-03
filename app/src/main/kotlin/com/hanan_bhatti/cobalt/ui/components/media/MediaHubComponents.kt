@@ -153,6 +153,9 @@ import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedBounds
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedTitleAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSkipToLookaheadSize
 
 @Composable
 fun FilterChipItem(
@@ -558,6 +561,7 @@ internal fun MediaHubFullWidthCard(
                         animatedVisibilityScope = animatedVisibilityScope,
                         key = "card_${item.id}",
                         clipShape = cardShape,
+                        zIndexInOverlay = 1f,
                         enabled = true
                     )
                 } else {
@@ -569,17 +573,30 @@ internal fun MediaHubFullWidthCard(
             .border(0.75.dp, colors.outlineVariant.copy(alpha = 0.28f), cardShape)
             .clickable(onClick = onClick)
     ) {
-        MediaHubBlurredArtwork(
-            imagePath = landscapePath,
-            targetWidthPx = 560,
-            targetHeightPx = 316,
-            contentDescription = item.title,
-            useBlur = useBlur,
-            blurRadiusDp = blurRadiusDp,
-            blurStartStop = 0.45f,
-            blurFullStop = 0.72f,
-            modifier = Modifier.fillMaxSize()
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .maybeSharedHeroAnchor(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    key = "media_backdrop_${item.id}",
+                    clipShape = cardShape,
+                    zIndexInOverlay = 2.0f,
+                    enabled = isDetail && hasArtwork
+                )
+                .maybeSkipToLookaheadSize(sharedTransitionScope)
+        ) {
+            MediaHubBlurredArtwork(
+                imagePath = landscapePath,
+                targetWidthPx = 560,
+                targetHeightPx = 316,
+                contentDescription = item.title,
+                useBlur = useBlur,
+                blurRadiusDp = blurRadiusDp,
+                blurStartStop = 0.45f,
+                blurFullStop = 0.72f,
+                modifier = Modifier.fillMaxSize()
+            )
 
             // Top-Left & Top-Right Overlay Badges
             Row(
@@ -688,12 +705,13 @@ internal fun MediaHubFullWidthCard(
                         .clip(CircleShape)
                         .background(if (hasArtwork) Color.White.copy(alpha = 0.22f) else colors.outlineVariant.copy(alpha = 0.4f))
                 ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .height(3.dp)
-                        .background(accentBarColor, CircleShape)
-                )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .height(3.dp)
+                            .background(accentBarColor, CircleShape)
+                    )
+                }
             }
         }
     }
@@ -737,6 +755,7 @@ fun MediaItemCard(
                         animatedVisibilityScope = animatedVisibilityScope,
                         key = "card_${item.id}",
                         clipShape = cardShape,
+                        zIndexInOverlay = 1f,
                         enabled = true
                     )
                 } else {
@@ -757,7 +776,16 @@ fun MediaItemCard(
             blurRadiusDp = blurRadiusDp,
             blurStartStop = 0.50f,
             blurFullStop = 0.76f,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .maybeSharedHeroAnchor(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    key = "media_${item.id}",
+                    clipShape = cardShape,
+                    zIndexInOverlay = 2.6f,
+                    enabled = isDetail && hasArtwork
+                )
         )
 
             // Top-Left Type/Year Pill
@@ -810,7 +838,14 @@ fun MediaItemCard(
                     ),
                     color = titleInk,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.maybeSharedTitleAnchor(
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        key = "title_${item.id}",
+                        zIndexInOverlay = 2.7f,
+                        enabled = isDetail
+                    )
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -20,10 +20,14 @@ package com.hanan_bhatti.cobalt.ui.components.common
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,9 +35,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import com.hanan_bhatti.cobalt.core.performance.MotionTier
 
 object TransitionCoordinator {
     var currentNavRoute by mutableStateOf<String?>("home")
@@ -48,6 +57,22 @@ object TransitionCoordinator {
     // Callback to scroll a half-visible item on Home into full view
     var requestScrollHalfVisibleHomeItem: (() -> Unit)? = null
 
+    // Lightweight ring-buffered cache key handoff so DetailScreen's AsyncImage draws the
+    // exact card thumbnail on frame 0 without a blank flash while full-res decodes.
+    private val recentThumbCacheKeys = object : LinkedHashMap<String, String>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 48
+    }
+
+    fun registerThumbCacheKey(itemId: String, cacheKey: String) {
+        synchronized(recentThumbCacheKeys) {
+            recentThumbCacheKeys[itemId] = cacheKey
+        }
+    }
+
+    fun getThumbCacheKey(itemId: String): String? = synchronized(recentThumbCacheKeys) {
+        recentThumbCacheKeys[itemId]
+    }
+
     fun isHomeHubTransition(): Boolean {
         val from = previousNavRoute
         val to = currentNavRoute
@@ -61,11 +86,37 @@ object TransitionCoordinator {
     }
 }
 
+/**
+ * Container spatial spring tuned for card -> detail morphing (interruptible for predictive back).
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 val AppleSpringBoundsTransform = BoundsTransform { _, _ ->
     spring(
+        dampingRatio = 0.88f,
+        stiffness = 380f,
+        visibilityThreshold = Rect.VisibilityThreshold
+    )
+}
+
+/**
+ * Slightly brisker spatial spring for hero visual anchors (images, posters, titles) so the
+ * eye anchor leads the container transform and settles crisply on its target slot.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+val HeroAnchorBoundsTransform = BoundsTransform { _, _ ->
+    spring(
         dampingRatio = 0.85f,
-        stiffness = 380f
+        stiffness = 440f,
+        visibilityThreshold = Rect.VisibilityThreshold
+    )
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val BalancedBoundsTransform = BoundsTransform { _, _ ->
+    spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 480f,
+        visibilityThreshold = Rect.VisibilityThreshold
     )
 }
 
@@ -76,28 +127,30 @@ fun Modifier.maybeSharedElement(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
     key: Any,
-    boundsTransform: BoundsTransform = AppleSpringBoundsTransform,
+    boundsTransform: BoundsTransform = HeroAnchorBoundsTransform,
     clipShape: Shape? = null,
+    zIndexInOverlay: Float = 2f,
     enabled: Boolean = true
 ): Modifier = composed {
-    val allowShared = com.hanan_bhatti.cobalt.ui.components.common.LocalPerformanceProfile.current.allowSharedBounds
-    if (enabled && allowShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val profile = LocalPerformanceProfile.current
+    if (enabled && profile.allowSharedBounds && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        val resolvedTransform = if (profile.motionTier == MotionTier.BALANCED) BalancedBoundsTransform else boundsTransform
         with(sharedTransitionScope) {
             val clip = if (clipShape != null) OverlayClip(clipShape) else null
             if (clip != null) {
                 this@composed.sharedElement(
                     sharedContentState = rememberSharedContentState(key = key),
                     animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = boundsTransform,
+                    boundsTransform = resolvedTransform,
                     clipInOverlayDuringTransition = clip,
-                    zIndexInOverlay = 2f
+                    zIndexInOverlay = zIndexInOverlay
                 )
             } else {
                 this@composed.sharedElement(
                     sharedContentState = rememberSharedContentState(key = key),
                     animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = boundsTransform,
-                    zIndexInOverlay = 2f
+                    boundsTransform = resolvedTransform,
+                    zIndexInOverlay = zIndexInOverlay
                 )
             }
         }
@@ -113,49 +166,160 @@ fun Modifier.maybeSharedBounds(
     key: Any,
     boundsTransform: BoundsTransform = AppleSpringBoundsTransform,
     clipShape: Shape? = null,
+    zIndexInOverlay: Float = 1f,
+    resizeMode: SharedTransitionScope.ResizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+    enter: EnterTransition = fadeIn(
+        animationSpec = tween(
+            durationMillis = 190,
+            easing = FastOutSlowInEasing
+        )
+    ),
+    exit: ExitTransition = fadeOut(
+        animationSpec = tween(
+            durationMillis = 140,
+            easing = LinearEasing
+        )
+    ),
     enabled: Boolean = true
 ): Modifier = composed {
-    val allowShared = com.hanan_bhatti.cobalt.ui.components.common.LocalPerformanceProfile.current.allowSharedBounds
-    if (enabled && allowShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val profile = LocalPerformanceProfile.current
+    if (enabled && profile.allowSharedBounds && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        val resolvedTransform = if (profile.motionTier == MotionTier.BALANCED) BalancedBoundsTransform else boundsTransform
         with(sharedTransitionScope) {
             val clip = if (clipShape != null) OverlayClip(clipShape) else null
-            val enterSpec = fadeIn(
-                animationSpec = tween(
-                    durationMillis = 200,
-                    delayMillis = 40,
-                    easing = FastOutSlowInEasing
-                )
-            )
-            val exitSpec = fadeOut(
-                animationSpec = tween(
-                    durationMillis = 110,
-                    easing = LinearEasing
-                )
-            )
             if (clip != null) {
                 this@composed.sharedBounds(
                     sharedContentState = rememberSharedContentState(key = key),
                     animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = boundsTransform,
+                    boundsTransform = resolvedTransform,
                     clipInOverlayDuringTransition = clip,
-                    enter = enterSpec,
-                    exit = exitSpec,
-                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                    zIndexInOverlay = 2f
+                    enter = enter,
+                    exit = exit,
+                    resizeMode = resizeMode,
+                    zIndexInOverlay = zIndexInOverlay
                 )
             } else {
                 this@composed.sharedBounds(
                     sharedContentState = rememberSharedContentState(key = key),
                     animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = boundsTransform,
-                    enter = enterSpec,
-                    exit = exitSpec,
-                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                    zIndexInOverlay = 2f
+                    boundsTransform = resolvedTransform,
+                    enter = enter,
+                    exit = exit,
+                    resizeMode = resizeMode,
+                    zIndexInOverlay = zIndexInOverlay
                 )
             }
         }
     } else {
         this
+    }
+}
+
+/**
+ * Shared visual eye-anchor modifier for images, posters, and backdrops.
+ * Uses [SharedTransitionScope.ResizeMode.scaleToBounds] with [ContentScale.Crop] so media
+ * glides between different card/detail aspect ratios without squishing or frame-by-frame reflow,
+ * while riding above the morphing card container ([zIndexInOverlay] = 2.5f > 1f).
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun Modifier.maybeSharedHeroAnchor(
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    key: Any,
+    clipShape: Shape = RectangleShape,
+    contentScale: ContentScale = ContentScale.Crop,
+    alignment: Alignment = Alignment.Center,
+    zIndexInOverlay: Float = 2.5f,
+    enabled: Boolean = true
+): Modifier = maybeSharedBounds(
+    sharedTransitionScope = sharedTransitionScope,
+    animatedVisibilityScope = animatedVisibilityScope,
+    key = key,
+    boundsTransform = HeroAnchorBoundsTransform,
+    clipShape = clipShape,
+    zIndexInOverlay = zIndexInOverlay,
+    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(contentScale, alignment),
+    enter = fadeIn(animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing)),
+    exit = fadeOut(animationSpec = tween(durationMillis = 130, easing = LinearEasing)),
+    enabled = enabled
+)
+
+/**
+ * Shared title eye-anchor modifier using width-matched graphical scaling so headlines scale
+ * fluidly between card typography and detail typography without line-wrap reflow jitter.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun Modifier.maybeSharedTitleAnchor(
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    key: Any,
+    zIndexInOverlay: Float = 2.2f,
+    enabled: Boolean = true
+): Modifier = maybeSharedBounds(
+    sharedTransitionScope = sharedTransitionScope,
+    animatedVisibilityScope = animatedVisibilityScope,
+    key = key,
+    boundsTransform = HeroAnchorBoundsTransform,
+    clipShape = RectangleShape,
+    zIndexInOverlay = zIndexInOverlay,
+    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
+    enter = fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)),
+    exit = fadeOut(animationSpec = tween(durationMillis = 120, easing = LinearEasing)),
+    enabled = enabled
+)
+
+/**
+ * Locks child measurement to its final lookahead size during an active shared bounds transition
+ * so body copy, chips, and sections inside an expanding card never reflow frame-by-frame.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun Modifier.maybeSkipToLookaheadSize(
+    sharedTransitionScope: SharedTransitionScope?,
+    enabled: Boolean = true
+): Modifier = composed {
+    val allowShared = LocalPerformanceProfile.current.allowSharedBounds
+    if (enabled && allowShared && sharedTransitionScope != null) {
+        with(sharedTransitionScope) {
+            this@composed.skipToLookaheadSize()
+        }
+    } else {
+        this
+    }
+}
+
+/**
+ * Keeps floating chrome (top action pills, bottom edit bar, scroll pill) in the
+ * [SharedTransitionScope] overlay strictly above the expanding card container and anchors
+ * ([zIndexInOverlay] = 4f), preventing mid-transition occlusion and end-of-animation popping.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun Modifier.maybeOverlayChrome(
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    enter: EnterTransition,
+    exit: ExitTransition,
+    zIndexInOverlay: Float = 4f,
+    enabled: Boolean = true
+): Modifier = composed {
+    val profile = LocalPerformanceProfile.current
+    if (!enabled || profile.motionTier == MotionTier.MINIMAL) return@composed this
+    val withOverlay = if (profile.allowSharedBounds && sharedTransitionScope != null) {
+        with(sharedTransitionScope) {
+            this@composed.renderInSharedTransitionScopeOverlay(
+                zIndexInOverlay = zIndexInOverlay
+            )
+        }
+    } else {
+        this@composed
+    }
+    if (animatedVisibilityScope != null) {
+        with(animatedVisibilityScope) {
+            withOverlay.animateEnterExit(
+                enter = enter,
+                exit = exit
+            )
+        }
+    } else {
+        withOverlay
     }
 }

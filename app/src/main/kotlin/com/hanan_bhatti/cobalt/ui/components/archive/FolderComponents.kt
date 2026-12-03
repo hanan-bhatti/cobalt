@@ -101,6 +101,8 @@ import com.hanan_bhatti.cobalt.ui.theme.CategoryMedia
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedBounds
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedTitleAnchor
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 
 // Preset Palette of aesthetic Pastel/Vibrant Colors
@@ -393,6 +395,8 @@ fun FolderBrowseItemRow(
         )
     }
 
+    val isDetailTransition = TransitionCoordinator.isDetailTransition()
+
     Box(modifier = modifier) {
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -406,7 +410,8 @@ fun FolderBrowseItemRow(
                     animatedVisibilityScope = animatedVisibilityScope,
                     key = "card_${item.id}",
                     clipShape = RoundedCornerShape(16.dp),
-                    enabled = TransitionCoordinator.isDetailTransition()
+                    zIndexInOverlay = 1f,
+                    enabled = isDetailTransition
                 )
                 .bounceClick(interactionSource)
                 .combinedClickable(
@@ -430,11 +435,22 @@ fun FolderBrowseItemRow(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
+                            val canAnchorMedia = item.type == SavedItemType.IMAGE ||
+                                item.type == SavedItemType.LINK ||
+                                item.type == SavedItemType.MEDIA
                             AsyncImage(
                                 model = displayImage,
                                 contentDescription = item.displayTitle(context),
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .maybeSharedHeroAnchor(
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        key = "media_${item.id}",
+                                        clipShape = RoundedCornerShape(12.dp),
+                                        enabled = isDetailTransition && canAnchorMedia
+                                    )
                             )
                             if (item.type == SavedItemType.VIDEO) {
                                 Box(
@@ -479,7 +495,13 @@ fun FolderBrowseItemRow(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.maybeSharedTitleAnchor(
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                key = "title_${item.id}",
+                                enabled = isDetailTransition
+                            )
                         )
                         if (!subtitleOverride.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
