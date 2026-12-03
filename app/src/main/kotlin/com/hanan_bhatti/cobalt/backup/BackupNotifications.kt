@@ -63,7 +63,7 @@ object BackupNotifications {
         val icon = when {
             progress.completed -> R.drawable.ic_backup_verified
             progress.restoreRun -> R.drawable.ic_backup_restore
-            progress.cloudTransfer -> R.drawable.ic_backup_cloud
+            progress.cloudTransfer -> R.drawable.ic_backup_device
             else -> R.drawable.ic_backup_device
         }
         val builder = NotificationCompat.Builder(context, CHANNEL)
