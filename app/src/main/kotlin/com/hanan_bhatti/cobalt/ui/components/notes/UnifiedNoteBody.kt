@@ -27,7 +27,9 @@ import com.hanan_bhatti.cobalt.ui.components.markdown.LazyMarkdownNote
 @Composable
 fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean, jump: Long,
     modifier: Modifier, header: @Composable () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
     searchQuery: String? = null, activeMatchByte: Long? = null,
+    isCode: Boolean = false,
     noteListState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onScrollAdapter: ((com.hanan_bhatti.cobalt.ui.components.common.ScrollAdapter) -> Unit)? = null) {
@@ -42,6 +44,7 @@ fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean,
         } else key(item.id, plain) {
             if (!plain) LazyMarkdownNote(item.id, hash,
                 item.byteLength, jump, Modifier.weight(1f).fillMaxWidth(), header = header,
+                footer = footer,
                 onBlockChange = { start, end, updated, adopt ->
                         try {
                             val drafts = SectionDraftStore(context)
@@ -67,6 +70,7 @@ fun UnifiedNoteBody(item: SavedItem, viewModel: CobaltViewModel, plain: Boolean,
                 contentPadding = contentPadding,
                 searchQuery = searchQuery,
                 activeMatchByte = activeMatchByte,
+                isCode = isCode,
                 onScrollAdapter = onScrollAdapter)
         }
     }

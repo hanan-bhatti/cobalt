@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.ensureActive
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -891,6 +892,69 @@ class CobaltRepository(
             Log.w("CobaltRepo", "Link metadata unavailable")
             LinkMetadata(null, null, null)
         }
+    }
+
+    fun observeDeletedItemIds(): Flow<Set<String>> =
+        savedItemDao.observeDeletedIds()
+            .map { it.toSet() }
+            .flowOn(Dispatchers.IO)
+
+    /**
+     * Finds all active items (both inline and file-backed notes) that reference [targetId] via
+     * `cobalt://item/<id>` mentions. Runs streaming search over large files off the main thread.
+     */
+    suspend fun findBacklinks(targetId: String): List<SavedItem> = withContext(Dispatchers.IO) {
+        if (targetId.isBlank()) return@withContext emptyList()
+        val needle = "${com.hanan_bhatti.cobalt.notes.CobaltMentionParser.URI_PREFIX}$targetId"
+        val results = LinkedHashMap<String, SavedItem>()
+        savedItemDao.findInlineBacklinkItems(needle).forEach { entity ->
+            if (entity.id != targetId) results[entity.id] = entity.toDomain()
+        }
+        val fileNoteIds = savedItemDao.activeFileNoteIds()
+        for (noteId in fileNoteIds) {
+            kotlin.coroutines.coroutineContext.ensureActive()
+            if (noteId == targetId || noteId in results) continue
+            val entity = savedItemDao.getItemById(noteId) ?: continue
+            val hash = entity.contentHash ?: continue
+            if (entity.bodyMissing || entity.isDeleted) continue
+            val matched = runCatching {
+                notePersistence.store.open(noteId, hash).use { input ->
+                    streamContainsAsciiNeedle(input, needle)
+                }
+            }.getOrDefault(false)
+            if (matched) {
+                results[noteId] = entity.toDomain()
+            }
+        }
+        results.values.sortedByDescending { it.updatedAt }
+    }
+
+    private suspend fun streamContainsAsciiNeedle(input: java.io.InputStream, needle: String): Boolean {
+        val needleBytes = needle.toByteArray(Charsets.UTF_8)
+        if (needleBytes.isEmpty()) return false
+        val buffer = ByteArray(16 * 1024)
+        var carry = ByteArray(0)
+        while (true) {
+            kotlin.coroutines.coroutineContext.ensureActive()
+            val read = input.read(buffer)
+            if (read < 0) break
+            val window = if (carry.isEmpty()) buffer.copyOf(read) else carry + buffer.copyOf(read)
+            if (indexOfBytes(window, needleBytes) >= 0) return true
+            val keep = (needleBytes.size - 1).coerceAtMost(window.size)
+            carry = if (keep > 0) window.copyOfRange(window.size - keep, window.size) else ByteArray(0)
+        }
+        return false
+    }
+
+    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int {
+        if (needle.size > haystack.size) return -1
+        outer@ for (i in 0..(haystack.size - needle.size)) {
+            for (j in needle.indices) {
+                if (haystack[i + j] != needle[j]) continue@outer
+            }
+            return i
+        }
+        return -1
     }
 
     suspend fun ensureMediaCached(item: SavedItem): SavedItem? = withContext(Dispatchers.IO) {

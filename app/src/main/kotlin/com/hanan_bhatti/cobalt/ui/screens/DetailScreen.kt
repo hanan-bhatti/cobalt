@@ -154,11 +154,13 @@ fun DetailScreen(
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    itemId: String? = null
+    itemId: String? = null,
+    onOpenItem: (String) -> Unit = { viewModel.openItemById(it) }
 ) {
     val context = LocalContext.current
     val activeItem by viewModel.activeDetailItem.collectAsState()
     val allItems by viewModel.allItems.collectAsState()
+    val trashedItemIds by viewModel.trashedItemIds.collectAsState()
     val item = remember(activeItem, allItems, itemId) {
         val active = activeItem
         val targetId = itemId?.takeIf { it.isNotBlank() } ?: active?.id
@@ -478,9 +480,31 @@ fun DetailScreen(
         label = "detailScrollBottomHideY"
     )
 
+    val backlinks by produceState<List<SavedItem>>(emptyList(), item.id, allItems) {
+        value = viewModel.findBacklinks(item.id)
+    }
+    val itemsById = remember(allItems) { allItems.associateBy { it.id } }
+    var embedFullscreenGallery by remember(item.id) {
+        mutableStateOf<Pair<List<com.hanan_bhatti.cobalt.data.model.ImageAttachment>, Int>?>(null)
+    }
+    val detailMentionHost = remember(itemsById, trashedItemIds, onOpenItem) {
+        com.hanan_bhatti.cobalt.ui.components.markdown.CobaltMentionHost(
+            itemsById = itemsById,
+            trashedIds = trashedItemIds,
+            horizontalBleedDp = 24.dp,
+            onOpenItem = onOpenItem,
+            onOpenImages = { attachments, startIdx, _, _ ->
+                embedFullscreenGallery = attachments to startIdx
+            }
+        )
+    }
+
     Box(
         modifier = modifier.fillMaxSize()
     ) {
+        CompositionLocalProvider(
+            com.hanan_bhatti.cobalt.ui.components.markdown.LocalCobaltMentionHost provides detailMentionHost
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -506,8 +530,17 @@ fun DetailScreen(
                         .padding(horizontal = 24.dp),
                     contentPadding = PaddingValues(top = detailTopPillClearance, bottom = detailBottomBarHeight + 24.dp),
                     header = detailHeader,
+                    footer = if (backlinks.isNotEmpty()) {
+                        {
+                            com.hanan_bhatti.cobalt.ui.components.markdown.ReferencedInBacklinksSection(
+                                backlinks = backlinks,
+                                onOpenItem = onOpenItem
+                            )
+                        }
+                    } else null,
                     searchQuery = if (isSearchingNote) activeSearchQuery else null,
                     activeMatchByte = if (isSearchingNote) activeMatchOffset else null,
+                    isCode = item.type == SavedItemType.CODE,
                     noteListState = noteListState,
                     onScrollAdapter = { noteScrollAdapter = it }
                 )
@@ -862,6 +895,14 @@ fun DetailScreen(
                 )
             }
 
+            if (backlinks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                com.hanan_bhatti.cobalt.ui.components.markdown.ReferencedInBacklinksSection(
+                    backlinks = backlinks,
+                    onOpenItem = onOpenItem
+                )
+            }
+
             Spacer(modifier = Modifier.height(40.dp))
             
             if (showLeaveAppDialog) {
@@ -1190,6 +1231,20 @@ fun DetailScreen(
                     .zIndex(50f)
             )
         }
+
+        embedFullscreenGallery?.let { (embedPhotos, embedStartIndex) ->
+            FullscreenImageGalleryOverlay(
+                attachments = embedPhotos,
+                initialIndex = embedStartIndex,
+                originBounds = emptyMap(),
+                onActiveTransitionIndexChange = {},
+                onDismissFinished = { embedFullscreenGallery = null },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(52f)
+            )
+        }
+        } // CompositionLocalProvider
     }
 
     if (showDeleteConfirm) {

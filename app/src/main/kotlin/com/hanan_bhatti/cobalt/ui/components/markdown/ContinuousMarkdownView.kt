@@ -27,6 +27,32 @@ import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import kotlinx.coroutines.*
 
+internal fun CodeEditor.ensurePositionVisibleAboveObstruction(
+    line: Int,
+    column: Int,
+    noAnimation: Boolean,
+    bottomObstructionPx: Int
+) {
+    if (bottomObstructionPx <= 0 || layout == null) return
+    val yOffset = layout.getCharLayoutOffset(line, column)[0]
+    val currentScroller = scroller ?: return
+    val currFinalY = if (currentScroller.isFinished) offsetY else currentScroller.finalY
+    val safeBottom = height - bottomObstructionPx
+    if (safeBottom > 0 && yOffset > safeBottom + currFinalY) {
+        val targetY = (yOffset - safeBottom + rowHeight).toInt().coerceIn(0, scrollMaxY)
+        if (targetY > currFinalY) {
+            if (noAnimation) {
+                currentScroller.startScroll(offsetX, targetY, 0, 0, 0)
+                currentScroller.abortAnimation()
+            } else {
+                currentScroller.forceFinished(true)
+                currentScroller.startScroll(offsetX, offsetY, 0, targetY - offsetY)
+            }
+            invalidate()
+        }
+    }
+}
+
 /** One fixed-height native editing surface: one IME connection and selection for the whole note. */
 internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -42,7 +68,15 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
     var message: (String) -> Unit = {}
     var pasteProgress: (Float?) -> Unit = {}
     var onTool: (String) -> Unit = {}
+    var bottomObstructionPx: Int = 0
     private var preservingIme = false
+
+    override fun getScrollMaxY(): Int = super.getScrollMaxY() + bottomObstructionPx
+
+    override fun ensurePositionVisible(line: Int, column: Int, noAnimation: Boolean) {
+        super.ensurePositionVisible(line, column, noAnimation)
+        ensurePositionVisibleAboveObstruction(line, column, noAnimation, bottomObstructionPx)
+    }
     private fun setEditingAvailable(value: Boolean) {
         preservingIme = document != null && document?.frozen == false
         try { isEditable = value } finally { preservingIme = false }
@@ -214,6 +248,25 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
 
     private fun formatSelection(command: String) {
         if (command.startsWith("table:")) { editTable(command); return }
+        if (command.startsWith("insert_text:")) {
+            val insertion = command.removePrefix("insert_text:")
+            val known = document?.byteLength
+            if (known == null) { message(context.getString(R.string.editor_format_size_pending)); return }
+            val addBytes = NoteEditorWindows.utf8Bytes(insertion)
+            if (known + addBytes > (document?.permittedBytes ?: NoteSizePolicy.IMPORT_MAX_BYTES)) {
+                message(context.getString(R.string.editor_format_size_limit)); return
+            }
+            val from = cursor.left
+            val until = cursor.right
+            text.beginBatchEdit()
+            try {
+                text.replace(from, until, insertion)
+                val next = from + insertion.length
+                select(next, next)
+            } finally { text.endBatchEdit() }
+            requestFocus()
+            return
+        }
         val type = FormatType.entries.firstOrNull { it.name == command } ?: return
         val from = cursor.left
         val until = cursor.right

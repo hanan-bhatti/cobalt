@@ -106,7 +106,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                 if(database.customFolderDao().getAllFolders().none {it.name==folder.name})database.customFolderDao().insertBookmarkFolder(folder.copy(isSynced=false))
             }
         }
-        var restored=0;var skipped=0;val mapping=LinkedHashMap<String,String>()
+        var restored=0;var skipped=0;val mapping=LinkedHashMap<String,String>();val restoredNoteIds=ArrayList<String>()
         phase("Restoring items")
         progress(0, records.size)
         for(record in records) {
@@ -223,7 +223,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                             }
                             sql.execSQL("INSERT INTO backup_restore_map(source,destination) VALUES(?,?)",arrayOf(source,id))
                         }
-                        if(note){persistence.store.committed(id,item.contentHash!!);NoteHistoryPersistence.publish(database,id)}
+                        if(note){persistence.store.committed(id,item.contentHash!!);NoteHistoryPersistence.publish(database,id);restoredNoteIds.add(id)}
                     }
                 }
                 restored++
@@ -233,6 +233,21 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                 throw failure
             }
             progress(restored+skipped,records.size)
+        }
+        val remappedIds = mapping.filter { (oldId, newId) -> oldId != newId }
+        if (restoredNoteIds.isNotEmpty() && remappedIds.isNotEmpty()) {
+            val persistence = NotePersistence(context, database, noteStore)
+            for (noteId in restoredNoteIds) {
+                currentCoroutineContext().ensureActive()
+                val entity = database.savedItemDao().getItemById(noteId) ?: continue
+                val hash = entity.contentHash ?: continue
+                if (entity.isDeleted || entity.byteLength > NoteSizePolicy.IMPORT_MAX_BYTES) continue
+                val body = persistence.store.open(noteId, hash).use { it.readBytes().toString(Charsets.UTF_8) }
+                val remapped = CobaltMentionParser.remapMentionIds(body, remappedIds)
+                if (remapped != body) {
+                    persistence.saveStream(entity.toDomainModel(), java.io.ByteArrayInputStream(remapped.toByteArray(Charsets.UTF_8)))
+                }
+            }
         }
         if(preferences) {
             phase("Restoring preferences")

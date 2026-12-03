@@ -55,8 +55,14 @@ import androidx.compose.ui.unit.sp
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.util.AudioWaveformExtractor
 import kotlinx.coroutines.delay
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun AudioPlayer(
@@ -68,7 +74,10 @@ fun AudioPlayer(
     shadowElevation: androidx.compose.ui.unit.Dp = 1.dp,
     onRetryTranscript: (() -> Unit)? = null,
     onReRecord: (() -> Unit)? = null,
-    isOcrLoading: Boolean = false
+    isOcrLoading: Boolean = false,
+    hazeState: HazeState? = null,
+    useBlur: Boolean = false,
+    chipsAbove: Boolean = false
 ) {
     if (isUnavailable || audioUri.isBlank()) {
         UnavailableMediaPlaceholder(modifier = modifier)
@@ -157,17 +166,145 @@ fun AudioPlayer(
     val posStr = "${pos / 60}:${if (pos % 60 < 10) "0" else ""}${pos % 60}"
     val durStr = "${dur / 60}:${if (dur % 60 < 10) "0" else ""}${dur % 60}"
 
+    val blurSettings = LocalCobaltBlurSettings.current
+    val blurActive = useBlur && hazeState != null && rememberCobaltBlurEnabled(blurSettings)
+    val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+
+    val actionChipsRow: @Composable () -> Unit = {
+        if (onRetryTranscript != null || onReRecord != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val pillShape = CircleShape
+                Surface(
+                    shape = pillShape,
+                    color = if (blurActive) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(
+                        0.5.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    ),
+                    shadowElevation = if (blurActive) 0.dp else 1.dp,
+                    modifier = Modifier.then(
+                        if (blurActive) {
+                            Modifier.cobaltBlurSurface(
+                                hazeState = hazeState,
+                                shape = pillShape,
+                                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                surfaceColor = blurSurfaceColor,
+                                settings = blurSettings,
+                                enabled = true,
+                                tintAlphaOverride = 0.78f
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (onRetryTranscript != null) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .pointerInput(isOcrLoading, onRetryTranscript) {
+                                        detectTapGestures {
+                                            if (!isOcrLoading) onRetryTranscript()
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .bounceClick(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                if (isOcrLoading) {
+                                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                                    LoadingIndicator(modifier = Modifier.size(14.dp), color = accentColor)
+                                    Text(
+                                        stringResource(R.string.audio_player_component_transcribing),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = accentColor
+                                    )
+                                } else {
+                                    Icon(painterResource(R.drawable.ic_custom_sync), null, tint = accentColor, modifier = Modifier.size(13.dp))
+                                    Text(
+                                        stringResource(R.string.audio_player_component_retry_transcript),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = accentColor
+                                    )
+                                }
+                            }
+                        }
+                        if (onRetryTranscript != null && onReRecord != null) {
+                            Box(
+                                modifier = Modifier
+                                    .width(0.75.dp)
+                                    .height(14.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            )
+                        }
+                        if (onReRecord != null) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .pointerInput(onReRecord) {
+                                        detectTapGestures { onReRecord() }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .bounceClick(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(painterResource(R.drawable.ic_custom_voice), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(13.dp))
+                                Text(
+                                    stringResource(R.string.audio_player_component_re_record),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (chipsAbove) {
+            actionChipsRow()
+        }
+
         // Pill Capsule Player
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (blurActive) {
+                        Modifier.cobaltBlurSurface(
+                            hazeState = hazeState,
+                            shape = CircleShape,
+                            role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                            surfaceColor = blurSurfaceColor,
+                            settings = blurSettings,
+                            enabled = true
+                        )
+                    } else {
+                        Modifier
+                    }
+                ),
             shape = CircleShape,
-            color = containerColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            shadowElevation = shadowElevation
+            color = if (blurActive) Color.Transparent else containerColor,
+            border = BorderStroke(
+                if (blurActive) 0.5.dp else 1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            ),
+            shadowElevation = if (blurActive) 0.dp else shadowElevation
         ) {
             Row(
                 modifier = Modifier
@@ -216,7 +353,7 @@ fun AudioPlayer(
 
                 // Waveform Scrubber
                 val waveformProgress = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-                val inactiveWaveformColor = accentColor.copy(alpha = 0.22f)
+                val inactiveWaveformColor = accentColor.copy(alpha = if (blurActive) 0.36f else 0.24f)
                 Canvas(
                     modifier = Modifier
                         .weight(1f)
@@ -327,60 +464,8 @@ fun AudioPlayer(
             }
         }
 
-        // Action chips row (Re-record / Retry Transcript)
-        if (onRetryTranscript != null || onReRecord != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (onRetryTranscript != null) {
-                    Surface(
-                        onClick = onRetryTranscript,
-                        enabled = !isOcrLoading,
-                        shape = RoundedCornerShape(10.dp),
-                        color = accentColor.copy(alpha = 0.10f),
-                        border = BorderStroke(0.75.dp, accentColor.copy(alpha = 0.25f)),
-                        modifier = Modifier.bounceClick()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (isOcrLoading) {
-                                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                                LoadingIndicator(modifier = Modifier.size(16.dp), color = accentColor)
-                                Text(stringResource(R.string.audio_player_component_transcribing), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
-                            } else {
-                                Icon(painterResource(R.drawable.ic_custom_sync), null, tint = accentColor, modifier = Modifier.size(12.dp))
-                                Text(stringResource(R.string.audio_player_component_retry_transcript), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = accentColor)
-                            }
-                        }
-                    }
-                    if (onReRecord != null) Spacer(modifier = Modifier.width(8.dp))
-                }
-                if (onReRecord != null) {
-                    Surface(
-                        onClick = onReRecord,
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.10f),
-                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
-                        modifier = Modifier.bounceClick()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(painterResource(R.drawable.ic_custom_voice), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
-                            Text(stringResource(R.string.audio_player_component_re_record), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
-            }
+        if (!chipsAbove) {
+            actionChipsRow()
         }
     }
 }

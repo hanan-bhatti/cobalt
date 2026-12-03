@@ -58,15 +58,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.core.*
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
 import com.hanan_bhatti.cobalt.ui.components.common.LocalPerformanceProfile
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun AudioRecorder(
     onRecordComplete: (File) -> Unit,
     modifier: Modifier = Modifier,
-    accentColor: Color = MaterialTheme.colorScheme.primary
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    hazeState: HazeState? = null,
+    useBlur: Boolean = false
 ) {
     var isRecording by remember { mutableStateOf(false) }
     var mediaRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -269,15 +277,34 @@ fun AudioRecorder(
         }
     }
 
+    val blurSettings = LocalCobaltBlurSettings.current
+    val blurActive = useBlur && hazeState != null && rememberCobaltBlurEnabled(blurSettings)
+    val surfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (blurActive) {
+                    Modifier.cobaltBlurSurface(
+                        hazeState = hazeState,
+                        shape = CircleShape,
+                        role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                        surfaceColor = surfaceColor,
+                        settings = blurSettings,
+                        enabled = true
+                    )
+                } else {
+                    Modifier
+                }
+            ),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = if (blurActive) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
-            if (isRecording) 1.5.dp else 1.dp,
+            if (isRecording) 1.5.dp else if (blurActive) 0.5.dp else 1.dp,
             if (isRecording) MaterialTheme.colorScheme.error.copy(alpha = pulseAlpha) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
         ),
-        shadowElevation = 1.dp
+        shadowElevation = if (blurActive) 0.dp else 1.dp
     ) {
         Row(
             modifier = Modifier

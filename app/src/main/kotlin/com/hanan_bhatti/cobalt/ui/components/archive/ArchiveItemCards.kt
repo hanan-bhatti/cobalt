@@ -1150,7 +1150,8 @@ private fun resolveCardDescription(item: SavedItem): String {
         SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO -> item.extractedText?.trim().orEmpty()
         else -> item.linkDescription?.trim() ?: item.content.trim()
     }
-    return ItemTitleResolver.getDisplaySafeDescription(rawDesc, item.type)
+    val readable = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.toReadablePlainText(rawDesc)
+    return ItemTitleResolver.getDisplaySafeDescription(readable, item.type)
 }
 
 private fun resolveEditorialExcerpt(item: SavedItem, displayTitle: String): String {

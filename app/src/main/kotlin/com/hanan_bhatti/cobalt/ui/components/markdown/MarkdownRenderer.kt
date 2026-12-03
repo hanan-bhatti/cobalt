@@ -42,7 +42,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.hanan_bhatti.cobalt.notes.CobaltMentionParser
 import com.hanan_bhatti.cobalt.notes.NoteSizePolicy
+import com.hanan_bhatti.cobalt.util.displayTitle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -255,6 +257,207 @@ internal fun parseSafeMarkdown(markdown: String): SafeMarkdownDocument {
     return SafeMarkdownDocument(document, links, count, links <= NoteSizePolicy.DECORATED_LINK_LIMIT)
 }
 
+private fun splitParagraphLines(paragraph: org.commonmark.node.Paragraph): List<List<Node>> {
+    val lines = ArrayList<MutableList<Node>>()
+    var current = ArrayList<Node>()
+    var n = paragraph.firstChild
+    while (n != null) {
+        if (n is SoftLineBreak || n is HardLineBreak) {
+            lines.add(current)
+            current = ArrayList()
+        } else {
+            current.add(n)
+        }
+        n = n.next
+    }
+    lines.add(current)
+    return lines
+}
+
+private fun extractStandaloneMentionFromLine(nodes: List<Node>): Pair<String, String>? {
+    val nonBlank = nodes.filterNot { it is org.commonmark.node.Text && it.literal.isBlank() }
+    val linkNode = when (nonBlank.size) {
+        1 -> nonBlank[0] as? Link
+        2 -> {
+            val first = nonBlank[0] as? org.commonmark.node.Text
+            val second = nonBlank[1] as? Link
+            if (first != null && first.literal.trim() == "@") second else null
+        }
+        else -> null
+    } ?: return null
+    val dest = linkNode.destination
+    if (!dest.startsWith(CobaltMentionParser.URI_PREFIX)) return null
+    val itemId = dest.removePrefix(CobaltMentionParser.URI_PREFIX).trim()
+    if (itemId.isEmpty()) return null
+    val title = extractPlainText(linkNode).trim()
+    return itemId to title
+}
+
+private fun AnnotatedString.Builder.AppendInlineNodeList(
+    nodes: List<Node>,
+    color: Color,
+    primaryColor: Color,
+    onLinkClick: ((String) -> Unit)?,
+    context: android.content.Context,
+    isDark: Boolean,
+    isTaskChecked: Boolean = false,
+    stripTaskPrefix: Boolean = false,
+    decorateLinks: Boolean = true,
+    typography: com.hanan_bhatti.cobalt.ui.theme.CobaltTypography? = null,
+    mentionHost: CobaltMentionHost? = null
+) {
+    var hasStripped = false
+    for (i in nodes.indices) {
+        val currentChild = nodes[i]
+        val nextSibling = nodes.getOrNull(i + 1)
+        when (currentChild) {
+            is org.commonmark.node.Text -> {
+                var literal = currentChild.literal
+                if (stripTaskPrefix && !hasStripped) {
+                    literal = literal.replaceFirst(Regex("""^\[[ xX]\]\s*"""), "")
+                    hasStripped = true
+                }
+                val nextLink = nextSibling as? Link
+                if (nextLink != null && nextLink.destination.startsWith(CobaltMentionParser.URI_PREFIX) && literal.endsWith("@")) {
+                    literal = literal.dropLast(1)
+                }
+                if (literal.isEmpty()) continue
+                if (!decorateLinks) {
+                    append(literal)
+                    continue
+                }
+                var lastIndex = 0
+                val matches = com.hanan_bhatti.cobalt.notes.MarkdownAutoLinks.find(literal)
+                val linkStyles = TextLinkStyles(
+                    style = SpanStyle(
+                        color = primaryColor,
+                        textDecoration = TextDecoration.Underline,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+                for (match in matches) {
+                    if (match.start > lastIndex) {
+                        append(literal.substring(lastIndex, match.start))
+                    }
+                    val url = match.destination
+                    val linkListener = LinkInteractionListener { annotation ->
+                        val clickedUrl = (annotation as? LinkAnnotation.Url)?.url ?: url
+                        if (onLinkClick != null) {
+                            onLinkClick(clickedUrl)
+                        } else {
+                            openMarkdownLink(context, clickedUrl, isDark)
+                        }
+                    }
+                    withLink(LinkAnnotation.Url(url = url, styles = linkStyles, linkInteractionListener = linkListener)) {
+                        append(match.label)
+                    }
+                    lastIndex = match.end
+                }
+                if (lastIndex < literal.length) {
+                    append(literal.substring(lastIndex))
+                }
+            }
+            is HardLineBreak, is SoftLineBreak -> append("\n")
+            is Strikethrough -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
+                AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography, mentionHost)
+            }
+            is StrongEmphasis -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography, mentionHost)
+            }
+            is Emphasis -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography, mentionHost)
+            }
+            is Code -> {
+                val codeFamily = typography?.codeFontFamily ?: FontFamily.Monospace
+                val codeSize = typography?.inlineCode?.fontSize ?: 13.sp
+                val codeStart = length
+                withStyle(SpanStyle(fontFamily = codeFamily, color = primaryColor, fontSize = codeSize)) {
+                    append(currentChild.literal)
+                }
+                addStringAnnotation(INLINE_CODE_TAG, "code", codeStart, length)
+            }
+            is Link -> {
+                val destination = currentChild.destination
+                if (destination.startsWith(CobaltMentionParser.URI_PREFIX)) {
+                    val itemId = destination.removePrefix(CobaltMentionParser.URI_PREFIX).trim()
+                    val fallbackTitle = extractPlainText(currentChild).ifBlank { "Untitled" }
+                    val resolved = mentionHost?.resolve(itemId, fallbackTitle)
+                    val displayLabel = when (resolved) {
+                        is CobaltMentionTargetState.Active -> "@${resolved.item.displayTitle(context)}"
+                        is CobaltMentionTargetState.InTrash -> "@${resolved.fallbackTitle} (${context.getString(R.string.mention_status_in_trash)})"
+                        is CobaltMentionTargetState.Unavailable -> "@${resolved.fallbackTitle} (${context.getString(R.string.mention_status_unavailable)})"
+                        null -> "@$fallbackTitle"
+                    }
+                    val isMuted = resolved is CobaltMentionTargetState.InTrash || resolved is CobaltMentionTargetState.Unavailable
+                    val pillStyle = TextLinkStyles(
+                        style = if (isMuted) {
+                            SpanStyle(color = color.copy(alpha = 0.55f), background = color.copy(alpha = 0.08f), fontWeight = FontWeight.Medium)
+                        } else {
+                            SpanStyle(color = primaryColor, background = primaryColor.copy(alpha = 0.14f), fontWeight = FontWeight.SemiBold)
+                        }
+                    )
+                    val linkListener = LinkInteractionListener { annotation ->
+                        val clickedUrl = (annotation as? LinkAnnotation.Url)?.url ?: destination
+                        if (onLinkClick != null) onLinkClick(clickedUrl)
+                        else if (mentionHost != null) mentionHost.handleLinkNavigation(context, itemId, fallbackTitle)
+                        else openMarkdownLink(context, clickedUrl, isDark)
+                    }
+                    withLink(LinkAnnotation.Url(url = destination, styles = pillStyle, linkInteractionListener = linkListener)) {
+                        append(displayLabel)
+                    }
+                    continue
+                }
+                if (!decorateLinks) {
+                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, false, typography, mentionHost)
+                    continue
+                }
+                val linkStyles = TextLinkStyles(
+                    style = SpanStyle(color = primaryColor, textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold)
+                )
+                val linkListener = LinkInteractionListener { annotation ->
+                    val clickedUrl = (annotation as? LinkAnnotation.Url)?.url ?: destination
+                    if (onLinkClick != null) onLinkClick(clickedUrl) else openMarkdownLink(context, clickedUrl, isDark)
+                }
+                withLink(LinkAnnotation.Url(url = destination, styles = linkStyles, linkInteractionListener = linkListener)) {
+                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography, mentionHost)
+                }
+            }
+            else -> AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography, mentionHost)
+        }
+    }
+}
+
+@Composable
+private fun RenderInlineParagraphSegment(
+    annotatedString: AnnotatedString,
+    color: Color,
+    primaryColor: Color,
+    maxLines: Int,
+    isTaskChecked: Boolean,
+    isInBlockQuote: Boolean,
+    typo: com.hanan_bhatti.cobalt.ui.theme.CobaltTypography
+) {
+    if (annotatedString.text.isBlank()) return
+    val isRtl = isRtlText(annotatedString.text)
+    val blockDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val finalString = annotatedString.withSearchHighlight(LocalSearchHighlight.current, primaryColor)
+    CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
+        MarkdownInlineText(
+            text = finalString,
+            color = if (isTaskChecked) color.copy(alpha = 0.55f) else color,
+            style = typo.body.copy(
+                fontStyle = if (isInBlockQuote) FontStyle.Italic else FontStyle.Normal,
+                textDirection = TextDirection.Content,
+                lineHeight = if (isInBlockQuote) (typo.body.fontSize.value * typo.lineHeightMultiplier * 1.05f).sp else typo.body.lineHeight,
+                textDecoration = if (isTaskChecked) TextDecoration.LineThrough else null
+            ),
+            textAlign = if (isRtl) TextAlign.Right else TextAlign.Left,
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = maxLines
+        )
+    }
+}
+
 @Composable
 private fun ColumnScope.RenderNode(
     node: Node,
@@ -272,6 +475,7 @@ private fun ColumnScope.RenderNode(
     isInBlockQuote: Boolean = false
 ) {
     val decorateLinks = LocalMarkdownLinkDecoration.current
+    val mentionHost = LocalCobaltMentionHost.current
     val typo = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current
     var child = node.firstChild
     var bulletIndex = 1
@@ -281,31 +485,60 @@ private fun ColumnScope.RenderNode(
         val currentChild = child
         when (currentChild) {
             is org.commonmark.node.Paragraph -> {
-                val annotatedString = buildAnnotatedString {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography = typo)
-                }
-                val isRtl = isRtlText(annotatedString.text)
-                val blockDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                val finalString = annotatedString.withSearchHighlight(LocalSearchHighlight.current, primaryColor)
-                CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
-                    MarkdownInlineText(
-                        text = finalString,
-                        color = if (isTaskChecked) color.copy(alpha = 0.55f) else color,
-                        style = typo.body.copy(
-                            fontStyle = if (isInBlockQuote) FontStyle.Italic else FontStyle.Normal,
-                            textDirection = TextDirection.Content,
-                            lineHeight = if (isInBlockQuote) (typo.body.fontSize.value * typo.lineHeightMultiplier * 1.05f).sp else typo.body.lineHeight,
-                            textDecoration = if (isTaskChecked) TextDecoration.LineThrough else null
-                        ),
-                        textAlign = if (isRtl) TextAlign.Right else TextAlign.Left,
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = maxLines
-                    )
+                if (mentionHost != null && maxLines == Int.MAX_VALUE && !isInBlockQuote && !isTaskChecked) {
+                    val lines = splitParagraphLines(currentChild)
+                    val pendingInline = ArrayList<List<Node>>()
+                    fun flushPendingInline(): AnnotatedString? {
+                        if (pendingInline.isEmpty()) return null
+                        val built = buildAnnotatedString {
+                            pendingInline.forEachIndexed { idx, lineNodes ->
+                                if (idx > 0) append("\n")
+                                AppendInlineNodeList(
+                                    nodes = lineNodes,
+                                    color = color,
+                                    primaryColor = primaryColor,
+                                    onLinkClick = onLinkClick,
+                                    context = context,
+                                    isDark = isDark,
+                                    isTaskChecked = false,
+                                    stripTaskPrefix = idx == 0 && stripTaskPrefix,
+                                    decorateLinks = decorateLinks,
+                                    typography = typo,
+                                    mentionHost = mentionHost
+                                )
+                            }
+                        }
+                        pendingInline.clear()
+                        return built
+                    }
+                    for (line in lines) {
+                        val standalone = extractStandaloneMentionFromLine(line)
+                        if (standalone != null) {
+                            flushPendingInline()?.let {
+                                RenderInlineParagraphSegment(it, color, primaryColor, maxLines, false, false, typo)
+                            }
+                            MentionEmbedBlockCard(
+                                itemId = standalone.first,
+                                fallbackTitle = standalone.second,
+                                host = mentionHost
+                            )
+                        } else if (line.isNotEmpty()) {
+                            pendingInline.add(line)
+                        }
+                    }
+                    flushPendingInline()?.let {
+                        RenderInlineParagraphSegment(it, color, primaryColor, maxLines, false, false, typo)
+                    }
+                } else {
+                    val annotatedString = buildAnnotatedString {
+                        AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography = typo, mentionHost = mentionHost)
+                    }
+                    RenderInlineParagraphSegment(annotatedString, color, primaryColor, maxLines, isTaskChecked, isInBlockQuote, typo)
                 }
             }
             is Heading -> {
                 val annotatedString = buildAnnotatedString {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, decorateLinks = decorateLinks, typography = typo)
+                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, decorateLinks = decorateLinks, typography = typo, mentionHost = mentionHost)
                 }
                 val isRtl = isRtlText(annotatedString.text)
                 val blockDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -475,10 +708,18 @@ private fun ColumnScope.RenderNode(
                 }
             }
             is FencedCodeBlock -> {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { MarkdownCodeBlock(AnnotatedString(currentChild.literal.removeSuffix("\n")).withSearchHighlight(LocalSearchHighlight.current, primaryColor)) }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    val codeSource = currentChild.literal.removeSuffix("\n")
+                    val highlighted = remember(codeSource, isDark) { CodeHighlighter.highlight(codeSource, isDark) }
+                    MarkdownCodeBlock(highlighted.withSearchHighlight(LocalSearchHighlight.current, primaryColor))
+                }
             }
             is IndentedCodeBlock -> {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { MarkdownCodeBlock(AnnotatedString(currentChild.literal.removeSuffix("\n")).withSearchHighlight(LocalSearchHighlight.current, primaryColor)) }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    val codeSource = currentChild.literal.removeSuffix("\n")
+                    val highlighted = remember(codeSource, isDark) { CodeHighlighter.highlight(codeSource, isDark) }
+                    MarkdownCodeBlock(highlighted.withSearchHighlight(LocalSearchHighlight.current, primaryColor))
+                }
             }
             is TableBlock -> {
                 MarkdownTable(
@@ -691,6 +932,7 @@ private fun MarkdownTable(
                                         .padding(horizontal = 10.dp, vertical = 9.dp)
                                 ) {
                                     if (cellNode != null) {
+                                        val cellMentionHost = LocalCobaltMentionHost.current
                                         val cellText = buildAnnotatedString {
                                             AppendInlineNodes(
                                                 node = cellNode,
@@ -700,7 +942,8 @@ private fun MarkdownTable(
                                                 context = context,
                                                 isDark = isDark,
                                                 decorateLinks = decorateLinks,
-                                                typography = typo
+                                                typography = typo,
+                                                mentionHost = cellMentionHost
                                             )
                                         }
                                         val finalCellText = cellText.withSearchHighlight(LocalSearchHighlight.current, primaryColor)
@@ -753,117 +996,27 @@ private fun AnnotatedString.Builder.AppendInlineNodes(
     isTaskChecked: Boolean = false,
     stripTaskPrefix: Boolean = false,
     decorateLinks: Boolean = true,
-    typography: com.hanan_bhatti.cobalt.ui.theme.CobaltTypography? = null
+    typography: com.hanan_bhatti.cobalt.ui.theme.CobaltTypography? = null,
+    mentionHost: CobaltMentionHost? = null
 ) {
-    var child = node.firstChild
-    var hasStripped = false
-    while (child != null) {
-        val currentChild = child
-        when (currentChild) {
-            is org.commonmark.node.Text -> {
-                var literal = currentChild.literal
-                if (stripTaskPrefix && !hasStripped) {
-                    literal = literal.replaceFirst(Regex("""^\[[ xX]\]\s*"""), "")
-                    hasStripped = true
-                }
-                if (!decorateLinks) { append(literal); child = currentChild.next; continue }
-                var lastIndex = 0
-                val matches = com.hanan_bhatti.cobalt.notes.MarkdownAutoLinks.find(literal)
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = primaryColor,
-                        textDecoration = TextDecoration.Underline,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-                for (match in matches) {
-                    if (match.start > lastIndex) {
-                        append(literal.substring(lastIndex, match.start))
-                    }
-                    val url = match.destination
-                    val linkListener = LinkInteractionListener { annotation ->
-                        val clickedUrl = (annotation as? LinkAnnotation.Url)?.url ?: url
-                        if (onLinkClick != null) {
-                            onLinkClick(clickedUrl)
-                        } else {
-                            openMarkdownLink(context, clickedUrl, isDark)
-                        }
-                    }
-                    withLink(LinkAnnotation.Url(url = url, styles = linkStyles, linkInteractionListener = linkListener)) {
-                        append(match.label)
-                    }
-                    lastIndex = match.end
-                }
-                if (lastIndex < literal.length) {
-                    append(literal.substring(lastIndex))
-                }
-            }
-            is Strikethrough -> {
-                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography)
-                }
-            }
-            is StrongEmphasis -> {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography)
-                }
-            }
-            is Emphasis -> {
-                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography)
-                }
-            }
-            is Code -> {
-                val codeFamily = typography?.codeFontFamily ?: FontFamily.Monospace
-                val codeSize = typography?.inlineCode?.fontSize ?: 13.sp
-                val codeStart = length
-                withStyle(
-                    SpanStyle(
-                        fontFamily = codeFamily,
-                        color = primaryColor,
-                        fontSize = codeSize
-                    )
-                ) {
-                    append(currentChild.literal)
-                }
-                addStringAnnotation(INLINE_CODE_TAG, "code", codeStart, length)
-            }
-            is Link -> {
-                if (!decorateLinks) {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, false, typography)
-                    child = currentChild.next
-                    continue
-                }
-                val destination = currentChild.destination
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = primaryColor,
-                        textDecoration = TextDecoration.Underline,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-                val linkListener = LinkInteractionListener { annotation ->
-                    val clickedUrl = (annotation as? LinkAnnotation.Url)?.url ?: destination
-                    if (onLinkClick != null) {
-                        onLinkClick(clickedUrl)
-                    } else {
-                        openMarkdownLink(context, clickedUrl, isDark)
-                    }
-                }
-                withLink(LinkAnnotation.Url(url = destination, styles = linkStyles, linkInteractionListener = linkListener)) {
-                    AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography)
-                }
-            }
-            is HardLineBreak -> {
-                append("\n")
-            }
-            is SoftLineBreak -> {
-                append("\n") // Use clean single line break instead of double space
-            }
-            else -> {
-                AppendInlineNodes(currentChild, color, primaryColor, onLinkClick, context, isDark, isTaskChecked, stripTaskPrefix, decorateLinks, typography)
-            }
-        }
-        child = currentChild.next
+    val children = ArrayList<Node>()
+    var c = node.firstChild
+    while (c != null) {
+        children.add(c)
+        c = c.next
     }
+    if (children.isEmpty()) return
+    AppendInlineNodeList(
+        nodes = children,
+        color = color,
+        primaryColor = primaryColor,
+        onLinkClick = onLinkClick,
+        context = context,
+        isDark = isDark,
+        isTaskChecked = isTaskChecked,
+        stripTaskPrefix = stripTaskPrefix,
+        decorateLinks = decorateLinks,
+        typography = typography,
+        mentionHost = mentionHost
+    )
 }

@@ -47,7 +47,7 @@ internal class ViewportMarkdownSpans(private val content: Content) : Spans {
                 val token = match.value
                 val color = when {
                     token.startsWith('`') -> EditorColorScheme.LITERAL
-                    token.startsWith('[') || token.startsWith("http") -> {
+                    token.startsWith('@') || token.startsWith('[') || token.startsWith("http") -> {
                         if (++links > NoteSizePolicy.DECORATED_LINK_LIMIT) continue
                         EditorColorScheme.KEYWORD
                     }
@@ -82,6 +82,6 @@ internal class ViewportMarkdownSpans(private val content: Content) : Spans {
         override fun getSpansOnLine(line: Int): List<Span> = spans(line)
     }
     companion object {
-        private val TOKENS = Regex("""`[^`\r\n]+`|\*\*[^*\r\n]+\*\*|_[^_\r\n]+_|~~[^~\r\n]+~~|\[[^\]\r\n]+\]\([^\s)]+\)|https?://[^\s]+""")
+        private val TOKENS = Regex("""`[^`\r\n]+`|\*\*[^*\r\n]+\*\*|_[^_\r\n]+_|~~[^~\r\n]+~~|@?\[[^\]\r\n]+\]\([^\s)]+\)|https?://[^\s]+""")
     }
 }

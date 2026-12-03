@@ -33,6 +33,7 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
     listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp), body: NoteBodyMetadata? = null,
     searchQuery: String? = null, activeMatchByte: Long? = null,
+    isCode: Boolean = false,
     onScrollAdapter: ((com.hanan_bhatti.cobalt.ui.components.common.ScrollAdapter) -> Unit)? = null) {
     val fontScale = LocalDensity.current.fontScale
     val typo = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current
@@ -102,16 +103,48 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
                         blockStart = index.toLong() * chunkBytes
                     ) else null
                     val primary = MaterialTheme.colorScheme.primary
-                    val displayText = if (highlight != null) {
-                        AnnotatedString(text).withSearchHighlight(highlight, primary)
-                    } else {
-                        AnnotatedString(text)
+                    val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
+                    val baseText = remember(text, isCode, isDark) {
+                        if (isCode) {
+                            com.hanan_bhatti.cobalt.ui.components.markdown.CodeHighlighter.highlight(text, isDark)
+                        } else {
+                            AnnotatedString(text)
+                        }
                     }
-                    Text(
-                        text = displayText,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = typo.body.copy(lineHeight = (typo.body.fontSize.value * typo.lineHeightMultiplier).sp)
-                    )
+                    val displayText = if (highlight != null) {
+                        baseText.withSearchHighlight(highlight, primary)
+                    } else {
+                        baseText
+                    }
+                    val baseStyle = if (isCode) typo.codeBlock else typo.body
+                    val bodyContent: @Composable () -> Unit = {
+                        Text(
+                            text = displayText,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = baseStyle.copy(
+                                lineHeight = (baseStyle.fontSize.value * typo.lineHeightMultiplier).sp,
+                                textDirection = if (isCode) androidx.compose.ui.text.style.TextDirection.Ltr else baseStyle.textDirection
+                            ),
+                            color = if (isCode) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    if (isCode) {
+                        androidx.compose.material3.Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(modifier = Modifier.padding(14.dp)) {
+                                bodyContent()
+                            }
+                        }
+                    } else {
+                        bodyContent()
+                    }
                 }
             }
         }

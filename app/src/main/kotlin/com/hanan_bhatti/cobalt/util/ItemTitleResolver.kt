@@ -251,9 +251,11 @@ object ItemTitleResolver {
         linkTitle: String? = null,
         fallbacks: TitleFallbacks = TitleFallbacks()
     ): String {
-        val trimmed = rawTitle?.trim().orEmpty()
-        if (trimmed.isNotBlank() && !isInternalPathOrGeneratedName(trimmed)) {
-            return trimmed
+        val cleaned = com.hanan_bhatti.cobalt.notes.CobaltMentionParser
+            .toReadablePlainText(rawTitle.orEmpty())
+            .trim()
+        if (cleaned.isNotBlank() && !isInternalPathOrGeneratedName(cleaned)) {
+            return cleaned
         }
         if (type == SavedItemType.LINK && !linkTitle.isNullOrBlank() && !isInternalPathOrGeneratedName(linkTitle)) {
             return linkTitle.trim()

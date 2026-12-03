@@ -306,6 +306,66 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         .onEach { _hasLoadedFromDb.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedItems ?: emptyList())
 
+    val trashedItemIds: StateFlow<Set<String>> = repository.observeDeletedItemIds()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptySet())
+
+    suspend fun findBacklinks(targetId: String): List<SavedItem> = repository.findBacklinks(targetId)
+
+    /**
+     * Stages 1..N picked photos as an archive IMAGE item so it can be inserted immediately as a
+     * mention/embed inside an active note without leaving the editor.
+     */
+    suspend fun createMentionableGalleryItem(
+        uris: List<Uri>,
+        folders: List<String> = emptyList()
+    ): SavedItem? {
+        val distinct = uris.distinct()
+        if (distinct.isEmpty()) return null
+        return try {
+            val fallbacks = context.loadTitleFallbacks()
+            var firstDisplayName: String? = null
+            val attachments = ArrayList<ImageAttachment>(distinct.size)
+            withContext(Dispatchers.IO) {
+                for (uri in distinct) {
+                    val displayName = ItemTitleResolver.queryDisplayName(context, uri)
+                    if (firstDisplayName == null && !displayName.isNullOrBlank()) {
+                        firstDisplayName = displayName
+                    }
+                    val bytes = readUriBytes(uri)
+                    if (bytes != null) {
+                        val localPath = repository.saveToLocalCache("media_${UUID.randomUUID()}.jpg", bytes)
+                        attachments.add(ImageAttachment(path = localPath, description = ""))
+                    }
+                }
+            }
+            if (attachments.isEmpty()) return null
+            val cover = attachments.first().path
+            val baseNameNoExt = firstDisplayName?.substringBeforeLast('.')?.trim()
+            val readableDisplayName = firstDisplayName?.takeUnless { baseNameNoExt.isNullOrBlank() || baseNameNoExt.all(Char::isDigit) }
+            val rawItem = SavedItem(
+                type = SavedItemType.IMAGE,
+                title = ItemTitleResolver.resolveItemTitle(
+                    userTitle = null,
+                    displayName = readableDisplayName,
+                    type = SavedItemType.IMAGE,
+                    isCameraCapture = readableDisplayName == null,
+                    fallbacks = fallbacks
+                ),
+                content = cover,
+                thumbnailPath = cover,
+                imageAttachments = attachments,
+                folders = folders.distinct()
+            ).let { it.copy(sizeBytes = it.calculateSizeBytes()) }
+            repository.saveItem(rawItem, null)
+            repository.getItemForOpen(rawItem.id) ?: rawItem
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (e: Exception) {
+            Log.e("CobaltVM", "Error creating mentionable gallery item: ${e.message}")
+            null
+        }
+    }
+
     val screening = com.hanan_bhatti.cobalt.media.recommendation.ScreeningReadModel.get(context)
     val widgets = com.hanan_bhatti.cobalt.widget.WidgetInventory.get(context)
 
@@ -1004,7 +1064,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         val fresh = SavedItem(
             type = type,
             title = "",
-            content = if (type == SavedItemType.CODE) "// Code snippet" else "",
+            content = "",
             folders = initialFolders
         )
         _captureDraftStatus.value = CaptureDraftStatus()
@@ -2532,7 +2592,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         return SavedItem(
             type = type,
             title = "",
-            content = if (type == SavedItemType.CODE) "// Code snippet" else "",
+            content = "",
             folders = emptyList()
         )
     }
@@ -2661,12 +2721,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         fallbacks = fallbacks
                     )
                     val safeTitle = if (finalItem.title.isBlank() && (finalItem.type == SavedItemType.TEXT || finalItem.type == SavedItemType.CODE)) {
-                        val firstLine = finalItem.content.lineSequence()
-                            .map { it.trim() }
+                        val firstReadableLine = finalItem.content.lineSequence()
+                            .map { line ->
+                                com.hanan_bhatti.cobalt.notes.CobaltMentionParser
+                                    .toReadablePlainText(line.trim().removePrefix("#").trim())
+                                    .trim()
+                            }
                             .firstOrNull { it.isNotBlank() }
-                            ?.removePrefix("#")?.trim()
-                        if (!firstLine.isNullOrBlank() && !ItemTitleResolver.isInternalPathOrGeneratedName(firstLine)) {
-                            ItemTitleResolver.truncateSafely(firstLine, ItemTitleResolver.MAX_TITLE_LENGTH)
+                        if (!firstReadableLine.isNullOrBlank() && !ItemTitleResolver.isInternalPathOrGeneratedName(firstReadableLine)) {
+                            ItemTitleResolver.truncateSafely(firstReadableLine, ItemTitleResolver.MAX_TITLE_LENGTH)
                         } else {
                             resolvedTitle
                         }

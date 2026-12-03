@@ -1121,6 +1121,9 @@ class MainActivity : ComponentActivity() {
                                                 onEdit = { item ->
                                                     viewModel.startEditItem(item)
                                                 },
+                                                onOpenItem = { targetId ->
+                                                    navController.navigate("detail/$targetId")
+                                                },
                                                 hazeState = hazeState,
                                                 sharedTransitionScope = this@SharedTransitionLayout,
                                                 animatedVisibilityScope = this@composable

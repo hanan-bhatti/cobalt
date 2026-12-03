@@ -189,6 +189,7 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
 fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modifier: Modifier,
     onBlockChange: (suspend (Long, Long, String, suspend (String) -> Unit) -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     searchQuery: String? = null,
     activeMatchByte: Long? = null,
     state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
@@ -364,6 +365,10 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                 }
             }
             if (failure) item(key = "note_error") { Text(stringResource(R.string.lazy_markdown_note_this_note_could_not_be_rendered_use_plain_text_or_expor)) }
+            if (footer != null && session.finished) item(key = "note_footer") {
+                Spacer(Modifier.height(16.dp))
+                footer()
+            }
         }
     }
 }

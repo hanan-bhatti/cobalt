@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -309,7 +310,7 @@ private fun CompactTableAction(action: SelectionAction, enabled: Boolean) {
         state = rememberTooltipState()
     ) {
         Surface(onClick = action.run, enabled = enabled, shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(32.dp)) {
+            color = Color.Transparent, modifier = Modifier.size(32.dp)) {
             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Icon(painterResource(requireNotNull(action.icon)), stringResource(action.labelRes),
                     Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

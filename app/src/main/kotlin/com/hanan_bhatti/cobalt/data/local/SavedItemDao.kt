@@ -54,6 +54,15 @@ interface SavedItemDao {
     suspend fun isItemDeleted(id: String): Boolean?
     @Query("SELECT id FROM saved_items WHERE isDeleted = 1")
     suspend fun deletedIds(): List<String>
+
+    @Query("SELECT id FROM saved_items WHERE isDeleted = 1")
+    fun observeDeletedIds(): Flow<List<String>>
+
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE isDeleted = 0 AND bodyLocation != 'FILE' AND content LIKE '%' || :needle || '%' ORDER BY updatedAt DESC")
+    suspend fun findInlineBacklinkItems(needle: String): List<SavedItemEntity>
+
+    @Query("SELECT id FROM saved_items WHERE isDeleted = 0 AND bodyLocation = 'FILE' AND contentHash IS NOT NULL")
+    suspend fun activeFileNoteIds(): List<String>
     @Query("UPDATE saved_items SET isDeleted = :deleted, updatedAt = :now WHERE id = :id")
     suspend fun setDeleted(id: String, deleted: Boolean, now: Long): Int
     @Query("DELETE FROM saved_items WHERE id = :id")

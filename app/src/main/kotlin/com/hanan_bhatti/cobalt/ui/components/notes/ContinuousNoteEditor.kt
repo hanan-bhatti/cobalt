@@ -60,7 +60,9 @@ import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 @Composable
 internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier,
     header: @Composable () -> Unit, footer: @Composable () -> Unit, preview: Boolean = false,
-    localHazeState: HazeState? = null, bodyBottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
+    localHazeState: HazeState? = null, bodyBottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    toolbarBottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
+    editorBottomClearance: androidx.compose.ui.unit.Dp = toolbarBottomClearance) {
     val state by viewModel.fileEditorState.collectAsState()
     val activeItem by viewModel.activeCaptureItem.collectAsState()
     val selectionController = LocalCobaltSelectionController.current
@@ -118,6 +120,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                 } else if (preview && previewReady && state.generation != null) {
                     val ref = state.generation!!
                     LazyMarkdownNote(state.id!!, ref.hash, ref.bytes, 0, Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = editorBottomClearance),
                         onBlockChange = if (state.busy) null else { start, end, value, adopt ->
                             viewModel.replaceContinuousNoteRange(start, end, ref.hash, value)
                             val updated = viewModel.fileEditorState.first { !it.busy }
@@ -128,11 +131,13 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                         })
                 } else if (document.disk != null) {
                     val typo = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current
+                    val bottomObstructionPx = with(androidx.compose.ui.platform.LocalDensity.current) { editorBottomClearance.roundToPx() }
                     key(document) {
                         AndroidView(factory = { DiskMarkdownView(it).also { view -> diskNative = view } },
                             modifier = Modifier.fillMaxSize().testTag("capture_content_input"),
                             onRelease = { view -> view.dispose(); if (diskNative === view) diskNative = null },
                             update = { view ->
+                                view.bottomObstructionPx = bottomObstructionPx
                                 view.applyCobaltTypography(typo, activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE)
                                 view.markdownListsEnabled = activeItem?.type != com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
                                 view.message = { message = it }
@@ -149,12 +154,14 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                 } else {
                     val typo = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current
                     val isCode = activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
+                    val bottomObstructionPx = with(androidx.compose.ui.platform.LocalDensity.current) { editorBottomClearance.roundToPx() }
                     key(document) {
                         AndroidView(
                             factory = { context -> ContinuousMarkdownView(context).also { native = it } },
                             modifier = Modifier.fillMaxSize().testTag("capture_content_input"),
                             onRelease = { view -> view.dispose(); if (native === view) native = null },
                             update = { view ->
+                                view.bottomObstructionPx = bottomObstructionPx
                                 view.applyCobaltTypography(typo, isCode)
                                 view.markdownListsEnabled = !isCode
                                 view.message = { message = it }
@@ -181,8 +188,8 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(10f)
-                // Capture's Scaffold already reserves the keyboard and accessory bar.
                 .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(bottom = toolbarBottomClearance)
         ) {
             EditorFloatingSearchReplaceBar(
                 hazeState = editorHazeState,

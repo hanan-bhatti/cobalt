@@ -337,7 +337,7 @@ class CaptureDraftStore(context: Context,
                 val hasPatch = !record.isNull("patch")
                 val fileBacked = item.type != SavedItemType.LINK && (
                     diskToken != null || editToken != null || hasPatch ||
-                        item.bodyLocation == "FILE" || ref.bytes > NoteEditorWindows.MAX_CHARACTERS
+                        ref.bytes > NoteEditorWindows.MAX_CHARACTERS
                 )
                 if (fileBacked) {
                     val draftItem = mergedBase.copy(

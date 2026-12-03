@@ -1500,6 +1500,10 @@
     <string name="capture_add_more_images">Add more</string>
     <string name="capture_no_images_title">No images added yet</string>
     <string name="capture_no_images_subtitle">Tap Add image to pick one or more photos</string>
+    <string name="capture_add_video">Add video</string>
+    <string name="capture_change_video">Change video</string>
+    <string name="capture_no_video_title">No video added yet</string>
+    <string name="capture_no_video_subtitle">Tap Add video to pick a video</string>
     <string name="capture_image_description_label">Image description</string>
     <string name="capture_image_description_numbered">Image %1$d description</string>
     <string name="capture_image_description_placeholder">Add a caption or description for this image...</string>
@@ -1517,4 +1521,26 @@
     <string name="capture_next">Next</string>
     <string name="capture_done">Done</string>
     <string name="capture_tap_tile_hint">Tap a photo to add caption, hold &amp; drag to reorder</string>
+    <string name="mention_toolbar_action">Mention</string>
+    <string name="mention_picker_title">Mention item</string>
+    <string name="mention_picker_search_placeholder">Search notes, images, voice, links…</string>
+    <string name="mention_picker_new_photos">New Image / Photos</string>
+    <string name="mention_picker_new_photos_subtitle">Pick 1 or more photos to save &amp; embed here</string>
+    <string name="mention_picker_empty">No matching items found</string>
+    <string name="mention_picker_browse_all">Browse all</string>
+    <string name="mention_filter_all">All</string>
+    <string name="mention_filter_images">Images</string>
+    <string name="mention_filter_voice">Voice</string>
+    <string name="mention_filter_links">Links</string>
+    <string name="mention_filter_notes">Notes</string>
+    <string name="mention_filter_code">Code</string>
+    <string name="mention_filter_video">Video</string>
+    <string name="mention_filter_media">Media</string>
+    <string name="mention_status_in_trash">In Trash</string>
+    <string name="mention_status_unavailable">Item unavailable</string>
+    <string name="mention_toast_in_trash">This referenced item is in Trash</string>
+    <string name="mention_toast_unavailable">This referenced item is no longer available</string>
+    <string name="detail_backlinks_title">Referenced in</string>
+    <string name="mention_photos_count">%1$d photos</string>
+    <string name="mention_staging_photos">Adding photos…</string>
 </resources>

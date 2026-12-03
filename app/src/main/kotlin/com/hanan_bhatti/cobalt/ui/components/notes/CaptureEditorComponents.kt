@@ -179,7 +179,8 @@ fun CaptureMarkdownToolbar(
     onTogglePreview: () -> Unit,
     modifier: Modifier = Modifier,
     onNativeCommand: ((String) -> Unit)? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onMentionClick: (() -> Unit)? = null
 ) {
     val toolsScrollState = rememberScrollState()
 
@@ -219,7 +220,7 @@ fun CaptureMarkdownToolbar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Horizontal scrolling tools with left & right fading edge
@@ -240,7 +241,7 @@ fun CaptureMarkdownToolbar(
                         onClick = { onNativeCommand(command) },
                         enabled = enabled,
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = Color.Transparent,
                         modifier = Modifier
                             .size(32.dp)
                             .bounceClick()
@@ -273,7 +274,7 @@ fun CaptureMarkdownToolbar(
                         onClick = { onNativeCommand(command) },
                         enabled = enabled,
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = Color.Transparent,
                         modifier = Modifier
                             .size(32.dp)
                             .bounceClick()
@@ -311,7 +312,7 @@ fun CaptureMarkdownToolbar(
                     },
                     enabled = enabled,
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = Color.Transparent,
                     modifier = Modifier
                         .size(32.dp)
                         .bounceClick()
@@ -366,6 +367,30 @@ fun CaptureMarkdownToolbar(
 
             // Code & Links Group
             codeAndLinkActions.forEach { ToolbarActionItem(it) }
+            if (onMentionClick != null) {
+                Surface(
+                    onClick = onMentionClick,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .height(32.dp)
+                        .bounceClick()
+                        .testTag("markdown_action_mention")
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 9.dp)
+                    ) {
+                        Text(
+                            text = "@",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
             if (!isPreviewMode) com.hanan_bhatti.cobalt.ui.components.notes.CobaltTableToolbarActions(
                 textFieldValue, onApplyFormat, onNativeCommand, enabled)
         }
@@ -387,7 +412,7 @@ fun CaptureMarkdownToolbar(
             onClick = onTogglePreview,
             enabled = enabled,
             shape = RoundedCornerShape(8.dp),
-            color = if (isPreviewMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (isPreviewMode) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             border = BorderStroke(
                 0.5.dp,
                 if (isPreviewMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -624,42 +649,34 @@ internal fun CapturePasteButton(
     fabTestTag: String = "capture_paste_button"
 ) {
     val onAccent = if (accentColor.luminance() > 0.179f) Color.Black else Color.White
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = accentColor,
+        contentColor = onAccent,
+        shadowElevation = 4.dp,
+        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.18f)),
+        modifier = modifier
+            .height(48.dp)
+            .bounceClick()
+            .testTag(fabTestTag)
     ) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = accentColor,
-            contentColor = onAccent,
-            shadowElevation = 2.dp,
-            modifier = Modifier
-                .widthIn(max = 140.dp)
-                .clearAndSetSemantics { }
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-        FloatingActionButton(
-            onClick = onClick,
-            shape = CircleShape,
-            containerColor = accentColor,
-            contentColor = onAccent,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
-            modifier = Modifier
-                .size(52.dp)
-                .testTag(fabTestTag)
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
                 painter = painterResource(iconResId),
                 contentDescription = label,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 160.dp)
             )
         }
     }

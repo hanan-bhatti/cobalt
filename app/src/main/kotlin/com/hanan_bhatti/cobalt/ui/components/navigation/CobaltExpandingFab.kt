@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,7 +78,10 @@ import kotlin.math.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import com.hanan_bhatti.cobalt.R
+import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.util.displayTitle
+import kotlinx.coroutines.launch
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
 import com.hanan_bhatti.cobalt.ui.viewmodel.CobaltViewModel
 import dev.chrisbanes.haze.ExperimentalHazeApi
@@ -137,6 +141,8 @@ fun CobaltExpandingFab(
     }
 
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
+    val allItems by viewModel.allItems.collectAsState()
+    val trashedItemIds by viewModel.trashedItemIds.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
     val blurSettings by viewModel.blurSettings.collectAsState()
@@ -278,7 +284,12 @@ fun CobaltExpandingFab(
             }
         },
         useBlur = useBlur,
-        hazeState = hazeState
+        hazeState = hazeState,
+        mentionItems = allItems,
+        trashedIds = trashedItemIds,
+        onCreateMentionGallery = { uris ->
+            viewModel.createMentionableGalleryItem(uris)
+        }
     )
 }
 
@@ -428,6 +439,8 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
     }
 
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
+    val allItems by viewModel.allItems.collectAsState()
+    val trashedItemIds by viewModel.trashedItemIds.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
     val blurSettings by viewModel.blurSettings.collectAsState()
@@ -682,7 +695,12 @@ fun ClassicExpandingFab(viewModel: CobaltViewModel, hazeState: HazeState) {
             }
         },
         useBlur = useBlur,
-        hazeState = hazeState
+        hazeState = hazeState,
+        mentionItems = allItems,
+        trashedIds = trashedItemIds,
+        onCreateMentionGallery = { uris ->
+            viewModel.createMentionableGalleryItem(uris)
+        }
     )
 }
 
@@ -697,18 +715,25 @@ fun QuickNoteBottomSheet(
     onContentChange: (String) -> Unit,
     isSaving: Boolean,
     onSave: () -> Unit,
-    useBlur: Boolean,
-    hazeState: HazeState,
+    @Suppress("UNUSED_PARAMETER") useBlur: Boolean,
+    @Suppress("UNUSED_PARAMETER") hazeState: HazeState,
     savedDraftPreview: String? = null,
     draftError: String? = null,
     hasPendingDraft: Boolean = false,
     onRetryDraft: () -> Unit = {},
     onRestoreDraft: () -> Unit = {},
     onContinueInEditor: (() -> Unit)? = null,
-    onCancel: () -> Unit = onDismiss
+    onCancel: () -> Unit = onDismiss,
+    mentionItems: List<SavedItem> = emptyList(),
+    trashedIds: Set<String> = emptySet(),
+    onCreateMentionGallery: (suspend (List<android.net.Uri>) -> SavedItem?)? = null
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val titleFocusRequester = remember { FocusRequester() }
+    var didRequestInitialFocus by remember(isVisible) { mutableStateOf(false) }
 
     var contentValue by remember(isVisible) {
         mutableStateOf(TextFieldValue(text = captureContent, selection = TextRange(captureContent.length)))
@@ -722,20 +747,55 @@ fun QuickNoteBottomSheet(
     }
     fun submitContent(text: String) { locallyEdited = true; onContentChange(text) }
     var isPreviewMode by remember { mutableStateOf(false) }
+    var showMentionPicker by remember { mutableStateOf(false) }
+    var isCreatingPhotos by remember { mutableStateOf(false) }
 
-    val transitionState = remember { MutableTransitionState(isVisible) }
-    transitionState.targetState = isVisible
+    val activeMentionQuery = remember(contentValue, isPreviewMode, savedDraftPreview) {
+        if (!isPreviewMode && savedDraftPreview == null && contentValue.selection.collapsed) {
+            com.hanan_bhatti.cobalt.notes.CobaltMentionParser.extractActiveQueryAtCursor(
+                contentValue.text,
+                contentValue.selection.start
+            )
+        } else null
+    }
 
-    // Request title focus immediately when sheet becomes visible
-    LaunchedEffect(isVisible) {
-        if (isVisible) {
-            try {
-                titleFocusRequester.requestFocus()
-            } catch (_: Exception) {
-                // Ignore focus error
+    fun insertMentionToken(target: SavedItem, asStandaloneBlock: Boolean) {
+        val title = target.displayTitle(context)
+        val updated = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.applyMentionInsertion(
+            current = contentValue,
+            title = title,
+            itemId = target.id,
+            activeQuery = activeMentionQuery,
+            asStandaloneBlock = asStandaloneBlock
+        )
+        if (!com.hanan_bhatti.cobalt.notes.NoteEditorWindows.requiresWindow(updated.text)) {
+            contentValue = updated
+        }
+        submitContent(updated.text)
+    }
+
+    val quickNotePhotoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        val creator = onCreateMentionGallery
+        if (uris.isNotEmpty() && creator != null && !isCreatingPhotos) {
+            isCreatingPhotos = true
+            scope.launch {
+                try {
+                    val created = creator(uris)
+                    if (created != null) {
+                        insertMentionToken(created, asStandaloneBlock = true)
+                        showMentionPicker = false
+                    }
+                } finally {
+                    isCreatingPhotos = false
+                }
             }
         }
     }
+
+    val transitionState = remember { MutableTransitionState(isVisible) }
+    transitionState.targetState = isVisible
 
     if (transitionState.currentState || transitionState.targetState || !transitionState.isIdle) {
         CobaltBlurredSheetDialog(
@@ -743,12 +803,28 @@ fun QuickNoteBottomSheet(
                 onDismiss()
                 focusManager.clearFocus()
             },
-            hazeState = hazeState.takeIf { useBlur },
+            hazeState = null,
             visibilityState = transitionState
         ) {
+            LaunchedEffect(isVisible, isSaving) {
+                if (isVisible && !isSaving && !didRequestInitialFocus) {
+                    didRequestInitialFocus = true
+                    withFrameNanos { }
+                    try {
+                        titleFocusRequester.requestFocus()
+                        keyboardController?.show()
+                    } catch (_: Exception) {
+                        // Ignore focus error
+                    }
+                }
+            }
             CobaltSelectionMenuHost {
                 val imePadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
                     // Header: Action row (Cancel & Save)
                     Row(
                         modifier = Modifier
@@ -818,7 +894,6 @@ fun QuickNoteBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 240.dp)
-                            .background(MaterialTheme.colorScheme.surface)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp, vertical = 12.dp)
                     ) {
@@ -848,7 +923,7 @@ fun QuickNoteBottomSheet(
                                         Text(
                                             text = stringResource(R.string.global_expanding_fab_title),
                                             style = MaterialTheme.typography.headlineMedium.copy(
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -884,8 +959,11 @@ fun QuickNoteBottomSheet(
                             TextButton(onClick = onRetryDraft) { Text(stringResource(R.string.global_expanding_fab_retry_loading_draft)) }
                         }
                         if (savedDraftPreview != null) {
+                            val cleanDraftPreview = remember(savedDraftPreview) {
+                                com.hanan_bhatti.cobalt.notes.CobaltMentionParser.toReadablePlainText(savedDraftPreview)
+                            }
                             Text(if (locallyEdited) stringResource(R.string.fab_copy_pasted_saved) else stringResource(R.string.fab_copy_resume_hint))
-                            Text(savedDraftPreview, maxLines = 3)
+                            Text(cleanDraftPreview, maxLines = 3)
                             TextButton(onClick = onContinueInEditor ?: onRestoreDraft, enabled = !isSaving) {
                                 Text(if (locallyEdited) stringResource(R.string.fab_copy_continue_editing) else stringResource(R.string.fab_copy_resume))
                             }
@@ -899,7 +977,8 @@ fun QuickNoteBottomSheet(
                                 value = contentValue,
                                 enabled = !isSaving,
                                 onValueChange = { incoming ->
-                                    val updated = com.hanan_bhatti.cobalt.notes.MarkdownListEditing.adapt(contentValue, incoming)
+                                    val listUpdated = com.hanan_bhatti.cobalt.notes.MarkdownListEditing.adapt(contentValue, incoming)
+                                    val updated = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.adaptMentionDeletion(contentValue, listUpdated)
                                     if (!com.hanan_bhatti.cobalt.notes.NoteEditorWindows.requiresWindow(updated.text)) contentValue = updated
                                     submitContent(updated.text)
                                 },
@@ -915,7 +994,7 @@ fun QuickNoteBottomSheet(
                                         Text(
                                             text = stringResource(R.string.global_expanding_fab_start_typing_thoughts_in_markdown),
                                             style = fabBodyStyle.copy(
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                                             )
                                         )
                                     }
@@ -941,14 +1020,26 @@ fun QuickNoteBottomSheet(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                     )
                                 } else {
-                                    MarkdownText(
-                                        markdown = contentValue.text,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        onMarkdownChange = { updated ->
-                                            contentValue = TextFieldValue(text = updated, selection = TextRange(updated.length))
-                                            submitContent(updated)
-                                        }
-                                    )
+                                    val itemsById = remember(mentionItems) { mentionItems.associateBy { it.id } }
+                                    val quickMentionHost = remember(itemsById, trashedIds) {
+                                        com.hanan_bhatti.cobalt.ui.components.markdown.CobaltMentionHost(
+                                            itemsById = itemsById,
+                                            trashedIds = trashedIds,
+                                            horizontalBleedDp = 20.dp
+                                        )
+                                    }
+                                    CompositionLocalProvider(
+                                        com.hanan_bhatti.cobalt.ui.components.markdown.LocalCobaltMentionHost provides quickMentionHost
+                                    ) {
+                                        MarkdownText(
+                                            markdown = contentValue.text,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            onMarkdownChange = { updated ->
+                                                contentValue = TextFieldValue(text = updated, selection = TextRange(updated.length))
+                                                submitContent(updated)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -957,11 +1048,33 @@ fun QuickNoteBottomSheet(
                     // 4. Markdown Accessory Toolbar Pinned Above Keyboard
                     if (!isSaving && savedDraftPreview == null && (imePadding > 0.dp || isPreviewMode)) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
+                                com.hanan_bhatti.cobalt.ui.components.markdown.NoteMentionInlineAutocompleteBar(
+                                    visible = !isPreviewMode && activeMentionQuery != null,
+                                    query = activeMentionQuery?.query.orEmpty(),
+                                    items = mentionItems,
+                                    excludeItemId = null,
+                                    onSelectItem = { candidate ->
+                                        val startIdx = activeMentionQuery?.triggerIndex ?: contentValue.selection.min
+                                        insertMentionToken(
+                                            target = candidate,
+                                            asStandaloneBlock = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.isOwnLinePosition(
+                                                contentValue.text,
+                                                startIdx
+                                            ) || candidate.type == SavedItemType.IMAGE || candidate.type == SavedItemType.VIDEO || candidate.type == SavedItemType.AUDIO
+                                        )
+                                    },
+                                    onPickNewPhotos = {
+                                        quickNotePhotoPicker.launch(
+                                            androidx.activity.result.PickVisualMediaRequest(
+                                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                                            )
+                                        )
+                                    },
+                                    onBrowseAll = { showMentionPicker = true }
+                                )
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -975,6 +1088,7 @@ fun QuickNoteBottomSheet(
                                     },
                                     isPreviewMode = isPreviewMode,
                                     onTogglePreview = { isPreviewMode = !isPreviewMode },
+                                    onMentionClick = { showMentionPicker = true },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -983,5 +1097,25 @@ fun QuickNoteBottomSheet(
                 }
             }
         }
+
+        com.hanan_bhatti.cobalt.ui.components.markdown.NoteMentionPickerSheet(
+            visible = showMentionPicker,
+            items = mentionItems,
+            excludeItemId = null,
+            initialQuery = activeMentionQuery?.query.orEmpty(),
+            isCreatingPhotos = isCreatingPhotos,
+            onDismiss = { showMentionPicker = false },
+            onSelectItem = { chosen ->
+                insertMentionToken(target = chosen, asStandaloneBlock = true)
+                showMentionPicker = false
+            },
+            onPickNewPhotos = {
+                quickNotePhotoPicker.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                )
+            }
+        )
     }
 }

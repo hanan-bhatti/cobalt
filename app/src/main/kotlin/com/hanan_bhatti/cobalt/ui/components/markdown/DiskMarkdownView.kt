@@ -77,6 +77,15 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
     var message: (String) -> Unit = {}
     var progress: (Float?) -> Unit = {}
     var tool: (String) -> Unit = {}
+    var bottomObstructionPx: Int = 0
+
+    override fun getScrollMaxY(): Int = super.getScrollMaxY() + bottomObstructionPx
+
+    override fun ensurePositionVisible(line: Int, column: Int, noAnimation: Boolean) {
+        super.ensurePositionVisible(line, column, noAnimation)
+        ensurePositionVisibleAboveObstruction(line, column, noAnimation, bottomObstructionPx)
+    }
+
     private val freeze: (Boolean) -> Unit = { frozen ->
         setEditingAvailable(hostEditable && !frozen && !loading && !loadFailed && !blocked && !backpressure)
     }
@@ -505,6 +514,18 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         }
     }
     private fun formatGlobal(command: String) {
+        if (command.startsWith("insert_text:")) {
+            val insertion = command.removePrefix("insert_text:")
+            action {
+                val (from, to) = globalSelection()
+                session.execute { model ->
+                    val caret = from + insertion.length
+                    model.replace(from, to, insertion, DiskTextModel.Position(caret, caret))
+                }
+                restoreModelSelection(reload = true)
+            }
+            return
+        }
         if (command.startsWith("table:")) {
             action {
                 val position = globalSelection().first

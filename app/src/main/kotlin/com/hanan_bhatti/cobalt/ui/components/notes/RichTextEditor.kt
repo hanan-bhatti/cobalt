@@ -262,11 +262,13 @@ fun MarkdownAccessoryToolbar(
     onApplyFormat: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     isPreviewMode: Boolean = false,
-    onTogglePreview: (() -> Unit)? = null
+    onTogglePreview: (() -> Unit)? = null,
+    onMentionClick: (() -> Unit)? = null,
+    containerColor: Color = Color.Transparent
 ) {
     Row(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface)
+            .background(containerColor)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -276,7 +278,7 @@ fun MarkdownAccessoryToolbar(
             Surface(
                 onClick = onTogglePreview,
                 shape = RoundedCornerShape(10.dp),
-                color = if (isPreviewMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (isPreviewMode) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 modifier = Modifier
                     .height(34.dp)
@@ -293,6 +295,30 @@ fun MarkdownAccessoryToolbar(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (isPreviewMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        if (onMentionClick != null) {
+            Surface(
+                onClick = onMentionClick,
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+                modifier = Modifier
+                    .height(34.dp)
+                    .bounceClick()
+                    .testTag("markdown_action_mention")
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 10.dp)
+                ) {
+                    Text(
+                        text = "@",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -324,7 +350,7 @@ fun MarkdownAccessoryToolbar(
                         }
                     },
                     shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = Color.Transparent,
                     modifier = Modifier
                         .size(34.dp)
                         .bounceClick()

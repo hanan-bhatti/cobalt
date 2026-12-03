@@ -128,7 +128,15 @@ fun parseMarkdown(
     }
 }
 
-/** Edit mode is literal Markdown. Preview owns all presentation styling. */
-class MarkdownVisualTransformation(val primaryColor: Color = LinkBlue) : VisualTransformation {
-    override fun filter(text: AnnotatedString) = TransformedText(text, OffsetMapping.Identity)
+/** Edit mode is literal Markdown except Cobalt item mentions, which render as clean `@Title` chips. */
+class MarkdownVisualTransformation(
+    val primaryColor: Color = LinkBlue,
+    val chipBackground: Color = primaryColor.copy(alpha = 0.14f)
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString) =
+        com.hanan_bhatti.cobalt.notes.CobaltMentionParser.buildEditorVisualTransform(
+            original = text,
+            primaryColor = primaryColor,
+            chipBackground = chipBackground
+        )
 }

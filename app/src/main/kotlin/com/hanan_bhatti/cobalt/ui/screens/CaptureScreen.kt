@@ -143,11 +143,13 @@ import com.hanan_bhatti.cobalt.ui.theme.CategoryLink
 import com.hanan_bhatti.cobalt.ui.theme.CategoryMedia
 import com.hanan_bhatti.cobalt.ui.theme.CategoryText
 import com.hanan_bhatti.cobalt.ui.theme.CategoryVideo
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
 import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
-import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeEffect
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeSource
 import com.hanan_bhatti.cobalt.core.performance.DevicePerformance
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import com.hanan_bhatti.cobalt.ui.components.archive.LocalCaptureFolderEditing
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.LocalPerformanceProfile
@@ -167,6 +169,7 @@ import com.hanan_bhatti.cobalt.ui.components.media.CaptureMultiImageGridEditor
 import androidx.compose.ui.zIndex
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 import com.hanan_bhatti.cobalt.util.ClipboardUrlHelper
+import com.hanan_bhatti.cobalt.util.displayTitle
 
 private fun getCategoryMeta(type: SavedItemType): Pair<Int, Color> {
     return when (type) {
@@ -196,6 +199,7 @@ private fun TextCapturePage(
     clipboardUrl: String? = null,
     clipboardDomain: String = "",
     isKeyboardOpen: Boolean,
+    topPadding: androidx.compose.ui.unit.Dp = 0.dp,
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     rankedFolders: List<com.hanan_bhatti.cobalt.util.RankedFolder>? = null,
@@ -212,6 +216,11 @@ private fun TextCapturePage(
     val showPaste = clipboardRawText.isNotEmpty() && bodyEmpty && !isKeyboardOpen && !isPreviewMode && !bodyInputBusy && !captureSaving && !file.busy
     var footerHeight by remember { mutableIntStateOf(0) }
     val footerPadding = with(LocalDensity.current) { footerHeight.toDp() }
+    val imeBottomDp = with(LocalDensity.current) { WindowInsets.ime.getBottom(this).toDp() }
+    val toolbarBehindKeyboard = isKeyboardOpen && !showNewFolderCreator
+    val containerBottomPadding = if (toolbarBehindKeyboard) imeBottomDp else bottomPadding + 8.dp
+    val scrollBottomClearance = if (toolbarBehindKeyboard) (bottomPadding - imeBottomDp).coerceAtLeast(0.dp) + 8.dp else 0.dp
+    val editorBottomClearance = if (toolbarBehindKeyboard) scrollBottomClearance + 48.dp else 0.dp
 
     val noteHeader: @Composable () -> Unit = {
             // 1. Clean borderless Title input with 200-char limit validation
@@ -230,7 +239,9 @@ private fun TextCapturePage(
             if (!isPreviewMode) {
                     if (viewModel.noteInputBusy.collectAsState().value) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     com.hanan_bhatti.cobalt.ui.components.notes.CobaltSelectionFormattingScope(textContent, onTextContentChange) {
-                    val editorBodyStyle = if (item.type == SavedItemType.CODE) {
+                    val isCodeItem = item.type == SavedItemType.CODE
+                    val isDarkTheme = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
+                    val editorBodyStyle = if (isCodeItem) {
                         com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current.codeBlock
                     } else {
                         com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current.body
@@ -240,7 +251,7 @@ private fun TextCapturePage(
                     enabled = !bodyInputBusy && !captureSaving,
                     onValueChange = onTextContentChange,
                     textStyle = editorBodyStyle.copy(
-                        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                        textDirection = if (isCodeItem) androidx.compose.ui.text.style.TextDirection.Ltr else androidx.compose.ui.text.style.TextDirection.Content,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                         color = MaterialTheme.colorScheme.onBackground
                     ),
@@ -248,7 +259,10 @@ private fun TextCapturePage(
                     decorationBox = { innerTextField ->
                         if (textContent.text.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.capture_screen_capture_your_thoughts_or_paste_clipboard_contents),
+                                text = stringResource(
+                                    if (isCodeItem) R.string.capture_code_placeholder
+                                    else R.string.capture_screen_capture_your_thoughts_or_paste_clipboard_contents
+                                ),
                                 style = editorBodyStyle.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                                 )
@@ -256,10 +270,15 @@ private fun TextCapturePage(
                         }
                         innerTextField()
                     },
-                    visualTransformation = MarkdownVisualTransformation(),
+                    visualTransformation = if (isCodeItem) {
+                        CodeSyntaxHighlightTransformation(isDarkTheme)
+                    } else {
+                        MarkdownVisualTransformation()
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 180.dp)
+                        .padding(bottom = editorBottomClearance)
                         .focusRequester(bodyFocusRequester)
                         .testTag("capture_content_input")
                 )
@@ -277,6 +296,28 @@ private fun TextCapturePage(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
+                    } else if (item.type == SavedItemType.CODE) {
+                        val isDarkTheme = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
+                        val highlightedCode = remember(textContent.text, isDarkTheme) {
+                            com.hanan_bhatti.cobalt.ui.components.markdown.CodeHighlighter.highlight(textContent.text, isDarkTheme)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = highlightedCode,
+                                style = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current.codeBlock.copy(
+                                    textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp)
+                            )
+                        }
                     } else {
                         Column {
                             MarkdownText(
@@ -314,9 +355,11 @@ private fun TextCapturePage(
     Box(modifier.fillMaxSize()) {
     if (fileEditing) {
         ContinuousNoteEditor(viewModel, modifier.fillMaxSize().padding(horizontal = 20.dp)
-            .padding(top = 10.dp, bottom = bottomPadding + 8.dp), noteHeader, measuredFooter, preview = isPreviewMode,
-            localHazeState = localHazeState, bodyBottomPadding = if (showPaste) 72.dp else 0.dp)
-    } else Column(modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 10.dp, bottom = 8.dp)) {
+            .padding(top = topPadding + 10.dp, bottom = containerBottomPadding), noteHeader, measuredFooter, preview = isPreviewMode,
+            localHazeState = localHazeState, bodyBottomPadding = if (showPaste) 72.dp else 0.dp,
+            toolbarBottomClearance = scrollBottomClearance,
+            editorBottomClearance = editorBottomClearance)
+    } else Column(modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = containerBottomPadding)) {
         // The short source field does not occupy the viewport. Unhandled taps in
         // the remaining body should focus it too; child title/selection gestures
         // and scrolling keep their normal handling. Preview must remain readonly.
@@ -329,6 +372,7 @@ private fun TextCapturePage(
                     }
                 }
             }.verticalScroll(rememberScrollState())) {
+            Spacer(modifier = Modifier.height(topPadding + 10.dp))
             noteHeader()
             noteEditor()
         }
@@ -338,7 +382,7 @@ private fun TextCapturePage(
         visible = showPaste,
         enter = fadeIn() + scaleIn(initialScale = 0.85f),
         exit = fadeOut() + scaleOut(targetScale = 0.85f),
-        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = footerPadding + 20.dp)
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = bottomPadding + footerPadding + 20.dp)
     ) {
         CapturePasteButton(
             accentColor = pageCategoryColor,
@@ -369,6 +413,7 @@ private fun AudioCapturePage(
     onTogglePreview: () -> Unit,
     isOcrLoading: Boolean,
     isKeyboardOpen: Boolean,
+    topPadding: androidx.compose.ui.unit.Dp = 0.dp,
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     rankedFolders: List<com.hanan_bhatti.cobalt.util.RankedFolder>? = null,
@@ -384,6 +429,17 @@ private fun AudioCapturePage(
     val showPaste = clipboardRawText.isNotEmpty() && bodyEmpty && !isKeyboardOpen && !isPreviewMode && !bodyInputBusy && !captureSaving
     var footerHeight by remember { mutableIntStateOf(0) }
     val footerPadding = with(LocalDensity.current) { footerHeight.toDp() }
+    val imeBottomDp = with(LocalDensity.current) { WindowInsets.ime.getBottom(this).toDp() }
+    val toolbarBehindKeyboard = isKeyboardOpen && !showNewFolderCreator
+    val containerBottomPadding = if (toolbarBehindKeyboard) imeBottomDp else bottomPadding + 8.dp
+    val scrollBottomClearance = if (toolbarBehindKeyboard) (bottomPadding - imeBottomDp).coerceAtLeast(0.dp) + 8.dp else 0.dp
+    val editorBottomClearance = if (toolbarBehindKeyboard) scrollBottomClearance + 48.dp else 0.dp
+    var audioDockHeight by remember { mutableIntStateOf(0) }
+    val audioDockPadding = with(LocalDensity.current) { audioDockHeight.toDp() }
+    val audioPageHazeState = remember { HazeState() }
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
+    val audioPath = item.thumbnailPath?.takeIf { it.isNotBlank() }
 
     val noteHeader: @Composable () -> Unit = {
         // 1. Clean borderless Title input with 200-char limit validation
@@ -426,36 +482,6 @@ private fun AudioCapturePage(
                 }
             }
         }
-
-        // Integrated Audio Card
-        val audioPath = item.thumbnailPath?.takeIf { it.isNotBlank() }
-        if (audioPath == null) {
-            AudioRecorder(
-                onRecordComplete = { file: java.io.File ->
-                    viewModel.transcribeAudioMemo(file)
-                },
-                accentColor = pageCategoryColor,
-                modifier = Modifier.fillMaxWidth()
-            )
-        } else {
-            AudioPlayer(
-                audioUri = audioPath,
-                accentColor = pageCategoryColor,
-                onRetryTranscript = {
-                    val file = java.io.File(audioPath)
-                    if (file.exists()) {
-                        viewModel.transcribeAudioMemo(file)
-                    }
-                },
-                onReRecord = {
-                    viewModel.updateActiveCaptureItem { it.copy(thumbnailPath = null) }
-                },
-                isOcrLoading = isOcrLoading,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
     }
 
     val noteEditor: @Composable () -> Unit = {
@@ -487,6 +513,7 @@ private fun AudioCapturePage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 180.dp)
+                        .padding(bottom = editorBottomClearance)
                         .focusRequester(bodyFocusRequester)
                         .testTag("capture_content_input")
                 )
@@ -540,13 +567,18 @@ private fun AudioCapturePage(
         Column(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }) { noteFooter() }
     }
 
+    val audioDockBottomOffset = (if (toolbarBehindKeyboard) bottomPadding else containerBottomPadding) + footerPadding + 10.dp
+
     Box(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .cobaltHazeSource(state = audioPageHazeState, enabled = useBlur)
+                .background(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 20.dp)
-                .padding(top = 10.dp, bottom = 8.dp)
+                .padding(top = topPadding + 10.dp, bottom = containerBottomPadding)
         ) {
+            noteHeader()
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -562,10 +594,51 @@ private fun AudioCapturePage(
                     }
                     .verticalScroll(rememberScrollState())
             ) {
-                noteHeader()
                 noteEditor()
+                Spacer(modifier = Modifier.height(audioDockPadding + 16.dp))
             }
             measuredFooter()
+        }
+
+        // Floating blurred/glass Audio Recorder or Player anchored above folder footer
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = audioDockBottomOffset)
+                .onSizeChanged { audioDockHeight = it.height }
+        ) {
+            if (audioPath == null) {
+                AudioRecorder(
+                    onRecordComplete = { file: java.io.File ->
+                        viewModel.transcribeAudioMemo(file)
+                    },
+                    accentColor = pageCategoryColor,
+                    hazeState = audioPageHazeState,
+                    useBlur = useBlur,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                AudioPlayer(
+                    audioUri = audioPath,
+                    accentColor = pageCategoryColor,
+                    onRetryTranscript = {
+                        val file = java.io.File(audioPath)
+                        if (file.exists()) {
+                            viewModel.transcribeAudioMemo(file)
+                        }
+                    },
+                    onReRecord = {
+                        viewModel.updateActiveCaptureItem { it.copy(thumbnailPath = null) }
+                    },
+                    isOcrLoading = isOcrLoading,
+                    hazeState = audioPageHazeState,
+                    useBlur = useBlur,
+                    chipsAbove = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -574,7 +647,7 @@ private fun AudioCapturePage(
             exit = fadeOut() + scaleOut(targetScale = 0.85f),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = footerPadding + 20.dp)
+                .padding(end = 20.dp, bottom = audioDockBottomOffset + audioDockPadding + 8.dp)
         ) {
             CapturePasteButton(
                 accentColor = pageCategoryColor,
@@ -599,6 +672,7 @@ private fun LinkCapturePage(
     clipboardUrl: String?,
     clipboardDomain: String,
     isKeyboardOpen: Boolean,
+    topPadding: androidx.compose.ui.unit.Dp = 0.dp,
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     rankedFolders: List<com.hanan_bhatti.cobalt.util.RankedFolder>? = null,
@@ -640,7 +714,7 @@ private fun LinkCapturePage(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
-                .padding(top = 10.dp, bottom = 8.dp)
+                .padding(bottom = bottomPadding + 8.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -649,6 +723,7 @@ private fun LinkCapturePage(
                     .padding(bottom = if (showPaste) 72.dp else 0.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                Spacer(modifier = Modifier.height(topPadding + 10.dp))
                 // 1. Clean borderless Title input with 200-char limit validation
                 CaptureTitleSection(
                     title = item.title,
@@ -1086,7 +1161,7 @@ private fun LinkCapturePage(
             exit = fadeOut() + scaleOut(targetScale = 0.85f),
             modifier = Modifier.align(Alignment.BottomEnd).padding(
                 end = 20.dp,
-                bottom = effectiveFooterPadding + 20.dp
+                bottom = bottomPadding + effectiveFooterPadding + 20.dp
             )
         ) {
             val pasteDomain = clipboardDomain.ifBlank { androidx.compose.ui.res.stringResource(com.hanan_bhatti.cobalt.R.string.editor_action_paste) }
@@ -1156,7 +1231,7 @@ fun CaptureScreen(
     val localHazeState = remember { HazeState() }
     val blurSettings = LocalCobaltBlurSettings.current
     val useBlur = com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled(blurSettings)
-    val blurSurfaceBg = MaterialTheme.colorScheme.background
+    val blurSurfaceBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
     val clipboard = LocalClipboard.current
 
     var lastActiveItem by remember { mutableStateOf(activeItem) }
@@ -1236,6 +1311,12 @@ fun CaptureScreen(
     val folderMap = remember(customFolderEntities) { customFolderEntities.associateBy { it.name } }
     val allArchiveItems by viewModel.homeItems.collectAsState()
     val allItems by viewModel.allItems.collectAsState()
+    val trashedItemIds by viewModel.trashedItemIds.collectAsState()
+    val captureContext = LocalContext.current
+    val itemsById = remember(allItems) { allItems.associateBy { it.id } }
+    var captureFullscreenGallery by remember { mutableStateOf<Pair<List<com.hanan_bhatti.cobalt.data.model.ImageAttachment>, Int>?>(null) }
+    var showMentionPickerSheet by remember { mutableStateOf(false) }
+    var isCreatingMentionPhotos by remember { mutableStateOf(false) }
     val isFolderRankingEnabled by viewModel.isFolderRankingEnabled.collectAsState()
     val rankedFolders = remember(customFolders, customFolderEntities, allArchiveItems, item.title, item.content, item.type, isFolderRankingEnabled) {
         com.hanan_bhatti.cobalt.util.FolderRankingEngine.rankFolders(
@@ -1265,8 +1346,10 @@ fun CaptureScreen(
         if (textContent.text != visibleText) textContent = TextFieldValue(visibleText, TextRange(visibleText.length))
     }
     fun applyEditorText(incoming: TextFieldValue) {
-        val updated = if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.AUDIO))
+        val listUpdated = if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.AUDIO))
             com.hanan_bhatti.cobalt.notes.MarkdownListEditing.adapt(textContent, incoming) else incoming
+        val updated = if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE))
+            com.hanan_bhatti.cobalt.notes.CobaltMentionParser.adaptMentionDeletion(textContent, listUpdated) else listUpdated
         if (fileEditing) {
             if (!com.hanan_bhatti.cobalt.notes.NoteEditorWindows.sectionNeedsStreaming(updated.text)) textContent = updated
             viewModel.editFileWindow(updated.text)
@@ -1305,6 +1388,52 @@ fun CaptureScreen(
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val activeMentionQuery = remember(textContent, fileEditing, isEditingItem, item.type) {
+        if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) && textContent.selection.collapsed) {
+            com.hanan_bhatti.cobalt.notes.CobaltMentionParser.extractActiveQueryAtCursor(
+                textContent.text,
+                textContent.selection.start
+            )
+        } else null
+    }
+
+    fun insertMentionIntoNote(target: SavedItem, asStandaloneBlock: Boolean) {
+        val title = target.displayTitle(captureContext)
+        val token = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.formatMentionToken(title, target.id)
+        if (fileEditing) {
+            val wrapped = if (asStandaloneBlock) "\n$token\n" else "$token "
+            viewModel.formatContinuousEditor("insert_text:$wrapped")
+        } else {
+            val updated = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.applyMentionInsertion(
+                current = textContent,
+                title = title,
+                itemId = target.id,
+                activeQuery = activeMentionQuery,
+                asStandaloneBlock = asStandaloneBlock
+            )
+            applyEditorText(updated)
+        }
+    }
+
+    val mentionPhotosPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        if (uris.isNotEmpty() && !isCreatingMentionPhotos) {
+            isCreatingMentionPhotos = true
+            coroutineScope.launch {
+                try {
+                    val created = viewModel.createMentionableGalleryItem(uris, item.folders)
+                    if (created != null) {
+                        insertMentionIntoNote(created, asStandaloneBlock = true)
+                        showMentionPickerSheet = false
+                    }
+                } finally {
+                    isCreatingMentionPhotos = false
+                }
+            }
+        }
+    }
+
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = SavedItemType.entries.indexOf(item.type).coerceAtLeast(0),
         pageCount = { SavedItemType.entries.size }
@@ -1372,23 +1501,19 @@ fun CaptureScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            val topBarModifier = if (useBlur) {
-                Modifier
-                    .fillMaxWidth()
-                    .cobaltHazeEffect(
-                        hazeState = localHazeState,
-                        surfaceColor = blurSurfaceBg,
-                        settings = blurSettings
-                    )
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            }
+            val topBarModifier = Modifier
+                .fillMaxWidth()
+                .cobaltBlurSurface(
+                    hazeState = localHazeState,
+                    role = CobaltBlurSurfaceRole.CHROME,
+                    surfaceColor = blurSurfaceBg,
+                    settings = blurSettings,
+                    enabled = useBlur
+                )
 
             Surface(
                 modifier = topBarModifier,
-                color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = Color.Transparent,
                 tonalElevation = 0.dp,
                 border = if (useBlur) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)) else null
             ) {
@@ -1498,35 +1623,54 @@ fun CaptureScreen(
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime))
             } else if (isKeyboardOpen) {
                 if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE || item.type == SavedItemType.AUDIO) {
-                    val toolbarModifier = if (useBlur) {
-                        Modifier
-                            .fillMaxWidth()
-                            .imePadding()
-                            .cobaltHazeEffect(
-                                hazeState = localHazeState,
-                                surfaceColor = blurSurfaceBg,
-                                settings = blurSettings
-                            )
-                    } else {
-                        Modifier
-                            .fillMaxWidth()
-                            .imePadding()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    }
+                    val pillColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+                    val toolbarShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                    val toolbarBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+                    val toolbarModifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .cobaltBlurSurface(
+                            hazeState = localHazeState,
+                            shape = toolbarShape,
+                            role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                            surfaceColor = pillColor,
+                            settings = blurSettings,
+                            enabled = useBlur
+                        )
+                        .border(0.5.dp, toolbarBorder, toolbarShape)
 
                     Surface(
                         modifier = toolbarModifier,
-                        color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = Color.Transparent,
                         tonalElevation = 0.dp
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            // Hairline top border
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(0.5.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                            )
+                            if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) {
+                                com.hanan_bhatti.cobalt.ui.components.markdown.NoteMentionInlineAutocompleteBar(
+                                    visible = !isPreviewMode && activeMentionQuery != null,
+                                    query = activeMentionQuery?.query.orEmpty(),
+                                    items = allItems,
+                                    excludeItemId = item.id,
+                                    onSelectItem = { candidate ->
+                                        val startIdx = activeMentionQuery?.triggerIndex ?: textContent.selection.min
+                                        insertMentionIntoNote(
+                                            target = candidate,
+                                            asStandaloneBlock = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.isOwnLinePosition(
+                                                textContent.text,
+                                                startIdx
+                                            ) || candidate.type == SavedItemType.IMAGE || candidate.type == SavedItemType.VIDEO || candidate.type == SavedItemType.AUDIO
+                                        )
+                                    },
+                                    onPickNewPhotos = {
+                                        mentionPhotosPicker.launch(
+                                            androidx.activity.result.PickVisualMediaRequest(
+                                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                                            )
+                                        )
+                                    },
+                                    onBrowseAll = { showMentionPickerSheet = true }
+                                )
+                            }
                             CaptureMarkdownToolbar(
                                 textFieldValue = textContent,
                                 onApplyFormat = ::applyEditorText,
@@ -1534,6 +1678,9 @@ fun CaptureScreen(
                                 enabled = !fileEditing || (fileEditor.document != null && !fileEditor.busy),
                                 isPreviewMode = isPreviewMode,
                                 onTogglePreview = { if (!fileEditing || !fileEditor.busy) isPreviewMode = !isPreviewMode },
+                                onMentionClick = if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) {
+                                    { showMentionPickerSheet = true }
+                                } else null,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -1542,23 +1689,19 @@ fun CaptureScreen(
                     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime))
                 }
             } else {
-                val bottomBarModifier = if (useBlur) {
-                    Modifier
-                        .fillMaxWidth()
-                        .cobaltHazeEffect(
-                            hazeState = localHazeState,
-                            surfaceColor = blurSurfaceBg,
-                            settings = blurSettings
-                        )
-                } else {
-                    Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                }
+                val bottomBarModifier = Modifier
+                    .fillMaxWidth()
+                    .cobaltBlurSurface(
+                        hazeState = localHazeState,
+                        role = CobaltBlurSurfaceRole.CHROME,
+                        surfaceColor = blurSurfaceBg,
+                        settings = blurSettings,
+                        enabled = useBlur
+                    )
 
                 Surface(
                     modifier = bottomBarModifier,
-                    color = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = Color.Transparent,
                     tonalElevation = 0.dp,
                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                 ) {
@@ -1706,19 +1849,34 @@ fun CaptureScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
+        val captureMentionHost = remember(itemsById, trashedItemIds) {
+            com.hanan_bhatti.cobalt.ui.components.markdown.CobaltMentionHost(
+                itemsById = itemsById,
+                trashedIds = trashedItemIds,
+                horizontalBleedDp = 20.dp,
+                onOpenItem = { /* Editing preview stays inside CaptureScreen */ },
+                onOpenImages = { attachments, initialIdx, _, _ ->
+                    captureFullscreenGallery = attachments to initialIdx
+                }
+            )
+        }
+        CompositionLocalProvider(
+            com.hanan_bhatti.cobalt.ui.components.markdown.LocalCobaltMentionHost provides captureMentionHost
+        ) {
+        val pageTopPadding = innerPadding.calculateTopPadding()
+        val pageBottomPadding = innerPadding.calculateBottomPadding()
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (useBlur) Modifier.hazeSource(state = localHazeState) else Modifier)
+                .cobaltHazeSource(state = localHazeState, enabled = useBlur)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             var isReorderingImages by remember { mutableStateOf(false) }
 
             // HORIZONTAL PAGER (Fill available height with independent scrollable pages)
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier = Modifier.fillMaxSize(),
                 userScrollEnabled = !fileEditing && !isEditingItem && !isReorderingImages,
                 verticalAlignment = Alignment.Top
             ) { pageIndex ->
@@ -1741,7 +1899,8 @@ fun CaptureScreen(
                         clipboardUrl = clipboardUrl,
                         clipboardDomain = clipboardDomain,
                         isKeyboardOpen = isKeyboardOpen,
-                        bottomPadding = 0.dp,
+                        topPadding = pageTopPadding,
+                        bottomPadding = pageBottomPadding,
                         rankedFolders = rankedFolders,
                         localHazeState = localHazeState
                     )
@@ -1758,7 +1917,8 @@ fun CaptureScreen(
                         onTogglePreview = { isPreviewMode = !isPreviewMode },
                         isOcrLoading = isOcrLoading,
                         isKeyboardOpen = isKeyboardOpen,
-                        bottomPadding = 0.dp,
+                        topPadding = pageTopPadding,
+                        bottomPadding = pageBottomPadding,
                         rankedFolders = rankedFolders,
                         localHazeState = localHazeState
                     )
@@ -1772,16 +1932,20 @@ fun CaptureScreen(
                         clipboardUrl = clipboardUrl,
                         clipboardDomain = clipboardDomain,
                         isKeyboardOpen = isKeyboardOpen,
-                        bottomPadding = 0.dp,
+                        topPadding = pageTopPadding,
+                        bottomPadding = pageBottomPadding,
                         rankedFolders = rankedFolders,
                         localHazeState = localHazeState
                     )
                 } else {
-                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        val minContentHeight = maxHeight
+                    Box(modifier = Modifier.fillMaxSize()) {
                         val pageScrollState = rememberScrollState()
                         val descriptionBringIntoViewRequester = remember { BringIntoViewRequester() }
                         var isDescriptionFocused by remember { mutableStateOf(false) }
+                        var mediaFooterHeight by remember { mutableIntStateOf(0) }
+                        val mediaFooterPadding = with(LocalDensity.current) { mediaFooterHeight.toDp() }
+                        val imeBottomDp = with(LocalDensity.current) { imeBottom.toDp() }
+                        val containerBottomPadding = if (isKeyboardOpen && !showNewFolderCreator) imeBottomDp else pageBottomPadding + 8.dp
                         val imageAttachments = remember(item) { item.resolvedImageAttachments() }
                         val multiImagePicker = rememberLauncherForActivityResult(
                             ActivityResultContracts.PickMultipleVisualMedia()
@@ -1790,7 +1954,14 @@ fun CaptureScreen(
                                 viewModel.handleImagesSelected(uris)
                             }
                         }
-                        val showFloatingAddImage = pageType == SavedItemType.IMAGE && !isKeyboardOpen && !isSaving
+                        val mediaPicker = rememberLauncherForActivityResult(
+                            ActivityResultContracts.PickVisualMedia()
+                        ) { uri ->
+                            if (uri != null) {
+                                viewModel.handleMediaSelected(uri, pageType)
+                            }
+                        }
+                        val showFloatingMediaAdd = (pageType == SavedItemType.IMAGE || pageType == SavedItemType.VIDEO) && !isKeyboardOpen && !isSaving
 
                         LaunchedEffect(isDescriptionFocused, imeBottom) {
                             if (isDescriptionFocused) {
@@ -1801,12 +1972,20 @@ fun CaptureScreen(
 
                         Column(
                             modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = containerBottomPadding)
+                        ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
                                 .fillMaxWidth()
-                                .heightIn(min = minContentHeight)
-                            .verticalScroll(pageScrollState, enabled = !isReorderingImages)
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
-                            .padding(bottom = if (showFloatingAddImage) 84.dp else 0.dp)
-                    ) {
+                                .verticalScroll(pageScrollState, enabled = !isReorderingImages)
+                                .padding(
+                                    top = pageTopPadding + 6.dp,
+                                    bottom = 6.dp + if (showFloatingMediaAdd) 68.dp else 0.dp
+                                )
+                        ) {
             if (pageType != SavedItemType.MEDIA) {
                 // Clean Single Title Input with 200-char limit validation
                 CaptureTitleSection(
@@ -1815,15 +1994,6 @@ fun CaptureScreen(
                     onTitleChange = { viewModel.updateActiveCaptureItem { cur -> cur.copy(title = it) } },
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
-            }
-
-            // MEDIA DRAWING CANVAS (OCR Region Selection)
-            val mediaPicker = rememberLauncherForActivityResult(
-                ActivityResultContracts.PickVisualMedia()
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.handleMediaSelected(uri, pageType)
-                }
             }
 
             // UNIFIED MEDIA PREVIEW
@@ -1852,13 +2022,8 @@ fun CaptureScreen(
             } else if (pageType == SavedItemType.VIDEO) {
                 val mediaUrl = item.content
 
-                // Video file picker button
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(
+                if (mediaUrl.isBlank()) {
+                    Surface(
                         onClick = {
                             mediaPicker.launch(
                                 androidx.activity.result.PickVisualMediaRequest(
@@ -1866,29 +2031,53 @@ fun CaptureScreen(
                                 )
                             )
                         },
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1f).bounceClick(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = pageCategoryColor.copy(alpha = 0.16f),
-                            contentColor = pageCategoryColor
-                        )
+                        shape = RoundedCornerShape(20.dp),
+                        color = pageCategoryColor.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, pageCategoryColor.copy(alpha = 0.28f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(152.dp)
+                            .padding(bottom = 14.dp)
+                            .bounceClick()
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_video),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.capture_select_video),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(pageCategoryColor.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_video),
+                                    contentDescription = null,
+                                    tint = pageCategoryColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = stringResource(R.string.capture_no_video_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.capture_no_video_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
-                }
-
-                if (mediaUrl.isNotBlank()) {
+                } else {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2166,55 +2355,116 @@ fun CaptureScreen(
                 }
 
                 if (item.title.isBlank()) {
-                    // Show search bar and results list
-                    Text(
-                        text = stringResource(R.string.capture_screen_search_movies_tv_shows_anime),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.padding(bottom = 6.dp)
+                    // Redesigned pill search bar (no title above it)
+                    var isMediaSearchFocused by remember { mutableStateOf(false) }
+                    val isSearchHighlighted = isMediaSearchFocused || searchQuery.isNotEmpty()
+                    val isDarkTheme = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
+                    val activeProgress by animateFloatAsState(
+                        targetValue = if (isSearchHighlighted) 1f else 0f,
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+                        label = "media_search_bar_active"
+                    )
+                    val baseSurface = if (isDarkTheme) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
+                    val searchContainerColor = androidx.compose.ui.graphics.lerp(baseSurface, MaterialTheme.colorScheme.surface, activeProgress)
+                    val searchBorderColor by animateColorAsState(
+                        targetValue = if (isSearchHighlighted) {
+                            pageCategoryColor.copy(alpha = 0.9f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkTheme) 0.55f else 0.75f)
+                        },
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+                        label = "media_search_border_color"
+                    )
+                    val searchBorderWidth by animateDpAsState(
+                        targetValue = if (isSearchHighlighted) 1.5.dp else 1.dp,
+                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 500f),
+                        label = "media_search_border_width"
+                    )
+                    val searchIconTint = androidx.compose.ui.graphics.lerp(
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                        pageCategoryColor,
+                        activeProgress
                     )
 
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.capture_screen_search_movies_tv_shows_anime_2),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        singleLine = true,
-                        leadingIcon = {
+                    Surface(
+                        shape = CircleShape,
+                        color = searchContainerColor,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = BorderStroke(searchBorderWidth, searchBorderColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 12.dp)
+                            .height(48.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(start = 16.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_search),
                                 contentDescription = stringResource(R.string.capture_screen_a11y_search),
-                                modifier = Modifier.size(20.dp)
+                                tint = searchIconTint,
+                                modifier = Modifier.size(18.dp)
                             )
-                        },
-                        trailingIcon = {
+
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                BasicTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textDirection = androidx.compose.ui.text.style.TextDirection.Content
+                                    ),
+                                    cursorBrush = SolidColor(pageCategoryColor),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                                        onSearch = {
+                                            if (searchQuery.isNotBlank()) {
+                                                viewModel.searchMedia(searchQuery)
+                                            }
+                                            safeClearFocus()
+                                        }
+                                    ),
+                                    decorationBox = { innerTextField ->
+                                        if (searchQuery.isEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.capture_screen_search_movies_tv_shows_anime_2),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        innerTextField()
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { isMediaSearchFocused = it.isFocused }
+                                )
+                            }
+
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(
+                                    onClick = { searchQuery = "" },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_custom_close),
                                         contentDescription = stringResource(R.string.capture_screen_a11y_clear_search),
-                                        modifier = Modifier.size(18.dp)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
-                        },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                    )
+                        }
+                    }
 
                     if (isSearchingMedia) {
                         Box(
@@ -2795,11 +3045,15 @@ fun CaptureScreen(
                 }
             }
 
-                        if (!isKeyboardOpen || showNewFolderCreator) {
-                            // White space eliminator: pushes folders and category assurance note to the bottom of the screen
-                            Spacer(modifier = Modifier.weight(1f))
-                            Spacer(modifier = Modifier.height(16.dp))
+                        // Bottom clearance inside scroll view
+                        Spacer(modifier = Modifier.height(8.dp))
+                        }
 
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { mediaFooterHeight = it.height }
+                        ) {
                             CaptureFolderFooter(
                                 item = item,
                                 viewModel = viewModel,
@@ -2812,40 +3066,54 @@ fun CaptureScreen(
                                 onCloseNewFolder = { showNewFolderCreator = false },
                                 rankedFolders = rankedFolders,
                                 systemCategory = pageType.displayName,
+                                topSpacer = 8.dp,
                                 animateCreator = false
                             )
                         }
-
-                        // Bottom clearance for the frosted bottom bar
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     AnimatedVisibility(
-                        visible = showFloatingAddImage,
+                        visible = showFloatingMediaAdd,
                         enter = fadeIn() + scaleIn(initialScale = 0.85f),
                         exit = fadeOut() + scaleOut(targetScale = 0.85f),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(
                                 end = 20.dp,
-                                bottom = if (!isKeyboardOpen || showNewFolderCreator) 76.dp else 20.dp
+                                bottom = pageBottomPadding + mediaFooterPadding + 20.dp
                             )
                     ) {
                         CapturePasteButton(
                             accentColor = pageCategoryColor,
-                            label = if (imageAttachments.isEmpty()) {
-                                stringResource(R.string.capture_add_image)
+                            label = if (pageType == SavedItemType.IMAGE) {
+                                if (imageAttachments.isEmpty()) {
+                                    stringResource(R.string.capture_add_image)
+                                } else {
+                                    stringResource(R.string.capture_add_more_images)
+                                }
                             } else {
-                                stringResource(R.string.capture_add_more_images)
+                                if (item.content.isBlank()) {
+                                    stringResource(R.string.capture_add_video)
+                                } else {
+                                    stringResource(R.string.capture_change_video)
+                                }
                             },
-                            iconResId = R.drawable.ic_custom_image,
-                            fabTestTag = "capture_add_image_button",
+                            iconResId = if (pageType == SavedItemType.IMAGE) R.drawable.ic_custom_image else R.drawable.ic_custom_video,
+                            fabTestTag = if (pageType == SavedItemType.IMAGE) "capture_add_image_button" else "capture_add_video_button",
                             onClick = {
-                                multiImagePicker.launch(
-                                    androidx.activity.result.PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                if (pageType == SavedItemType.IMAGE) {
+                                    multiImagePicker.launch(
+                                        androidx.activity.result.PickVisualMediaRequest(
+                                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                                        )
                                     )
-                                )
+                                } else {
+                                    mediaPicker.launch(
+                                        androidx.activity.result.PickVisualMediaRequest(
+                                            ActivityResultContracts.PickVisualMedia.VideoOnly
+                                        )
+                                    )
+                                }
                             }
                         )
                     }
@@ -2875,6 +3143,43 @@ fun CaptureScreen(
         )
     }
     } // Root capture overlay Box
+
+    captureFullscreenGallery?.let { (embedPhotos, startIdx) ->
+        com.hanan_bhatti.cobalt.ui.components.media.FullscreenImageGalleryOverlay(
+            attachments = embedPhotos,
+            initialIndex = startIdx,
+            originBounds = emptyMap(),
+            onActiveTransitionIndexChange = {},
+            onDismissFinished = { captureFullscreenGallery = null },
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(50f)
+        )
+    }
+
+    com.hanan_bhatti.cobalt.ui.components.markdown.NoteMentionPickerSheet(
+        visible = showMentionPickerSheet,
+        items = allItems,
+        excludeItemId = item.id,
+        initialQuery = activeMentionQuery?.query.orEmpty(),
+        isCreatingPhotos = isCreatingMentionPhotos,
+        onDismiss = { showMentionPickerSheet = false },
+        onSelectItem = { chosen ->
+            insertMentionIntoNote(
+                target = chosen,
+                asStandaloneBlock = true
+            )
+            showMentionPickerSheet = false
+        },
+        onPickNewPhotos = {
+            mentionPhotosPicker.launch(
+                androidx.activity.result.PickVisualMediaRequest(
+                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                )
+            )
+        }
+    )
+    } // CompositionLocalProvider
 
     } // Folder editor context
     if (showDeleteConfirm) {

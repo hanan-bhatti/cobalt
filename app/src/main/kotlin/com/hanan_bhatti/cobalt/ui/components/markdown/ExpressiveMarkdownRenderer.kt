@@ -127,7 +127,7 @@ private fun appendLink(
     onLinkClick: ((String) -> Unit)?
 ) {
     val targetUrl = url.trim().let {
-        if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it"
+        if (it.startsWith("http://") || it.startsWith("https://") || it.startsWith("cobalt://")) it else "https://$it"
     }
     if (targetUrl.isBlank()) {
         builder.append(label)
