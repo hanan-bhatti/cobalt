@@ -39,16 +39,26 @@ import com.hanan_bhatti.cobalt.ui.components.settings.SettingsGroupLabel
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsIconBadge
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsInfoLabel
 import com.hanan_bhatti.cobalt.ui.components.settings.WidgetSetupMenu
+import com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> Unit,
-    onRecommendations: ((String?, ScreeningSource) -> Unit)? = null, configurationId: Int? = null, onConfigured: (() -> Unit)? = null,
-    onTaste: ((String?, ScreeningSource) -> Unit)? = null, onMorningCheckIn: (() -> Unit)? = null) {
+fun ScreeningWidgetSettingsScreen(
+    viewModel: CobaltViewModel,
+    onNavigateBack: () -> Unit,
+    onRecommendations: ((String?, ScreeningSource) -> Unit)? = null,
+    configurationId: Int? = null,
+    onConfigured: (() -> Unit)? = null,
+    onTaste: ((String?, ScreeningSource) -> Unit)? = null,
+    onMorningCheckIn: (() -> Unit)? = null,
+    onOpenMedia: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsWrites = remember { Mutex() }
     val store = remember(context) { ScreeningWidgetStore(context) }
+    val morningStore = remember(context) { com.hanan_bhatti.cobalt.media.recommendation.ScreeningStore(context) }
     val inventory by viewModel.widgets.state.collectAsState()
     val screening by viewModel.screening.state.collectAsState()
     val activeIds = inventory.screeningIds
@@ -61,6 +71,21 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
     var removeId by remember { mutableStateOf<Int?>(null) }
     var pinBefore by remember { mutableStateOf<List<Int>?>(null) }
     var preferredId by remember { mutableStateOf<Int?>(null) }
+    var morningEnabled by remember { mutableStateOf(morningStore.enabled) }
+    var morningHour by remember { mutableIntStateOf(morningStore.hour) }
+    var morningMinute by remember { mutableIntStateOf(morningStore.minute) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                morningEnabled = morningStore.enabled
+                morningHour = morningStore.hour
+                morningMinute = morningStore.minute
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val pages = when {
         configurationId != null -> listOf(configurationId)
         creating -> listOf(-1)
@@ -99,7 +124,13 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
         return if (screening.ready) ScreeningWidgetSelection.update(context, entry, screening.insights.ranked, id, day) else entry
     }
     val entry = remember(selectedId, inventory, screening.insights, screening.ready, activitySource, sourceOverrides, day) { preview(selectedId) }
-    fun openMedia() { context.startActivity(Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "media_hub").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+    fun openMedia() {
+        onOpenMedia?.invoke() ?: context.startActivity(
+            Intent(context, MainActivity::class.java)
+                .putExtra("NAVIGATE_TO", "media_hub")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+    }
     fun openPick(pick: ScreeningPick?) {
         if (pick == null) openMedia()
         else if (configurationId == null) viewModel.openItemById(pick.itemId)
@@ -149,11 +180,15 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                             }
                         }
                     }
-                    SettingsInfoLabel(stringResource(R.string.folio_customize_title), stringResource(R.string.screening_customize_help))
-                    if (configurationId == null && !creating && activeIds.size > 1) Text(
-                        stringResource(R.string.screening_card_pager, pager.currentPage + 1, activeIds.size), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ExpressiveSettingsGroup { ScreeningSourceSelectorItem(entry.config.source, ::changeSource) }
+                    if (configurationId == null && !creating && activeIds.isNotEmpty()) Text(
+                        stringResource(R.string.screening_card_pager, pager.currentPage + 1, activeIds.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Column {
+                        SettingsGroupLabel(stringResource(R.string.folio_customize_title))
+                        ExpressiveSettingsGroup { ScreeningSourceSelectorItem(entry.config.source, ::changeSource) }
+                    }
                     if (entry.pick == null && screening.ready) Text(stringResource(R.string.screening_widget_settings_screen_no_eligible_picks_for_this_source_choose_another_source),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = {
@@ -180,37 +215,67 @@ fun ScreeningWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: ()
                     }, enabled = !busy && !pendingPin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (configurationId != null) stringResource(R.string.screening_save_widget) else if (!creating) stringResource(R.string.screening_card_add_another) else stringResource(R.string.screening_add_home))
                     }
-                    if (configurationId != null || creating) Text(
-                        if (configurationId != null) stringResource(R.string.screening_save_help) else stringResource(R.string.screening_placement_help),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (configurationId == null && creating) TextButton(onClick = { creating = false }) { Text(stringResource(R.string.screening_widget_settings_screen_cancel_new_widget)) }
                 } else {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         ScreeningCardPreview(entry, busy, onOpen = { openPick(entry.pick) }, feedbackOrigin = "Widget settings")
-                        Text(stringResource(R.string.screening_widget_settings_screen_choose_which_saved_titles_this_card_recommends_before_a),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = { creating = true; preferredId = -1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.screening_widget_settings_screen_set_up_screening_card)) }
                     }
                 }
-                SettingsGroupLabel(stringResource(com.hanan_bhatti.cobalt.R.string.screening_widget_settings_screen_section_recommendations))
-                ExpressiveSettingsNavigationItem(stringResource(com.hanan_bhatti.cobalt.R.string.nav_screening_widget_settings_screen_current_pick_feedback), {
-                    onRecommendations?.invoke(entry.pick?.itemId, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
-                        .putExtra("NAVIGATE_TO", "screening_recommendations?itemId=${android.net.Uri.encode(entry.pick?.itemId.orEmpty())}&source=${entry.config.source.name}")
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                }, subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.screening_widget_settings_screen_subtitle_review_a_suggestion_understand_it_and_update_progress),
-                    leadingIcon = { SettingsIconBadge(com.hanan_bhatti.cobalt.R.drawable.ic_widget_current_pick) }, compact = true)
-                ExpressiveSettingsNavigationItem(stringResource(com.hanan_bhatti.cobalt.R.string.nav_screening_widget_settings_screen_recommendation_insights), {
-                    onTaste?.invoke(null, entry.config.source) ?: context.startActivity(Intent(context, MainActivity::class.java)
-                        .putExtra("NAVIGATE_TO", "screening_taste?source=${entry.config.source.name}")
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                }, subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.screening_widget_settings_screen_subtitle_genres_saved_titles_feedback_and_learning_history),
-                    leadingIcon = { SettingsIconBadge(com.hanan_bhatti.cobalt.R.drawable.ic_widget_insights) }, compact = true)
-                SettingsGroupLabel(stringResource(com.hanan_bhatti.cobalt.R.string.screening_widget_settings_screen_section_reminders))
-                ExpressiveSettingsNavigationItem(stringResource(com.hanan_bhatti.cobalt.R.string.nav_screening_widget_settings_screen_morning_check_in), {
-                    onMorningCheckIn?.invoke() ?: context.startActivity(Intent(context, MainActivity::class.java).putExtra("NAVIGATE_TO", "screening_morning_settings")
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                }, subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.screening_widget_settings_screen_subtitle_choose_whether_and_when_to_receive_a_question_about_yo),
-                    leadingIcon = { SettingsIconBadge(com.hanan_bhatti.cobalt.R.drawable.ic_custom_reminder) }, compact = true)
+                if (configurationId == null && !creating) {
+                    val morningBadge = if (morningEnabled) {
+                        String.format(Locale.getDefault(), "%02d:%02d", morningHour, morningMinute)
+                    } else {
+                        stringResource(R.string.screening_checkin_status_badge_off)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    SettingsGroupLabel(stringResource(R.string.screening_picks_more_in_screening))
+                    ExpressiveSettingsGroup {
+                        ExpressiveSettingsNavigationItem(
+                            title = stringResource(R.string.screening_nav_browse_picks),
+                            onClick = {
+                                onRecommendations?.invoke(entry.pick?.itemId, entry.config.source) ?: context.startActivity(
+                                    Intent(context, MainActivity::class.java)
+                                        .putExtra("NAVIGATE_TO", "screening_recommendations?itemId=${android.net.Uri.encode(entry.pick?.itemId.orEmpty())}&source=${entry.config.source.name}")
+                                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                )
+                            },
+                            subtitle = stringResource(R.string.screening_nav_browse_picks_subtitle),
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_widget_current_pick) },
+                            shape = connectedPillShape(0, 3),
+                            compact = true
+                        )
+                        ExpressiveSettingsNavigationItem(
+                            title = stringResource(R.string.screening_nav_your_taste),
+                            onClick = {
+                                onTaste?.invoke(null, entry.config.source) ?: context.startActivity(
+                                    Intent(context, MainActivity::class.java)
+                                        .putExtra("NAVIGATE_TO", "screening_taste?source=${entry.config.source.name}")
+                                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                )
+                            },
+                            subtitle = stringResource(R.string.screening_nav_your_taste_subtitle),
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_widget_insights) },
+                            shape = connectedPillShape(1, 3),
+                            compact = true
+                        )
+                        ExpressiveSettingsNavigationItem(
+                            title = stringResource(R.string.screening_checkin_title),
+                            onClick = {
+                                onMorningCheckIn?.invoke() ?: context.startActivity(
+                                    Intent(context, MainActivity::class.java)
+                                        .putExtra("NAVIGATE_TO", "screening_morning_settings")
+                                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                )
+                            },
+                            subtitle = stringResource(R.string.screening_nav_morning_checkin_subtitle),
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_reminder) },
+                            trailingBadge = morningBadge,
+                            shape = connectedPillShape(2, 3),
+                            compact = true
+                        )
+                    }
+                }
                 screening.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = viewModel.screening::refresh) { Text(stringResource(R.string.screening_widget_settings_screen_try_again)) }
