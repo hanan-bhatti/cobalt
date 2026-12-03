@@ -84,6 +84,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import coil3.request.crossfade
+import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedTitleAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSkipToLookaheadSize
 import java.text.SimpleDateFormat
 import java.util.Date
 import com.hanan_bhatti.cobalt.R
@@ -169,6 +174,7 @@ fun MediaDetailSection(
 
     val posterPath = remember(item) { item.getBestImagePath() ?: item.thumbnailPath }
     val backdropImage = remember(item) { item.backdropUrl?.takeIf { it.isNotBlank() } ?: posterPath }
+    val thumbCacheKey = remember(item.id) { TransitionCoordinator.getThumbCacheKey(item.id) }
     val formattedDate = remember(item.timestamp) {
         val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
         sdf.format(Date(item.timestamp))
@@ -195,7 +201,19 @@ fun MediaDetailSection(
         val bgColor = MaterialTheme.colorScheme.background
         val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
 
-        Box(modifier = heroModifier) {
+        Box(
+            modifier = Modifier
+                .maybeSharedHeroAnchor(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    key = "media_backdrop_${item.id}",
+                    clipShape = if (edgeToEdgeHero) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(24.dp),
+                    zIndexInOverlay = 2.0f,
+                    enabled = edgeToEdgeHero && !backdropImage.isNullOrBlank()
+                )
+                .then(heroModifier)
+                .maybeSkipToLookaheadSize(sharedTransitionScope)
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -357,6 +375,14 @@ fun MediaDetailSection(
                 if (useAnchoredHeroPoster) {
                     Box(
                         modifier = Modifier
+                            .maybeSharedHeroAnchor(
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                key = "media_${item.id}",
+                                clipShape = RoundedCornerShape(14.dp),
+                                zIndexInOverlay = 2.6f,
+                                enabled = !posterPath.isNullOrBlank()
+                            )
                             .width(92.dp)
                             .aspectRatio(0.68f)
                             .onGloballyPositioned { coords ->
@@ -374,8 +400,17 @@ fun MediaDetailSection(
                             }
                     ) {
                         if (!posterPath.isNullOrBlank()) {
+                            val posterRequest = remember(context, posterPath, thumbCacheKey) {
+                                ImageRequest.Builder(context)
+                                    .data(posterPath)
+                                    .apply {
+                                        if (!thumbCacheKey.isNullOrBlank()) placeholderMemoryCacheKey(thumbCacheKey)
+                                    }
+                                    .crossfade(false)
+                                    .build()
+                            }
                             AsyncImage(
-                                model = posterPath,
+                                model = posterRequest,
                                 contentDescription = item.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
@@ -457,7 +492,14 @@ fun MediaDetailSection(
                     ) {
                         Text(
                             text = item.title,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}",
+                                    zIndexInOverlay = 2.7f
+                                )
+                                .fillMaxWidth(),
                             textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
                             style = (if (useAnchoredHeroPoster) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
                                 textDirection = androidx.compose.ui.text.style.TextDirection.Content

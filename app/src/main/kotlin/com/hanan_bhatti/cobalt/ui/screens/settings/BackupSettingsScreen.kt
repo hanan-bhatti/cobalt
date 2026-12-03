@@ -3,7 +3,6 @@ package com.hanan_bhatti.cobalt.ui.screens.settings
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
-import android.content.Context
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,11 +29,8 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
@@ -42,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -74,7 +69,6 @@ import com.hanan_bhatti.cobalt.ui.components.settings.SettingsGroupLabel
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsIconBadge
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsPageScaffold
 import com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape
-import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 
 internal data class BackupPageActions(
     val setup: () -> Unit = {}, val backup: () -> Unit = {}, val stop: () -> Unit = {},
@@ -221,7 +215,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     }
     if (sheet == "destination") config.destinations.getOrNull(destinationIndex)?.let { destination ->
         val kindLabel = if (destination.kind == "device") stringResource(R.string.backup_destination_device) else stringResource(R.string.backup_destination_cloud)
-        val kindIcon = if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_cloud
+        val kindIcon = if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_device
         BackupSheet(kindLabel, destination.label.ifBlank { stringResource(R.string.backup_control_your_connected_save_location) }, { sheet = "" }) {
             ExpressiveSettingsGroup {
                 ExpressiveSettingsSwitchItem(
@@ -327,7 +321,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     }
     if (candidates.isNotEmpty()) BackupSheet(stringResource(R.string.backup_sheet_choose_a_backup_folder), stringResource(R.string.backup_sheet_this_account_has_more_than_one_cobalt_backup), service::dismissRestoreSources) {
         candidates.forEach { source -> BackupNavigationRow(stringResource(R.string.backup_restore_source, source.location.substringAfterLast('/').take(8)),
-            stringResource(R.string.backup_unlock_hint), R.drawable.ic_backup_cloud) { service.chooseRestoreSource(source) } }
+            stringResource(R.string.backup_unlock_hint), R.drawable.ic_backup_device) { service.chooseRestoreSource(source) } }
     }
     if (locked != null) BackupUnlockSheet(stringResource(R.string.backup_unlock_title), progress, service::dismissUnlock, service::unlock)
     if (progress.available.isNotEmpty() && !progress.running && checkpoint == null) {
@@ -539,7 +533,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     ExpressiveSettingsNavigationItem(
                         title = kindTitle,
                         subtitle = stringResource(R.string.backup_destination_summary, labelText, statusText, countSizeText),
-                        leadingIcon = { SettingsIconBadge(if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_cloud) },
+                        leadingIcon = { SettingsIconBadge(if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_device) },
                         onClick = { actions.destination(index) },
                         enabled = !progress.running,
                         shape = connectedPillShape(itemIdx++, totalLocationItems),
@@ -573,7 +567,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     ExpressiveSettingsNavigationItem(
                         title = stringResource(R.string.backup_ui_connect_cloud_storage),
                         subtitle = stringResource(R.string.backup_ui_use_nextcloud_or_an_https_webdav_folder),
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_cloud) },
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_device) },
                         onClick = actions.cloud,
                         enabled = config.repositoryId.isNotEmpty() && !progress.running,
                         shape = connectedPillShape(itemIdx++, totalLocationItems),
@@ -638,7 +632,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                 ExpressiveSettingsNavigationItem(
                     title = stringResource(R.string.backup_ui_restore_from_cloud),
                     subtitle = stringResource(R.string.backup_ui_connect_nextcloud_or_webdav),
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_cloud) },
+                    leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_device) },
                     onClick = actions.restoreCloud,
                     enabled = !progress.running,
                     shape = connectedPillShape(1, 2),

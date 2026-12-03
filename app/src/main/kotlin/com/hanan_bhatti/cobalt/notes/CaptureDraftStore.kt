@@ -44,7 +44,7 @@ class CaptureDraftStore(context: Context,
                 SavedItemType.CODE -> item.content.isEmpty() || item.content == "// Code snippet"
                 SavedItemType.LINK -> item.content.isEmpty() && item.linkDescription.isNullOrBlank() && item.linkTitle.isNullOrBlank() && item.linkImage.isNullOrBlank()
                 SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO ->
-                    item.content.isBlank() && item.thumbnailPath.isNullOrBlank() && item.extractedText.isNullOrBlank()
+                    item.content.isBlank() && item.thumbnailPath.isNullOrBlank() && item.imageAttachments.isEmpty() && item.extractedText.isNullOrBlank()
                 SavedItemType.MEDIA ->
                     item.content.isBlank() && item.thumbnailPath.isNullOrBlank() && item.mediaType.isNullOrBlank() && item.trailerUrl.isNullOrBlank()
                 else -> item.content.isEmpty()
@@ -207,7 +207,7 @@ class CaptureDraftStore(context: Context,
 
     private fun stageMediaDraftFiles(item: SavedItem, draftDir: File, cancellation: kotlin.coroutines.CoroutineContext): SavedItem {
         val draftPrefix = draftDir.absolutePath + File.separator
-        val candidatePaths = listOfNotNull(item.content, item.thumbnailPath)
+        val candidatePaths = (listOfNotNull(item.content, item.thumbnailPath) + item.imageAttachments.map { it.path })
             .filter { it.startsWith("/") }
             .distinct()
             .filter { File(it).isFile && File(it).length() > 0L }
@@ -222,6 +222,7 @@ class CaptureDraftStore(context: Context,
             return item.copy(
                 content = if (item.type == SavedItemType.AUDIO) item.content else "",
                 thumbnailPath = null,
+                imageAttachments = emptyList(),
                 sizeBytes = 0L
             )
         }
@@ -257,13 +258,18 @@ class CaptureDraftStore(context: Context,
         }
         val nextContent = remapped[item.content] ?: item.content
         val nextThumb = item.thumbnailPath?.let { remapped[it] ?: it }
+        val nextAttachments = item.imageAttachments.map { att ->
+            att.copy(path = remapped[att.path] ?: att.path)
+        }
         if (draftDir.isDirectory) {
-            val active = setOfNotNull(nextContent.takeIf { it.startsWith("/") }, nextThumb?.takeIf { it.startsWith("/") })
+            val active = (listOfNotNull(nextContent, nextThumb) + nextAttachments.map { it.path })
+                .filter { it.startsWith("/") }
+                .toSet()
             draftDir.listFiles().orEmpty().forEach { f ->
                 if (f.isFile && f.absolutePath !in active) runCatching { f.delete() }
             }
         }
-        return item.copy(content = nextContent, thumbnailPath = nextThumb)
+        return item.copy(content = nextContent, thumbnailPath = nextThumb, imageAttachments = nextAttachments)
     }
 
     private suspend fun loadMediaDraft(type: SavedItemType): Loaded? = NoteWriteLock.mutex.withLock {
@@ -282,9 +288,17 @@ class CaptureDraftStore(context: Context,
             if (path.startsWith(draftPrefix)) return path.takeIf { File(it).isFile && File(it).length() > 0L }
             return if (path.startsWith("/")) path.takeIf { File(it).isFile && File(it).length() > 0L } else path
         }
+        val verifiedAttachments = newest.imageAttachments.mapNotNull { att ->
+            verifiedPath(att.path)?.takeIf { it.isNotBlank() }?.let { att.copy(path = it) }
+        }
+        val cleanedContent = verifiedPath(newest.content).orEmpty().ifBlank {
+            verifiedAttachments.firstOrNull()?.path.orEmpty()
+        }
+        val cleanedThumb = verifiedPath(newest.thumbnailPath) ?: verifiedAttachments.firstOrNull()?.path
         val cleaned = newest.copy(
-            content = verifiedPath(newest.content).orEmpty(),
-            thumbnailPath = verifiedPath(newest.thumbnailPath)
+            content = cleanedContent,
+            thumbnailPath = cleanedThumb,
+            imageAttachments = verifiedAttachments
         )
         if (isEffectivelyEmpty(cleaned)) {
             synchronized(mediaPrefs) { mediaPrefs.edit().remove(newest.id).commit() }

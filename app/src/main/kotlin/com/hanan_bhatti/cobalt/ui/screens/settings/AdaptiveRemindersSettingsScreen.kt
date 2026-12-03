@@ -76,11 +76,30 @@ fun AdaptiveRemindersSettingsScreen(
     viewModel: CobaltViewModel,
     onNavigateBack: () -> Unit,
     onScreening: () -> Unit,
+    onMorningCheckIn: () -> Unit = {},
+    onTaste: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val store = remember { AdaptiveReminderStore(context) }
+    val screeningStore = remember { com.hanan_bhatti.cobalt.media.recommendation.ScreeningStore(context) }
     val coroutineScope = rememberCoroutineScope()
+
+    var morningEnabled by remember { mutableStateOf(screeningStore.enabled) }
+    var morningHour by remember { mutableIntStateOf(screeningStore.hour) }
+    var morningMinute by remember { mutableIntStateOf(screeningStore.minute) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                morningEnabled = screeningStore.enabled
+                morningHour = screeningStore.hour
+                morningMinute = screeningStore.minute
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var isEnabled by remember { mutableStateOf(store.isRemindersEnabled) }
     var deliveryHour by remember { mutableIntStateOf(store.deliveryHour) }
@@ -278,12 +297,39 @@ fun AdaptiveRemindersSettingsScreen(
                 }
             }
             item {
+                val morningBadge = if (morningEnabled) {
+                    String.format(java.util.Locale.getDefault(), "%02d:%02d", morningHour, morningMinute)
+                } else {
+                    stringResource(R.string.screening_checkin_status_badge_off)
+                }
                 SettingsGroupLabel(stringResource(R.string.reminders_movies_and_shows))
-                ExpressiveSettingsNavigationItem(
-                    title = stringResource(R.string.reminders_screening_picks), subtitle = stringResource(R.string.reminders_recommendations_and_morning_check_ins),
-                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) },
-                    onClick = onScreening, compact = true
-                )
+                ExpressiveSettingsGroup {
+                    ExpressiveSettingsNavigationItem(
+                        title = stringResource(R.string.screening_nav_browse_picks),
+                        subtitle = stringResource(R.string.screening_nav_browse_picks_subtitle),
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_movie) },
+                        onClick = onScreening,
+                        shape = connectedPillShape(0, 3),
+                        compact = true
+                    )
+                    ExpressiveSettingsNavigationItem(
+                        title = stringResource(R.string.screening_checkin_title),
+                        subtitle = stringResource(R.string.screening_nav_morning_checkin_subtitle),
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_reminder) },
+                        trailingBadge = morningBadge,
+                        onClick = onMorningCheckIn,
+                        shape = connectedPillShape(1, 3),
+                        compact = true
+                    )
+                    ExpressiveSettingsNavigationItem(
+                        title = stringResource(R.string.screening_nav_your_taste),
+                        subtitle = stringResource(R.string.screening_nav_your_taste_subtitle),
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_widget_insights) },
+                        onClick = onTaste,
+                        shape = connectedPillShape(2, 3),
+                        compact = true
+                    )
+                }
             }
         }
         CollapsibleTopBar(

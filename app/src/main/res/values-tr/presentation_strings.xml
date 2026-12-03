@@ -921,6 +921,12 @@
         <item quantity="one">%1$d öğe</item>
         <item quantity="other">%1$d öğe</item>
     </plurals>
+    <string name="archive_tagline">Gözden uzak, yine de senin.</string>
+    <string name="archive_all_items">Tüm öğeler</string>
+    <string name="archive_recently_archived">YAKIN ZAMANDA ARŞİVLENDİ</string>
+    <string name="archive_empty_subtitle">Arşivlenen öğeler, siz onları geri yükleyene kadar ana akışınızın dışında, güvenli bir şekilde tutulur.</string>
+    <string name="archive_restore_short">Eski haline getirmek</string>
+    <string name="archive_item_subtitle_format">%1$s · %2$s</string>
     <string name="detail_note_content">NOT İÇERİĞİ</string>
     <string name="detail_transcription">TRANSKRİPT</string>
     <string name="detail_description">AÇIKLAMA</string>

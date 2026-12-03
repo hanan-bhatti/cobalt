@@ -104,8 +104,8 @@ internal fun rememberFabImageAction(
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
     var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.handleSharedIntent("image/*", null, uri)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) viewModel.handleSharedMultipleImages(uris)
     }
     val cameraContract = remember { object : ActivityResultContracts.TakePicture() {
         override fun createIntent(context: android.content.Context, input: android.net.Uri): android.content.Intent =

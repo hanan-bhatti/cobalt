@@ -984,8 +984,8 @@ fun HomeScreen(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur),
+                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {
@@ -1093,8 +1093,8 @@ fun HomeScreen(
                                     state = gridState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur),
+                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {
@@ -1303,13 +1303,10 @@ fun HomeScreen(
                 viewModel.createFolder(name = name, iconName = iconName)
             },
             onConfirm = { selectedSet ->
-                val added = selectedSet - liveItem.folders.toSet()
-                val removed = liveItem.folders.toSet() - selectedSet
-                for (folder in added) {
-                    viewModel.toggleFolderAssignment(liveItem, folder)
-                }
-                for (folder in removed) {
-                    viewModel.toggleFolderAssignment(liveItem, folder)
+                val updatedFolders = (liveItem.folders.filter { it in selectedSet } +
+                    (selectedSet - liveItem.folders.toSet())).distinct()
+                if (updatedFolders != liveItem.folders) {
+                    viewModel.updateSavedItem(liveItem.copy(folders = updatedFolders))
                 }
                 itemToManageFolders = null
             }

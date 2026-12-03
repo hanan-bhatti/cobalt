@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.data.model.SavedItem
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 import com.hanan_bhatti.cobalt.ui.theme.CobaltTheme
 import kotlinx.coroutines.launch
@@ -68,8 +69,22 @@ import com.hanan_bhatti.cobalt.ui.components.common.labelResource
 @Composable
 fun ImageShareBottomSheet(
     item: SavedItem,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    selectedImageIndex: Int = 0
 ) {
+    val shareTargetItem = remember(item, selectedImageIndex) {
+        val attachments = item.resolvedImageAttachments()
+        val chosen = attachments.getOrNull(selectedImageIndex) ?: attachments.firstOrNull()
+        if (chosen != null) {
+            item.copy(
+                content = chosen.path,
+                thumbnailPath = chosen.path,
+                extractedText = chosen.description.takeIf { it.isNotBlank() } ?: item.extractedText
+            )
+        } else {
+            item
+        }
+    }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val appInDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
@@ -180,7 +195,7 @@ fun ImageShareBottomSheet(
                                 typographyPrefs = typographyPrefs
                             ) {
                                 ImageShareCard(
-                                    item = item,
+                                    item = shareTargetItem,
                                     style = targetStyle,
                                     showAttribution = showAttribution,
                                     tagline = currentTagline
@@ -257,7 +272,7 @@ fun ImageShareBottomSheet(
                                         capturedCallback = { bitmap ->
                                             coroutineScope.launch {
                                                 try {
-                                                    val caption = item.title.takeIf { it.isNotBlank() && !it.startsWith("http") } ?: item.extractedText
+                                                    val caption = item.title.takeIf { it.isNotBlank() && !it.startsWith("http") } ?: shareTargetItem.extractedText
                                                     ShareImageExporter.exportAndShareBitmap(
                                                         context = context,
                                                         bitmap = bitmap,
@@ -287,7 +302,7 @@ fun ImageShareBottomSheet(
                                     title = stringResource(R.string.share_share_original_image),
                                     subtitle = stringResource(R.string.share_uncompressed_unaltered_photo_file),
                                     onClick = {
-                                        ShareImageExporter.shareOriginalImage(context, item)
+                                        ShareImageExporter.shareOriginalImage(context, shareTargetItem)
                                         onDismissRequest()
                                     }
                                 )

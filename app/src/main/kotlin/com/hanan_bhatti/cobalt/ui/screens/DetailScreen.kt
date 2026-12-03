@@ -83,6 +83,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
 import com.hanan_bhatti.cobalt.data.model.getBestImagePath
@@ -119,11 +121,21 @@ import com.hanan_bhatti.cobalt.ui.components.archive.getFolderIconRes
 import com.hanan_bhatti.cobalt.ui.components.archive.parseHexColor
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.ScrollAdapter
+import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
+import com.hanan_bhatti.cobalt.ui.components.common.maybeOverlayChrome
 import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedBounds
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedTitleAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSkipToLookaheadSize
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.ui.components.markdown.CodeHighlighter
 import com.hanan_bhatti.cobalt.ui.components.media.AudioPlayer
+import com.hanan_bhatti.cobalt.ui.components.media.DetailImageGallery
+import com.hanan_bhatti.cobalt.ui.components.media.FullscreenImageGalleryOverlay
+import com.hanan_bhatti.cobalt.ui.components.media.GalleryOriginTarget
 import com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder
 import com.hanan_bhatti.cobalt.ui.components.media.VideoPlayer
+import androidx.compose.ui.zIndex
 import com.hanan_bhatti.cobalt.ui.components.notes.NoteDetailActions
 import com.hanan_bhatti.cobalt.ui.components.notes.UnifiedNoteBody
 import com.hanan_bhatti.cobalt.ui.components.share.ImageShareBottomSheet
@@ -255,12 +267,14 @@ fun DetailScreen(
         )
     }
 
-    val isScreenVisible = animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible || animatedVisibilityScope == null
-    val barsOffsetY by animateDpAsState(
-        targetValue = if (isScreenVisible) 0.dp else 24.dp,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
-        label = "detailBarsOffsetY"
-    )
+    val thumbCacheKey = remember(item.id) { TransitionCoordinator.getThumbCacheKey(item.id) }
+    val imageAttachments = remember(item) { item.resolvedImageAttachments() }
+    var activeImageIndex by remember(item.id, imageAttachments.size) {
+        mutableIntStateOf(0)
+    }
+    var fullscreenImageIndex by remember(item.id) { mutableStateOf<Int?>(null) }
+    var hiddenOriginIndex by remember(item.id) { mutableStateOf<Int?>(null) }
+    val galleryOriginBounds = remember(item.id) { mutableStateMapOf<Int, GalleryOriginTarget>() }
 
     val detailHeader: @Composable () -> Unit = {
             // HEADER SECTION (Only for non-MEDIA types; MEDIA items use redesigned MediaDetailSection hero header)
@@ -305,7 +319,13 @@ fun DetailScreen(
                     ) {
                         Text(
                             text = displayTitle,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}"
+                                )
+                                .fillMaxWidth(),
                             textAlign = if (isTitleRtl) TextAlign.Right else TextAlign.Left,
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 fontWeight = FontWeight.Bold,
@@ -459,30 +479,30 @@ fun DetailScreen(
     )
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = modifier.fillMaxSize()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .cobaltHazeSource(state = localHazeState, enabled = useBlur)
                 .maybeSharedBounds(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     key = "card_${item.id}",
-                    clipShape = RoundedCornerShape(0.dp)
+                    clipShape = RoundedCornerShape(0.dp),
+                    zIndexInOverlay = 1f
                 )
+                .cobaltHazeSource(state = localHazeState, enabled = useBlur)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            var showFullscreenImage by remember { mutableStateOf(false) }
             if (isNote) {
                 UnifiedNoteBody(
                     item = item,
                     viewModel = viewModel,
                     plain = plainNote,
                     jump = noteJump,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .maybeSkipToLookaheadSize(sharedTransitionScope)
                         .padding(horizontal = 24.dp),
                     contentPadding = PaddingValues(top = detailTopPillClearance, bottom = detailBottomBarHeight + 24.dp),
                     header = detailHeader,
@@ -495,6 +515,7 @@ fun DetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .maybeSkipToLookaheadSize(sharedTransitionScope)
                             .verticalScroll(scrollState)
                             .then(
                                 if (item.type == SavedItemType.MEDIA) Modifier
@@ -527,26 +548,62 @@ fun DetailScreen(
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     )
                 } else {
-                    AsyncImage(
-                        model = item.getBestImagePath(),
-                        contentDescription = item.displayTitle(context),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.Black.copy(alpha = 0.05f))
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-                            .clickable { showFullscreenImage = true }
+                    val galleryIsGrid by viewModel.settingsRepository.imageGalleryIsGrid.collectAsState()
+                    DetailImageGallery(
+                        itemId = item.id,
+                        titleForA11y = item.displayTitle(context),
+                        attachments = imageAttachments,
+                        thumbCacheKey = thumbCacheKey,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        activeIndex = activeImageIndex,
+                        onActiveIndexChange = { activeImageIndex = it },
+                        onOpenFullscreen = { index -> fullscreenImageIndex = index },
+                        accentColor = folderColor,
+                        isDark = isDark,
+                        preferredLayout = if (galleryIsGrid) {
+                            com.hanan_bhatti.cobalt.ui.components.media.ImageGalleryLayout.GRID
+                        } else {
+                            com.hanan_bhatti.cobalt.ui.components.media.ImageGalleryLayout.CAROUSEL
+                        },
+                        onLayoutChange = { nextLayout ->
+                            viewModel.settingsRepository.setImageGalleryIsGrid(
+                                nextLayout == com.hanan_bhatti.cobalt.ui.components.media.ImageGalleryLayout.GRID
+                            )
+                        },
+                        hiddenOriginIndex = hiddenOriginIndex,
+                        onRegisterOriginBounds = { index, target ->
+                            galleryOriginBounds[index] = target
+                        },
+                        onClearOriginBounds = { galleryOriginBounds.clear() },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
             // LINK PREVIEW IMAGE
             if (item.type == SavedItemType.LINK && !item.linkImage.isNullOrBlank()) {
+                val linkImageUrl = item.linkImage
+                val linkImageRequest = remember(context, linkImageUrl, thumbCacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(linkImageUrl)
+                        .apply {
+                            if (!thumbCacheKey.isNullOrBlank()) placeholderMemoryCacheKey(thumbCacheKey)
+                        }
+                        .crossfade(false)
+                        .build()
+                }
                 AsyncImage(
-                    model = item.linkImage,
+                    model = linkImageRequest,
                     contentDescription = item.linkTitle,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
+                        .maybeSharedHeroAnchor(
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            key = "media_${item.id}",
+                            clipShape = RoundedCornerShape(20.dp)
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                 )
@@ -828,73 +885,6 @@ fun DetailScreen(
                     icon = painterResource(id = R.drawable.ic_custom_link_external)
                 )
             }
-            if (showFullscreenImage) {
-                androidx.compose.ui.window.Dialog(
-                    onDismissRequest = { showFullscreenImage = false },
-                    properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black)
-                    ) {
-                        var dialogScale by remember { mutableStateOf(1f) }
-                        var dialogOffset by remember { mutableStateOf(Offset.Zero) }
-                        
-                        AsyncImage(
-                            model = item.getBestImagePath(),
-                            contentDescription = stringResource(R.string.detail_screen_a11y_fullscreen_image),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    detectTransformGestures { _, pan, zoom, _ ->
-                                        val newScale = (dialogScale * zoom).coerceIn(1f, 5f)
-                                        if (newScale > 1f) {
-                                            val maxOffset = (newScale - 1f) * 400f
-                                            val newOffset = dialogOffset + pan
-                                            dialogOffset = Offset(
-                                                x = newOffset.x.coerceIn(-maxOffset, maxOffset),
-                                                y = newOffset.y.coerceIn(-maxOffset, maxOffset)
-                                            )
-                                        } else {
-                                            dialogOffset = Offset.Zero
-                                        }
-                                        dialogScale = newScale
-                                    }
-                                }
-                                .pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onDoubleTap = {
-                                            if (dialogScale > 1f) {
-                                                dialogScale = 1f
-                                                dialogOffset = Offset.Zero
-                                            } else {
-                                                dialogScale = 2.5f
-                                            }
-                                        }
-                                    )
-                                }
-                                .graphicsLayer(
-                                    scaleX = dialogScale,
-                                    scaleY = dialogScale,
-                                    translationX = dialogOffset.x,
-                                    translationY = dialogOffset.y
-                                ),
-                            contentScale = ContentScale.Fit
-                        )
-                        
-                        IconButton(
-                            onClick = { showFullscreenImage = false },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(32.dp)
-                                .background(Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
-                        ) {
-                            Icon(painter = painterResource(id = R.drawable.ic_custom_close), contentDescription = stringResource(R.string.common_close), tint = Color.White)
-                        }
-                    }
-                }
-            }
             Spacer(modifier = Modifier.height(detailBottomBarHeight + 16.dp))
         }
         }
@@ -945,6 +935,13 @@ fun DetailScreen(
     FloatingScrollPill(
         adapter = scrollAdapter,
         localHazeState = localHazeState,
+        modifier = Modifier.maybeOverlayChrome(
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            enter = fadeIn(tween(durationMillis = 200, delayMillis = 120, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(durationMillis = 90, easing = LinearEasing)),
+            zIndexInOverlay = 4f
+        ),
         enabled = floatingScrollbarEnabled && floatingScrollbarNotes,
         useBlur = useBlur,
         blurRadius = blurRadius,
@@ -970,11 +967,20 @@ fun DetailScreen(
     Row(
         modifier = Modifier
             .align(Alignment.TopCenter)
+            .maybeOverlayChrome(
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                enter = fadeIn(tween(durationMillis = 220, delayMillis = 70, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(durationMillis = 260, delayMillis = 70, easing = FastOutSlowInEasing)) { -it / 2 },
+                exit = fadeOut(tween(durationMillis = 100, easing = LinearEasing)) +
+                    slideOutVertically(tween(durationMillis = 120, easing = FastOutSlowInEasing)) { -it / 2 },
+                zIndexInOverlay = 4f
+            )
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .offset {
-                IntOffset(0, (-barsOffsetY.roundToPx()) + scrollTopHideY.roundToPx())
+                IntOffset(0, scrollTopHideY.roundToPx())
             },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -1083,10 +1089,19 @@ fun DetailScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .maybeOverlayChrome(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    enter = fadeIn(tween(durationMillis = 220, delayMillis = 90, easing = FastOutSlowInEasing)) +
+                        slideInVertically(tween(durationMillis = 280, delayMillis = 90, easing = FastOutSlowInEasing)) { it / 2 },
+                    exit = fadeOut(tween(durationMillis = 100, easing = LinearEasing)) +
+                        slideOutVertically(tween(durationMillis = 120, easing = FastOutSlowInEasing)) { it / 2 },
+                    zIndexInOverlay = 4f
+                )
                 .navigationBarsPadding()
                 .padding(horizontal = 40.dp, vertical = 12.dp)
                 .offset {
-                    IntOffset(0, barsOffsetY.roundToPx() + scrollBottomHideY.roundToPx())
+                    IntOffset(0, scrollBottomHideY.roundToPx())
                 }
         ) {
             Row(
@@ -1152,6 +1167,29 @@ fun DetailScreen(
             }
         }
     }
+
+        fullscreenImageIndex?.let { startIndex ->
+            FullscreenImageGalleryOverlay(
+                attachments = imageAttachments,
+                initialIndex = startIndex,
+                originBounds = galleryOriginBounds,
+                onActiveTransitionIndexChange = { hiddenOriginIndex = it },
+                onDismissFinished = {
+                    fullscreenImageIndex = null
+                    hiddenOriginIndex = null
+                },
+                onPageChanged = { activeImageIndex = it },
+                onShareCurrent = { currentIndex ->
+                    activeImageIndex = currentIndex
+                    fullscreenImageIndex = null
+                    hiddenOriginIndex = null
+                    showImageShareSheet = true
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(50f)
+            )
+        }
     }
 
     if (showDeleteConfirm) {
@@ -1180,6 +1218,7 @@ fun DetailScreen(
     if (showImageShareSheet && item.type == SavedItemType.IMAGE) {
         com.hanan_bhatti.cobalt.ui.components.share.ImageShareBottomSheet(
             item = item,
+            selectedImageIndex = activeImageIndex,
             onDismissRequest = { showImageShareSheet = false }
         )
     }

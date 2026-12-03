@@ -11,7 +11,7 @@ object BackupPreferences {
     private val keys = mapOf(
         "Appearance" to setOf("theme_mode", "dynamic_color", "force_disable_blur", "blur_radius", "blur_opacity", "hide_recents"),
         "Text and reading" to setOf("pref_use_custom_font", "pref_apply_to_app_ui", "pref_text_font", "pref_code_font", "pref_font_size", "pref_font_weight", "pref_line_height", "pref_letter_spacing", "pref_paragraph_spacing", "pref_typography_preset", "floating_scrollbar_enabled", "floating_scrollbar_notes", "floating_scrollbar_home", "floating_scrollbar_media_hub"),
-        "Folders and layout" to setOf("profile_archive_style", "folder_ranking_enabled", "is_list_view", "recent_captures_expanded", "home_sort_order", "media_hub_sort_order"),
+        "Folders and layout" to setOf("profile_archive_style", "folder_ranking_enabled", "is_list_view", "folder_is_grid_view", "image_gallery_is_grid", "recent_captures_expanded", "home_sort_order", "media_hub_sort_order"),
         "Side dock" to setOf("floating_ocr_enabled", "edge_panel_height", "edge_panel_thickness", "edge_panel_opacity", "edge_panel_side", "edge_panel_y_percent", "edge_panel_anim_preset", "edge_panel_anim_stiffness", "edge_panel_anim_damping")
     )
     private val reminderKeys = setOf("reminders_enabled", "reminders_delivery_hour", "reminders_delivery_minute", "reminders_inactivity_threshold", "reminders_prioritize_active_folders", "reminders_include_weekends")

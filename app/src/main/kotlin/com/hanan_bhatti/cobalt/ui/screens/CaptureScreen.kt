@@ -89,6 +89,8 @@ import coil3.compose.AsyncImage
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.media.toSavedMedia
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.hanan_bhatti.cobalt.ui.components.media.VideoPlayer
 import com.hanan_bhatti.cobalt.ui.components.common.CharacterLimitSubscript
 import com.hanan_bhatti.cobalt.ui.components.archive.InlineNewFolderCreator
@@ -158,9 +160,11 @@ import com.hanan_bhatti.cobalt.ui.components.notes.CleanFolderRow
 import com.hanan_bhatti.cobalt.ui.components.notes.ClipboardPasteChip
 import com.hanan_bhatti.cobalt.ui.components.notes.CobaltSelectionFormattingScope
 import com.hanan_bhatti.cobalt.ui.components.notes.ContinuousNoteEditor
-import com.hanan_bhatti.cobalt.ui.components.notes.ImageMarkingCanvas
 import com.hanan_bhatti.cobalt.ui.components.notes.RichTextEditor
 import com.hanan_bhatti.cobalt.ui.components.notes.rememberNoteFormattingCommand
+import com.hanan_bhatti.cobalt.ui.components.media.CaptureImageFocusComposer
+import com.hanan_bhatti.cobalt.ui.components.media.CaptureMultiImageGridEditor
+import androidx.compose.ui.zIndex
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 import com.hanan_bhatti.cobalt.util.ClipboardUrlHelper
 
@@ -1362,7 +1366,9 @@ fun CaptureScreen(
     }
 
     var folderEditing by remember { mutableStateOf(false) }
+    var focusedImageComposerIndex by remember { mutableStateOf<Int?>(null) }
     CompositionLocalProvider(com.hanan_bhatti.cobalt.ui.components.archive.LocalCaptureFolderEditing provides { folderEditing = it }) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
@@ -1705,13 +1711,15 @@ fun CaptureScreen(
                 .fillMaxSize()
                 .then(if (useBlur) Modifier.hazeSource(state = localHazeState) else Modifier)
         ) {
+            var isReorderingImages by remember { mutableStateOf(false) }
+
             // HORIZONTAL PAGER (Fill available height with independent scrollable pages)
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                userScrollEnabled = !fileEditing && !isEditingItem,
+                userScrollEnabled = !fileEditing && !isEditingItem && !isReorderingImages,
                 verticalAlignment = Alignment.Top
             ) { pageIndex ->
                 val pageType = SavedItemType.entries[pageIndex]
@@ -1774,6 +1782,15 @@ fun CaptureScreen(
                         val pageScrollState = rememberScrollState()
                         val descriptionBringIntoViewRequester = remember { BringIntoViewRequester() }
                         var isDescriptionFocused by remember { mutableStateOf(false) }
+                        val imageAttachments = remember(item) { item.resolvedImageAttachments() }
+                        val multiImagePicker = rememberLauncherForActivityResult(
+                            ActivityResultContracts.PickMultipleVisualMedia()
+                        ) { uris ->
+                            if (uris.isNotEmpty()) {
+                                viewModel.handleImagesSelected(uris)
+                            }
+                        }
+                        val showFloatingAddImage = pageType == SavedItemType.IMAGE && !isKeyboardOpen && !isSaving
 
                         LaunchedEffect(isDescriptionFocused, imeBottom) {
                             if (isDescriptionFocused) {
@@ -1786,8 +1803,9 @@ fun CaptureScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = minContentHeight)
-                            .verticalScroll(pageScrollState)
+                            .verticalScroll(pageScrollState, enabled = !isReorderingImages)
                             .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .padding(bottom = if (showFloatingAddImage) 84.dp else 0.dp)
                     ) {
             if (pageType != SavedItemType.MEDIA) {
                 // Clean Single Title Input with 200-char limit validation
@@ -1800,8 +1818,8 @@ fun CaptureScreen(
             }
 
             // MEDIA DRAWING CANVAS (OCR Region Selection)
-            val mediaPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+            val mediaPicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.PickVisualMedia()
             ) { uri ->
                 if (uri != null) {
                     viewModel.handleMediaSelected(uri, pageType)
@@ -1809,11 +1827,32 @@ fun CaptureScreen(
             }
 
             // UNIFIED MEDIA PREVIEW
-            if (pageType == SavedItemType.IMAGE || pageType == SavedItemType.VIDEO) {
-                var isDrawMode by remember { mutableStateOf(false) }
+            if (pageType == SavedItemType.IMAGE) {
+                CaptureMultiImageGridEditor(
+                    attachments = imageAttachments,
+                    accentColor = pageCategoryColor,
+                    onAddImagesClick = {
+                        multiImagePicker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    },
+                    onOpenImageComposer = { index ->
+                        safeClearFocus()
+                        focusedImageComposerIndex = index
+                    },
+                    onMoveImage = viewModel::moveImageAttachment,
+                    onRemoveImage = { index ->
+                        viewModel.removeImageAttachment(index)
+                    },
+                    onDragStateChange = { dragging -> isReorderingImages = dragging },
+                    modifier = Modifier.padding(bottom = 14.dp)
+                )
+            } else if (pageType == SavedItemType.VIDEO) {
                 val mediaUrl = item.content
 
-                // Show Media file picker buttons
+                // Video file picker button
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1823,8 +1862,7 @@ fun CaptureScreen(
                         onClick = {
                             mediaPicker.launch(
                                 androidx.activity.result.PickVisualMediaRequest(
-                                    if (pageType == SavedItemType.IMAGE) androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    else androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
+                                    ActivityResultContracts.PickVisualMedia.VideoOnly
                                 )
                             )
                         },
@@ -1837,103 +1875,20 @@ fun CaptureScreen(
                         )
                     ) {
                         Icon(
-                            painter = painterResource(id = if (pageType == SavedItemType.IMAGE) R.drawable.ic_custom_image else R.drawable.ic_custom_video),
+                            painter = painterResource(id = R.drawable.ic_custom_video),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (pageType == SavedItemType.IMAGE) stringResource(R.string.capture_select_image) else stringResource(R.string.capture_select_video),
+                            text = stringResource(R.string.capture_select_video),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
                     }
-
-                    if (mediaUrl.isNotBlank() || capturedBitmap != null) {
-                        IconButton(
-                            onClick = {
-                                viewModel.updateActiveCaptureItem { it.copy(content = "") }
-                            },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .bounceClick()
-                                .background(
-                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
-                                    RoundedCornerShape(14.dp)
-                                )
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_delete),
-                                contentDescription = stringResource(R.string.capture_screen_a11y_delete_file),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
                 }
 
-                if (pageType == SavedItemType.IMAGE && capturedBitmap != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.capture_screen_shared_image_ocr),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.capture_screen_draw_mode),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Switch(
-                                checked = isDrawMode,
-                                onCheckedChange = { isDrawMode = it },
-                                modifier = Modifier.graphicsLayer { scaleX = 0.7f; scaleY = 0.7f }
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .border(1.dp, if(isDrawMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-                            .background(Color.Black)
-                    ) {
-                        ImageMarkingCanvas(
-                            bitmap = capturedBitmap!!,
-                            onRegionSelected = { x, y, w, h ->
-                                viewModel.performRegionOcr(x, y, w, h)
-                            },
-                            enabled = isDrawMode && !isOcrLoading,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                } else if (pageType == SavedItemType.IMAGE && mediaUrl.isNotBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
-                    ) {
-                        AsyncImage(
-                            model = mediaUrl,
-                            contentDescription = stringResource(R.string.capture_screen_a11y_selected_image),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                } else if (pageType == SavedItemType.VIDEO && mediaUrl.isNotBlank()) {
+                if (mediaUrl.isNotBlank()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1949,6 +1904,9 @@ fun CaptureScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+            }
+
+            if (pageType == SavedItemType.IMAGE || pageType == SavedItemType.VIDEO) {
 
                 // EXTRACTED TEXT FIELD / NOTES FIELD (Only for IMAGE / VIDEO)
                 if (isOcrLoading) {
@@ -2861,10 +2819,62 @@ fun CaptureScreen(
                         // Bottom clearance for the frosted bottom bar
                         Spacer(modifier = Modifier.height(8.dp))
                     }
+
+                    AnimatedVisibility(
+                        visible = showFloatingAddImage,
+                        enter = fadeIn() + scaleIn(initialScale = 0.85f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.85f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(
+                                end = 20.dp,
+                                bottom = if (!isKeyboardOpen || showNewFolderCreator) 76.dp else 20.dp
+                            )
+                    ) {
+                        CapturePasteButton(
+                            accentColor = pageCategoryColor,
+                            label = if (imageAttachments.isEmpty()) {
+                                stringResource(R.string.capture_add_image)
+                            } else {
+                                stringResource(R.string.capture_add_more_images)
+                            },
+                            iconResId = R.drawable.ic_custom_image,
+                            fabTestTag = "capture_add_image_button",
+                            onClick = {
+                                multiImagePicker.launch(
+                                    androidx.activity.result.PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
     }
+
+    focusedImageComposerIndex?.let { startIndex ->
+        val composerAttachments = remember(item) { item.resolvedImageAttachments() }
+        val (_, imageCategoryColor) = getCategoryMeta(SavedItemType.IMAGE)
+        CaptureImageFocusComposer(
+            attachments = composerAttachments,
+            initialIndex = startIndex,
+            accentColor = imageCategoryColor,
+            capturedBitmap = capturedBitmap,
+            isOcrLoading = isOcrLoading,
+            onLoadBitmapForPage = viewModel::loadBitmapForImagePath,
+            onRegionOcr = { x, y, w, h -> viewModel.performRegionOcr(x, y, w, h) },
+            onUpdateDescription = viewModel::updateImageAttachmentDescription,
+            onSetCover = viewModel::setCoverImageAttachment,
+            onRemoveImage = viewModel::removeImageAttachment,
+            onDismiss = { focusedImageComposerIndex = null },
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(45f)
+        )
+    }
+    } // Root capture overlay Box
 
     } // Folder editor context
     if (showDeleteConfirm) {

@@ -23,6 +23,10 @@ class BackupJournal(private val database: AppDatabase) {
             }
             db.execSQL("CREATE INDEX IF NOT EXISTS backup_events_entity ON backup_events(kind,entityId,sequence)")
             db.execSQL("CREATE TABLE IF NOT EXISTS backup_item_versions AS SELECT CAST(0 AS INTEGER) AS sequence, *, CAST(NULL AS TEXT) AS historyState FROM saved_items WHERE 0")
+            val versionCols = db.query("PRAGMA table_info(backup_item_versions)").use { c -> buildSet { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) } }
+            if ("imageAttachmentsJson" !in versionCols) {
+                db.execSQL("ALTER TABLE backup_item_versions ADD COLUMN imageAttachmentsJson TEXT NOT NULL DEFAULT '[]'")
+            }
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS backup_item_version_sequence ON backup_item_versions(sequence)")
             db.execSQL("CREATE INDEX IF NOT EXISTS backup_item_version_id ON backup_item_versions(id,sequence)")
             db.execSQL("CREATE TABLE IF NOT EXISTS backup_folder_versions AS SELECT CAST(0 AS INTEGER) AS sequence, *, CAST(0 AS INTEGER) AS deleted FROM custom_folders WHERE 0")
@@ -33,12 +37,13 @@ class BackupJournal(private val database: AppDatabase) {
                 buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1)) }
             }
             fun pin(hash: String, preview: String) = "INSERT OR IGNORE INTO note_roots(owner,hash,root,bytes,preview,created,staged) SELECT 'backup:'||(SELECT max(sequence) FROM backup_events),hash,root,bytes,$preview,created,0 FROM note_roots WHERE hash=$hash LIMIT 1;"
+            val insertColumns = (listOf("sequence") + columns + listOf("historyState")).joinToString(",") { "`$it`" }
             for ((event, ref) in listOf("INSERT" to "NEW", "UPDATE" to "NEW", "DELETE" to "OLD")) {
                 val values = columns.joinToString(",") { if (event == "DELETE" && it == "isDeleted") "1" else "$ref.`$it`" }
                 val history = "(SELECT state FROM note_history_state WHERE noteId=$ref.id)"
                 val historyPins = "INSERT OR IGNORE INTO note_roots(owner,hash,root,bytes,preview,created,staged) SELECT 'backup:'||(SELECT max(sequence) FROM backup_events),hash,root,bytes,preview,created,0 FROM note_roots WHERE $history IS NOT NULL AND instr($history,hash)>0 AND owner NOT LIKE 'backup:%';"
                 val triggerName = "backup_item_${event.lowercase()}"
-                val definition = "CREATE TRIGGER $triggerName AFTER $event ON saved_items WHEN (SELECT enabled FROM backup_runtime WHERE id=1)=1 BEGIN INSERT INTO backup_events(kind,entityId,operation) VALUES('item',$ref.id,'${if (event == "DELETE") "delete" else "save"}'); INSERT INTO backup_item_versions VALUES((SELECT max(sequence) FROM backup_events),$values,$history); ${pin("$ref.contentHash", "$ref.preview")} $historyPins END"
+                val definition = "CREATE TRIGGER $triggerName AFTER $event ON saved_items WHEN (SELECT enabled FROM backup_runtime WHERE id=1)=1 BEGIN INSERT INTO backup_events(kind,entityId,operation) VALUES('item',$ref.id,'${if (event == "DELETE") "delete" else "save"}'); INSERT INTO backup_item_versions($insertColumns) VALUES((SELECT max(sequence) FROM backup_events),$values,$history); ${pin("$ref.contentHash", "$ref.preview")} $historyPins END"
                 if (itemTriggers[triggerName] != definition) {
                     db.execSQL("DROP TRIGGER IF EXISTS $triggerName")
                     db.execSQL(definition)
@@ -167,7 +172,17 @@ class BackupJournal(private val database: AppDatabase) {
     }
     fun folders(boundary: Long): List<com.hanan_bhatti.cobalt.data.local.CustomFolderEntity> = sql.query("SELECT name,colorHex,iconName,isPinned FROM backup_folder_versions WHERE sequence IN (SELECT max(sequence) FROM backup_folder_versions WHERE sequence<=? GROUP BY name) AND deleted=0", arrayOf(boundary)).use { c -> buildList { while(c.moveToNext()) add(com.hanan_bhatti.cobalt.data.local.CustomFolderEntity(c.getString(0),if(c.isNull(1))null else c.getString(1),if(c.isNull(2))null else c.getString(2),c.getInt(3)!=0)) } }
     private fun installed()=sql.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='backup_runtime'").use {it.moveToFirst()}
-    fun protectedPaths(): Set<String> = if(!installed())emptySet() else sql.query("SELECT content,thumbnailPath FROM backup_item_versions WHERE upper(type) IN ('IMAGE','VIDEO','AUDIO')").use { c -> buildSet { while(c.moveToNext()) for(i in 0..1) if(!c.isNull(i) && c.getString(i).startsWith('/')) add(c.getString(i)) } }
+    fun protectedPaths(): Set<String> = if(!installed())emptySet() else sql.query("SELECT content,thumbnailPath,imageAttachmentsJson FROM backup_item_versions WHERE upper(type) IN ('IMAGE','VIDEO','AUDIO')").use { c ->
+        buildSet {
+            while(c.moveToNext()) {
+                for(i in 0..1) if(!c.isNull(i) && c.getString(i).startsWith('/')) add(c.getString(i))
+                if (!c.isNull(2)) {
+                    com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(c.getString(2))
+                        .forEach { att -> if (att.path.startsWith('/')) add(att.path) }
+                }
+            }
+        }
+    }
     fun protectedHashes(): Set<String> = if(!installed())emptySet() else sql.query("SELECT DISTINCT contentHash FROM backup_item_versions WHERE contentHash IS NOT NULL").use { c -> buildSet { while(c.moveToNext()) add(c.getString(0)) } }
     fun compact(acknowledged: Long) {
         sql.beginTransaction()

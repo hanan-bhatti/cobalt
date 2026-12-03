@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -35,8 +36,14 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import com.hanan_bhatti.cobalt.core.performance.DevicePerformance
 import com.hanan_bhatti.cobalt.ui.components.common.CollapsibleTopBar
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltHazeState
 import com.hanan_bhatti.cobalt.ui.components.common.ScreenContainer
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltGlassContainer
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeSource
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.components.common.rememberCollapsibleTopBarState
+import dev.chrisbanes.haze.HazeState
 import com.hanan_bhatti.cobalt.ui.navigation.sharedAxisEnterTransition
 import com.hanan_bhatti.cobalt.ui.navigation.sharedAxisExitTransition
 import com.hanan_bhatti.cobalt.ui.navigation.sharedAxisPopEnterTransition
@@ -112,20 +119,46 @@ fun NoteSettingsPage(
 ) {
     val bar = rememberCollapsibleTopBarState(listState, maxHeight = 160.dp)
     val height = with(LocalDensity.current) { bar.heightPx.toDp() }
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).nestedScroll(bar.nestedScrollConnection)) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
-                top = height + 12.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(itemSpacing),
-            content = content
-        )
-        CollapsibleTopBar(title, bar.collapseFraction, height, onBack, subtitle = subtitle, actions = actions)
+    val pageHazeState = remember { HazeState() }
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
+
+    CompositionLocalProvider(LocalCobaltHazeState provides pageHazeState) {
+        BoxWithConstraints(
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .cobaltGlassContainer(blurSettings)
+                .nestedScroll(bar.nestedScrollConnection)
+        ) {
+            val horizontalPadding = if (maxWidth < 360.dp) 16.dp else 20.dp
+            val contentMaxWidth = if (maxWidth >= 640.dp) 720.dp else Dp.Unspecified
+
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .cobaltHazeSource(state = pageHazeState, enabled = useBlur)
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .then(if (contentMaxWidth != Dp.Unspecified) Modifier.widthIn(max = contentMaxWidth) else Modifier)
+                            .fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            top = height + 12.dp,
+                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(itemSpacing),
+                        content = content
+                    )
+                }
+                CollapsibleTopBar(title, bar.collapseFraction, height, onBack, subtitle = subtitle, actions = actions)
+            }
+        }
     }
 }
 

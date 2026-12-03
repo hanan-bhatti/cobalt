@@ -565,6 +565,54 @@ class CobaltRepository(
                 updated = updated.copy(thumbnailPath = null)
             }
         }
+        if (item.type == SavedItemType.IMAGE && updated.imageAttachments.isNotEmpty()) {
+            val copiedMap = HashMap<String, String>()
+            if (!primaryPath.isNullOrBlank() && primaryPath != updated.content) {
+                copiedMap[primaryPath] = updated.content
+            }
+            val nextAttachments = updated.imageAttachments.map { entry ->
+                val p = entry.path
+                if (p.startsWith("/") && isTemporaryPath(p)) {
+                    val alreadyCopied = copiedMap[p]
+                    if (alreadyCopied != null) {
+                        entry.copy(path = alreadyCopied)
+                    } else {
+                        val src = File(p)
+                        if (src.exists() && src.length() > 0) {
+                            val permFile = File(destDir, "${item.id}-${java.util.UUID.randomUUID()}.$ext")
+                            val tempFile = File(destDir, permFile.name + ".tmp")
+                            try {
+                                src.inputStream().use { input ->
+                                    java.io.FileOutputStream(tempFile).use { output ->
+                                        input.copyTo(output)
+                                        output.flush()
+                                        try { output.fd.sync() } catch (_: Exception) {}
+                                    }
+                                }
+                                check(tempFile.exists() && tempFile.length() == src.length())
+                                if (permFile.exists()) permFile.delete()
+                                check(tempFile.renameTo(permFile))
+                                copiedMap[p] = permFile.absolutePath
+                                entry.copy(path = permFile.absolutePath)
+                            } catch (e: Exception) {
+                                try { tempFile.delete() } catch (_: Exception) {}
+                                throw IllegalStateException("The attachment could not be saved. Check access and free storage, then retry.", e)
+                            }
+                        } else {
+                            throw IllegalStateException("The shared attachment is no longer available. Share it to Cobalt again.")
+                        }
+                    }
+                } else {
+                    entry
+                }
+            }
+            val cover = nextAttachments.firstOrNull()?.path
+            updated = updated.copy(
+                imageAttachments = nextAttachments,
+                content = cover ?: updated.content,
+                thumbnailPath = cover ?: updated.thumbnailPath
+            )
+        }
         return updated
     }
 
@@ -576,6 +624,8 @@ class CobaltRepository(
         suspend fun persist(): SavedItem {
             val itemToSave = persistLocalMedia(guarded)
             val itemSize = when {
+                itemToSave.type == SavedItemType.IMAGE && itemToSave.imageAttachments.isNotEmpty() ->
+                    itemToSave.calculateSizeBytes()
                 mediaBytes != null -> mediaBytes.size.toLong()
                 else -> itemToSave.calculateSizeBytes()
             }

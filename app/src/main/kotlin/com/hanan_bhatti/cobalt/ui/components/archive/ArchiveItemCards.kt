@@ -70,11 +70,12 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import kotlin.math.roundToInt
 import com.hanan_bhatti.cobalt.data.model.SavedItem
+import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.data.model.getBestImagePath
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.media.mediaSynopsis
 import com.hanan_bhatti.cobalt.media.mediaTypeLabel
 import com.hanan_bhatti.cobalt.ui.components.common.labelResource
-import com.hanan_bhatti.cobalt.data.model.SavedItemType
-import com.hanan_bhatti.cobalt.data.model.getBestImagePath
 import com.hanan_bhatti.cobalt.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -93,6 +94,9 @@ import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 import androidx.compose.runtime.compositionLocalOf
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedBounds
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedTitleAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.maybeSkipToLookaheadSize
 import com.hanan_bhatti.cobalt.ui.components.markdown.CodeHighlighter
 import com.hanan_bhatti.cobalt.ui.components.markdown.parseMarkdown
 import com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder
@@ -107,21 +111,35 @@ private fun Any?.isNotNullOrBlank(): Boolean {
 private fun rememberCardThumbnailModel(
     data: Any?,
     widthDp: Int,
-    heightDp: Int
+    heightDp: Int,
+    itemId: String? = null
 ): Any? {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val wPx = (widthDp * density).roundToInt().coerceAtLeast(64)
     val hPx = (heightDp * density).roundToInt().coerceAtLeast(64)
-    return remember(context, data, wPx, hPx) {
+    return remember(context, data, wPx, hPx, itemId) {
         if (data == null) null
-        else ImageRequest.Builder(context)
-            .data(data)
-            .size(wPx, hPx)
-            .precision(Precision.INEXACT)
-            .allowRgb565(true)
-            .crossfade(false)
-            .build()
+        else {
+            val cacheKey = if (itemId != null) {
+                "card_thumb_${itemId}_${data.hashCode()}_${wPx}x${hPx}"
+            } else {
+                null
+            }
+            if (itemId != null && cacheKey != null) {
+                TransitionCoordinator.registerThumbCacheKey(itemId, cacheKey)
+            }
+            ImageRequest.Builder(context)
+                .data(data)
+                .size(wPx, hPx)
+                .precision(Precision.INEXACT)
+                .allowRgb565(true)
+                .apply {
+                    if (cacheKey != null) memoryCacheKey(cacheKey)
+                }
+                .crossfade(false)
+                .build()
+        }
     }
 }
 
@@ -264,7 +282,8 @@ fun ClassicArchiveItemCard(
                 }
             }
     ) {
-        val enableSharedBounds = TransitionCoordinator.isDetailTransition() ||
+        val isDetailTransition = TransitionCoordinator.isDetailTransition()
+        val enableSharedBounds = isDetailTransition ||
             (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
 
         Card(
@@ -290,6 +309,7 @@ fun ClassicArchiveItemCard(
                             animatedVisibilityScope = animatedVisibilityScope,
                             key = "card_${item.id}",
                             clipShape = RoundedCornerShape(18.dp),
+                            zIndexInOverlay = 1f,
                             enabled = true
                         )
                     } else Modifier
@@ -302,7 +322,7 @@ fun ClassicArchiveItemCard(
                 )
                 .testTag("item_card_${item.id}")
         ) {
-            Column(modifier = Modifier.padding(10.dp)) {
+            Column(modifier = Modifier.maybeSkipToLookaheadSize(sharedTransitionScope).padding(10.dp)) {
                 // Header: Icon + Type + Date
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -394,7 +414,14 @@ fun ClassicArchiveItemCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .maybeSharedTitleAnchor(
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                key = "title_${item.id}",
+                                enabled = isDetailTransition
+                            )
                     )
 
                     if (item.type == SavedItemType.LINK) {
@@ -462,12 +489,22 @@ fun ClassicArchiveItemCard(
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else if (hasImage) {
+                            val canAnchorMedia = item.type == SavedItemType.IMAGE ||
+                                item.type == SavedItemType.LINK ||
+                                item.type == SavedItemType.MEDIA
                             AsyncImage(
-                                model = rememberCardThumbnailModel(displayImage, 180, 180),
+                                model = rememberCardThumbnailModel(displayImage, 180, 180, item.id),
                                 contentDescription = item.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .maybeSharedHeroAnchor(
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        key = "media_${item.id}",
+                                        clipShape = RoundedCornerShape(12.dp),
+                                        enabled = isDetailTransition && canAnchorMedia
+                                    )
                                     .clip(RoundedCornerShape(12.dp))
                             )
                             if (item.type == SavedItemType.VIDEO) {
@@ -483,6 +520,16 @@ fun ClassicArchiveItemCard(
                                         contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                         tint = Color.White,
                                         modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            } else if (item.type == SavedItemType.IMAGE) {
+                                val imageCount = remember(item) { item.resolvedImageAttachments().size }
+                                if (imageCount > 1) {
+                                    MultiImageCountBadge(
+                                        count = imageCount,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(6.dp)
                                     )
                                 }
                             }
@@ -773,7 +820,8 @@ fun ClassicArchiveItemRow(
                 }
             }
     ) {
-        val enableSharedBounds = TransitionCoordinator.isDetailTransition() ||
+        val isDetailTransition = TransitionCoordinator.isDetailTransition()
+        val enableSharedBounds = isDetailTransition ||
             (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
 
         val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
@@ -800,6 +848,7 @@ fun ClassicArchiveItemRow(
                             animatedVisibilityScope = animatedVisibilityScope,
                             key = "card_${item.id}",
                             clipShape = RoundedCornerShape(16.dp),
+                            zIndexInOverlay = 1f,
                             enabled = true
                         )
                     } else Modifier
@@ -812,7 +861,7 @@ fun ClassicArchiveItemRow(
                 )
                 .testTag("item_row_${item.id}")
         ) {
-            Row(modifier = Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.maybeSkipToLookaheadSize(sharedTransitionScope).padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Left thumbnail
                 val displayImage = item.getBestImagePath()
                 val hasImage = displayImage.isNotNullOrBlank() && item.type != SavedItemType.AUDIO
@@ -835,12 +884,22 @@ fun ClassicArchiveItemRow(
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     ) {
+                        val canAnchorMedia = item.type == SavedItemType.IMAGE ||
+                            item.type == SavedItemType.LINK ||
+                            item.type == SavedItemType.MEDIA
                         AsyncImage(
-                            model = rememberCardThumbnailModel(displayImage, 88, 88),
+                            model = rememberCardThumbnailModel(displayImage, 88, 88, item.id),
                             contentDescription = item.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
+                                .maybeSharedHeroAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "media_${item.id}",
+                                    clipShape = RoundedCornerShape(12.dp),
+                                    enabled = isDetailTransition && canAnchorMedia
+                                )
                                 .clip(RoundedCornerShape(12.dp))
                         )
                         if (item.type == SavedItemType.VIDEO) {
@@ -945,7 +1004,13 @@ fun ClassicArchiveItemRow(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.maybeSharedTitleAnchor(
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            key = "title_${item.id}",
+                            enabled = isDetailTransition
+                        )
                     )
 
                     val cDesc = remember(item.id, item.content, item.linkDescription, item.extractedText) {
@@ -1314,7 +1379,8 @@ fun EditorialArchiveItemCard(
     }
 
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
-    val enableSharedBounds = TransitionCoordinator.isDetailTransition() ||
+    val isDetailTransition = TransitionCoordinator.isDetailTransition()
+    val enableSharedBounds = isDetailTransition ||
         (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
 
     val displayTitle = item.displayTitle(context)
@@ -1439,7 +1505,7 @@ fun EditorialArchiveItemCard(
                 }
                 .testTag("item_card_${item.id}")
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().maybeSkipToLookaheadSize(sharedTransitionScope)) {
                 when (item.type) {
                     SavedItemType.TEXT -> {
                         remember(item.id, item.type) { seamState.topMediaHeightPx = 0f }
@@ -1461,6 +1527,12 @@ fun EditorialArchiveItemCard(
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(end = 6.dp)
+                                        .maybeSharedTitleAnchor(
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            key = "title_${item.id}",
+                                            enabled = isDetailTransition
+                                        )
                                 )
                                 if (isSelectionMode) {
                                     EditorialSelectionIndicator(isSelected = isSelected)
@@ -1511,12 +1583,19 @@ fun EditorialArchiveItemCard(
                                 )
                             } else if (rawDisplayImage.isNotNullOrBlank()) {
                                 AsyncImage(
-                                    model = rememberCardThumbnailModel(rawDisplayImage, 200, 230),
+                                    model = rememberCardThumbnailModel(rawDisplayImage, 200, 230, item.id),
                                     contentDescription = item.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 124.dp, max = 230.dp)
+                                        .maybeSharedHeroAnchor(
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            key = "media_${item.id}",
+                                            clipShape = RectangleShape,
+                                            enabled = isDetailTransition && item.type == SavedItemType.IMAGE
+                                        )
                                 )
                                 if (item.type == SavedItemType.VIDEO) {
                                     Box(
@@ -1531,6 +1610,16 @@ fun EditorialArchiveItemCard(
                                             contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                             tint = Color.White,
                                             modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                } else if (item.type == SavedItemType.IMAGE) {
+                                    val imageCount = remember(item) { item.resolvedImageAttachments().size }
+                                    if (imageCount > 1) {
+                                        MultiImageCountBadge(
+                                            count = imageCount,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(8.dp)
                                         )
                                     }
                                 }
@@ -1574,7 +1663,13 @@ fun EditorialArchiveItemCard(
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.maybeSharedTitleAnchor(
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        key = "title_${item.id}",
+                                        enabled = isDetailTransition
+                                    )
                                 )
 
                                 if (cDesc.isNotBlank()) {
@@ -1613,10 +1708,18 @@ fun EditorialArchiveItemCard(
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             ) {
                                 AsyncImage(
-                                    model = rememberCardThumbnailModel(rawDisplayImage, 200, 120),
+                                    model = rememberCardThumbnailModel(rawDisplayImage, 200, 120, item.id),
                                     contentDescription = item.title,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .maybeSharedHeroAnchor(
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            key = "media_${item.id}",
+                                            clipShape = RectangleShape,
+                                            enabled = isDetailTransition
+                                        )
                                 )
                                 Box(
                                     modifier = Modifier
@@ -1645,7 +1748,13 @@ fun EditorialArchiveItemCard(
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.maybeSharedTitleAnchor(
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        key = "title_${item.id}",
+                                        enabled = isDetailTransition
+                                    )
                                 )
                             } else {
                                 Row(
@@ -1661,6 +1770,12 @@ fun EditorialArchiveItemCard(
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(end = 6.dp)
+                                            .maybeSharedTitleAnchor(
+                                                sharedTransitionScope = sharedTransitionScope,
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                key = "title_${item.id}",
+                                                enabled = isDetailTransition
+                                            )
                                     )
                                     if (isSelectionMode) {
                                         EditorialSelectionIndicator(isSelected = isSelected)
@@ -1779,7 +1894,13 @@ fun EditorialArchiveItemCard(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}",
+                                    enabled = isDetailTransition
+                                )
                             )
 
                             if (item.extractedText.isNotNullOrBlank()) {
@@ -1870,7 +1991,13 @@ fun EditorialArchiveItemCard(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}",
+                                    enabled = isDetailTransition
+                                )
                             )
 
                             val folderTag = item.folders.firstOrNull().orEmpty()
@@ -1897,10 +2024,18 @@ fun EditorialArchiveItemCard(
                         ) {
                             if (rawDisplayImage.isNotNullOrBlank()) {
                                 AsyncImage(
-                                    model = rememberCardThumbnailModel(rawDisplayImage, 200, 180),
+                                    model = rememberCardThumbnailModel(rawDisplayImage, 200, 180, item.id),
                                     contentDescription = item.title,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .maybeSharedHeroAnchor(
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            key = "media_${item.id}",
+                                            clipShape = RectangleShape,
+                                            enabled = isDetailTransition
+                                        )
                                 )
                             } else {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1947,7 +2082,13 @@ fun EditorialArchiveItemCard(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}",
+                                    enabled = isDetailTransition
+                                )
                             )
 
                             val synopsis = item.mediaSynopsis()
@@ -2069,7 +2210,8 @@ fun EditorialArchiveItemRow(
     }
 
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
-    val enableSharedBounds = TransitionCoordinator.isDetailTransition() ||
+    val isDetailTransition = TransitionCoordinator.isDetailTransition()
+    val enableSharedBounds = isDetailTransition ||
         (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
 
     val rawDisplayImage = item.getBestImagePath()
@@ -2133,7 +2275,7 @@ fun EditorialArchiveItemRow(
                 )
                 .testTag("item_row_${item.id}")
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().maybeSkipToLookaheadSize(sharedTransitionScope)) {
                 if (showTopDivider) {
                     HorizontalDivider(
                         thickness = 0.75.dp,
@@ -2159,7 +2301,13 @@ fun EditorialArchiveItemRow(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.maybeSharedTitleAnchor(
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    key = "title_${item.id}",
+                                    enabled = isDetailTransition
+                                )
                             )
                         } else {
                             Row(
@@ -2175,6 +2323,12 @@ fun EditorialArchiveItemRow(
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(end = 10.dp)
+                                        .maybeSharedTitleAnchor(
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            key = "title_${item.id}",
+                                            enabled = isDetailTransition
+                                        )
                                 )
                                 if (isSelectionMode) {
                                     EditorialSelectionIndicator(isSelected = isSelected)
@@ -2275,11 +2429,22 @@ fun EditorialArchiveItemRow(
                                 .fillMaxSize()
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
+                            val canAnchorMedia = item.type == SavedItemType.IMAGE ||
+                                item.type == SavedItemType.LINK ||
+                                item.type == SavedItemType.MEDIA
                             AsyncImage(
-                                model = rememberCardThumbnailModel(displayImage, 110, 120),
+                                model = rememberCardThumbnailModel(displayImage, 110, 120, item.id),
                                 contentDescription = item.title,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .maybeSharedHeroAnchor(
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        key = "media_${item.id}",
+                                        clipShape = RectangleShape,
+                                        enabled = isDetailTransition && canAnchorMedia
+                                    )
                             )
                             if (item.type == SavedItemType.VIDEO) {
                                 Box(
@@ -2294,6 +2459,16 @@ fun EditorialArchiveItemRow(
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(11.dp)
+                                    )
+                                }
+                            } else if (item.type == SavedItemType.IMAGE) {
+                                val imageCount = remember(item) { item.resolvedImageAttachments().size }
+                                if (imageCount > 1) {
+                                    MultiImageCountBadge(
+                                        count = imageCount,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(6.dp)
                                     )
                                 }
                             }
@@ -2377,6 +2552,39 @@ fun EditorialArchiveItemRow(
                 onManageFolders = onManageFolders,
                 onArchive = onArchive,
                 onDelete = onDelete
+            )
+        }
+    }
+}
+
+@Composable
+private fun MultiImageCountBadge(
+    count: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.64f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_custom_image),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(11.dp)
+            )
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                ),
+                color = Color.White
             )
         }
     }

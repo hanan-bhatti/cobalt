@@ -46,10 +46,9 @@ class ScreeningTasteDeviceTest {
             }
         }
         compose.onNodeWithText("Genre 06").assertDoesNotExist()
-        scrollTo("Others")
-        compose.onNodeWithText("55").assertIsDisplayed()
-        compose.onNodeWithText("Others").performClick()
-        compose.onNodeWithText("Other genres").assertIsDisplayed()
+        scrollTo("Show all 60 genres")
+        compose.onNodeWithText("Show all 60 genres").performClick()
+        compose.onNodeWithText("Show top 5 genres").assertExists()
         scrollTo("Genre 60")
         compose.onNodeWithText("Genre 60").assertIsDisplayed().performClick()
         compose.onNodeWithText("Learned weight").assertDoesNotExist()
@@ -60,7 +59,7 @@ class ScreeningTasteDeviceTest {
         compose.onNodeWithText("Date not recorded", substring = true).assertExists()
         compose.onNodeWithText("Ignore rating").assertExists()
         compose.onNodeWithText("Ignore rating").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("What this changes").assertExists()
+        compose.onNodeWithText("Recorded").assertExists()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.cacheDir, "screening-taste-device-evidence.png").outputStream().use {
             compose.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)

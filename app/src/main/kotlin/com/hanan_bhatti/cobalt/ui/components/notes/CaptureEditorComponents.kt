@@ -619,7 +619,9 @@ internal fun CapturePasteButton(
     accentColor: Color,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconResId: Int = R.drawable.ic_custom_paste,
+    fabTestTag: String = "capture_paste_button"
 ) {
     val onAccent = if (accentColor.luminance() > 0.179f) Color.Black else Color.White
     Column(
@@ -652,10 +654,10 @@ internal fun CapturePasteButton(
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
             modifier = Modifier
                 .size(52.dp)
-                .testTag("capture_paste_button")
+                .testTag(fabTestTag)
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_custom_paste),
+                painter = painterResource(iconResId),
                 contentDescription = label,
                 modifier = Modifier.size(24.dp)
             )

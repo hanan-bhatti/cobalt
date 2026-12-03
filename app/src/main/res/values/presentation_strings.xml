@@ -1496,4 +1496,25 @@
     <string name="rating_source_imdb">IMDb</string>
     <string name="rating_source_rotten_tomatoes">Rotten Tomatoes critics</string>
     <string name="rating_source_popcornmeter">Popcornmeter audience</string>
+    <string name="capture_add_image">Add image</string>
+    <string name="capture_add_more_images">Add more</string>
+    <string name="capture_no_images_title">No images added yet</string>
+    <string name="capture_no_images_subtitle">Tap Add image to pick one or more photos</string>
+    <string name="capture_image_description_label">Image description</string>
+    <string name="capture_image_description_numbered">Image %1$d description</string>
+    <string name="capture_image_description_placeholder">Add a caption or description for this image...</string>
+    <string name="capture_image_cover_badge">Cover</string>
+    <string name="capture_a11y_remove_image">Remove image</string>
+    <string name="detail_images_count">IMAGES · %1$d</string>
+    <string name="detail_gallery_carousel">Carousel</string>
+    <string name="detail_gallery_grid">Grid</string>
+    <string name="detail_read_more">Read more</string>
+    <string name="detail_show_less">Show less</string>
+    <string name="capture_add_caption_short">Add caption</string>
+    <string name="capture_set_as_cover">Set as cover</string>
+    <string name="capture_image_counter">%1$d of %2$d</string>
+    <string name="capture_previous">Previous</string>
+    <string name="capture_next">Next</string>
+    <string name="capture_done">Done</string>
+    <string name="capture_tap_tile_hint">Tap a photo to add caption, hold &amp; drag to reorder</string>
 </resources>

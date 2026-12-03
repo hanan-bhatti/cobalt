@@ -39,7 +39,15 @@ class TrashManager(context: Context,
                 database.withTransaction {
                     if (promoted.isNotEmpty()) {
                         fun path(value: String?): String? = value?.let { if (it.startsWith('/')) promoted[File(it).canonicalPath]?.path ?: it else it }
-                        check(dao.updateMediaPaths(id, path(item.content)!!, path(item.thumbnailPath)) == 1)
+                        val nextAttachmentsJson = if (item.imageAttachmentsJson != "[]") {
+                            val updatedList = com.hanan_bhatti.cobalt.data.model.ImageAttachment
+                                .listFromJson(item.imageAttachmentsJson)
+                                .map { att -> att.copy(path = path(att.path) ?: att.path) }
+                            com.hanan_bhatti.cobalt.data.model.ImageAttachment.listToJson(updatedList)
+                        } else {
+                            item.imageAttachmentsJson
+                        }
+                        check(dao.updateMediaPaths(id, path(item.content)!!, path(item.thumbnailPath), nextAttachmentsJson) == 1)
                     }
                     trash.insert(TrashEntryEntity(id, time, TrashPolicy.expiresAt(time, useTrash), !useTrash))
                     check(dao.setDeleted(id, true, time) == 1)
@@ -51,13 +59,13 @@ class TrashManager(context: Context,
             } catch (error: Throwable) {
                 // If commit status is uncertain, leave verified copies rather than deleting live data.
                 runCatching {
-                    val used = dao.mediaStorageItems().flatMap { listOfNotNull(it.path, it.thumbnailPath) }.toSet()
+                    val used = dao.mediaStorageItems().flatMap { it.allPaths() }.toSet()
                     promoted.values.filter { it.path !in used }.forEach { it.delete() }
                 }
                 throw error
             }
             if (promoted.isNotEmpty()) {
-                val otherPaths = dao.otherMediaPaths(id).flatMap { listOfNotNull(it.path, it.thumbnailPath) }
+                val otherPaths = dao.otherMediaPaths(id).flatMap { it.allPaths() }
                     .filter { it.startsWith('/') }.map { File(it).canonicalPath }.toSet()
                 promoted.keys.filter { it !in otherPaths }.forEach { File(it).delete() }
             }
@@ -138,7 +146,7 @@ class TrashManager(context: Context,
         val files = store.maintenanceFiles().groupBy { it.directoryKey }
         val media = dao.mediaStorageItems().associateBy { it.id }
         val mediaRoot = File(context.filesDir, "media").canonicalPath + File.separator
-        val activePaths = media.values.filter { !it.isDeleted }.flatMap { listOfNotNull(it.path, it.thumbnailPath) }
+        val activePaths = media.values.filter { !it.isDeleted }.flatMap { it.allPaths() }
             .filter { it.startsWith('/') }.map { File(it).canonicalPath }.toSet()
         val root = File(mediaRoot)
         val privateFiles = if (root.isDirectory) root.walkTopDown().filter { it.isFile }.toList() else emptyList()
@@ -147,7 +155,7 @@ class TrashManager(context: Context,
                 files[PrivateMarkdownStore.storageKey(identity)].orEmpty().sumOf { it.bytes }
             }
             val row = media[id]
-            val owned = listOfNotNull(row?.path, row?.thumbnailPath).filter { it.startsWith('/') }
+            val owned = row?.allPaths().orEmpty().filter { it.startsWith('/') }
                 .map { File(it).canonicalFile }.filter { it.path.startsWith(mediaRoot) && it.isFile }.toMutableSet()
             privateFiles.forEach { file ->
                 val name = file.name
@@ -179,9 +187,15 @@ class TrashManager(context: Context,
         if (item != null && !NotePersistence.isNote(item.toDomainModel())) {
             val root = File(context.filesDir, "media").canonicalFile
             val cacheRoot = context.cacheDir.canonicalPath + File.separator
-            val others = (dao.otherMediaPaths(id).flatMap { listOfNotNull(it.path, it.thumbnailPath) } + com.hanan_bhatti.cobalt.backup.BackupJournal(database).protectedPaths())
+            val others = (dao.otherMediaPaths(id).flatMap { it.allPaths() } + com.hanan_bhatti.cobalt.backup.BackupJournal(database).protectedPaths())
                 .filter { it.startsWith('/') }.map { File(it).canonicalPath }.toSet()
-            for (path in listOfNotNull(item.content, item.thumbnailPath).distinct()) {
+            val itemMediaPaths = buildList {
+                add(item.content)
+                item.thumbnailPath?.let { add(it) }
+                com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(item.imageAttachmentsJson)
+                    .forEach { add(it.path) }
+            }.distinct()
+            for (path in itemMediaPaths) {
                 if (!path.startsWith('/')) continue
                 val file = File(path).canonicalFile
                 if (file.path in others) continue
@@ -212,7 +226,13 @@ class TrashManager(context: Context,
     }
     private fun promoteCacheMedia(item: com.hanan_bhatti.cobalt.data.local.SavedItemEntity): Map<String, File> {
         val root = context.cacheDir.canonicalPath + File.separator
-        val sources = listOfNotNull(item.content, item.thumbnailPath).filter { it.startsWith('/') }
+        val rawPaths = buildList {
+            add(item.content)
+            item.thumbnailPath?.let { add(it) }
+            com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(item.imageAttachmentsJson)
+                .forEach { add(it.path) }
+        }
+        val sources = rawPaths.filter { it.startsWith('/') }
             .map { File(it).canonicalFile }.filter { it.isFile && it.path.startsWith(root) }.distinctBy { it.path }
         if (sources.isEmpty()) return emptyMap()
         val directory = File(context.filesDir, "media/recovered")
@@ -245,5 +265,8 @@ class TrashManager(context: Context,
             runCatching { TrashCleanupWorker.scheduleSoon(context, (expiry - now()).coerceAtLeast(0)) }
         }
     }
-    private fun updateWidgets() { runCatching { com.hanan_bhatti.cobalt.widget.WidgetUpdater.update(context) } }
+    private fun updateWidgets() {
+        runCatching { com.hanan_bhatti.cobalt.widget.WidgetUpdater.update(context) }
+        if (scheduleWork) runCatching { NoteStorageOverview.requestRefresh(context) }
+    }
 }

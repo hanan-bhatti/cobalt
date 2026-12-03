@@ -86,7 +86,8 @@ data class SavedItemEntity(
     @ColumnInfo(defaultValue = "0") val byteLength: Long = 0,
     @ColumnInfo(defaultValue = "0") val formatVersion: Int = 0,
     @ColumnInfo(defaultValue = "''") val preview: String = "",
-    @ColumnInfo(defaultValue = "0") val bodyMissing: Boolean = false
+    @ColumnInfo(defaultValue = "0") val bodyMissing: Boolean = false,
+    @ColumnInfo(defaultValue = "'[]'") val imageAttachmentsJson: String = "[]"
 ) {
     fun toDomainModel(bodyLoaded: Boolean = false): com.hanan_bhatti.cobalt.data.model.SavedItem {
         val foldersList = try {
@@ -179,7 +180,8 @@ data class SavedItemEntity(
             watchStatusOverride = watchStatusOverride,
             bodyLocation = bodyLocation, contentHash = contentHash, byteLength = byteLength,
             formatVersion = formatVersion, preview = preview, bodyMissing = bodyMissing,
-            bodyLoaded = bodyLoaded || itemType !in listOf(com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT, com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE)
+            bodyLoaded = bodyLoaded || itemType !in listOf(com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT, com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE),
+            imageAttachments = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson)
         )
         val reliableSize = baseItem.calculateSizeBytes()
         return if (reliableSize > 0L && reliableSize != baseItem.sizeBytes) {
@@ -242,7 +244,8 @@ data class SavedItemEntity(
                 watchStatusOverride = item.watchStatusOverride,
                 bodyLocation = item.bodyLocation, contentHash = item.contentHash,
                 byteLength = item.byteLength, formatVersion = item.formatVersion,
-                preview = item.preview, bodyMissing = item.bodyMissing
+                preview = item.preview, bodyMissing = item.bodyMissing,
+                imageAttachmentsJson = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listToJson(item.imageAttachments)
             )
         }
     }

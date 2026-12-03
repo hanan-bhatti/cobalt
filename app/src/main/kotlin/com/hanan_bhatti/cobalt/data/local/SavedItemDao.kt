@@ -58,9 +58,9 @@ interface SavedItemDao {
     suspend fun setDeleted(id: String, deleted: Boolean, now: Long): Int
     @Query("DELETE FROM saved_items WHERE id = :id")
     suspend fun deleteById(id: String)
-    @Query("SELECT content AS path, thumbnailPath FROM saved_items WHERE id != :excludedId AND upper(type) IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA')")
+    @Query("SELECT content AS path, thumbnailPath, imageAttachmentsJson FROM saved_items WHERE id != :excludedId AND upper(type) IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA')")
     suspend fun otherMediaPaths(excludedId: String): List<OwnedMediaPaths>
-    @Query("SELECT id, content AS path, thumbnailPath, isDeleted, type FROM saved_items WHERE upper(type) IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA')")
+    @Query("SELECT id, content AS path, thumbnailPath, isDeleted, type, imageAttachmentsJson FROM saved_items WHERE upper(type) IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA')")
     suspend fun mediaStorageItems(): List<MediaStorageItem>
     /** Screening reads media only, never note bodies. */
     @Query("SELECT * FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0")
@@ -79,8 +79,8 @@ interface SavedItemDao {
     @Query("SELECT EXISTS(SELECT 1 FROM saved_items WHERE upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') AND (bodyLocation != 'FILE' OR formatVersion < 1 OR contentHash IS NULL OR contentHash = '' OR bodyMissing = 1))")
     fun hasNotesNeedingBodyMigration(): Boolean
 
-    @Query("UPDATE saved_items SET content = :content, thumbnailPath = :thumbnail WHERE id = :id AND isDeleted = 0")
-    suspend fun updateMediaPaths(id: String, content: String, thumbnail: String?): Int
+    @Query("UPDATE saved_items SET content = :content, thumbnailPath = :thumbnail, imageAttachmentsJson = :imageAttachmentsJson WHERE id = :id AND isDeleted = 0")
+    suspend fun updateMediaPaths(id: String, content: String, thumbnail: String?, imageAttachmentsJson: String = "[]"): Int
 
     @Query("UPDATE saved_items SET title = :title, linkDescription = :linkDescription, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE id = :id")
     suspend fun updateTitleAndDescription(id: String, title: String, linkDescription: String?, updatedAt: Long): Int
@@ -91,16 +91,16 @@ interface SavedItemDao {
     @Query("SELECT coalesce(substr(CAST(content AS BLOB), :start, max(0, min(:count, ${NoteSizePolicy.IO_CHUNK_BYTES}))), X'') FROM saved_items WHERE id = :id")
     fun readRecoveryBytes(id: String, start: Long, count: Int): ByteArray?
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC")
     fun getAllItemsFlow(): Flow<List<SavedItemEntity>>
 
     @Query("SELECT id, type, foldersJson, isArchived, isDeleted FROM saved_items")
     fun observeBackupInventory(): Flow<List<com.hanan_bhatti.cobalt.backup.BackupInventoryRow>>
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE isDeleted = 0 ORDER BY timestamp DESC LIMIT ${NoteSizePolicy.DOCK_RECENT_ITEMS}")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE isDeleted = 0 ORDER BY timestamp DESC LIMIT ${NoteSizePolicy.DOCK_RECENT_ITEMS}")
     fun getRecentDockItemsFlow(): Flow<List<SavedItemEntity>>
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE id = :id")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE id = :id")
     suspend fun getItemById(id: String): SavedItemEntity?
 
     @Query("SELECT id, bodyLocation, contentHash, CASE WHEN bodyLocation = 'FILE' THEN byteLength ELSE length(CAST(content AS BLOB)) END AS byteLength, preview, formatVersion, updatedAt FROM saved_items WHERE id = :id")
@@ -126,7 +126,7 @@ interface SavedItemDao {
     @Query("UPDATE note_search SET title = :title WHERE noteId = :id")
     suspend fun updateNoteSearchTitle(id: String, title: String)
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE isDeleted = 0 AND id IN (SELECT noteId FROM note_search WHERE note_search MATCH :query) ORDER BY updatedAt DESC LIMIT 200")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE isDeleted = 0 AND id IN (SELECT noteId FROM note_search WHERE note_search MATCH :query) ORDER BY updatedAt DESC LIMIT 200")
     suspend fun searchNoteFiles(query: String): List<SavedItemEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -135,19 +135,19 @@ interface SavedItemDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItems(items: List<SavedItemEntity>)
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC")
     suspend fun getAllItems(): List<SavedItemEntity>
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE traktId = :traktId AND isDeleted = 0 AND (:mediaKind IS NULL OR lower(mediaType) = :mediaKind OR (:mediaKind = 'tv' AND lower(mediaType) IN ('show', 'tv show', 'series'))) LIMIT 1")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE traktId = :traktId AND isDeleted = 0 AND (:mediaKind IS NULL OR lower(mediaType) = :mediaKind OR (:mediaKind = 'tv' AND lower(mediaType) IN ('show', 'tv show', 'series'))) LIMIT 1")
     suspend fun getItemByTraktId(traktId: Long, mediaKind: String? = null): SavedItemEntity?
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE tmdbId = :tmdbId AND isDeleted = 0 AND (:mediaKind IS NULL OR lower(mediaType) = :mediaKind OR (:mediaKind = 'tv' AND lower(mediaType) IN ('show', 'tv show', 'series'))) LIMIT 1")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE tmdbId = :tmdbId AND isDeleted = 0 AND (:mediaKind IS NULL OR lower(mediaType) = :mediaKind OR (:mediaKind = 'tv' AND lower(mediaType) IN ('show', 'tv show', 'series'))) LIMIT 1")
     suspend fun getItemByTmdbId(tmdbId: Int, mediaKind: String? = null): SavedItemEntity?
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE traktId IS NOT NULL AND isDeleted = 0")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE traktId IS NOT NULL AND isDeleted = 0")
     suspend fun getAllTraktItems(): List<SavedItemEntity>
 
-    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing FROM saved_items WHERE upper(type) = 'MEDIA' AND (:mediaKind IS NULL OR lower(mediaType) = :mediaKind) AND ((:tmdbId IS NOT NULL AND tmdbId = :tmdbId) OR (:traktId IS NOT NULL AND traktId = :traktId) OR (:imdbId IS NOT NULL AND imdbId = :imdbId) OR id = :id) ORDER BY isDeleted ASC LIMIT 1")
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson FROM saved_items WHERE upper(type) = 'MEDIA' AND (:mediaKind IS NULL OR lower(mediaType) = :mediaKind) AND ((:tmdbId IS NOT NULL AND tmdbId = :tmdbId) OR (:traktId IS NOT NULL AND traktId = :traktId) OR (:imdbId IS NOT NULL AND imdbId = :imdbId) OR id = :id) ORDER BY isDeleted ASC LIMIT 1")
     suspend fun findMediaItemByExternalIds(
         tmdbId: Int?,
         traktId: Long?,
@@ -157,7 +157,7 @@ interface SavedItemDao {
     ): SavedItemEntity?
 
     @Query("""
-        SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing 
+        SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson 
         FROM saved_items 
         WHERE upper(type) = 'LINK' 
           AND (
@@ -177,5 +177,31 @@ interface SavedItemDao {
     ): SavedItemEntity?
 }
 
-data class OwnedMediaPaths(val path: String, val thumbnailPath: String?)
-data class MediaStorageItem(val id: String, val path: String, val thumbnailPath: String?, val isDeleted: Boolean, val type: String = "OTHER")
+data class OwnedMediaPaths(
+    val path: String,
+    val thumbnailPath: String?,
+    val imageAttachmentsJson: String = "[]"
+) {
+    fun allPaths(): List<String> = buildList {
+        if (path.isNotBlank()) add(path)
+        thumbnailPath?.takeIf { it.isNotBlank() }?.let { add(it) }
+        com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson)
+            .forEach { if (it.path.isNotBlank()) add(it.path) }
+    }.distinct()
+}
+
+data class MediaStorageItem(
+    val id: String,
+    val path: String,
+    val thumbnailPath: String?,
+    val isDeleted: Boolean,
+    val type: String = "OTHER",
+    val imageAttachmentsJson: String = "[]"
+) {
+    fun allPaths(): List<String> = buildList {
+        if (path.isNotBlank()) add(path)
+        thumbnailPath?.takeIf { it.isNotBlank() }?.let { add(it) }
+        com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson)
+            .forEach { if (it.path.isNotBlank()) add(it.path) }
+    }.distinct()
+}
