@@ -32,4 +32,7 @@
     <string name="dock_media_type_year">%1$s • %2$s</string>
     <string name="dock_clip_note_preview">Prévia da nota</string>
     <string name="dock_clip_content">Conteúdo copiado</string>
+    <string name="dock_more_lines_hint">Mais linhas disponíveis · abrir no Cobalt</string>
+    <string name="dock_open_short">Abrir</string>
+    <string name="dock_play_video">Abrir vídeo no Cobalt</string>
 </resources>

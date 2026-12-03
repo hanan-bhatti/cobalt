@@ -921,6 +921,12 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d itens</item>
     </plurals>
+    <string name="archive_tagline">Fora de vista, ainda seu.</string>
+    <string name="archive_all_items">Todos os itens</string>
+    <string name="archive_recently_archived">Arquivado recentemente</string>
+    <string name="archive_empty_subtitle">Os itens arquivados permanecem guardados em segurança, fora do seu feed principal, até que você os restaure.</string>
+    <string name="archive_restore_short">Restaurar</string>
+    <string name="archive_item_subtitle_format">%1$s · %2$s</string>
     <string name="detail_note_content">CONTEÚDO DA NOTA</string>
     <string name="detail_transcription">TRANSCRIÇÃO</string>
     <string name="detail_description">DESCRIÇÃO</string>

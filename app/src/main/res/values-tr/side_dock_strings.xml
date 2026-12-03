@@ -32,4 +32,7 @@
     <string name="dock_media_type_year">%1$s • %2$s</string>
     <string name="dock_clip_note_preview">Not ön izlemesi</string>
     <string name="dock_clip_content">Kopyalanan içerik</string>
+    <string name="dock_more_lines_hint">Daha fazla satır mevcut · Cobalt\'ta aç</string>
+    <string name="dock_open_short">Açık</string>
+    <string name="dock_play_video">Videoyu Cobalt\'ta aç</string>
 </resources>
