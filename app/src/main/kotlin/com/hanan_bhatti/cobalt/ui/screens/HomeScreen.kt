@@ -984,8 +984,8 @@ fun HomeScreen(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur),
+                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {
@@ -1093,8 +1093,8 @@ fun HomeScreen(
                                     state = gridState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur),
+                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
                                     } else {

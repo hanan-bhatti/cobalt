@@ -137,8 +137,8 @@ fun NoteSettingsPage(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
                     .cobaltHazeSource(state = pageHazeState, enabled = useBlur)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(

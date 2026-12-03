@@ -459,6 +459,7 @@ fun FolderContentsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .cobaltHazeSource(state = detailHazeState, enabled = useBlurDetail)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 if (folderItems.isEmpty()) {
                     Box(

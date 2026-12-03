@@ -629,7 +629,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("search") {
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).cobaltHazeSource(hazeState, enabled = useBlur)) {
+                                            Box(modifier = Modifier.fillMaxSize().cobaltHazeSource(hazeState, enabled = useBlur).background(MaterialTheme.colorScheme.background)) {
                                                 com.hanan_bhatti.cobalt.ui.screens.SearchScreen(
                                                     viewModel = viewModel,
                                                     onNavigateBack = { navController.popBackStack() },
@@ -680,7 +680,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("profile") {
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
-                                            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).cobaltHazeSource(hazeState, enabled = useBlur)) {
+                                            Box(modifier = Modifier.fillMaxSize().cobaltHazeSource(hazeState, enabled = useBlur).background(MaterialTheme.colorScheme.background)) {
                                                 ProfileScreen(
                                                     viewModel = viewModel,
                                                     onNavigateBack = { navController.popBackStack() },

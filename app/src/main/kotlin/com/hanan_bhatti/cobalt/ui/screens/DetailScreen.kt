@@ -479,8 +479,8 @@ fun DetailScreen(
                     clipShape = RoundedCornerShape(0.dp),
                     zIndexInOverlay = 1f
                 )
-                .background(MaterialTheme.colorScheme.background)
                 .cobaltHazeSource(state = localHazeState, enabled = useBlur)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             var showFullscreenImage by remember { mutableStateOf(false) }
             if (isNote) {
