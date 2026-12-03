@@ -62,21 +62,21 @@ class ScreeningTasteUiTest {
         compose.setContent { MaterialTheme(typography = Typography) { Surface { ScreeningTasteContent(insights(listOf(item)), onBack = {}) } } }
         compose.onNodeWithText("Genre 05").assertExists()
         compose.onNodeWithText("Genre 06").assertDoesNotExist()
-        scrollTo("Others"); compose.onNodeWithText("25").assertIsDisplayed()
-        compose.onNodeWithText("Others").performClick()
-        compose.onNodeWithText("Other genres").assertIsDisplayed()
+        scrollTo("Show all 30 genres")
+        compose.onNodeWithText("Show all 30 genres").performClick()
+        scrollTo("Genre 06")
         compose.onNodeWithText("Genre 06").performClick()
         compose.onNodeWithText("Learned weight").assertDoesNotExist()
         sheetAction("Learning details")
         compose.onNodeWithText("Learned weight").assertExists()
         compose.onNodeWithText("Your rating 10/10").assertExists()
         compose.onNodeWithTag("taste_evidence_rating:${ScreeningRecommendationEngine.key(item)}").performClick()
-        compose.onNodeWithText("What this changes").assertIsDisplayed()
+        compose.onNodeWithText("Recorded").assertIsDisplayed()
         compose.onNodeWithText("Ignore rating").assertExists()
         compose.onNodeWithContentDescription("Back to genre").performClick()
         compose.onNode(hasText("Genre 06") and hasAnyAncestor(hasTestTag("taste_detail_sheet"))).assertIsDisplayed()
         compose.onNodeWithContentDescription("Close details").performClick()
-        compose.onNodeWithText("Other genres").assertIsDisplayed()
+        compose.onNodeWithText("Show top 5 genres").assertExists()
     }
 
     @Test fun correctionsAreLabelledAndResetRequiresItsConfirmation() {
@@ -94,7 +94,7 @@ class ScreeningTasteUiTest {
                 signals = signals.copy(reactions = mapOf(key to ScreeningReaction(key, null, now + 1)))
                 data = insights(listOf(item), signals) },
             onRecommendAgain = { allowed = it }, onReset = { resets++ }) } } }
-        scrollTo("See all feedback"); compose.onNodeWithText("See all feedback").performClick()
+        compose.onNodeWithTag("taste_tab_activity").performClick()
         compose.onNodeWithText("Source").assertDoesNotExist()
         capture("feedback-light")
         openEvidence("rating:$key"); sheetAction("Ignore rating")
@@ -107,16 +107,13 @@ class ScreeningTasteUiTest {
         compose.onNodeWithText("Thumb cleared").assertIsDisplayed()
         compose.onNodeWithContentDescription("Close details").performClick()
         compose.onNodeWithTag("taste_evidence_reaction:$key").assertDoesNotExist()
-        compose.onNodeWithText("All feedback").performClick()
+        compose.onNodeWithText("All").performClick()
         openEvidence("rating:$key"); sheetAction("Use rating again")
         compose.runOnIdle { assertTrue(signals.ignoredEvidence.isEmpty()) }
         compose.onNodeWithContentDescription("Close details").performClick()
-        scrollTo("Hidden titles"); compose.onNodeWithText("Hidden titles").performClick()
-        compose.onNodeWithText(item.title).performClick()
-        scrollTo("Recommend again"); compose.onNodeWithText("Recommend again").performClick()
+        compose.onNodeWithText("Hidden", substring = true).performClick()
+        compose.onNodeWithText("Recommend again").performClick()
         compose.runOnIdle { assertEquals(key, allowed) }
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithContentDescription("Back").performClick()
         scrollTo("Reset feedback"); compose.onNodeWithText("Reset feedback").performClick()
         compose.onNodeWithText("Your saved ratings and watch progress will stay.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Keep feedback").performClick()
@@ -133,22 +130,18 @@ class ScreeningTasteUiTest {
             ScreeningScoreTrace.from(pick))
         val data = insights(listOf(item), publications = listOf(publication))
         compose.setContent { MaterialTheme(typography = Typography) { Surface { ScreeningTasteContent(data, initialItemId = item.id, onBack = {}) } } }
-        compose.onNodeWithText(item.title).assertIsDisplayed()
+        compose.onNode(hasText(item.title) and hasAnyAncestor(hasTestTag("taste_detail_sheet"))).assertIsDisplayed()
         compose.onNodeWithText("Why it fits").assertExists()
         compose.onNodeWithText("Starting points").assertDoesNotExist()
         capture("why-light")
-        scrollTo("Score details"); compose.onNodeWithText("Score details").performClick()
+        sheetAction("Score details")
         compose.onNodeWithText("Starting points").assertExists()
         val actual = String.format(java.util.Locale.getDefault(), "%.2f", pick.score)
         compose.onAllNodesWithText(actual).assertAny(hasText(actual))
         compose.onNodeWithText("Selection points").performScrollTo().assertIsDisplayed()
         capture("score-sheet-light")
-        compose.onNodeWithContentDescription("Close details").performClick()
-        scrollTo("Last suggestion"); compose.onNodeWithText("Last suggestion").performClick()
-        compose.onNodeWithText("Home screen card").assertIsDisplayed()
-        compose.onNodeWithText("Starting points").assertDoesNotExist()
-        sheetAction("Score details")
-        compose.onNodeWithText("Starting points").assertExists()
+        sheetAction("Last suggestion")
+        compose.onNodeWithText("Home screen card", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("52%", substring = true).assertDoesNotExist()
     }
 
@@ -162,7 +155,7 @@ class ScreeningTasteUiTest {
             ScreeningTasteContent(data, initialItemId = target, source = source, onBack = {})
         } } } }
         compose.onNodeWithText("Already marked finished").assertIsDisplayed()
-        scrollTo("Saved titles"); compose.onNodeWithText("Saved titles").performClick()
+        compose.onNodeWithContentDescription("Close details").performClick()
         capture("search-light")
         compose.onNodeWithTag("taste_title_search").performTextInput("Completed")
         compose.onNodeWithText(done.title).assertIsDisplayed(); compose.onNodeWithText(manga.title).assertDoesNotExist()
@@ -188,7 +181,6 @@ class ScreeningTasteUiTest {
         scrollTo("Open Media"); compose.onNodeWithText("Open Media").performClick()
         compose.runOnIdle { assertEquals(1, media); assertEquals(1, retries) }
         compose.onNodeWithText("Your taste starts here").assertExists()
-        compose.onNodeWithText("Others").assertDoesNotExist()
     }
 
     @Test fun savedTitleNavigationRestoresThePreviousTitleAndSearchAfterRecreation() {
@@ -198,16 +190,13 @@ class ScreeningTasteUiTest {
         restoration.setContent { MaterialTheme(typography = Typography) { Surface {
             ScreeningTasteContent(insights(listOf(first, second)), initialItemId = first.id, onBack = { backCalls++ })
         } } }
-        scrollTo("Saved titles"); compose.onNodeWithText("Saved titles").performClick()
+        compose.onNodeWithContentDescription("Close details").performClick()
         compose.onNodeWithTag("taste_title_search").performTextInput("second")
         compose.onNodeWithText(second.title).performClick()
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText(second.title).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNode(hasText(second.title) and hasAnyAncestor(hasTestTag("taste_detail_sheet"))).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close details").performClick()
         compose.onNodeWithTag("taste_title_search").assertTextEquals("second")
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText(first.title).assertExists()
-        compose.onNodeWithText(second.title).assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.runOnIdle { assertEquals(1, backCalls) }
     }
@@ -217,9 +206,9 @@ class ScreeningTasteUiTest {
         val key = ScreeningRecommendationEngine.key(item)
         val data = insights(listOf(item), ScreeningSignals(reactions = mapOf(key to ScreeningReaction(key, ScreeningPreference.LIKED))))
         compose.setContent { MaterialTheme(typography = Typography) { Surface { ScreeningTasteContent(data, onBack = {}) } } }
-        scrollTo("See all feedback"); compose.onNodeWithText("See all feedback").performClick()
+        compose.onNodeWithTag("taste_tab_activity").performClick()
         openEvidence("reaction:$key")
-        compose.onNodeWithText("Raises this title's priority. Genre information is not recorded yet.").assertIsDisplayed()
+        compose.onNodeWithText("Liked").assertIsDisplayed()
         compose.onNodeWithText("Date not recorded").assertExists()
         compose.onNodeWithText("Current influence").assertDoesNotExist()
         sheetAction("Learning details")
@@ -246,8 +235,8 @@ class ScreeningTasteUiTest {
         // loop when the expanded header remeasures after a font-scale change.
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performTouchInput { swipeUp() }
-        compose.onNodeWithText("Others").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Other genres").assertIsDisplayed()
+        compose.onNodeWithText("Show all 8 genres").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Show top 5 genres").assertExists()
         capture("others-dark-large-320dp")
         compose.runOnIdle { dark = false }; capture("others-light-large-320dp")
     }

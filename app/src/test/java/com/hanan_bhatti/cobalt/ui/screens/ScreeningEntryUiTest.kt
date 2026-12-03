@@ -79,7 +79,7 @@ class ScreeningEntryUiTest {
         compose.onNodeWithText(title).assertIsDisplayed()
         val card = compose.onNodeWithContentDescription("View details.", substring = true).fetchSemanticsNode().boundsInRoot
         val like = compose.onNodeWithContentDescription("Like $title", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val dislike = compose.onNodeWithContentDescription("Not for me $title", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val dislike = compose.onNodeWithContentDescription("Not for me: $title", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(like.left >= card.left && dislike.right <= card.right)
         assertTrue(like.right <= dislike.left && like.bottom <= card.bottom)
         assertTrue(compose.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.right < like.left)
@@ -158,12 +158,15 @@ class ScreeningEntryUiTest {
             assertEquals(beforeReads, store.changes.value)
             assertSame(prepared, viewModel.screening.state.value.insights)
             compose.mainClock.autoAdvance = true
-            scrollTo("Others"); compose.onNodeWithText("Others").performClick()
+            scrollTo("Show all 60 genres"); compose.onNodeWithText("Show all 60 genres").performClick()
             compose.mainClock.advanceTimeByFrame()
-            compose.onNodeWithText("Other genres").assertIsDisplayed(); noLoader()
+            scrollTo("Genre 60")
+            compose.onNodeWithText("Genre 60").assertIsDisplayed()
+            scrollTo("Show top 5 genres")
+            compose.onNodeWithText("Show top 5 genres").assertIsDisplayed(); noLoader()
             open("why")
-            compose.onNodeWithText(movie.title).assertExists()
-            scrollTo("Saved titles"); compose.onNodeWithText("Saved titles").performClick()
+            compose.onNode(hasText(movie.title) and hasAnyAncestor(hasTestTag("taste_detail_sheet"))).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Close details").performClick()
             compose.mainClock.advanceTimeByFrame()
             compose.onNodeWithTag("taste_title_search").performTextInput("Arrival")
             compose.onNode(hasText(other.title) and !hasTestTag("taste_title_search")).assertExists(); noLoader()
@@ -172,32 +175,33 @@ class ScreeningEntryUiTest {
             val preview = File("build/reports/screening-entry/review-native.png").apply { parentFile?.mkdirs() }
             preview.outputStream().use { compose.onNodeWithContentDescription("View details.", substring = true).captureToImage()
                 .asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            scrollTo("What do you think?")
-            compose.onNodeWithText("What do you think?").assertIsEnabled().performClick()
-            compose.mainClock.advanceTimeBy(500)
-            compose.onNodeWithText("Good pick").assertIsDisplayed(); noLoader()
+            compose.onNodeWithText("Good pick").assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithText("Why this fits").assertExists(); noLoader()
             open("question"); compose.mainClock.advanceTimeBy(500)
-            compose.onNodeWithText("About ${movie.title}").assertIsDisplayed(); noLoader()
+            compose.onNodeWithText(movie.title).assertIsDisplayed()
+            compose.onNodeWithText("Good pick").assertIsDisplayed(); noLoader()
             open("screening-widget")
-            compose.onNodeWithText("Card 1 of 1").assertExists()
-            scrollTo("Remove from Cobalt"); compose.onNodeWithText("Remove from Cobalt").performClick()
+            compose.onNodeWithText("Card 1 of 1", substring = true).assertExists()
+            compose.onNodeWithContentDescription("Widget options").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("Remove saved setup").performClick()
             compose.mainClock.advanceTimeByFrame()
             compose.onNodeWithText("Remove saved card").performClick()
             compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); viewModel.widgets.state.value.screeningIds.isEmpty() }
             compose.mainClock.advanceTimeByFrame()
-            compose.onNodeWithText("Create a card").assertExists()
-            compose.onNodeWithText("Card 1 of 1").assertDoesNotExist()
+            compose.onNodeWithText("Set up Screening Card").assertExists()
+            compose.onNodeWithText("Card 1 of 1", substring = true).assertDoesNotExist()
             assertTrue(ScreeningWidgetProvider.ids(context).contains(302))
-            compose.onNodeWithText("Create a card").performClick(); compose.mainClock.advanceTimeByFrame()
-            compose.onNodeWithText("Preview · not added").assertExists()
+            compose.onNodeWithText("Set up Screening Card").performClick(); compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("Add to home screen").assertExists()
             assertTrue(viewModel.widgets.state.value.screeningIds.isEmpty())
             open("folio-widget")
-            compose.onNodeWithText("Folio 1 of 1").assertExists()
+            compose.onNodeWithText("Add another Folio").assertExists()
             FolioWidgetProvider().onDeleted(context, intArrayOf(301))
             compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); viewModel.widgets.state.value.folioIds.isEmpty() }
             compose.mainClock.advanceTimeByFrame()
-            compose.onNodeWithText("Create a Folio").assertExists()
-            compose.onNodeWithText("Folio 1 of 1").assertDoesNotExist(); noLoader()
+            compose.onNodeWithText("Choose a folder").assertExists()
+            compose.onNodeWithText("Add another Folio").assertDoesNotExist(); noLoader()
             val out = File("build/reports/screening-entry/widget-removed.png").apply { parentFile?.mkdirs() }
             out.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         } finally {
@@ -210,5 +214,122 @@ class ScreeningEntryUiTest {
         assertEquals(listOf("Ideas"), after.toDomainModel().folders)
         assertEquals(60, viewModel.screening.state.value.insights.profile.genres.size)
         assertEquals(55, ScreeningGenres.overview(viewModel.screening.state.value.insights.profile.genres).others.size)
+    }
+
+    @Test fun redesignedTasteTabsAndMorningCheckInRenderCleanlyWithoutNestedPages() {
+        val now = System.currentTimeMillis()
+        val movie = SavedItem(
+            id = "tab-movie",
+            type = SavedItemType.MEDIA,
+            title = "Blade Runner 2049",
+            content = "",
+            mediaType = "movie",
+            watchStatus = "Plan to Watch",
+            userRating = 9,
+            genres = listOf("Science Fiction", "Drama"),
+            timestamp = now - 35 * SCREENING_DAY
+        )
+        val hiddenMovie = movie.copy(id = "tab-hidden", title = "Hidden Gem", userRating = null)
+        val hiddenKey = ScreeningRecommendationEngine.key(hiddenMovie)
+        val signals = ScreeningSignals(
+            items = mapOf(hiddenKey to ScreeningItemSignal(notInterested = true)),
+            reactions = mapOf(hiddenKey to ScreeningReaction(hiddenKey, ScreeningPreference.DISLIKED, now))
+        )
+        val items = listOf(movie, hiddenMovie)
+        val profile = ScreeningTaste.profile(items, signals, now)
+        val insights = ScreeningInsights(
+            items = items,
+            signals = signals,
+            profile = profile,
+            ranked = ScreeningRecommendationEngine.rank(items, signals, now, includeCooldowns = false, profile = profile),
+            history = emptyList(),
+            publications = emptyList()
+        )
+        var restoredKey = ""
+        var showMorning by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme(typography = Typography) {
+                Surface {
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = showMorning,
+                        label = "tasteMorningNav"
+                    ) { morning ->
+                        if (!morning) {
+                            com.hanan_bhatti.cobalt.ui.screens.screening.ScreeningTasteContent(
+                                snapshot = insights,
+                                onBack = {},
+                                onRecommendAgain = { restoredKey = it }
+                            )
+                        } else {
+                            com.hanan_bhatti.cobalt.ui.screens.settings.ScreeningMorningSettingsScreen(
+                                onNavigateBack = {},
+                                onBrowsePicks = {},
+                                onTaste = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Your taste & titles").assertIsDisplayed()
+        compose.onNodeWithTag("taste_tab_profile").assertIsDisplayed()
+        compose.onNodeWithTag("taste_pager").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("taste_title_search").assertIsDisplayed()
+        compose.onNodeWithText(movie.title).assertExists().performClick()
+        compose.onNodeWithText("Why it fits").assertExists()
+        compose.onNode(hasText("Score details") and hasAnyAncestor(hasTestTag("taste_detail_sheet")))
+            .performScrollTo().performClick()
+        compose.onNodeWithText("Score summary").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Score factors").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close details").performClick()
+
+        compose.onNodeWithTag("taste_pager").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Hidden (1)").assertIsDisplayed().performClick()
+        compose.onNodeWithText(hiddenMovie.title).assertIsDisplayed()
+        compose.onNodeWithText("Recommend again").performClick()
+        compose.runOnIdle { assertEquals(hiddenKey, restoredKey) }
+
+        compose.runOnIdle { showMorning = true }
+        compose.onNodeWithText("Morning check-in is off").assertIsDisplayed()
+        compose.onNodeWithText("Browse picks").assertExists()
+    }
+
+    @Test fun scoreBreakdownAndFeedbackButtonsAdaptCleanlyAt320DpWithLargeFonts() {
+        val trace = ScreeningScoreTrace(
+            rawPoints = 47.73,
+            varietyAdjustment = -3.83,
+            selectionPoints = 43.89,
+            features = mapOf("base" to 20.0, "rediscovery" to 18.0, "preference" to 5.37, "fatigue" to -4.5),
+            shortlist = emptyList(),
+            poolSize = 10,
+            generatedAt = 1_799_999_000_000L
+        )
+        compose.setContent {
+            MaterialTheme(typography = Typography) {
+                Surface {
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, 1.6f)) {
+                        androidx.compose.foundation.layout.Column(Modifier.width(320.dp)) {
+                            com.hanan_bhatti.cobalt.ui.components.media.TasteScoreDetails(trace)
+                            com.hanan_bhatti.cobalt.ui.components.media.ScreeningFeedbackActionButtons(
+                                busy = false,
+                                onAnswer = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val shortlistNode = compose.onNodeWithText("Shortlist").assertIsDisplayed().fetchSemanticsNode()
+        val valueNode = compose.onNodeWithText("No new weighted choice is recorded for this calculation.")
+            .assertIsDisplayed().fetchSemanticsNode()
+        // When stacked vertically, Shortlist has full width and sits above the long value instead of crushing to 1 char wide.
+        assertTrue(shortlistNode.boundsInRoot.width > 120f)
+        assertTrue(shortlistNode.boundsInRoot.bottom <= valueNode.boundsInRoot.top)
+        compose.onNodeWithText("Good pick").assertIsDisplayed()
+        compose.onNodeWithText("Maybe later").assertIsDisplayed()
+        compose.onNodeWithText("Hide").assertIsDisplayed()
     }
 }
