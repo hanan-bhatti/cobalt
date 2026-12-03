@@ -70,11 +70,12 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import kotlin.math.roundToInt
 import com.hanan_bhatti.cobalt.data.model.SavedItem
+import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.data.model.getBestImagePath
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.media.mediaSynopsis
 import com.hanan_bhatti.cobalt.media.mediaTypeLabel
 import com.hanan_bhatti.cobalt.ui.components.common.labelResource
-import com.hanan_bhatti.cobalt.data.model.SavedItemType
-import com.hanan_bhatti.cobalt.data.model.getBestImagePath
 import com.hanan_bhatti.cobalt.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -519,6 +520,16 @@ fun ClassicArchiveItemCard(
                                         contentDescription = stringResource(R.string.archive_cards_a11y_video),
                                         tint = Color.White,
                                         modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            } else if (item.type == SavedItemType.IMAGE) {
+                                val imageCount = remember(item) { item.resolvedImageAttachments().size }
+                                if (imageCount > 1) {
+                                    MultiImageCountBadge(
+                                        count = imageCount,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(6.dp)
                                     )
                                 }
                             }
@@ -1601,6 +1612,16 @@ fun EditorialArchiveItemCard(
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
+                                } else if (item.type == SavedItemType.IMAGE) {
+                                    val imageCount = remember(item) { item.resolvedImageAttachments().size }
+                                    if (imageCount > 1) {
+                                        MultiImageCountBadge(
+                                            count = imageCount,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(8.dp)
+                                        )
+                                    }
                                 }
                             } else {
                                 Box(
@@ -2440,6 +2461,16 @@ fun EditorialArchiveItemRow(
                                         modifier = Modifier.size(11.dp)
                                     )
                                 }
+                            } else if (item.type == SavedItemType.IMAGE) {
+                                val imageCount = remember(item) { item.resolvedImageAttachments().size }
+                                if (imageCount > 1) {
+                                    MultiImageCountBadge(
+                                        count = imageCount,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(6.dp)
+                                    )
+                                }
                             }
                             Box(
                                 modifier = Modifier
@@ -2521,6 +2552,39 @@ fun EditorialArchiveItemRow(
                 onManageFolders = onManageFolders,
                 onArchive = onArchive,
                 onDelete = onDelete
+            )
+        }
+    }
+}
+
+@Composable
+private fun MultiImageCountBadge(
+    count: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.64f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_custom_image),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(11.dp)
+            )
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                ),
+                color = Color.White
             )
         }
     }

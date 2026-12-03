@@ -31,11 +31,14 @@ import com.hanan_bhatti.cobalt.util.SafeLogger as Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanan_bhatti.cobalt.media.toSavedMedia
+import com.hanan_bhatti.cobalt.data.model.ImageAttachment
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.notes.EditorEditFailure
 import com.hanan_bhatti.cobalt.notes.editorEditMessage
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.data.model.allImagePaths
 import com.hanan_bhatti.cobalt.data.model.calculateSizeBytes
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.data.repository.CobaltRepository
 import com.hanan_bhatti.cobalt.data.remote.MediaSearchResultItem
 import com.hanan_bhatti.cobalt.util.ItemTitleResolver
@@ -495,7 +498,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             for (item in items) {
                 try { if (repository.deleteItem(item)) deleted += item }
                 catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                catch (_: Exception) { failed++ }
+                catch (e: Exception) {
+                    Log.e("CobaltVM", "deleteSelectedItems failed for ${item.id}", e)
+                    failed++
+                }
             }
             clearSelection()
             if (generation == undoNavigationGeneration) triggerUndoToast(deleted)
@@ -1620,7 +1626,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             for (item in items) {
                 try { repository.restoreDeletedItem(item.id) }
                 catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                catch (_: Exception) { failed++ }
+                catch (e: Exception) {
+                    Log.e("CobaltVM", "restoreLastDeletedItems failed for ${item.id}", e)
+                    failed++
+                }
             }
             if (failed > 0) showToast(context.getString(com.hanan_bhatti.cobalt.R.string.feedback_restore_partial))
         }
@@ -1770,21 +1779,23 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         _metadataError.value = null
         editOriginalId = item.id
         _isEditingItem.value = true
-        val prepared = if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) {
-            item.copy(extractedText = null)
-        } else {
-            item
+        val prepared = when {
+            item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE -> item.copy(extractedText = null)
+            item.type == SavedItemType.IMAGE -> item.copy(imageAttachments = item.resolvedImageAttachments())
+            else -> item
         }
         editBaselineItem = prepared
         _activeCaptureItem.value = prepared
 
-        if (item.type == SavedItemType.IMAGE && item.content.isNotBlank()) {
+        val initialImagePath = prepared.resolvedImageAttachments().firstOrNull()?.path
+            ?: prepared.content.takeIf { it.isNotBlank() }
+        if (item.type == SavedItemType.IMAGE && !initialImagePath.isNullOrBlank()) {
             _isOcrLoading.value = true
             viewModelScope.launch {
                 try {
                     val loader = coil3.SingletonImageLoader.get(context)
                     val request = coil3.request.ImageRequest.Builder(context)
-                        .data(item.content)
+                        .data(initialImagePath)
                         .allowHardware(false) // software bitmap is required for OCR / region selection
                         .build()
                     val result = loader.execute(request)
@@ -1797,6 +1808,217 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 } finally {
                     _isOcrLoading.value = false
                 }
+            }
+        }
+    }
+
+    fun handleImagesSelected(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val fallbacks = context.loadTitleFallbacks()
+                var firstDisplayName: String? = null
+                var previewBitmap: Bitmap? = null
+                val added = ArrayList<ImageAttachment>(uris.size)
+
+                withContext(Dispatchers.IO) {
+                    for (uri in uris) {
+                        val displayName = ItemTitleResolver.queryDisplayName(context, uri)
+                        if (firstDisplayName == null && !displayName.isNullOrBlank()) {
+                            firstDisplayName = displayName
+                        }
+                        val bytes = readUriBytes(uri)
+                        if (bytes != null) {
+                            val localPath = repository.saveToLocalCache("media_${UUID.randomUUID()}.jpg", bytes)
+                            added.add(ImageAttachment(path = localPath, description = ""))
+                            if (previewBitmap == null) {
+                                previewBitmap = decodeSampledBitmap(localPath)
+                                    ?: BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }
+                        } else {
+                            added.add(ImageAttachment(path = uri.toString(), description = ""))
+                        }
+                    }
+                }
+
+                if (added.isEmpty()) return@launch
+                if (firstDisplayName != null) pendingMediaDisplayName = firstDisplayName
+                if (previewBitmap != null && _capturedBitmap.value == null) {
+                    _capturedBitmap.value = previewBitmap
+                }
+                pendingMediaBytes = null
+
+                updateActiveCaptureItem { cur ->
+                    val combined = cur.resolvedImageAttachments() + added
+                    val coverPath = combined.first().path
+                    val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
+                        ItemTitleResolver.resolveItemTitle(
+                            userTitle = null,
+                            displayName = firstDisplayName,
+                            type = SavedItemType.IMAGE,
+                            fallbacks = fallbacks
+                        )
+                    } else cur.title
+                    cur.copy(
+                        type = SavedItemType.IMAGE,
+                        content = coverPath,
+                        thumbnailPath = coverPath,
+                        imageAttachments = combined,
+                        title = newTitle
+                    ).let { updated -> updated.copy(sizeBytes = updated.calculateSizeBytes()) }
+                }
+            } catch (e: Exception) {
+                Log.e("CobaltVM", "Error in handleImagesSelected: ${e.message}")
+            }
+        }
+    }
+
+    fun handleSharedMultipleImages(uris: List<Uri>, subject: String? = null) {
+        val distinctUris = uris.distinct()
+        if (distinctUris.isEmpty()) return
+        if (distinctUris.size == 1) {
+            handleSharedIntent("image/*", null, distinctUris.first(), subject)
+            return
+        }
+        sharedPreparationJob?.cancel()
+        _sharedCaptureState.value = SharedCaptureState(preparing = true)
+        sharedPreparationJob = viewModelScope.launch {
+            try {
+                editOriginalId = null; _isEditingItem.value = false
+                captureDrafts.clear(); _capturedBitmap.value = null; pendingMediaBytes = null
+                _isMetadataExtracting.value = false; _metadataError.value = null
+                val fallbacks = context.loadTitleFallbacks()
+                var firstDisplayName: String? = null
+                var previewBitmap: Bitmap? = null
+                val attachments = ArrayList<ImageAttachment>(distinctUris.size)
+                var totalBytes = 0L
+
+                withContext(Dispatchers.IO) {
+                    val cancellation = kotlin.coroutines.coroutineContext
+                    for (uri in distinctUris) {
+                        cancellation.ensureActive()
+                        val name = ItemTitleResolver.queryDisplayName(context, uri)
+                        if (firstDisplayName == null && !name.isNullOrBlank()) firstDisplayName = name
+                        val ext = name?.substringAfterLast('.', "")?.lowercase()?.takeIf {
+                            it in setOf("jpg", "jpeg", "png", "webp", "gif", "heic")
+                        } ?: "jpg"
+                        val file = File(context.cacheDir, "shared_media_${UUID.randomUUID()}.$ext")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(file).use { output ->
+                                val buffer = ByteArray(com.hanan_bhatti.cobalt.notes.NoteSizePolicy.IO_CHUNK_BYTES)
+                                while (true) {
+                                    cancellation.ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                }
+                                output.fd.sync()
+                            }
+                        } ?: error("Shared image unavailable")
+                        totalBytes += file.length()
+                        attachments.add(ImageAttachment(path = file.absolutePath, description = ""))
+                        if (previewBitmap == null) previewBitmap = decodeSampledBitmap(file.absolutePath)
+                    }
+                }
+                kotlin.coroutines.coroutineContext.ensureActive()
+                pendingMediaDisplayName = firstDisplayName
+                _capturedBitmap.value = previewBitmap
+                val cover = attachments.first().path
+                val item = SavedItem(
+                    type = SavedItemType.IMAGE,
+                    title = ItemTitleResolver.resolveItemTitle(subject, firstDisplayName, SavedItemType.IMAGE, fallbacks = fallbacks),
+                    content = cover,
+                    thumbnailPath = cover,
+                    imageAttachments = attachments,
+                    sizeBytes = totalBytes
+                )
+                _activeCaptureItem.value = item
+                captureDrafts[item.type] = item
+                queueCaptureDraft(item)
+                _sharedCaptureState.value = SharedCaptureState()
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+            catch (_: Exception) {
+                _sharedCaptureState.value = SharedCaptureState(error = context.getString(com.hanan_bhatti.cobalt.R.string.capture_shared_content_unavailable))
+            }
+        }
+    }
+
+    fun updateImageAttachmentDescription(index: Int, description: String) {
+        updateActiveCaptureItem { cur ->
+            if (cur.type != SavedItemType.IMAGE) return@updateActiveCaptureItem cur
+            val list = cur.resolvedImageAttachments().toMutableList()
+            if (index !in list.indices) return@updateActiveCaptureItem cur
+            list[index] = list[index].copy(description = description)
+            cur.copy(imageAttachments = list)
+        }
+    }
+
+    fun setCoverImageAttachment(index: Int) {
+        moveImageAttachment(index, 0)
+    }
+
+    fun moveImageAttachment(fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex) return
+        val current = _activeCaptureItem.value ?: return
+        if (current.type != SavedItemType.IMAGE) return
+        val list = current.resolvedImageAttachments().toMutableList()
+        if (fromIndex !in list.indices || toIndex !in list.indices) return
+        val moved = list.removeAt(fromIndex)
+        list.add(toIndex, moved)
+        val coverPath = list.firstOrNull()?.path.orEmpty()
+        updateActiveCaptureItem { cur ->
+            cur.copy(
+                content = coverPath,
+                thumbnailPath = coverPath.ifBlank { null },
+                imageAttachments = list
+            )
+        }
+        if (coverPath.isNotBlank() && (fromIndex == 0 || toIndex == 0)) {
+            loadBitmapForImagePath(coverPath)
+        }
+    }
+
+    fun removeImageAttachment(index: Int) {
+        val current = _activeCaptureItem.value ?: return
+        if (current.type != SavedItemType.IMAGE) return
+        val list = current.resolvedImageAttachments().toMutableList()
+        if (index !in list.indices) return
+        list.removeAt(index)
+        val nextCover = list.firstOrNull()?.path.orEmpty()
+        updateActiveCaptureItem { cur ->
+            cur.copy(
+                content = nextCover,
+                thumbnailPath = nextCover.ifBlank { null },
+                imageAttachments = list
+            ).let { updated -> updated.copy(sizeBytes = updated.calculateSizeBytes()) }
+        }
+        if (nextCover.isBlank()) {
+            _capturedBitmap.value = null
+            pendingMediaBytes = null
+        } else {
+            loadBitmapForImagePath(nextCover)
+        }
+    }
+
+    fun loadBitmapForImagePath(path: String) {
+        if (path.isBlank()) {
+            _capturedBitmap.value = null
+            return
+        }
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                if (path.startsWith("/")) decodeSampledBitmap(path)
+                else runCatching {
+                    val loader = coil3.SingletonImageLoader.get(context)
+                    val request = coil3.request.ImageRequest.Builder(context)
+                        .data(path)
+                        .allowHardware(false)
+                        .build()
+                    (loader.execute(request) as? coil3.request.SuccessResult)?.image?.toBitmap()
+                }.getOrNull()
+            }
+            if (loaded != null) {
+                _capturedBitmap.value = loaded
             }
         }
     }
@@ -1863,29 +2085,51 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         } else cur.title
                         cur.copy(content = finalPath, thumbnailPath = thumbPath, type = type, title = newTitle, sizeBytes = fileSize)
                     }
-                } else {
-                    val bytes = readUriBytes(uri)
-                    if (bytes != null) {
-                        pendingMediaBytes = bytes
-                        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        _capturedBitmap.value = bitmap
-
-                        val localPath = repository.saveToLocalCache("media_${UUID.randomUUID()}.jpg", bytes)
-                        updateActiveCaptureItem { cur ->
-                            val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
-                                ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
-                            } else cur.title
-                            cur.copy(content = localPath, thumbnailPath = localPath, type = type, title = newTitle, sizeBytes = bytes.size.toLong())
-                        }
                     } else {
-                        updateActiveCaptureItem { cur ->
-                            val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
-                                ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
-                            } else cur.title
-                            cur.copy(content = uri.toString(), thumbnailPath = uri.toString(), type = type, title = newTitle)
+                        val bytes = readUriBytes(uri)
+                        if (bytes != null) {
+                            pendingMediaBytes = bytes
+                            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            _capturedBitmap.value = bitmap
+
+                            val localPath = repository.saveToLocalCache("media_${UUID.randomUUID()}.jpg", bytes)
+                            updateActiveCaptureItem { cur ->
+                                val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
+                                    ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
+                                } else cur.title
+                                val existingAttachments = if (type == SavedItemType.IMAGE) cur.resolvedImageAttachments() else emptyList()
+                                val nextAttachments = if (type == SavedItemType.IMAGE) {
+                                    existingAttachments + ImageAttachment(path = localPath, description = "")
+                                } else emptyList()
+                                val cover = nextAttachments.firstOrNull()?.path ?: localPath
+                                cur.copy(
+                                    content = cover,
+                                    thumbnailPath = cover,
+                                    imageAttachments = nextAttachments,
+                                    type = type,
+                                    title = newTitle,
+                                    sizeBytes = if (nextAttachments.size > 1) cur.copy(imageAttachments = nextAttachments, content = cover, thumbnailPath = cover).calculateSizeBytes() else bytes.size.toLong()
+                                )
+                            }
+                        } else {
+                            updateActiveCaptureItem { cur ->
+                                val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
+                                    ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
+                                } else cur.title
+                                val nextAttachments = if (type == SavedItemType.IMAGE) {
+                                    cur.resolvedImageAttachments() + ImageAttachment(path = uri.toString(), description = "")
+                                } else emptyList()
+                                val cover = nextAttachments.firstOrNull()?.path ?: uri.toString()
+                                cur.copy(
+                                    content = cover,
+                                    thumbnailPath = cover,
+                                    imageAttachments = nextAttachments,
+                                    type = type,
+                                    title = newTitle
+                                )
+                            }
                         }
                     }
-                }
             } catch (e: Exception) {
                 Log.e("CobaltVM", "Error in handleMediaSelected: ${e.message}")
                 val fallbacks = context.loadTitleFallbacks()
@@ -2535,7 +2779,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 if (repository.deleteItem(item) && generation == undoNavigationGeneration) triggerUndoToast(item)
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (_: Exception) { showToast(context.getString(com.hanan_bhatti.cobalt.R.string.feedback_trash_failed)) }
+            catch (e: Exception) {
+                Log.e("CobaltVM", "deleteSavedItem failed for ${item.id}", e)
+                showToast(context.getString(com.hanan_bhatti.cobalt.R.string.feedback_trash_failed))
+            }
         }
     }
 
@@ -2792,6 +3039,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     val shareDownloadProgress: StateFlow<Float?> = _shareDownloadProgress.asStateFlow()
 
     fun shareItem(item: com.hanan_bhatti.cobalt.data.model.SavedItem, context: android.content.Context) {
+        if (item.type == SavedItemType.IMAGE) {
+            val localFiles = item.allImagePaths().filter { it.startsWith("/") }.map { File(it) }.filter { it.exists() }
+            if (localFiles.size > 1) {
+                shareMultipleImageFiles(localFiles, item, context)
+                return
+            }
+        }
         if (com.hanan_bhatti.cobalt.notes.NotePersistence.isNote(item)) {
             viewModelScope.launch {
                 var exportFile: File? = null
@@ -2883,6 +3137,63 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             }
         } else {
             shareAsText(item, context)
+        }
+    }
+
+    private fun shareMultipleImageFiles(
+        files: List<java.io.File>,
+        item: com.hanan_bhatti.cobalt.data.model.SavedItem,
+        context: android.content.Context
+    ) {
+        viewModelScope.launch {
+            try {
+                val uris = withContext(Dispatchers.IO) {
+                    val directory = File(context.cacheDir, "shares").also { check(it.isDirectory || it.mkdirs()) }
+                    val cleanTitle = item.title.trim().takeIf { it.isNotBlank() && !it.startsWith("http") && !it.startsWith("/") }
+                        ?: item.displayTitle(context)
+                    val safeName = cleanTitle.replace(Regex("[^a-zA-Z0-9._ -]"), "_").trim().take(48).ifBlank { "share_media" }
+                    val cancellation = kotlin.coroutines.coroutineContext
+                    val exported = ArrayList<Uri>(files.size)
+                    files.forEachIndexed { index, file ->
+                        val ext = file.extension.take(8).ifEmpty { "jpg" }
+                        val target = File(directory, "${safeName}_${index + 1}.$ext")
+                        file.inputStream().use { input ->
+                            target.outputStream().use { output ->
+                                val buffer = ByteArray(com.hanan_bhatti.cobalt.notes.NoteSizePolicy.IO_CHUNK_BYTES)
+                                while (true) {
+                                    cancellation.ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                }
+                            }
+                        }
+                        exported.add(
+                            androidx.core.content.FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                target
+                            )
+                        )
+                    }
+                    exported
+                }
+                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE).apply {
+                    type = "image/*"
+                    putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, ArrayList(uris))
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(
+                    android.content.Intent.createChooser(
+                        shareIntent,
+                        context.getString(com.hanan_bhatti.cobalt.R.string.share_media)
+                    )
+                )
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                showToast(context.getString(com.hanan_bhatti.cobalt.R.string.feedback_file_share_failed))
+            }
         }
     }
 

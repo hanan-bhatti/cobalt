@@ -7,6 +7,7 @@ import com.hanan_bhatti.cobalt.data.local.AppDatabase
 import com.hanan_bhatti.cobalt.data.local.SavedItemEntity
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.notes.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
@@ -77,7 +78,10 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
             }
             val payloads=LinkedHashMap<String,BackupPayload>()
             record.body?.let {payloads["body"]=it}
-            if(selection.attachments)record.assets.forEach {(field,body)->require(field in setOf("content","thumbnail"));payloads[field]=body}
+            if(selection.attachments)record.assets.forEach {(field,body)->
+                require(field in setOf("content","thumbnail") || field.matches(Regex("image_[1-9][0-9]*")))
+                payloads[field]=body
+            }
             if(selection.history)record.history.forEach {payloads["history-${it.hash}"]=it.body}
             for((field,payload) in payloads) {
                 val target=File(directory,name(record,field))
@@ -123,15 +127,19 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                 folders=record.item.folders.filter {it !in selection.excludedFolders && (selection.allFolders || it in selection.folders)},
                 content=if(record.body!=null)""else record.item.content,
                 bodyLoaded=false,bodyMissing=false,contentHash=null,
-                thumbnailPath=record.item.thumbnailPath?.takeUnless {it.startsWith('/') || it.startsWith("content://") || it.startsWith("file://")})
+                thumbnailPath=record.item.thumbnailPath?.takeUnless {it.startsWith('/') || it.startsWith("content://") || it.startsWith("file://")},
+                imageAttachments=record.item.imageAttachments.map { att ->
+                    att.copy(path=att.path.takeUnless {it.startsWith('/') || it.startsWith("content://") || it.startsWith("file://")}.orEmpty())
+                })
             val media=item.type in setOf(SavedItemType.IMAGE,SavedItemType.VIDEO,SavedItemType.AUDIO)
             val assets=if(selection.attachments)record.assets else emptyMap()
-            if(media)item=item.copy(isUnavailable=assets.isEmpty() && !item.content.startsWith("https://") && !item.content.startsWith("http://") && !item.thumbnailPath.orEmpty().startsWith("https://"))
+            if(media)item=item.copy(isUnavailable=assets.isEmpty() && !item.content.startsWith("https://") && !item.content.startsWith("http://") && !item.thumbnailPath.orEmpty().startsWith("https://") && item.imageAttachments.none { it.path.startsWith("http://") || it.path.startsWith("https://") })
             val publishedAssets=ArrayList<File>()
             try {
                 // Cancellation is acknowledged between complete items, never half-way through a publication.
                 withContext(NonCancellable) {
                     val restoredMedia=File(context.filesDir,"media/restored");check(restoredMedia.isDirectory || restoredMedia.mkdirs())
+                    val restoredFieldPaths = LinkedHashMap<String, String>()
                     for(field in assets.keys) {
                         val extension = record.assetExtensions[field]?.takeIf { it.matches(Regex("[a-zA-Z0-9]{1,10}")) } ?: "bin"
                         val stagedFile=staged.getValue(name(record,field));val target=File(restoredMedia,"${BackupCrypto.sha(id.toByteArray())}_${field}.$extension")
@@ -145,7 +153,28 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                             check(pending.renameTo(target)) { context.getString(R.string.backup_restore_attachment_save_failed) }
                         } finally { pending.delete() }
                         publishedAssets.add(target)
-                        item=if(field=="content" && item.type != SavedItemType.AUDIO)item.copy(content=target.path)else item.copy(thumbnailPath=target.path)
+                        restoredFieldPaths[field] = target.path
+                        if (field == "content" && item.type != SavedItemType.AUDIO) {
+                            item = item.copy(content = target.path)
+                        } else if (field == "thumbnail" || (field == "content" && item.type == SavedItemType.AUDIO)) {
+                            item = item.copy(thumbnailPath = target.path)
+                        }
+                    }
+                    if (item.type == SavedItemType.IMAGE && item.imageAttachments.isNotEmpty()) {
+                        val rebuilt = item.imageAttachments.mapIndexedNotNull { index, att ->
+                            val fieldKey = if (index == 0) "content" else "image_$index"
+                            val resolvedPath = restoredFieldPaths[fieldKey] ?: att.path
+                            resolvedPath.takeIf { it.isNotBlank() }?.let { att.copy(path = it) }
+                        }
+                        val coverPath = rebuilt.firstOrNull()?.path
+                        item = item.copy(
+                            imageAttachments = rebuilt,
+                            content = coverPath ?: item.content,
+                            thumbnailPath = coverPath ?: item.thumbnailPath,
+                            isUnavailable = rebuilt.isEmpty() && item.content.isBlank()
+                        )
+                    } else if (item.type == SavedItemType.IMAGE && restoredFieldPaths["content"] != null) {
+                        item = item.copy(thumbnailPath = restoredFieldPaths["content"])
                     }
                     if (item.type == SavedItemType.VIDEO && "content" in assets && "thumbnail" !in assets) {
                         val preview = File(restoredMedia, "${BackupCrypto.sha(id.toByteArray())}_preview.jpg")
@@ -222,7 +251,16 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
     }
     private fun equivalent(current:SavedItem,record:BackupRecord):Boolean {
         for((field,payload) in record.assets) {
-            val path=if(field=="content")current.content else current.thumbnailPath ?: return false
+            val path = when {
+                field.startsWith("image_") -> {
+                    val idx = field.removePrefix("image_").toIntOrNull() ?: return false
+                    current.resolvedImageAttachments().getOrNull(idx)?.path ?: return false
+                }
+                field == "content" && current.type == SavedItemType.IMAGE && current.imageAttachments.isNotEmpty() ->
+                    current.resolvedImageAttachments().firstOrNull()?.path ?: current.content
+                field == "content" -> current.content
+                else -> current.thumbnailPath ?: return false
+            }
             val matches=runCatching {
                 val input=if(path.startsWith('/'))File(path).inputStream()else context.contentResolver.openInputStream(android.net.Uri.parse(path)) ?: return false
                 input.use {PrivateMarkdownStore.digest(it)}==payload.sha256
@@ -232,6 +270,9 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
         fun normalize(item:SavedItem,hash:String?)=item.copy(
             content=if(item.type in setOf(SavedItemType.TEXT,SavedItemType.CODE,SavedItemType.IMAGE,SavedItemType.VIDEO))""else item.content,
             thumbnailPath=item.thumbnailPath?.takeUnless {it.startsWith('/') || it.startsWith("content://") || it.startsWith("file://")},
+            imageAttachments=if(item.type == SavedItemType.IMAGE) item.imageAttachments.map { att ->
+                att.copy(path=att.path.takeUnless {it.startsWith('/') || it.startsWith("content://") || it.startsWith("file://")}.orEmpty())
+            } else item.imageAttachments,
             updatedAt=0,bodyLoaded=false,bodyLocation=if(item.type in setOf(SavedItemType.TEXT,SavedItemType.CODE))"FILE"else item.bodyLocation,
             contentHash=hash,isSynced=false,isBackedUp=false,isPendingBackup=false)
         return normalize(current,current.contentHash)==normalize(record.item,record.body?.sha256 ?: record.item.contentHash)

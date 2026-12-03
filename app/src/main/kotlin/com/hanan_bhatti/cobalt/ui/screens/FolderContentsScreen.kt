@@ -278,7 +278,7 @@ fun FolderContentsScreen(
 
     var selectedTypeFilter by rememberSaveable { mutableStateOf<SavedItemType?>(null) }
     var sortOption by rememberSaveable { mutableStateOf(FolderSortOption.NEWEST) }
-    var isGridView by rememberSaveable { mutableStateOf(false) }
+    val isGridView by viewModel.settingsRepository.folderIsGridView.collectAsState()
     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var innerSearchQuery by rememberSaveable { mutableStateOf("") }
     var showFolderMenu by remember { mutableStateOf(false) }
@@ -554,7 +554,7 @@ fun FolderContentsScreen(
                             sortOption = sortOption,
                             onSortChange = { sortOption = it },
                             isGridView = isGridView,
-                            onToggleGridView = { isGridView = it },
+                            onToggleGridView = { viewModel.settingsRepository.setFolderIsGridView(it) },
                             accentColor = folderColor,
                             isDark = isDark,
                             hazeState = detailHazeState,
@@ -957,7 +957,7 @@ fun FolderContentsScreen(
                                 accentColor = folderColor,
                                 onClick = {
                                     showFolderMenu = false
-                                    isGridView = !isGridView
+                                    viewModel.settingsRepository.setFolderIsGridView(!isGridView)
                                 }
                             )
                         }

@@ -173,6 +173,12 @@ class SettingsRepository(private val context: Context) {
     private val _mediaHubIsListView = MutableStateFlow(prefs.getBoolean(KEY_MEDIA_HUB_IS_LIST_VIEW, false))
     val mediaHubIsListView: StateFlow<Boolean> = _mediaHubIsListView.asStateFlow()
 
+    private val _folderIsGridView = MutableStateFlow(prefs.getBoolean(KEY_FOLDER_IS_GRID_VIEW, false))
+    val folderIsGridView: StateFlow<Boolean> = _folderIsGridView.asStateFlow()
+
+    private val _imageGalleryIsGrid = MutableStateFlow(prefs.getBoolean(KEY_IMAGE_GALLERY_IS_GRID, false))
+    val imageGalleryIsGrid: StateFlow<Boolean> = _imageGalleryIsGrid.asStateFlow()
+
     private val _forceDisableBlur = MutableStateFlow(prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false))
     val forceDisableBlur: StateFlow<Boolean> = _forceDisableBlur.asStateFlow()
 
@@ -426,6 +432,16 @@ class SettingsRepository(private val context: Context) {
     fun setMediaHubIsListView(isList: Boolean) {
         prefs.edit().putBoolean(KEY_MEDIA_HUB_IS_LIST_VIEW, isList).apply()
         _mediaHubIsListView.value = isList
+    }
+
+    fun setFolderIsGridView(isGrid: Boolean) {
+        prefs.edit().putBoolean(KEY_FOLDER_IS_GRID_VIEW, isGrid).apply()
+        _folderIsGridView.value = isGrid
+    }
+
+    fun setImageGalleryIsGrid(isGrid: Boolean) {
+        prefs.edit().putBoolean(KEY_IMAGE_GALLERY_IS_GRID, isGrid).apply()
+        _imageGalleryIsGrid.value = isGrid
     }
 
     private fun syncBlurSettings() {
@@ -739,6 +755,8 @@ class SettingsRepository(private val context: Context) {
 
             KEY_IS_LIST_VIEW -> _isListView.value = prefs.getBoolean(KEY_IS_LIST_VIEW, true)
             KEY_MEDIA_HUB_IS_LIST_VIEW -> _mediaHubIsListView.value = prefs.getBoolean(KEY_MEDIA_HUB_IS_LIST_VIEW, false)
+            KEY_FOLDER_IS_GRID_VIEW -> _folderIsGridView.value = prefs.getBoolean(KEY_FOLDER_IS_GRID_VIEW, false)
+            KEY_IMAGE_GALLERY_IS_GRID -> _imageGalleryIsGrid.value = prefs.getBoolean(KEY_IMAGE_GALLERY_IS_GRID, false)
             KEY_FORCE_DISABLE_BLUR -> {
                 _forceDisableBlur.value = prefs.getBoolean(KEY_FORCE_DISABLE_BLUR, false)
                 syncBlurSettings()
@@ -893,6 +911,8 @@ URL EXTRACTION RULES for urls:
         private const val KEY_RECENT_CAPTURES_EXPANDED = "recent_captures_expanded"
         private const val KEY_IS_LIST_VIEW = "is_list_view"
         private const val KEY_MEDIA_HUB_IS_LIST_VIEW = "media_hub_is_list_view"
+        private const val KEY_FOLDER_IS_GRID_VIEW = "folder_is_grid_view"
+        private const val KEY_IMAGE_GALLERY_IS_GRID = "image_gallery_is_grid"
         const val KEY_FORCE_DISABLE_BLUR = "force_disable_blur"
         const val KEY_PERFORMANCE_MODE = "performance_mode"
         const val KEY_BATTERY_SAVER_BLUR_POLICY = "battery_saver_blur_policy"

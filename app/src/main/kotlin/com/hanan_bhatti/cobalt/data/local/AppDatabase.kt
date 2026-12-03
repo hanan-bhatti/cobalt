@@ -25,7 +25,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [SavedItemEntity::class, CustomFolderEntity::class, NoteSearchEntity::class, TrashEntryEntity::class, LinkPreviewEntity::class, TraktOutboxEntity::class, TraktEpisodeEntity::class, TraktPlaybackEntity::class, MediaTombstoneEntity::class, NoteChunkEntity::class, NoteNodeEntity::class, NoteRootEntity::class, NoteHistoryStateEntity::class], version = 17, exportSchema = false)
+@Database(entities = [SavedItemEntity::class, CustomFolderEntity::class, NoteSearchEntity::class, TrashEntryEntity::class, LinkPreviewEntity::class, TraktOutboxEntity::class, TraktEpisodeEntity::class, TraktPlaybackEntity::class, MediaTombstoneEntity::class, NoteChunkEntity::class, NoteNodeEntity::class, NoteRootEntity::class, NoteHistoryStateEntity::class], version = 18, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun traktPlaybackDao(): TraktPlaybackDao
     abstract fun mediaTombstoneDao(): MediaTombstoneDao
@@ -134,6 +134,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_items ADD COLUMN imageAttachmentsJson TEXT NOT NULL DEFAULT '[]'")
+                val hasVersions = db.query(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='backup_item_versions'"
+                ).use { it.moveToFirst() }
+                if (hasVersions) {
+                    val hasCol = db.query("PRAGMA table_info(backup_item_versions)").use { cursor ->
+                        val nameIdx = cursor.getColumnIndexOrThrow("name")
+                        var found = false
+                        while (cursor.moveToNext()) {
+                            if (cursor.getString(nameIdx) == "imageAttachmentsJson") found = true
+                        }
+                        found
+                    }
+                    if (!hasCol) {
+                        db.execSQL("ALTER TABLE backup_item_versions ADD COLUMN imageAttachmentsJson TEXT NOT NULL DEFAULT '[]'")
+                    }
+                }
+            }
+        }
+
         private fun ensureMediaMetadata(db: SupportSQLiteDatabase) {
             fun addIfMissing(table: String, column: String) {
                 val exists = db.query("PRAGMA table_info(`$table`)").use { cursor ->
@@ -165,7 +187,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "cobalt_db"
                 )
-                .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+                .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
                 // API 24+ includes vendor SQLite engines predating the WAL-reset fix.
                 // Use one framework-managed rollback writer until a patched bundled
                 // engine can replace every openHelper caller together.

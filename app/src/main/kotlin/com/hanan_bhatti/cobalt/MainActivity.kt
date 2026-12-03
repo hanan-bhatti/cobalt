@@ -1426,6 +1426,10 @@ class MainActivity : ComponentActivity() {
             val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
             val mediaUri = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             viewModel.handleSharedIntent(type, textContent, mediaUri, subject)
+        } else if (Intent.ACTION_SEND_MULTIPLE == action && type?.startsWith("image/") == true) {
+            val uris = androidx.core.content.IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+            viewModel.handleSharedMultipleImages(uris, subject)
         } else if (Intent.ACTION_VIEW == action) {
             val data: Uri? = intent.data
             val linkStr = data?.toString()

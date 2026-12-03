@@ -252,7 +252,7 @@ class NoteStorageManager(context: Context,
     }
     private suspend fun ownedCachePaths(): Set<String> {
         val root = context.cacheDir.canonicalPath + File.separator
-        return (database.savedItemDao().mediaStorageItems().flatMap { listOfNotNull(it.path, it.thumbnailPath) }+com.hanan_bhatti.cobalt.backup.BackupJournal(database).protectedPaths())
+        return (database.savedItemDao().mediaStorageItems().flatMap { it.allPaths() }+com.hanan_bhatti.cobalt.backup.BackupJournal(database).protectedPaths())
             .filter { it.startsWith('/') }.map { File(it).canonicalPath }.filter { it.startsWith(root) }.toSet()
     }
     private fun oldExports(protected: Set<String>): List<File> {
@@ -376,10 +376,13 @@ class NoteStorageManager(context: Context,
         val mediaRoot = File(context.filesDir, "media").canonicalFile
         val mediaRows = dao.mediaStorageItems()
         fun paths(rows: List<com.hanan_bhatti.cobalt.data.local.MediaStorageItem>): Set<String> = rows
-            .flatMap { listOfNotNull(it.path, it.thumbnailPath) }.filter { it.startsWith('/') }
+            .flatMap { it.allPaths() }.filter { it.startsWith('/') }
             .map { File(it).canonicalPath }.toSet()
-        val activePaths = paths(mediaRows.filter { !it.isDeleted })+com.hanan_bhatti.cobalt.backup.BackupJournal(database).protectedPaths().map {File(it).canonicalPath}
-        val trashedPaths = paths(mediaRows.filter { it.isDeleted }) - activePaths
+        val liveActivePaths = paths(mediaRows.filter { !it.isDeleted })
+        val backupProtectedPaths = com.hanan_bhatti.cobalt.backup.BackupJournal(database).protectedPaths()
+            .map { File(it).canonicalPath }.toSet()
+        val activePaths = liveActivePaths + backupProtectedPaths
+        val trashedPaths = paths(mediaRows.filter { it.isDeleted }) - liveActivePaths
         var media = 0L
         var images = 0L; var video = 0L; var audio = 0L; var otherMedia = 0L
         fun addMedia(file: File, owner: com.hanan_bhatti.cobalt.data.local.MediaStorageItem?) {
@@ -394,7 +397,7 @@ class NoteStorageManager(context: Context,
         }
         val ownersById = mediaRows.associateBy { it.id }
         val ownersByPath = HashMap<String, com.hanan_bhatti.cobalt.data.local.MediaStorageItem>()
-        for (row in mediaRows.sortedByDescending { it.isDeleted }) for (path in listOfNotNull(row.path, row.thumbnailPath)) {
+        for (row in mediaRows.sortedByDescending { it.isDeleted }) for (path in row.allPaths()) {
             if (path.startsWith('/')) ownersByPath[File(path).canonicalPath] = row
         }
         val unlinkedMedia = ArrayList<RetainedMedia>()
@@ -406,7 +409,7 @@ class NoteStorageManager(context: Context,
             val stem = it.name.removePrefix("thumb_")
             val namedOwner = ownersById[stem.substringBefore('.')]
                 ?: ownersById[stem.substringBefore('_')]
-            if (path in trashedPaths || namedOwner?.isDeleted == true && path !in activePaths) trashed += it.length()
+            if (path in trashedPaths || (namedOwner?.isDeleted == true && path !in liveActivePaths)) trashed += it.length()
             else if (path in activePaths || namedOwner != null) addMedia(it, ownersByPath[path] ?: namedOwner)
             else {
                 unattached += it.length(); unattachedCount++

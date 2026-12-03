@@ -20,6 +20,53 @@ package com.hanan_bhatti.cobalt.data.model
 
 import java.util.UUID
 import com.squareup.moshi.JsonClass
+import org.json.JSONArray
+import org.json.JSONObject
+
+@JsonClass(generateAdapter = true)
+data class ImageAttachment(
+    val path: String,
+    val description: String = ""
+) {
+    companion object {
+        fun listToJson(list: List<ImageAttachment>): String {
+            if (list.isEmpty()) return "[]"
+            val array = JSONArray()
+            for (entry in list) {
+                if (entry.path.isBlank()) continue
+                array.put(
+                    JSONObject()
+                        .put("path", entry.path)
+                        .put("description", entry.description)
+                )
+            }
+            return array.toString()
+        }
+
+        fun listFromJson(json: String?): List<ImageAttachment> {
+            if (json.isNullOrBlank() || json == "[]") return emptyList()
+            return try {
+                val array = JSONArray(json)
+                buildList(array.length()) {
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        val path = obj.optString("path", "").trim()
+                        if (path.isNotEmpty()) {
+                            add(
+                                ImageAttachment(
+                                    path = path,
+                                    description = obj.optString("description", "")
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+}
 
 enum class SavedItemType(val displayName: String) {
     LINK("Links"),
@@ -85,8 +132,32 @@ data class SavedItem(
     val formatVersion: Int = 0,
     val preview: String = "",
     val bodyMissing: Boolean = false,
-    val bodyLoaded: Boolean = true
+    val bodyLoaded: Boolean = true,
+    val imageAttachments: List<ImageAttachment> = emptyList()
 )
+
+fun SavedItem.resolvedImageAttachments(): List<ImageAttachment> {
+    if (imageAttachments.isNotEmpty()) {
+        return imageAttachments.filter { it.path.isNotBlank() }.distinctBy { it.path }
+    }
+    if (type == SavedItemType.IMAGE) {
+        val fallback = content.takeIf { it.isNotBlank() }
+            ?: thumbnailPath?.takeIf { it.isNotBlank() }
+        if (fallback != null) {
+            return listOf(ImageAttachment(path = fallback, description = ""))
+        }
+    }
+    return emptyList()
+}
+
+fun SavedItem.allImagePaths(): List<String> {
+    if (type != SavedItemType.IMAGE) return emptyList()
+    return buildList {
+        imageAttachments.forEach { if (it.path.isNotBlank()) add(it.path) }
+        if (content.isNotBlank()) add(content)
+        thumbnailPath?.takeIf { it.isNotBlank() }?.let { add(it) }
+    }.distinct()
+}
 
 fun SavedItem.getBestImagePath(): String? {
     val thumb = this.thumbnailPath
@@ -100,15 +171,19 @@ fun SavedItem.getBestImagePath(): String? {
         }
     }
     
-    // For images, the content itself might be the path
+    // For images, the content or first imageAttachment might be the path
     if (this.type == SavedItemType.IMAGE) {
-        val content = this.content
-        if (content.startsWith("http://") || content.startsWith("https://") || content.startsWith("content://")) {
-            return content
+        val candidates = buildList {
+            if (this@getBestImagePath.content.isNotBlank()) add(this@getBestImagePath.content)
+            this@getBestImagePath.imageAttachments.forEach { if (it.path.isNotBlank()) add(it.path) }
         }
-        val contentFile = java.io.File(content)
-        if (contentFile.exists()) {
-            return content
+        for (candidate in candidates) {
+            if (candidate.startsWith("http://") || candidate.startsWith("https://") || candidate.startsWith("content://")) {
+                return candidate
+            }
+            if (java.io.File(candidate).exists()) {
+                return candidate
+            }
         }
     }
     
@@ -154,10 +229,8 @@ fun SavedItem.calculateSizeBytes(): Long {
             if (sizeBytes > 0L) sizeBytes else 0L
         }
         SavedItemType.IMAGE -> {
-            val imageLen = safeFileLength(content)
-            if (imageLen > 0L) return imageLen
-            val thumbLen = safeFileLength(thumbnailPath)
-            if (thumbLen > 0L) return thumbLen
+            val totalLocal = allImagePaths().sumOf { safeFileLength(it) }
+            if (totalLocal > 0L) return totalLocal
             if (sizeBytes > 0L) sizeBytes else 0L
         }
         SavedItemType.TEXT, SavedItemType.CODE -> {
