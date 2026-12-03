@@ -116,9 +116,19 @@ class BackupService private constructor(private val context:Context) {
                     val drafts = BackupDrafts(context, database).inventoryItems()
                     BackupInventory(rows.map { it.item() } + drafts, ready = true, draftIds = drafts.map { it.id }.toSet())
                 }.collect { inventoryMutable.value = it } }
-                database.invalidationTracker.addObserver(object:InvalidationTracker.Observer("saved_items","custom_folders","note_history_state") {
-                    override fun onInvalidated(tables:Set<String>){requestCatchup()}
-                })
+                val backupObserver = object : InvalidationTracker.Observer("saved_items", "custom_folders", "note_history_state") {
+                    override fun onInvalidated(tables: Set<String>) { requestCatchup() }
+                }
+                for (attempt in 0 until 10) {
+                    try {
+                        database.invalidationTracker.addObserver(backupObserver)
+                        break
+                    } catch (e: android.database.sqlite.SQLiteDatabaseLockedException) {
+                        runCatching { database.invalidationTracker.removeObserver(backupObserver) }
+                        if (attempt == 9) throw e
+                        delay(200L * (attempt + 1))
+                    }
+                }
                 (BackupPreferences.files+listOf("capture_file_sessions","quick_note_reference","note_section_drafts")).forEach { file ->
                     val prefs=context.getSharedPreferences(file,Context.MODE_PRIVATE)
                     val listener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _,_ ->
