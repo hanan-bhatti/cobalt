@@ -119,7 +119,7 @@ internal data class LazyScrubGeometry(
     }
 }
 
-private fun estimateMaxRowPosition(
+internal fun estimateMaxRowPosition(
     total: Int,
     lanes: Int,
     averageRowPixels: Int,
@@ -603,7 +603,11 @@ fun FloatingScrollPill(
 
     if (!renderPill && !shouldShowPill) return
 
-    val activeFractionForIndicator = if (isDragging) dragFraction else adapter.scrollFraction
+    val activeFractionForIndicator = if (scrollIndicatorLabel != null && (isDragging || pointerDown)) {
+        if (isDragging) dragFraction else adapter.scrollFraction
+    } else {
+        0f
+    }
     val resolvedIndicatorLabel = if (scrollIndicatorLabel != null && (isDragging || pointerDown)) {
         scrollIndicatorLabel(activeFractionForIndicator)?.takeIf { it.isNotBlank() }
     } else {
@@ -863,8 +867,20 @@ fun FloatingScrollPill(
 
             val blurSettings = LocalCobaltBlurSettings.current
             val effectiveBlur = useBlur && blurSettings.enabled && localHazeState != null
-            val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            val pillShape = remember { androidx.compose.foundation.shape.RoundedCornerShape(50) }
             val surfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+            val glassHighlightBrush = remember(isDark) {
+                Brush.verticalGradient(
+                    colors = listOf(
+                        meniscusColor.copy(alpha = if (isDark) 0.16f else 0.45f),
+                        Color.Transparent,
+                        meniscusColor.copy(alpha = if (isDark) 0.06f else 0.18f)
+                    )
+                )
+            }
+            var cachedPathWidth = remember { -1f }
+            var cachedPathHeight = remember { -1f }
+            var cachedPathDeform = remember { Float.NaN }
             val surfaceModifier = Modifier
                 .size(width = pillWidth, height = pillHeight)
                 .cobaltBlurSurface(
@@ -901,7 +917,13 @@ fun FloatingScrollPill(
                     .then(surfaceModifier)
                     .drawWithContent {
                         drawContent()
-                        buildWaterTeardropPath(rimPath, size.width, size.height, fluidState.teardropDeform)
+                        val deform = fluidState.teardropDeform
+                        if (cachedPathWidth != size.width || cachedPathHeight != size.height || cachedPathDeform != deform) {
+                            buildWaterTeardropPath(rimPath, size.width, size.height, deform)
+                            cachedPathWidth = size.width
+                            cachedPathHeight = size.height
+                            cachedPathDeform = deform
+                        }
 
                         // Interactive water meniscus specular bloom following touch point.
                         val touchGlowAlpha = (fluidState.touchSquish * 0.22f).coerceIn(0f, 0.28f)
@@ -923,13 +945,7 @@ fun FloatingScrollPill(
                         // Glass droplet specular inner highlight.
                         drawPath(
                             path = rimPath,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    meniscusColor.copy(alpha = if (isDark) 0.16f else 0.45f),
-                                    Color.Transparent,
-                                    meniscusColor.copy(alpha = if (isDark) 0.06f else 0.18f)
-                                )
-                            ),
+                            brush = glassHighlightBrush,
                             style = Stroke(width = 1.dp.toPx())
                         )
 

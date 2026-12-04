@@ -729,7 +729,7 @@ private fun GalleryCarouselGridSwitch(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_image),
+                        painter = painterResource(id = R.drawable.ic_custom_carousel),
                         contentDescription = carouselA11y,
                         tint = carouselTint,
                         modifier = Modifier

@@ -298,7 +298,11 @@ fun buildCobaltGlassStyle(
         }
         surfaceProfile(settings.glassSurfaceProfile.toHazeProfile())
         chromaticAberrationMode(
-            if (chromatic > 0.05f) ChromaticAberrationMode.Full else ChromaticAberrationMode.Simple
+            if (settings.performanceMode == CobaltBlurPerformanceMode.QUALITY && chromatic > 0.35f) {
+                ChromaticAberrationMode.Full
+            } else {
+                ChromaticAberrationMode.Simple
+            }
         )
         tint(surfaceColor.copy(alpha = sheerTintAlpha))
         if (isDarkTheme) {
@@ -321,7 +325,7 @@ fun buildCobaltGlassStyle(
                 refractionHeightFraction = refractionHeight,
                 refractionDisplacement = refractionDisplacementDp,
                 refractionFoldStrength = refractionFold,
-                refractionDetailIntensity = 0.76f,
+                refractionDetailIntensity = if (settings.performanceMode == CobaltBlurPerformanceMode.QUALITY) 0.76f else 0.35f,
                 blurRadius = OpticalSizeValue.Fixed(resolvedRadius),
                 progressive = if (useProgressive) {
                     HazeProgressive.verticalGradient(startIntensity = 0f, endIntensity = 1f)
@@ -389,9 +393,16 @@ fun Modifier.cobaltHazeEffect(
     }
     val performanceMode = when {
         isScrim -> HazePerformanceMode.Performance
+        role == CobaltBlurSurfaceRole.FLOATING_PILL &&
+            effectiveSettings.performanceMode != CobaltBlurPerformanceMode.QUALITY ->
+            HazePerformanceMode.Performance
         profile.tier == com.hanan_bhatti.cobalt.core.performance.PerformanceTier.BALANCED ->
-            HazePerformanceMode.Fixed(profile.hazeQualityFraction)
-        else -> effectiveSettings.performanceMode.toHazeMode()
+            HazePerformanceMode.Fixed(profile.hazeQualityFraction.coerceAtMost(0.45f))
+        effectiveSettings.performanceMode == CobaltBlurPerformanceMode.PERFORMANCE ->
+            HazePerformanceMode.Performance
+        effectiveSettings.performanceMode == CobaltBlurPerformanceMode.BALANCED ->
+            HazePerformanceMode.Fixed(effectiveSettings.inputScale.coerceIn(0.25f, 0.45f))
+        else -> HazePerformanceMode.Quality
     }
     if (!isScrim && effectiveSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS && profile.allowLiquidGlass) {
         val glassStyle = remember(

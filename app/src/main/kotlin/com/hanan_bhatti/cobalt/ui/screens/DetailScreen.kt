@@ -1025,6 +1025,13 @@ fun DetailScreen(
         }
     }
 
+    val topBarsActiveBlur by remember(useBlur) {
+        derivedStateOf { useBlur && scrollTopHideY > (-72).dp }
+    }
+    val bottomBarActiveBlur by remember(useBlur) {
+        derivedStateOf { useBlur && bottomBarAlpha > 0.02f }
+    }
+
     Row(
         modifier = Modifier
             .align(Alignment.TopCenter)
@@ -1056,7 +1063,7 @@ fun DetailScreen(
                     role = CobaltBlurSurfaceRole.FLOATING_PILL,
                     surfaceColor = topPillBg,
                     settings = blurSettings,
-                    enabled = useBlur
+                    enabled = topBarsActiveBlur
                 )
                 .border(0.5.dp, pillBorderColor, closePillShape),
             contentAlignment = Alignment.Center
@@ -1083,7 +1090,7 @@ fun DetailScreen(
             }
         }
 
-        val actionsPillShape = RoundedCornerShape(50)
+        val actionsPillShape = remember { RoundedCornerShape(50) }
         Row(
             modifier = Modifier
                 .height(44.dp)
@@ -1093,7 +1100,7 @@ fun DetailScreen(
                     role = CobaltBlurSurfaceRole.FLOATING_PILL,
                     surfaceColor = topPillBg,
                     settings = blurSettings,
-                    enabled = useBlur
+                    enabled = topBarsActiveBlur
                 )
                 .border(0.5.dp, pillBorderColor, actionsPillShape)
                 .padding(horizontal = 4.dp),
@@ -1165,7 +1172,7 @@ fun DetailScreen(
                 }
         ) {
             com.hanan_bhatti.cobalt.ui.components.media.AudioPlayer(
-                audioUri = item.thumbnailPath!!,
+                audioUri = item.thumbnailPath,
                 accentColor = folderColor,
                 hazeState = localHazeState,
                 useBlur = useBlur,
@@ -1176,7 +1183,7 @@ fun DetailScreen(
 
     // Bottom floating pill bar (Share + Edit Item), scroll-reactive
     if (!isSearchingNote) {
-        val bottomPillShape = RoundedCornerShape(32.dp)
+        val bottomPillShape = remember { RoundedCornerShape(32.dp) }
         val detailBarBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
         Box(
             modifier = Modifier
@@ -1207,7 +1214,7 @@ fun DetailScreen(
                         role = CobaltBlurSurfaceRole.CHROME,
                         surfaceColor = detailBarBg,
                         settings = blurSettings,
-                        enabled = useBlur
+                        enabled = bottomBarActiveBlur
                     )
                     .border(0.5.dp, pillBorderColor, bottomPillShape)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
