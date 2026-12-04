@@ -28,6 +28,7 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -72,15 +73,21 @@ internal class SoraMentionHighlighter(
     private var job: Job? = null
     private var spans: ViewportMarkdownSpans? = null
     private var spansContent: Content? = null
+    private var lastVersion: Long = -1L
+    private var lastScanFrom: Int = -1
+    private var lastScanTo: Int = -1
 
     fun reset() {
         job?.cancel()
         spans = null
         spansContent = null
+        lastVersion = -1L
+        lastScanFrom = -1
+        lastScanTo = -1
         editor.setStyles(null)
     }
 
-    fun schedule(enabled: Boolean, isReleased: () -> Boolean) {
+    fun schedule(enabled: Boolean, immediate: Boolean = false, isReleased: () -> Boolean) {
         if (!enabled || isReleased()) {
             if (editor.styles != null) reset()
             return
@@ -97,6 +104,11 @@ internal class SoraMentionHighlighter(
 
         val scanFrom = (firstLine - 16).coerceIn(0, lineCount - 1)
         val scanTo = (lastLine + 16).coerceIn(scanFrom, lineCount - 1)
+        val version = content.documentVersion
+        if (spansContent === content && version == lastVersion &&
+            scanFrom >= lastScanFrom && scanTo <= lastScanTo) {
+            return
+        }
         var hasMention = false
         for (line in scanFrom..scanTo) {
             if (content.getLineString(line).contains(CobaltMentionParser.URI_PREFIX)) {
@@ -106,6 +118,9 @@ internal class SoraMentionHighlighter(
         }
         if (!hasMention) {
             if (spans != null || editor.styles != null) reset()
+            lastVersion = version
+            lastScanFrom = scanFrom
+            lastScanTo = scanTo
             return
         }
 
@@ -120,10 +135,14 @@ internal class SoraMentionHighlighter(
 
         job?.cancel()
         job = scope.launch {
+            if (!immediate) delay(32)
             withContext(Dispatchers.Default) {
                 activeSpans.prepare(scanFrom, scanTo)
             }
             if (!isReleased() && editor.text === content && spans === activeSpans) {
+                lastVersion = content.documentVersion
+                lastScanFrom = scanFrom
+                lastScanTo = scanTo
                 if (editor.styles?.spans !== activeSpans) {
                     editor.setStyles(Styles(activeSpans, false))
                 } else {

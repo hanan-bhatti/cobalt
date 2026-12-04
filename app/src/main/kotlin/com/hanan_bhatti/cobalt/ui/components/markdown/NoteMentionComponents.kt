@@ -75,6 +75,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +96,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.util.LruCache
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.data.model.ImageAttachment
 import com.hanan_bhatti.cobalt.data.model.SavedItem
@@ -154,18 +161,55 @@ class CobaltMentionHost(
     }
 }
 
+private val mediaAspectRatioCache = LruCache<String, Float>(512)
+
+private fun cacheMediaAspectRatio(path: String?, ratio: Float) {
+    if (path.isNullOrBlank()) return
+    mediaAspectRatioCache.put(path, ratio.coerceIn(0.38f, 2.6f))
+}
+
 private fun decodeLocalMediaAspectRatio(path: String?): Float? {
     if (path.isNullOrBlank()) return null
+    mediaAspectRatioCache.get(path)?.let { return it }
+    if (path.startsWith("http://", ignoreCase = true) || path.startsWith("https://", ignoreCase = true)) {
+        return null
+    }
     val cleanPath = path.removePrefix("file://")
     return runCatching {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(cleanPath, opts)
         if (opts.outWidth > 0 && opts.outHeight > 0) {
-            (opts.outWidth.toFloat() / opts.outHeight.toFloat()).coerceIn(0.38f, 2.6f)
+            (opts.outWidth.toFloat() / opts.outHeight.toFloat()).coerceIn(0.38f, 2.6f).also {
+                mediaAspectRatioCache.put(path, it)
+            }
         } else {
             null
         }
     }.getOrNull()
+}
+
+@Composable
+private fun rememberMediaAspectRatio(path: String?, fallback: Float): MutableState<Float> {
+    val state = remember(path) {
+        mutableStateOf(if (path.isNullOrBlank()) fallback else (mediaAspectRatioCache.get(path) ?: fallback))
+    }
+    LaunchedEffect(path) {
+        if (!path.isNullOrBlank() && mediaAspectRatioCache.get(path) == null) {
+            val decoded = withContext(Dispatchers.IO) { decodeLocalMediaAspectRatio(path) }
+            if (decoded != null) {
+                state.value = decoded
+            }
+        }
+    }
+    return state
+}
+
+private fun buildBoundedThumbRequest(context: Context, model: Any): ImageRequest {
+    return ImageRequest.Builder(context)
+        .data(model)
+        .size(360)
+        .crossfade(false)
+        .build()
 }
 
 private fun computeCompactMediaCardSize(
@@ -376,9 +420,11 @@ private fun MentionEdgeImageCarouselEmbed(
     }
 
     if (attachments.size == 1) {
+        val context = LocalContext.current
         val photo = attachments.first()
-        var resolvedRatio by remember(photo.path) {
-            mutableStateOf(decodeLocalMediaAspectRatio(photo.path) ?: (4f / 3f))
+        var resolvedRatio by rememberMediaAspectRatio(photo.path, 4f / 3f)
+        val thumbRequest = remember(photo.path, context) {
+            buildBoundedThumbRequest(context, photo.path)
         }
         BoxWithConstraints(
             modifier = modifier
@@ -402,13 +448,15 @@ private fun MentionEdgeImageCarouselEmbed(
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AsyncImage(
-                        model = photo.path,
+                        model = thumbRequest,
                         contentDescription = photo.description.ifBlank { title },
                         contentScale = ContentScale.Fit,
                         onSuccess = { state ->
                             val sz = state.painter.intrinsicSize
                             if (sz.width > 0f && sz.height > 0f) {
-                                resolvedRatio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
+                                val ratio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
+                                resolvedRatio = ratio
+                                cacheMediaAspectRatio(photo.path, ratio)
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -439,6 +487,7 @@ private fun MentionEdgeImageCarouselEmbed(
                 modifier = Modifier.wrapContentWidth(Alignment.Start)
             ) {
                 Box {
+                    val context = LocalContext.current
                     LazyRow(
                         modifier = Modifier.height(tileHeight),
                         contentPadding = PaddingValues(0.dp),
@@ -448,8 +497,9 @@ private fun MentionEdgeImageCarouselEmbed(
                             items = attachments,
                             key = { index, item -> "${index}_${item.path}" }
                         ) { index, photo ->
-                            var tileRatio by remember(photo.path) {
-                                mutableStateOf(decodeLocalMediaAspectRatio(photo.path) ?: 1f)
+                            var tileRatio by rememberMediaAspectRatio(photo.path, 1f)
+                            val thumbRequest = remember(photo.path, context) {
+                                buildBoundedThumbRequest(context, photo.path)
                             }
                             val tileWidth = (tileHeight * tileRatio).coerceAtMost(maxSingleTileWidth)
                             Box(
@@ -461,13 +511,15 @@ private fun MentionEdgeImageCarouselEmbed(
                                     .clickable { host.onOpenImages(attachments, index, title, target.id) }
                             ) {
                                 AsyncImage(
-                                    model = photo.path,
+                                    model = thumbRequest,
                                     contentDescription = photo.description.ifBlank { title },
                                     contentScale = ContentScale.Fit,
                                     onSuccess = { state ->
                                         val sz = state.painter.intrinsicSize
                                         if (sz.width > 0f && sz.height > 0f) {
-                                            tileRatio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
+                                            val ratio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
+                                            tileRatio = ratio
+                                            cacheMediaAspectRatio(photo.path, ratio)
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize()
@@ -511,8 +563,10 @@ private fun MentionEdgeVideoEmbed(
         return
     }
 
-    var resolvedRatio by remember(thumb) {
-        mutableStateOf(decodeLocalMediaAspectRatio(thumb) ?: (16f / 9f))
+    val context = LocalContext.current
+    var resolvedRatio by rememberMediaAspectRatio(thumb, 16f / 9f)
+    val thumbRequest = remember(thumb, context) {
+        thumb?.let { buildBoundedThumbRequest(context, it) }
     }
 
     BoxWithConstraints(
@@ -536,15 +590,17 @@ private fun MentionEdgeVideoEmbed(
                 .bounceClick()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (thumb != null) {
+                if (thumbRequest != null && thumb != null) {
                     AsyncImage(
-                        model = thumb,
+                        model = thumbRequest,
                         contentDescription = title,
                         contentScale = ContentScale.Fit,
                         onSuccess = { state ->
                             val sz = state.painter.intrinsicSize
                             if (sz.width > 0f && sz.height > 0f) {
-                                resolvedRatio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
+                                val ratio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
+                                resolvedRatio = ratio
+                                cacheMediaAspectRatio(thumb, ratio)
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -978,7 +1034,8 @@ fun NoteMentionInlineAutocompleteBar(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val suggestions = remember(items, query, excludeItemId) {
+    val suggestions = remember(visible, items, query, excludeItemId) {
+        if (!visible) return@remember emptyList()
         val needle = query.trim().lowercase()
         items.asSequence()
             .filter { it.id != excludeItemId && !it.isDeleted }

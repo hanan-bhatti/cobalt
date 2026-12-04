@@ -1654,7 +1654,7 @@ fun CaptureScreen(
             } else if (isKeyboardOpen) {
                 if (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE || item.type == SavedItemType.AUDIO) {
                     val pillColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
-                    val toolbarShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                    val toolbarShape = remember { RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp) }
                     val toolbarBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                     val toolbarModifier = Modifier
                         .fillMaxWidth()

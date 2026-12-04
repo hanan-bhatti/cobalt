@@ -418,6 +418,8 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
     private suspend fun restoreModelSelection(reload: Boolean = true) {
         session.state.value.let { anchor = it.anchor; caret = it.caret; total = it.characters }
         syncDocumentSelection()
+        // If another rapid paste/edit is already queued behind this one, skip intermediate viewport reloads.
+        if (queuedActions > 1) return
         if (!reload && anchor in start..start + text.length && caret in start..start + text.length) {
             val position = text.indexer.getCharPosition(caret - start)
             binding = true
@@ -496,7 +498,8 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
     override fun pasteText(value: CharSequence?) { if (value != null) action { replaceGlobal(value, currentCoroutineContext()) } }
     private suspend fun replaceGlobal(value: CharSequence, cancellation: kotlin.coroutines.CoroutineContext) {
         val (from, until) = globalSelection()
-        progress(0f)
+        val showProgressBar = value.length >= 131_072
+        if (showProgressBar) progress(0f)
         val reader = object : Reader() {
             var position = 0
             override fun read(chars: CharArray, offset: Int, length: Int): Int {
@@ -504,7 +507,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 if (position == value.length) return -1
                 val count = minOf(length, value.length - position)
                 repeat(count) { chars[offset + it] = value[position + it] }; position += count
-                if (position % 65_536 < count) post { progress(position.toFloat() / value.length.coerceAtLeast(1)) }
+                if (showProgressBar && position % 65_536 < count) post { progress(position.toFloat() / value.length.coerceAtLeast(1)) }
                 return count
             }
             override fun close() = Unit

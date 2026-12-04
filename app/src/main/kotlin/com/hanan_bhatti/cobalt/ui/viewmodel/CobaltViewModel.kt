@@ -2566,6 +2566,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private var noteTextJob: kotlinx.coroutines.Job? = null
     private var noteTextRevision = 0L
     private var saveAfterNoteInput = false
+    private var pendingInlinePromotionSource: Pair<String, String>? = null
 
     fun prepareNoteWindow(
         id: String, start: Int, end: Int, replacement: String,
@@ -2573,6 +2574,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         autoFocusKeyboard: Boolean = false
     ) {
         val source = _activeCaptureItem.value?.takeIf { it.id == id } ?: return
+        val baseContent = if (source.bodyLoaded) {
+            source.content.also { pendingInlinePromotionSource = id to it }
+        } else {
+            pendingInlinePromotionSource?.takeIf { it.first == id }?.second ?: source.content
+        }
+        val safeStart = start.coerceIn(0, baseContent.length)
+        val safeEnd = end.coerceIn(safeStart, baseContent.length)
         val revision = ++noteTextRevision
         noteTextJob?.cancel()
         val seamlessInlinePromotion = com.hanan_bhatti.cobalt.notes.NotePersistence.isNote(source) && autoFocusKeyboard
@@ -2583,7 +2591,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val plan = withContext(Dispatchers.Default) {
                     val cancellation = kotlin.coroutines.coroutineContext
-                    com.hanan_bhatti.cobalt.notes.NoteTextReplacement(source.content, start, end, replacement) { cancellation.ensureActive() }
+                    com.hanan_bhatti.cobalt.notes.NoteTextReplacement(baseContent, safeStart, safeEnd, replacement) { cancellation.ensureActive() }
                 }
                 if (!com.hanan_bhatti.cobalt.notes.NoteSizePolicy.acceptsEdit(plan.byteLength, source.byteLength)) {
                     throw EditorEditFailure(com.hanan_bhatti.cobalt.R.string.capture_note_paste_limit)
@@ -2594,19 +2602,21 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     plan.openStream().use { input ->
                         fileEditor.stageContinuous(
                             current, input,
-                            caretStart ?: (start + replacement.length),
-                            caretEnd ?: (start + replacement.length),
+                            caretStart ?: (safeStart + replacement.length),
+                            caretEnd ?: (safeStart + replacement.length),
                             autoFocusKeyboard = autoFocusKeyboard
                         )
                     }
                     if (revision == noteTextRevision && _activeCaptureItem.value?.id == id) {
+                        pendingInlinePromotionSource = null
                         saveAfterNoteInput = false
                         _activeCaptureItem.value = _activeCaptureItem.value?.copy(content = "", bodyLoaded = false)
                         _activeCaptureItem.value?.let { queueCaptureDraft(it, fileBacked = true) }
                     }
                 } else {
-                    val text = withContext(Dispatchers.Default) { source.content.replaceRange(start, end, replacement) }
+                    val text = withContext(Dispatchers.Default) { baseContent.replaceRange(safeStart, safeEnd, replacement) }
                     if (revision == noteTextRevision && _activeCaptureItem.value?.id == id) {
+                        pendingInlinePromotionSource = null
                         updateActiveCaptureItem { it.copy(content = text, bodyLoaded = true) }
                         applied = true
                     }
@@ -2616,6 +2626,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             finally {
                 if (revision == noteTextRevision) {
                     captureStagingId = null
+                    pendingInlinePromotionSource = null
                     _noteInputBusy.value = false
                     val save = saveAfterNoteInput && applied
                     saveAfterNoteInput = false

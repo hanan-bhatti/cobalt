@@ -321,8 +321,12 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
             items(session.blocks.size, key = { session.blocks[it].start }, contentType = { "note_block" }) { index ->
                 val block = session.blocks[index]
                 val isBlockActive = activeMatchByte != null && (activeMatchByte in block.start until block.end || (block.start == block.end && activeMatchByte == block.start))
-                val cacheTick = session.cacheVersion
-                var ready by remember(session, block.start, cacheTick) { mutableStateOf(session.cached(block)) }
+                var ready by remember(session, block.start) { mutableStateOf(session.cached(block)) }
+                if (ready == null) {
+                    // Only observe cacheVersion while this block isn't decoded yet so prepared items never recompose.
+                    val _tick = session.cacheVersion
+                    session.cached(block)?.let { ready = it }
+                }
                 LaunchedEffect(session, block.start) {
                     if (ready == null) try { ready = session.prepare(block) }
                     catch (cancel: CancellationException) { throw cancel }

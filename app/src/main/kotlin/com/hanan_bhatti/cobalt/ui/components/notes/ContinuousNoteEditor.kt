@@ -115,7 +115,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(bottom = bodyBottomPadding)
-                    .then(if (useBlur) Modifier.hazeSource(state = editorHazeState) else Modifier)
+                    .then(if (useBlur && tool == "find") Modifier.hazeSource(state = editorHazeState) else Modifier)
             ) {
                 if (document == null) {
                     Spacer(Modifier.fillMaxSize())
