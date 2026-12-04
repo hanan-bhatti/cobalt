@@ -510,17 +510,24 @@ fun DetailScreen(
         value = viewModel.findBacklinks(item.id)
     }
     val itemsById = remember(allItems) { allItems.associateBy { it.id } }
-    var embedFullscreenGallery by remember(item.id) {
-        mutableStateOf<Pair<List<com.hanan_bhatti.cobalt.data.model.ImageAttachment>, Int>?>(null)
+    val mentionImageOriginRegistry = remember(item.id) {
+        com.hanan_bhatti.cobalt.ui.components.markdown.MentionImageOriginRegistry()
     }
-    val detailMentionHost = remember(itemsById, trashedItemIds, onOpenItem) {
+    var embedFullscreenGallery by remember(item.id) {
+        mutableStateOf<Triple<List<com.hanan_bhatti.cobalt.data.model.ImageAttachment>, Int, String>?>(null)
+    }
+    val detailMentionHost = remember(itemsById, trashedItemIds, onOpenItem, mentionImageOriginRegistry) {
         com.hanan_bhatti.cobalt.ui.components.markdown.CobaltMentionHost(
             itemsById = itemsById,
             trashedIds = trashedItemIds,
             horizontalBleedDp = 24.dp,
             onOpenItem = onOpenItem,
+            imageOriginRegistry = mentionImageOriginRegistry,
+            onOpenImagesWithOrigin = { attachments, startIdx, _, _, embedGroupKey ->
+                embedFullscreenGallery = Triple(attachments, startIdx, embedGroupKey)
+            },
             onOpenImages = { attachments, startIdx, _, _ ->
-                embedFullscreenGallery = attachments to startIdx
+                embedFullscreenGallery = Triple(attachments, startIdx, "")
             }
         )
     }
@@ -603,6 +610,12 @@ fun DetailScreen(
                         itemId = item.id,
                         thumbnailUrl = item.thumbnailPath,
                         modifier = Modifier
+                            .maybeSharedHeroAnchor(
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                key = "media_${item.id}",
+                                clipShape = RoundedCornerShape(20.dp)
+                            )
                             .clip(RoundedCornerShape(20.dp))
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     )
@@ -1292,13 +1305,22 @@ fun DetailScreen(
             )
         }
 
-        embedFullscreenGallery?.let { (embedPhotos, embedStartIndex) ->
+        embedFullscreenGallery?.let { (embedPhotos, embedStartIndex, embedGroupKey) ->
             FullscreenImageGalleryOverlay(
                 attachments = embedPhotos,
                 initialIndex = embedStartIndex,
-                originBounds = emptyMap(),
-                onActiveTransitionIndexChange = {},
-                onDismissFinished = { embedFullscreenGallery = null },
+                originBounds = if (embedGroupKey.isNotEmpty()) mentionImageOriginRegistry.boundsFor(embedGroupKey) else emptyMap(),
+                onActiveTransitionIndexChange = { activeIdx ->
+                    mentionImageOriginRegistry.hiddenTarget = if (embedGroupKey.isNotEmpty() && activeIdx != null) {
+                        embedGroupKey to activeIdx
+                    } else {
+                        null
+                    }
+                },
+                onDismissFinished = {
+                    mentionImageOriginRegistry.hiddenTarget = null
+                    embedFullscreenGallery = null
+                },
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(52f)

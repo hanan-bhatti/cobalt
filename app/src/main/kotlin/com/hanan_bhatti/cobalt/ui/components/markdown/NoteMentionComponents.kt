@@ -77,6 +77,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,8 +86,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +104,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.util.LruCache
 import coil3.compose.AsyncImage
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.Dispatchers
@@ -108,8 +115,10 @@ import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
 import com.hanan_bhatti.cobalt.data.model.resolvedImageAttachments
 import com.hanan_bhatti.cobalt.notes.CobaltMentionParser
+import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
 import com.hanan_bhatti.cobalt.ui.components.media.AudioPlayer
+import com.hanan_bhatti.cobalt.ui.components.media.GalleryOriginTarget
 import com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder
 import com.hanan_bhatti.cobalt.ui.theme.CategoryAudio
 import com.hanan_bhatti.cobalt.ui.theme.CategoryCode
@@ -129,6 +138,19 @@ sealed interface CobaltMentionTargetState {
     data class Unavailable(val fallbackTitle: String, val itemId: String) : CobaltMentionTargetState
 }
 
+@Stable
+class MentionImageOriginRegistry {
+    private val mapsByGroup = mutableMapOf<String, MutableMap<Int, GalleryOriginTarget>>()
+    var hiddenTarget by mutableStateOf<Pair<String, Int>?>(null)
+
+    fun register(groupKey: String, index: Int, target: GalleryOriginTarget) {
+        mapsByGroup.getOrPut(groupKey) { mutableMapOf() }[index] = target
+    }
+
+    fun boundsFor(groupKey: String): Map<Int, GalleryOriginTarget> =
+        mapsByGroup[groupKey]?.toMap() ?: emptyMap()
+}
+
 @Immutable
 class CobaltMentionHost(
     val itemsById: Map<String, SavedItem>,
@@ -136,7 +158,9 @@ class CobaltMentionHost(
     val embedDepth: Int = 0,
     val horizontalBleedDp: Dp = 0.dp,
     val onOpenItem: (String) -> Unit = {},
-    val onOpenImages: (attachments: List<ImageAttachment>, initialIndex: Int, title: String, itemId: String) -> Unit = { _, _, _, _ -> }
+    val onOpenImages: (attachments: List<ImageAttachment>, initialIndex: Int, title: String, itemId: String) -> Unit = { _, _, _, _ -> },
+    val imageOriginRegistry: MentionImageOriginRegistry? = null,
+    val onOpenImagesWithOrigin: ((attachments: List<ImageAttachment>, initialIndex: Int, title: String, itemId: String, embedGroupKey: String) -> Unit)? = null
 ) {
     fun resolve(itemId: String, fallbackTitle: String): CobaltMentionTargetState {
         val cleanTitle = fallbackTitle.trim().ifBlank { "Untitled" }
@@ -148,9 +172,43 @@ class CobaltMentionHost(
         }
     }
 
-    fun handleLinkNavigation(context: Context, itemId: String, fallbackTitle: String) {
+    fun openItemFromOrigin(
+        itemId: String,
+        coords: LayoutCoordinates?,
+        localOffset: Offset? = null
+    ) {
+        if (coords != null) {
+            TransitionCoordinator.recordOriginFromLayoutCoordinates(itemId, coords, localOffset)
+        } else {
+            TransitionCoordinator.promoteLastInlineTapOrigin(itemId)
+        }
+        onOpenItem(itemId)
+    }
+
+    fun openImages(
+        attachments: List<ImageAttachment>,
+        initialIndex: Int,
+        title: String,
+        itemId: String,
+        embedGroupKey: String
+    ) {
+        val withOrigin = onOpenImagesWithOrigin
+        if (withOrigin != null) {
+            withOrigin(attachments, initialIndex, title, itemId, embedGroupKey)
+        } else {
+            onOpenImages(attachments, initialIndex, title, itemId)
+        }
+    }
+
+    fun handleLinkNavigation(
+        context: Context,
+        itemId: String,
+        fallbackTitle: String,
+        coords: LayoutCoordinates? = null,
+        localOffset: Offset? = null
+    ) {
         when (resolve(itemId, fallbackTitle)) {
-            is CobaltMentionTargetState.Active -> onOpenItem(itemId)
+            is CobaltMentionTargetState.Active -> openItemFromOrigin(itemId, coords, localOffset)
             is CobaltMentionTargetState.InTrash -> {
                 Toast.makeText(context, R.string.mention_toast_in_trash, Toast.LENGTH_SHORT).show()
             }
@@ -407,6 +465,7 @@ private fun MentionEdgeImageCarouselEmbed(
 ) {
     val attachments = remember(target) { target.resolvedImageAttachments() }
     val cardBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val embedGroupKey = remember(target.id) { java.util.UUID.randomUUID().toString() }
 
     if (target.isUnavailable || attachments.isEmpty()) {
         UnavailableMediaPlaceholder(
@@ -426,6 +485,8 @@ private fun MentionEdgeImageCarouselEmbed(
         val thumbRequest = remember(photo.path, context) {
             buildBoundedThumbRequest(context, photo.path)
         }
+        val tileCoordsRef = remember(photo.path) { arrayOfNulls<LayoutCoordinates>(1) }
+        val tileMemKeyRef = remember(photo.path) { arrayOfNulls<MemoryCache.Key>(1) }
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
@@ -438,12 +499,28 @@ private fun MentionEdgeImageCarouselEmbed(
                 maxWidthFraction = 0.58f
             )
             Surface(
-                onClick = { host.onOpenImages(attachments, 0, title, target.id) },
+                onClick = { host.openImages(attachments, 0, title, target.id, embedGroupKey) },
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 border = BorderStroke(0.5.dp, cardBorderColor),
                 modifier = Modifier
                     .size(cardSize)
+                    .onGloballyPositioned { coords ->
+                        tileCoordsRef[0] = coords
+                        host.imageOriginRegistry?.register(
+                            embedGroupKey,
+                            0,
+                            GalleryOriginTarget(
+                                rect = coords.boundsInRoot(),
+                                cornerRadiusDp = 14f,
+                                aspectRatio = resolvedRatio,
+                                memoryCacheKey = tileMemKeyRef[0]
+                            )
+                        )
+                    }
+                    .graphicsLayer {
+                        alpha = if (host.imageOriginRegistry?.hiddenTarget == (embedGroupKey to 0)) 0f else 1f
+                    }
                     .bounceClick()
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -453,10 +530,27 @@ private fun MentionEdgeImageCarouselEmbed(
                         contentScale = ContentScale.Fit,
                         onSuccess = { state ->
                             val sz = state.painter.intrinsicSize
-                            if (sz.width > 0f && sz.height > 0f) {
-                                val ratio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
-                                resolvedRatio = ratio
-                                cacheMediaAspectRatio(photo.path, ratio)
+                            val ratio = if (sz.width > 0f && sz.height > 0f) {
+                                (sz.width / sz.height).coerceIn(0.38f, 2.6f).also {
+                                    resolvedRatio = it
+                                    cacheMediaAspectRatio(photo.path, it)
+                                }
+                            } else resolvedRatio
+                            state.result.memoryCacheKey?.let { memKey ->
+                                tileMemKeyRef[0] = memKey
+                                TransitionCoordinator.registerThumbCacheKey(target.id, memKey.toString())
+                            }
+                            tileCoordsRef[0]?.takeIf { it.isAttached }?.let { coords ->
+                                host.imageOriginRegistry?.register(
+                                    embedGroupKey,
+                                    0,
+                                    GalleryOriginTarget(
+                                        rect = coords.boundsInRoot(),
+                                        cornerRadiusDp = 14f,
+                                        aspectRatio = ratio,
+                                        memoryCacheKey = tileMemKeyRef[0]
+                                    )
+                                )
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -464,7 +558,7 @@ private fun MentionEdgeImageCarouselEmbed(
                     MediaOpenActionPill(
                         iconRes = R.drawable.ic_custom_image,
                         contentDescription = title,
-                        onClick = { host.onOpenItem(target.id) },
+                        onClick = { host.openItemFromOrigin(target.id, tileCoordsRef[0]) },
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(6.dp)
@@ -473,6 +567,7 @@ private fun MentionEdgeImageCarouselEmbed(
             }
         }
     } else {
+        val groupCoordsRef = remember(target.id) { arrayOfNulls<LayoutCoordinates>(1) }
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
@@ -484,7 +579,9 @@ private fun MentionEdgeImageCarouselEmbed(
                 shape = RoundedCornerShape(14.dp),
                 color = Color.Transparent,
                 border = BorderStroke(0.5.dp, cardBorderColor),
-                modifier = Modifier.wrapContentWidth(Alignment.Start)
+                modifier = Modifier
+                    .wrapContentWidth(Alignment.Start)
+                    .onGloballyPositioned { groupCoordsRef[0] = it }
             ) {
                 Box {
                     val context = LocalContext.current
@@ -501,14 +598,32 @@ private fun MentionEdgeImageCarouselEmbed(
                             val thumbRequest = remember(photo.path, context) {
                                 buildBoundedThumbRequest(context, photo.path)
                             }
+                            val tileCoordsRef = remember(photo.path, index) { arrayOfNulls<LayoutCoordinates>(1) }
+                            val tileMemKeyRef = remember(photo.path, index) { arrayOfNulls<MemoryCache.Key>(1) }
                             val tileWidth = (tileHeight * tileRatio).coerceAtMost(maxSingleTileWidth)
                             Box(
                                 modifier = Modifier
                                     .width(tileWidth)
                                     .fillMaxHeight()
+                                    .onGloballyPositioned { coords ->
+                                        tileCoordsRef[0] = coords
+                                        host.imageOriginRegistry?.register(
+                                            embedGroupKey,
+                                            index,
+                                            GalleryOriginTarget(
+                                                rect = coords.boundsInRoot(),
+                                                cornerRadiusDp = 8f,
+                                                aspectRatio = tileRatio,
+                                                memoryCacheKey = tileMemKeyRef[0]
+                                            )
+                                        )
+                                    }
+                                    .graphicsLayer {
+                                        alpha = if (host.imageOriginRegistry?.hiddenTarget == (embedGroupKey to index)) 0f else 1f
+                                    }
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .clickable { host.onOpenImages(attachments, index, title, target.id) }
+                                    .clickable { host.openImages(attachments, index, title, target.id, embedGroupKey) }
                             ) {
                                 AsyncImage(
                                     model = thumbRequest,
@@ -516,10 +631,29 @@ private fun MentionEdgeImageCarouselEmbed(
                                     contentScale = ContentScale.Fit,
                                     onSuccess = { state ->
                                         val sz = state.painter.intrinsicSize
-                                        if (sz.width > 0f && sz.height > 0f) {
-                                            val ratio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
-                                            tileRatio = ratio
-                                            cacheMediaAspectRatio(photo.path, ratio)
+                                        val ratio = if (sz.width > 0f && sz.height > 0f) {
+                                            (sz.width / sz.height).coerceIn(0.38f, 2.6f).also {
+                                                tileRatio = it
+                                                cacheMediaAspectRatio(photo.path, it)
+                                            }
+                                        } else tileRatio
+                                        state.result.memoryCacheKey?.let { memKey ->
+                                            tileMemKeyRef[0] = memKey
+                                            if (index == 0) {
+                                                TransitionCoordinator.registerThumbCacheKey(target.id, memKey.toString())
+                                            }
+                                        }
+                                        tileCoordsRef[0]?.takeIf { it.isAttached }?.let { coords ->
+                                            host.imageOriginRegistry?.register(
+                                                embedGroupKey,
+                                                index,
+                                                GalleryOriginTarget(
+                                                    rect = coords.boundsInRoot(),
+                                                    cornerRadiusDp = 8f,
+                                                    aspectRatio = ratio,
+                                                    memoryCacheKey = tileMemKeyRef[0]
+                                                )
+                                            )
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize()
@@ -531,7 +665,7 @@ private fun MentionEdgeImageCarouselEmbed(
                         iconRes = R.drawable.ic_custom_image,
                         contentDescription = title,
                         count = attachments.size,
-                        onClick = { host.onOpenItem(target.id) },
+                        onClick = { host.openItemFromOrigin(target.id, groupCoordsRef[0]) },
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(6.dp)
@@ -568,6 +702,7 @@ private fun MentionEdgeVideoEmbed(
     val thumbRequest = remember(thumb, context) {
         thumb?.let { buildBoundedThumbRequest(context, it) }
     }
+    val cardCoordsRef = remember(target.id) { arrayOfNulls<LayoutCoordinates>(1) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -581,12 +716,13 @@ private fun MentionEdgeVideoEmbed(
             maxWidthFraction = 0.58f
         )
         Surface(
-            onClick = { host.onOpenItem(target.id) },
+            onClick = { host.openItemFromOrigin(target.id, cardCoordsRef[0]) },
             shape = RoundedCornerShape(14.dp),
             color = Color(0xFF141418),
             border = BorderStroke(0.5.dp, cardBorderColor),
             modifier = Modifier
                 .size(cardSize)
+                .onGloballyPositioned { cardCoordsRef[0] = it }
                 .bounceClick()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -601,6 +737,9 @@ private fun MentionEdgeVideoEmbed(
                                 val ratio = (sz.width / sz.height).coerceIn(0.38f, 2.6f)
                                 resolvedRatio = ratio
                                 cacheMediaAspectRatio(thumb, ratio)
+                            }
+                            state.result.memoryCacheKey?.let { memKey ->
+                                TransitionCoordinator.registerThumbCacheKey(target.id, memKey.toString())
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -625,7 +764,7 @@ private fun MentionEdgeVideoEmbed(
                 MediaOpenActionPill(
                     iconRes = R.drawable.ic_custom_video,
                     contentDescription = title,
-                    onClick = { host.onOpenItem(target.id) },
+                    onClick = { host.openItemFromOrigin(target.id, cardCoordsRef[0]) },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
@@ -652,15 +791,20 @@ private fun MentionHomeStyleLinkCard(
         it.isNotBlank() && !(target.thumbnailPath.isNullOrBlank() && it.contains("opengraph.githubassets.com", ignoreCase = true))
     }
     val excerpt = target.linkDescription?.takeIf { it.isNotBlank() }
+    val cardCoordsRef = remember(target.id) { arrayOfNulls<LayoutCoordinates>(1) }
+    val thumbRequest = remember(thumb, context) {
+        thumb?.let { buildBoundedThumbRequest(context, it) }
+    }
 
     Surface(
-        onClick = { host.onOpenItem(target.id) },
+        onClick = { host.openItemFromOrigin(target.id, cardCoordsRef[0]) },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
+            .onGloballyPositioned { cardCoordsRef[0] = it }
             .bounceClick()
     ) {
         Row(
@@ -742,11 +886,16 @@ private fun MentionHomeStyleLinkCard(
                 }
             }
 
-            if (thumb != null) {
+            if (thumbRequest != null) {
                 AsyncImage(
-                    model = thumb,
+                    model = thumbRequest,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
+                    onSuccess = { state ->
+                        state.result.memoryCacheKey?.let { memKey ->
+                            TransitionCoordinator.registerThumbCacheKey(target.id, memKey.toString())
+                        }
+                    },
                     modifier = Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(12.dp))
@@ -764,6 +913,7 @@ private fun MentionSlimAudioCard(
     host: CobaltMentionHost,
     modifier: Modifier = Modifier
 ) {
+    val cardCoordsRef = remember(target.id) { arrayOfNulls<LayoutCoordinates>(1) }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -771,12 +921,13 @@ private fun MentionSlimAudioCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
+            .onGloballyPositioned { cardCoordsRef[0] = it }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { host.onOpenItem(target.id) }
+                    .clickable { host.openItemFromOrigin(target.id, cardCoordsRef[0]) }
                     .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -842,15 +993,21 @@ private fun MentionCompactArchiveCard(
         ItemTitleResolver.getDisplaySafeDescription(rawSnippet.orEmpty(), target.type)
     ).trim()
     val thumb = target.thumbnailPath?.takeIf { it.isNotBlank() }
+    val context = LocalContext.current
+    val thumbRequest = remember(thumb, context) {
+        thumb?.let { buildBoundedThumbRequest(context, it) }
+    }
+    val cardCoordsRef = remember(target.id) { arrayOfNulls<LayoutCoordinates>(1) }
 
     Surface(
-        onClick = { host.onOpenItem(target.id) },
+        onClick = { host.openItemFromOrigin(target.id, cardCoordsRef[0]) },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
+            .onGloballyPositioned { cardCoordsRef[0] = it }
             .bounceClick()
     ) {
         Row(
@@ -860,11 +1017,16 @@ private fun MentionCompactArchiveCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (thumb != null) {
+            if (thumbRequest != null) {
                 AsyncImage(
-                    model = thumb,
+                    model = thumbRequest,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
+                    onSuccess = { state ->
+                        state.result.memoryCacheKey?.let { memKey ->
+                            TransitionCoordinator.registerThumbCacheKey(target.id, memKey.toString())
+                        }
+                    },
                     modifier = Modifier
                         .size(46.dp)
                         .clip(RoundedCornerShape(10.dp))
@@ -961,12 +1123,19 @@ fun ReferencedInBacklinksSection(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             backlinks.forEach { sourceNote ->
                 val (iconRes, accentColor) = mentionCategoryMeta(sourceNote.type)
+                val rowCoordsRef = remember(sourceNote.id) { arrayOfNulls<LayoutCoordinates>(1) }
                 Surface(
-                    onClick = { onOpenItem(sourceNote.id) },
+                    onClick = {
+                        TransitionCoordinator.recordOriginFromLayoutCoordinates(sourceNote.id, rowCoordsRef[0])
+                        onOpenItem(sourceNote.id)
+                    },
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth().bounceClick()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { rowCoordsRef[0] = it }
+                        .bounceClick()
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

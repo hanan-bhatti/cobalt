@@ -1314,7 +1314,12 @@ fun CaptureScreen(
     val trashedItemIds by viewModel.trashedItemIds.collectAsState()
     val captureContext = LocalContext.current
     val itemsById = remember(allItems) { allItems.associateBy { it.id } }
-    var captureFullscreenGallery by remember { mutableStateOf<Pair<List<com.hanan_bhatti.cobalt.data.model.ImageAttachment>, Int>?>(null) }
+    val mentionImageOriginRegistry = remember(item.id) {
+        com.hanan_bhatti.cobalt.ui.components.markdown.MentionImageOriginRegistry()
+    }
+    var captureFullscreenGallery by remember {
+        mutableStateOf<Triple<List<com.hanan_bhatti.cobalt.data.model.ImageAttachment>, Int, String>?>(null)
+    }
     var showMentionPickerSheet by remember { mutableStateOf(false) }
     var isCreatingMentionPhotos by remember { mutableStateOf(false) }
     val isFolderRankingEnabled by viewModel.isFolderRankingEnabled.collectAsState()
@@ -1879,14 +1884,18 @@ fun CaptureScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        val captureMentionHost = remember(itemsById, trashedItemIds) {
+        val captureMentionHost = remember(itemsById, trashedItemIds, mentionImageOriginRegistry) {
             com.hanan_bhatti.cobalt.ui.components.markdown.CobaltMentionHost(
                 itemsById = itemsById,
                 trashedIds = trashedItemIds,
                 horizontalBleedDp = 20.dp,
                 onOpenItem = { /* Editing preview stays inside CaptureScreen */ },
+                imageOriginRegistry = mentionImageOriginRegistry,
+                onOpenImagesWithOrigin = { attachments, initialIdx, _, _, embedGroupKey ->
+                    captureFullscreenGallery = Triple(attachments, initialIdx, embedGroupKey)
+                },
                 onOpenImages = { attachments, initialIdx, _, _ ->
-                    captureFullscreenGallery = attachments to initialIdx
+                    captureFullscreenGallery = Triple(attachments, initialIdx, "")
                 }
             )
         }
@@ -3176,13 +3185,22 @@ fun CaptureScreen(
     }
     } // Root capture overlay Box
 
-    captureFullscreenGallery?.let { (embedPhotos, startIdx) ->
+    captureFullscreenGallery?.let { (embedPhotos, startIdx, embedGroupKey) ->
         com.hanan_bhatti.cobalt.ui.components.media.FullscreenImageGalleryOverlay(
             attachments = embedPhotos,
             initialIndex = startIdx,
-            originBounds = emptyMap(),
-            onActiveTransitionIndexChange = {},
-            onDismissFinished = { captureFullscreenGallery = null },
+            originBounds = if (embedGroupKey.isNotEmpty()) mentionImageOriginRegistry.boundsFor(embedGroupKey) else emptyMap(),
+            onActiveTransitionIndexChange = { activeIdx ->
+                mentionImageOriginRegistry.hiddenTarget = if (embedGroupKey.isNotEmpty() && activeIdx != null) {
+                    embedGroupKey to activeIdx
+                } else {
+                    null
+                }
+            },
+            onDismissFinished = {
+                mentionImageOriginRegistry.hiddenTarget = null
+                captureFullscreenGallery = null
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(50f)

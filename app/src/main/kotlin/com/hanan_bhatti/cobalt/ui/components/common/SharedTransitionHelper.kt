@@ -38,10 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import com.hanan_bhatti.cobalt.core.performance.MotionTier
 
 object TransitionCoordinator {
@@ -71,6 +75,83 @@ object TransitionCoordinator {
 
     fun getThumbCacheKey(itemId: String): String? = synchronized(recentThumbCacheKeys) {
         recentThumbCacheKeys[itemId]
+    }
+
+    // Transient tap-origin TransformOrigin pivots so opening a mention card / link in DetailScreen
+    // expands from the exact tapped origin and collapses back to it on back navigation.
+    private val pendingOriginPivotByItemId = object : LinkedHashMap<String, TransformOrigin>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TransformOrigin>?): Boolean = size > 24
+    }
+    private val originPivotByNavEntryId = object : LinkedHashMap<String, TransformOrigin>(24, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TransformOrigin>?): Boolean = size > 24
+    }
+
+    fun recordOriginFromLayoutCoordinates(
+        targetItemId: String,
+        coords: LayoutCoordinates?,
+        localOffset: Offset? = null
+    ) {
+        val attached = coords?.takeIf { it.isAttached } ?: return
+        var root = attached
+        while (root.parentLayoutCoordinates != null) {
+            root = root.parentLayoutCoordinates!!
+        }
+        val rootW = root.size.width.toFloat().coerceAtLeast(1f)
+        val rootH = root.size.height.toFloat().coerceAtLeast(1f)
+        val rootPoint = if (localOffset != null) {
+            attached.localToRoot(localOffset)
+        } else {
+            attached.boundsInRoot().center
+        }
+        val px = (rootPoint.x / rootW).coerceIn(0.06f, 0.94f)
+        val py = (rootPoint.y / rootH).coerceIn(0.06f, 0.94f)
+        synchronized(pendingOriginPivotByItemId) {
+            pendingOriginPivotByItemId[targetItemId] = TransformOrigin(px, py)
+        }
+    }
+
+    fun resolveOriginForEnter(entryId: String, itemId: String?): TransformOrigin? {
+        synchronized(originPivotByNavEntryId) {
+            originPivotByNavEntryId[entryId]?.let { return it }
+        }
+        if (itemId.isNullOrBlank()) return null
+        val pending = synchronized(pendingOriginPivotByItemId) {
+            pendingOriginPivotByItemId.remove(itemId)
+        } ?: return null
+        synchronized(originPivotByNavEntryId) {
+            originPivotByNavEntryId[entryId] = pending
+        }
+        return pending
+    }
+
+    fun peekOriginForExit(entryId: String): TransformOrigin? = synchronized(originPivotByNavEntryId) {
+        originPivotByNavEntryId[entryId]
+    }
+
+    @Volatile
+    private var lastInlineTapPivot: TransformOrigin? = null
+
+    fun recordInlineTapFromLayoutCoordinates(coords: LayoutCoordinates?, localOffset: Offset) {
+        val attached = coords?.takeIf { it.isAttached } ?: return
+        var root = attached
+        while (root.parentLayoutCoordinates != null) {
+            root = root.parentLayoutCoordinates!!
+        }
+        val rootW = root.size.width.toFloat().coerceAtLeast(1f)
+        val rootH = root.size.height.toFloat().coerceAtLeast(1f)
+        val rootPoint = attached.localToRoot(localOffset)
+        lastInlineTapPivot = TransformOrigin(
+            pivotFractionX = (rootPoint.x / rootW).coerceIn(0.06f, 0.94f),
+            pivotFractionY = (rootPoint.y / rootH).coerceIn(0.06f, 0.94f)
+        )
+    }
+
+    fun promoteLastInlineTapOrigin(targetItemId: String) {
+        val tap = lastInlineTapPivot ?: return
+        lastInlineTapPivot = null
+        synchronized(pendingOriginPivotByItemId) {
+            pendingOriginPivotByItemId[targetItemId] = tap
+        }
     }
 
     fun isHomeHubTransition(): Boolean {

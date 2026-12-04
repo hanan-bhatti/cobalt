@@ -544,10 +544,21 @@ class MainActivity : ComponentActivity() {
                                      enterTransition = {
                                          val tier = performanceProfile.motionTier
                                          if (targetState.destination.route?.startsWith("detail") == true) {
+                                             val targetId = targetState.arguments?.getString("itemId")
+                                             val mentionOrigin = com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
+                                                 .resolveOriginForEnter(targetState.id, targetId)
                                              when (tier) {
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.EnterTransition.None
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeIn(tween(durationMillis = 140, easing = LinearEasing))
-                                                 else -> fadeIn(tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                                                 else -> if (mentionOrigin != null) {
+                                                     scaleIn(
+                                                         initialScale = 0.86f,
+                                                         transformOrigin = mentionOrigin,
+                                                         animationSpec = tween(durationMillis = 270, easing = EmphasizedDecelerateEasing)
+                                                     ) + fadeIn(tween(durationMillis = 190, easing = FastOutSlowInEasing))
+                                                 } else {
+                                                     fadeIn(tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                                                 }
                                              }
                                          } else {
                                              mainRootEnterTransition(
@@ -595,10 +606,20 @@ class MainActivity : ComponentActivity() {
                                      popExitTransition = {
                                          val tier = performanceProfile.motionTier
                                          if (initialState.destination.route?.startsWith("detail") == true) {
+                                             val mentionOrigin = com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
+                                                 .peekOriginForExit(initialState.id)
                                              when (tier) {
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.MINIMAL -> androidx.compose.animation.ExitTransition.None
                                                  com.hanan_bhatti.cobalt.core.performance.MotionTier.REDUCED -> fadeOut(tween(durationMillis = 110, easing = LinearEasing))
-                                                 else -> fadeOut(tween(durationMillis = 240, easing = FastOutSlowInEasing))
+                                                 else -> if (mentionOrigin != null) {
+                                                     scaleOut(
+                                                         targetScale = 0.86f,
+                                                         transformOrigin = mentionOrigin,
+                                                         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                                                     ) + fadeOut(tween(durationMillis = 170, delayMillis = 40, easing = LinearEasing))
+                                                 } else {
+                                                     fadeOut(tween(durationMillis = 240, easing = FastOutSlowInEasing))
+                                                 }
                                              }
                                          } else {
                                              mainRootExitTransition(
