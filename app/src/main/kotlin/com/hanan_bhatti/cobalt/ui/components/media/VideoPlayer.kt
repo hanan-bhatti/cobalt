@@ -153,15 +153,18 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import coil3.compose.AsyncImage
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.media.extractYouTubeVideoId
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSettings
 import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
-import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceStyle
 import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
 import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeSource
 import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
 import com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme
 import com.hanan_bhatti.cobalt.util.SafeLogger as Log
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -560,6 +563,15 @@ fun VideoPlayer(
     }
 
     val safeAspect = controller.exactAspectRatio.coerceIn(0.5625f, 2.4f)
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
+    val inlineHazeState = remember { HazeState() }
+    val showInlineOverlayPills = !isFullscreen && (
+        areControlsVisible ||
+            controller.isScrubbing ||
+            controller.seekBurstDeltaSec != 0 ||
+            (controller.isBuffering && controller.pendingStepSeekMs == null)
+        )
     val hostView = LocalView.current
     val winLoc = remember { IntArray(2) }
     val scrLoc = remember { IntArray(2) }
@@ -579,21 +591,32 @@ fun VideoPlayer(
             .background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
-        VideoTextureSurface(
-            exoPlayer = controller.exoPlayer,
-            videoAspect = controller.exactAspectRatio,
-            fillContainer = false,
-            isActiveSurface = !isFullscreen,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        if (!controller.hasRenderedFirstFrame && !thumbnailUrl.isNullOrBlank() && controller.playbackError == null) {
-            AsyncImage(
-                model = thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+        // Real-time Haze source only captures while controls/HUD pills are visible
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .cobaltHazeSource(
+                    state = inlineHazeState,
+                    enabled = useBlur && showInlineOverlayPills
+                )
+                .background(Color.Black)
+        ) {
+            VideoTextureSurface(
+                exoPlayer = controller.exoPlayer,
+                videoAspect = controller.exactAspectRatio,
+                fillContainer = false,
+                isActiveSurface = !isFullscreen,
                 modifier = Modifier.fillMaxSize()
             )
+
+            if (!controller.hasRenderedFirstFrame && !thumbnailUrl.isNullOrBlank() && controller.playbackError == null) {
+                AsyncImage(
+                    model = thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
 
         if (controller.playbackError != null) {
@@ -609,6 +632,9 @@ fun VideoPlayer(
         } else {
             VideoControlsOverlay(
                 controller = controller,
+                hazeState = inlineHazeState,
+                blurSettings = blurSettings,
+                useBlur = useBlur,
                 isFullscreen = false,
                 fillViewport = false,
                 isPortraitFullscreen = false,
@@ -726,6 +752,15 @@ private fun FullscreenVideoDialog(
         val dlgScrLoc = remember { IntArray(2) }
         var overlayOriginOnScreen by remember { mutableStateOf(Offset.Zero) }
         val rawCutoutInsets = WindowInsets.displayCutout.asPaddingValues()
+        val blurSettings = LocalCobaltBlurSettings.current
+        val useBlur = rememberCobaltBlurEnabled(blurSettings)
+        val fullscreenHazeState = remember { HazeState() }
+        val showFullscreenOverlayPills = !isClosing && (
+            areControlsVisible ||
+                controller.isScrubbing ||
+                controller.seekBurstDeltaSec != 0 ||
+                (controller.isBuffering && controller.pendingStepSeekMs == null)
+            )
 
         BoxWithConstraints(
             modifier = Modifier
@@ -738,9 +773,6 @@ private fun FullscreenVideoDialog(
                     val winY = (dlgScrLoc[1] - dlgWinLoc[1]).toFloat()
                     val pos = coords.positionInWindow()
                     overlayOriginOnScreen = Offset(winX + pos.x, winY + pos.y)
-                }
-                .drawBehind {
-                    drawRect(Color.Black.copy(alpha = openCloseAnim.value.coerceIn(0f, 1f)))
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -826,53 +858,66 @@ private fun FullscreenVideoDialog(
                 }
             val originCornerPx = with(density) { originCornerDp.dp.toPx() }
 
-            // GPU-only transformed TextureView stage: constant layout size = 0 SurfaceTexture reallocations!
+            // Haze source wraps backdrop + GPU-transformed TextureView stage (constant TextureView size = 0 reallocations)
             Box(
                 modifier = Modifier
-                    .requiredSize(with(density) { baseW.toDp() }, with(density) { baseH.toDp() })
-                    .graphicsLayer {
-                        val t = openCloseAnim.value.coerceIn(0f, 1f)
-                        val destScale = scaleAnim.value
-                        val destRot = rotationAnim.value
-                        if (visibleOrigin != null) {
-                            translationX = lerp(visibleOrigin.center.x - containerW * 0.5f, 0f, t)
-                            translationY = lerp(visibleOrigin.center.y - containerH * 0.5f, 0f, t)
-                            val sx = lerp((visibleOrigin.width / baseW).coerceAtLeast(0.05f), destScale, t)
-                            val sy = lerp((visibleOrigin.height / baseH).coerceAtLeast(0.05f), destScale, t)
-                            scaleX = sx
-                            scaleY = sy
-                            rotationZ = lerp(0f, destRot, t)
-                            val cornerPx = lerp(originCornerPx, 0f, t) / maxOf(sx, sy, 0.01f)
-                            if (cornerPx > 0.5f) {
-                                shape = RoundedCornerShape((cornerPx / density.density).dp)
-                                clip = true
-                            } else {
-                                shape = RectangleShape
-                                clip = false
-                            }
-                            alpha = 1f
-                        } else {
-                            val s = lerp(0.86f, 1f, t) * destScale
-                            scaleX = s
-                            scaleY = s
-                            rotationZ = destRot
-                            val cornerPx = lerp(originCornerPx, 0f, t) / maxOf(s, 0.01f)
-                            if (cornerPx > 0.5f) {
-                                shape = RoundedCornerShape((cornerPx / density.density).dp)
-                                clip = true
-                            } else {
-                                shape = RectangleShape
-                                clip = false
-                            }
-                            alpha = t
-                        }
-                    },
+                    .fillMaxSize()
+                    .drawBehind {
+                        drawRect(Color.Black.copy(alpha = openCloseAnim.value.coerceIn(0f, 1f)))
+                    }
+                    .cobaltHazeSource(
+                        state = fullscreenHazeState,
+                        enabled = useBlur && showFullscreenOverlayPills
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                FixedFullscreenTextureView(
-                    exoPlayer = controller.exoPlayer,
-                    modifier = Modifier.fillMaxSize()
-                )
+                Box(
+                    modifier = Modifier
+                        .requiredSize(with(density) { baseW.toDp() }, with(density) { baseH.toDp() })
+                        .graphicsLayer {
+                            val t = openCloseAnim.value.coerceIn(0f, 1f)
+                            val destScale = scaleAnim.value
+                            val destRot = rotationAnim.value
+                            if (visibleOrigin != null) {
+                                translationX = lerp(visibleOrigin.center.x - containerW * 0.5f, 0f, t)
+                                translationY = lerp(visibleOrigin.center.y - containerH * 0.5f, 0f, t)
+                                val sx = lerp((visibleOrigin.width / baseW).coerceAtLeast(0.05f), destScale, t)
+                                val sy = lerp((visibleOrigin.height / baseH).coerceAtLeast(0.05f), destScale, t)
+                                scaleX = sx
+                                scaleY = sy
+                                rotationZ = lerp(0f, destRot, t)
+                                val cornerPx = lerp(originCornerPx, 0f, t) / maxOf(sx, sy, 0.01f)
+                                if (cornerPx > 0.5f) {
+                                    shape = RoundedCornerShape((cornerPx / density.density).dp)
+                                    clip = true
+                                } else {
+                                    shape = RectangleShape
+                                    clip = false
+                                }
+                                alpha = 1f
+                            } else {
+                                val s = lerp(0.86f, 1f, t) * destScale
+                                scaleX = s
+                                scaleY = s
+                                rotationZ = destRot
+                                val cornerPx = lerp(originCornerPx, 0f, t) / maxOf(s, 0.01f)
+                                if (cornerPx > 0.5f) {
+                                    shape = RoundedCornerShape((cornerPx / density.density).dp)
+                                    clip = true
+                                } else {
+                                    shape = RectangleShape
+                                    clip = false
+                                }
+                                alpha = t
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    FixedFullscreenTextureView(
+                        exoPlayer = controller.exoPlayer,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
             // Logical HUD overlay in matching portrait or rotated landscape coordinates
@@ -919,6 +964,9 @@ private fun FullscreenVideoDialog(
             ) {
                 VideoControlsOverlay(
                     controller = controller,
+                    hazeState = fullscreenHazeState,
+                    blurSettings = blurSettings,
+                    useBlur = useBlur,
                     isFullscreen = true,
                     fillViewport = fillViewport,
                     isPortraitFullscreen = wantsPortrait,
@@ -1140,48 +1188,30 @@ private fun VideoTextureSurface(
     }
 }
 
-private fun Modifier.playerGlassSurface(
+@Composable
+private fun Modifier.playerHazeSurface(
+    hazeState: HazeState,
     shape: Shape,
     surfaceColor: Color,
-    borderColor: Color
-): Modifier = clip(shape)
-    .background(surfaceColor, shape)
-    .border(0.5.dp, borderColor, shape)
-
-@Composable
-private fun PlayerGlassIconPill(
-    iconRes: Int,
-    contentDescription: String,
-    surfaceColor: Color,
     borderColor: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .playerGlassSurface(CircleShape, surfaceColor, borderColor),
-        contentAlignment = Alignment.Center
-    ) {
-        IconButton(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxSize()
-                .bounceClick()
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean
+): Modifier = cobaltBlurSurface(
+    hazeState = hazeState,
+    shape = shape,
+    role = CobaltBlurSurfaceRole.FLOATING_PILL,
+    surfaceColor = surfaceColor,
+    settings = blurSettings,
+    enabled = useBlur
+).border(0.5.dp, borderColor, shape)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VideoControlsOverlay(
     controller: CobaltVideoController,
+    hazeState: HazeState,
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean,
     isFullscreen: Boolean,
     fillViewport: Boolean,
     isPortraitFullscreen: Boolean,
@@ -1197,26 +1227,10 @@ private fun VideoControlsOverlay(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val isDark = LocalIsDarkTheme.current
-    val blurSettings = LocalCobaltBlurSettings.current
-    val useBlur = rememberCobaltBlurEnabled(blurSettings)
-    val isLiquidGlass = useBlur && blurSettings.surfaceStyle == CobaltBlurSurfaceStyle.LIQUID_GLASS
-    val baseSurface = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
-    val pillAlpha = when {
-        !useBlur -> blurSettings.fallbackOpacity.coerceIn(0.65f, 1.0f)
-        isLiquidGlass -> (0.46f + blurSettings.tintStrength.coerceIn(0f, 0.85f) * 0.28f).coerceIn(0.46f, 0.72f)
-        else -> (0.58f + blurSettings.tintStrength.coerceIn(0f, 0.85f) * 0.36f).coerceIn(0.58f, 0.90f)
-    }
-    val pillBg = baseSurface.copy(alpha = pillAlpha)
-    val pillBorderColor = if (isLiquidGlass) {
-        Color.White.copy(
-            alpha = ((if (isDark) 0.24f else 0.45f) + blurSettings.glassSpecular.coerceIn(0f, 1f) * 0.25f)
-                .coerceIn(0.20f, 0.72f)
-        )
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(
-            alpha = if (isDark) 0.30f else 0.42f
-        )
-    }
+    val pillBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+    val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
+        alpha = if (isDark) 0.30f else 0.42f
+    )
     val edgeGuardPx = with(density) { 28.dp.toPx() }
     var stageSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     var horizontalScrubStartMs by remember { mutableLongStateOf(0L) }
@@ -1300,7 +1314,7 @@ private fun VideoControlsOverlay(
                 }
             )
     ) {
-        // Seek burst HUD (-10s / +10s) styled as frosted capsule
+        // Seek burst HUD (-10s / +10s) styled as frosted Haze capsule
         val burstSec = controller.seekBurstDeltaSec
         if (burstSec != 0 && !controller.isScrubbing) {
             val isBack = burstSec < 0
@@ -1308,7 +1322,7 @@ private fun VideoControlsOverlay(
                 modifier = Modifier
                     .align(if (isBack) Alignment.CenterStart else Alignment.CenterEnd)
                     .padding(horizontal = if (isFullscreen) 42.dp else 18.dp)
-                    .playerGlassSurface(CircleShape, pillBg, pillBorderColor)
+                    .playerHazeSurface(hazeState, CircleShape, pillBg, pillBorderColor, blurSettings, useBlur)
                     .padding(horizontal = 16.dp, vertical = 9.dp)
             ) {
                 Text(
@@ -1325,7 +1339,7 @@ private fun VideoControlsOverlay(
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .playerGlassSurface(CircleShape, pillBg, pillBorderColor)
+                    .playerHazeSurface(hazeState, CircleShape, pillBg, pillBorderColor, blurSettings, useBlur)
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -1341,13 +1355,13 @@ private fun VideoControlsOverlay(
             }
         }
 
-        // Buffering spinner inside pill (hidden during rapid scrub/step so preview frame stays clear)
+        // Buffering spinner inside Haze pill (hidden during rapid scrub/step so preview frame stays clear)
         if (controller.isBuffering && !controller.isScrubbing && controller.pendingStepSeekMs == null) {
             Box(
                 modifier = Modifier
                     .size(54.dp)
                     .align(Alignment.Center)
-                    .playerGlassSurface(CircleShape, pillBg, pillBorderColor),
+                    .playerHazeSurface(hazeState, CircleShape, pillBg, pillBorderColor, blurSettings, useBlur),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
@@ -1394,11 +1408,13 @@ private fun VideoControlsOverlay(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isFullscreen) {
-                            PlayerGlassIconPill(
+                            CobaltFloatingIconPill(
                                 iconRes = R.drawable.ic_custom_back,
                                 contentDescription = stringResource(R.string.video_player_fullscreen_exit),
+                                hazeState = hazeState,
                                 surfaceColor = pillBg,
                                 borderColor = pillBorderColor,
+                                useBlur = useBlur,
                                 onClick = onExitFullscreen
                             )
                         } else {
@@ -1411,8 +1427,11 @@ private fun VideoControlsOverlay(
                             isPortraitFullscreen = isPortraitFullscreen,
                             playbackSpeed = controller.playbackSpeed,
                             isMuted = controller.isMuted,
+                            hazeState = hazeState,
+                            blurSettings = blurSettings,
                             surfaceColor = pillBg,
                             borderColor = pillBorderColor,
+                            useBlur = useBlur,
                             onToggleFitFill = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleFitFill()
@@ -1444,8 +1463,11 @@ private fun VideoControlsOverlay(
                         SkipTenSecondsButton(
                             isForward = false,
                             size = if (isFullscreen) 50.dp else 40.dp,
+                            hazeState = hazeState,
+                            blurSettings = blurSettings,
                             surfaceColor = pillBg,
                             borderColor = pillBorderColor,
+                            useBlur = useBlur,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 controller.stepSeek(-STEP_SEEK_MS)
@@ -1456,7 +1478,7 @@ private fun VideoControlsOverlay(
                         Box(
                             modifier = Modifier
                                 .size(if (isFullscreen) 64.dp else 50.dp)
-                                .playerGlassSurface(CircleShape, pillBg, pillBorderColor)
+                                .playerHazeSurface(hazeState, CircleShape, pillBg, pillBorderColor, blurSettings, useBlur)
                                 .bounceClick()
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1483,8 +1505,11 @@ private fun VideoControlsOverlay(
                         SkipTenSecondsButton(
                             isForward = true,
                             size = if (isFullscreen) 50.dp else 40.dp,
+                            hazeState = hazeState,
+                            blurSettings = blurSettings,
                             surfaceColor = pillBg,
                             borderColor = pillBorderColor,
+                            useBlur = useBlur,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 controller.stepSeek(STEP_SEEK_MS)
@@ -1497,6 +1522,9 @@ private fun VideoControlsOverlay(
                 // Bottom Frosted Control Capsule (isolated leaf scope so 100ms progress ticks don't recompose HUD chrome)
                 VideoBottomControlDock(
                     controller = controller,
+                    hazeState = hazeState,
+                    blurSettings = blurSettings,
+                    useBlur = useBlur,
                     isFullscreen = isFullscreen,
                     pillBg = pillBg,
                     pillBorderColor = pillBorderColor,
@@ -1512,6 +1540,9 @@ private fun VideoControlsOverlay(
 @Composable
 private fun VideoBottomControlDock(
     controller: CobaltVideoController,
+    hazeState: HazeState,
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean,
     isFullscreen: Boolean,
     pillBg: Color,
     pillBorderColor: Color,
@@ -1527,7 +1558,7 @@ private fun VideoBottomControlDock(
                 horizontal = if (isFullscreen) 18.dp else 10.dp,
                 vertical = if (isFullscreen) 14.dp else 8.dp
             )
-            .playerGlassSurface(dockShape, pillBg, pillBorderColor)
+            .playerHazeSurface(hazeState, dockShape, pillBg, pillBorderColor, blurSettings, useBlur)
             .padding(
                 horizontal = if (isFullscreen) 16.dp else 12.dp,
                 vertical = if (isFullscreen) 10.dp else 5.dp
@@ -1766,8 +1797,11 @@ private fun VideoScrubBar(
 private fun SkipTenSecondsButton(
     isForward: Boolean,
     size: Dp,
+    hazeState: HazeState,
+    blurSettings: CobaltBlurSettings,
     surfaceColor: Color,
     borderColor: Color,
+    useBlur: Boolean,
     onClick: () -> Unit
 ) {
     val labelSize = if (size >= 48.dp) 9.sp else 7.5.sp
@@ -1778,7 +1812,7 @@ private fun SkipTenSecondsButton(
     Box(
         modifier = Modifier
             .size(size)
-            .playerGlassSurface(CircleShape, surfaceColor, borderColor)
+            .playerHazeSurface(hazeState, CircleShape, surfaceColor, borderColor, blurSettings, useBlur)
             .bounceClick()
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -1832,8 +1866,11 @@ private fun PlayerTopUtilityPill(
     isPortraitFullscreen: Boolean,
     playbackSpeed: Float,
     isMuted: Boolean,
+    hazeState: HazeState,
+    blurSettings: CobaltBlurSettings,
     surfaceColor: Color,
     borderColor: Color,
+    useBlur: Boolean,
     onToggleFitFill: () -> Unit,
     onToggleOrientation: () -> Unit,
     onCycleSpeed: () -> Unit,
@@ -1847,7 +1884,7 @@ private fun PlayerTopUtilityPill(
     Row(
         modifier = Modifier
             .height(pillHeight)
-            .playerGlassSurface(CircleShape, surfaceColor, borderColor)
+            .playerHazeSurface(hazeState, CircleShape, surfaceColor, borderColor, blurSettings, useBlur)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
