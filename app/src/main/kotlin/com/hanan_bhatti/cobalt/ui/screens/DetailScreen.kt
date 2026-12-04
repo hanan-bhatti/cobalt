@@ -22,6 +22,7 @@ import com.hanan_bhatti.cobalt.ui.components.common.labelResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.EnterExitState
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.ClipEntry
 import android.content.ClipData
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import com.hanan_bhatti.cobalt.util.ItemTitleResolver
 import com.hanan_bhatti.cobalt.util.displayTitle
 import androidx.compose.ui.platform.testTag
@@ -427,10 +429,23 @@ fun DetailScreen(
     val blurSettings = LocalCobaltBlurSettings.current
     val useBlur = rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
     val isNote = com.hanan_bhatti.cobalt.notes.NotePersistence.isNote(item)
+    val showFloatingAudio = item.type == SavedItemType.AUDIO &&
+        !item.thumbnailPath.isNullOrBlank() &&
+        !item.isUnavailable &&
+        !isSearchingNote
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val detailTopPillClearance = statusBarTop + 58.dp
-    val detailBottomBarHeight = if (!isSearchingNote) navBarBottom + 76.dp else 0.dp
+    val detailBottomBarHeight = if (!isSearchingNote) {
+        navBarBottom + 76.dp + if (showFloatingAudio) 68.dp else 0.dp
+    } else 0.dp
+    var bottomPillHeightPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val bottomPillHeightDp = if (bottomPillHeightPx > 0) {
+        with(density) { bottomPillHeightPx.toDp() }
+    } else {
+        60.dp
+    }
 
     var scrollBarsVisible by remember(item.id) { mutableStateOf(true) }
     LaunchedEffect(item.id, isNote, isSearchingNote) {
@@ -469,15 +484,26 @@ fun DetailScreen(
         }
     }
     val effectiveBarsVisible = scrollBarsVisible || isSearchingNote
+    val barMotionSpec = remember { spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.88f, stiffness = 340f) }
     val scrollTopHideY by animateDpAsState(
         targetValue = if (effectiveBarsVisible) 0.dp else (-84).dp,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+        animationSpec = barMotionSpec,
         label = "detailScrollTopHideY"
     )
     val scrollBottomHideY by animateDpAsState(
         targetValue = if (effectiveBarsVisible) 0.dp else 96.dp,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+        animationSpec = barMotionSpec,
         label = "detailScrollBottomHideY"
+    )
+    val bottomBarAlpha by animateFloatAsState(
+        targetValue = if (effectiveBarsVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "detailBottomBarAlpha"
+    )
+    val audioFloatOffsetY by animateDpAsState(
+        targetValue = if (effectiveBarsVisible) -(bottomPillHeightDp + 10.dp) else 0.dp,
+        animationSpec = barMotionSpec,
+        label = "detailAudioFloatOffsetY"
     )
 
     val backlinks by produceState<List<SavedItem>>(emptyList(), item.id, allItems) {
@@ -702,20 +728,14 @@ fun DetailScreen(
                 }
             }
 
-            if (item.type == SavedItemType.AUDIO && !item.thumbnailPath.isNullOrBlank()) {
-                if (item.isUnavailable) {
-                    com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(80.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-                    )
-                } else {
-                    com.hanan_bhatti.cobalt.ui.components.media.AudioPlayer(
-                        audioUri = item.thumbnailPath
-                    )
-                }
+            if (item.type == SavedItemType.AUDIO && !item.thumbnailPath.isNullOrBlank() && item.isUnavailable) {
+                com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                )
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
@@ -1123,6 +1143,37 @@ fun DetailScreen(
         }
     }
 
+    // Floating Audio Player above bottom Edit actions (slides down smoothly into its slot when Edit actions hide on scroll)
+    if (showFloatingAudio) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .maybeOverlayChrome(
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    enter = fadeIn(tween(durationMillis = 220, delayMillis = 80, easing = FastOutSlowInEasing)) +
+                        slideInVertically(tween(durationMillis = 280, delayMillis = 80, easing = FastOutSlowInEasing)) { it / 2 },
+                    exit = fadeOut(tween(durationMillis = 100, easing = LinearEasing)) +
+                        slideOutVertically(tween(durationMillis = 120, easing = FastOutSlowInEasing)) { it / 2 },
+                    zIndexInOverlay = 4f
+                )
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .graphicsLayer {
+                    translationY = audioFloatOffsetY.toPx()
+                }
+        ) {
+            com.hanan_bhatti.cobalt.ui.components.media.AudioPlayer(
+                audioUri = item.thumbnailPath!!,
+                accentColor = folderColor,
+                hazeState = localHazeState,
+                useBlur = useBlur,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
     // Bottom floating pill bar (Share + Edit Item), scroll-reactive
     if (!isSearchingNote) {
         val bottomPillShape = RoundedCornerShape(32.dp)
@@ -1141,13 +1192,15 @@ fun DetailScreen(
                 )
                 .navigationBarsPadding()
                 .padding(horizontal = 40.dp, vertical = 12.dp)
-                .offset {
-                    IntOffset(0, scrollBottomHideY.roundToPx())
+                .graphicsLayer {
+                    translationY = scrollBottomHideY.toPx()
+                    alpha = bottomBarAlpha
                 }
         ) {
             Row(
                 modifier = Modifier
                     .widthIn(min = 240.dp, max = 320.dp)
+                    .onSizeChanged { bottomPillHeightPx = it.height }
                     .cobaltBlurSurface(
                         hazeState = localHazeState,
                         shape = bottomPillShape,

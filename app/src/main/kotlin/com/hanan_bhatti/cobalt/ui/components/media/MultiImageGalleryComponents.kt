@@ -130,12 +130,20 @@ import coil3.compose.AsyncImage
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import androidx.annotation.DrawableRes
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.data.model.ImageAttachment
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeSource
 import com.hanan_bhatti.cobalt.ui.components.common.maybeSharedHeroAnchor
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme
 import com.hanan_bhatti.cobalt.util.HapticManager
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -892,6 +900,13 @@ fun FullscreenImageGalleryOverlay(
     var isCaptionExpanded by remember { mutableStateOf(false) }
     var isCaptionOverflowing by remember { mutableStateOf(false) }
     var overlayRootTopLeft by remember { mutableStateOf(Offset.Zero) }
+    val galleryHazeState = remember { HazeState() }
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
+    val pillBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+    val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
+        alpha = if (LocalIsDarkTheme.current) 0.30f else 0.42f
+    )
 
     // Transition animation states (0f = origin tile rect, 1f = fullscreen rect)
     val transitionProgress = remember { Animatable(0f) }
@@ -1027,16 +1042,24 @@ fun FullscreenImageGalleryOverlay(
             transitionProgress.value * dragProgressAlpha
         }
 
-        // Background scrim
+        val isTransitionRunning = isClosing || transitionProgress.value < 0.999f
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = backdropAlpha.coerceIn(0f, 1f)))
-        )
+                .cobaltHazeSource(
+                    state = galleryHazeState,
+                    enabled = useBlur
+                )
+        ) {
+            // Background scrim
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = backdropAlpha.coerceIn(0f, 1f)))
+            )
 
-        val isTransitionRunning = isClosing || transitionProgress.value < 0.999f
-
-        if (isTransitionRunning) {
+            if (isTransitionRunning) {
             val activePage = pagerState.currentPage.coerceIn(0, attachments.lastIndex)
             val att = attachments[activePage]
             val originCacheKey = originBounds[activePage]?.memoryCacheKey
@@ -1354,74 +1377,74 @@ fun FullscreenImageGalleryOverlay(
                         )
                 )
             }
+            }
+        }
 
-            // Fullscreen top & bottom chrome
-            AnimatedVisibility(
-                visible = showChrome && !isDraggingDismiss && !isClosing,
-                enter = fadeIn(tween(180)),
-                exit = fadeOut(tween(120)),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (attachments.size > 1) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.Black.copy(alpha = 0.56f)
-                            ) {
-                                Text(
-                                    text = "${pagerState.currentPage + 1} / ${attachments.size}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
-                        } else {
-                            Spacer(modifier = Modifier.width(1.dp))
-                        }
+        // Fullscreen top & bottom chrome
+        AnimatedVisibility(
+            visible = !isTransitionRunning && showChrome && !isDraggingDismiss && !isClosing,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(120)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CobaltFloatingIconPill(
+                        iconRes = R.drawable.ic_custom_back,
+                        contentDescription = stringResource(R.string.common_back),
+                        hazeState = galleryHazeState,
+                        surfaceColor = pillBg,
+                        borderColor = pillBorderColor,
+                        useBlur = useBlur,
+                        onClick = { requestDismiss(fromDragged = false) }
+                    )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (onShareCurrent != null) {
-                                IconButton(
-                                    onClick = { onShareCurrent(pagerState.currentPage) },
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .bounceClick()
-                                        .background(Color.Black.copy(alpha = 0.56f), CircleShape)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_custom_share),
-                                        contentDescription = stringResource(R.string.detail_screen_a11y_share),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = { requestDismiss(fromDragged = false) },
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .bounceClick()
-                                    .background(Color.Black.copy(alpha = 0.56f), CircleShape)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_close),
-                                    contentDescription = stringResource(R.string.common_close),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
+                    if (attachments.size > 1) {
+                        Box(
+                            modifier = Modifier
+                                .cobaltBlurSurface(
+                                    hazeState = galleryHazeState,
+                                    shape = CircleShape,
+                                    role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                    surfaceColor = pillBg,
+                                    settings = blurSettings,
+                                    enabled = useBlur
                                 )
-                            }
+                                .border(0.5.dp, pillBorderColor, CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${pagerState.currentPage + 1} / ${attachments.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
+
+                    if (onShareCurrent != null) {
+                        CobaltFloatingIconPill(
+                            iconRes = R.drawable.ic_custom_share,
+                            contentDescription = stringResource(R.string.detail_screen_a11y_share),
+                            hazeState = galleryHazeState,
+                            surfaceColor = pillBg,
+                            borderColor = pillBorderColor,
+                            useBlur = useBlur,
+                            onClick = { onShareCurrent(pagerState.currentPage) }
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.size(44.dp))
+                    }
+                }
 
                     // Instagram + Photos-style compact bottom caption & indicator (bounded, never covers whole screen)
                     val currentCaption = attachments.getOrNull(pagerState.currentPage)?.description.orEmpty().trim()
@@ -1507,7 +1530,6 @@ fun FullscreenImageGalleryOverlay(
                             }
                         }
                     }
-                }
             }
         }
     }

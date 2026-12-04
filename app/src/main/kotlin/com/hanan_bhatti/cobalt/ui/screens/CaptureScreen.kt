@@ -203,7 +203,8 @@ private fun TextCapturePage(
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     rankedFolders: List<com.hanan_bhatti.cobalt.util.RankedFolder>? = null,
-    localHazeState: HazeState? = null
+    localHazeState: HazeState? = null,
+    onContinuousMentionQueryChange: (com.hanan_bhatti.cobalt.notes.MentionQuery?) -> Unit = {}
 ) {
     var showNewFolderCreator by remember { mutableStateOf(false) }
     val file by viewModel.fileEditorState.collectAsState()
@@ -237,7 +238,6 @@ private fun TextCapturePage(
     val noteEditor: @Composable () -> Unit = {
         // Small notes retain the original frameless field. File notes use the continuous engine below.
             if (!isPreviewMode) {
-                    if (viewModel.noteInputBusy.collectAsState().value) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     com.hanan_bhatti.cobalt.ui.components.notes.CobaltSelectionFormattingScope(textContent, onTextContentChange) {
                     val isCodeItem = item.type == SavedItemType.CODE
                     val isDarkTheme = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
@@ -358,7 +358,8 @@ private fun TextCapturePage(
             .padding(top = topPadding + 10.dp, bottom = containerBottomPadding), noteHeader, measuredFooter, preview = isPreviewMode,
             localHazeState = localHazeState, bodyBottomPadding = if (showPaste) 72.dp else 0.dp,
             toolbarBottomClearance = scrollBottomClearance,
-            editorBottomClearance = editorBottomClearance)
+            editorBottomClearance = editorBottomClearance,
+            onMentionQueryChange = onContinuousMentionQueryChange)
     } else Column(modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = containerBottomPadding)) {
         // The short source field does not occupy the viewport. Unhandled taps in
         // the remaining body should focus it too; child title/selection gestures
@@ -486,7 +487,6 @@ private fun AudioCapturePage(
 
     val noteEditor: @Composable () -> Unit = {
         if (!isPreviewMode) {
-            if (bodyInputBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             com.hanan_bhatti.cobalt.ui.components.notes.CobaltSelectionFormattingScope(textContent, onTextContentChange) {
                 BasicTextField(
                     value = textContent,
@@ -1342,8 +1342,14 @@ fun CaptureScreen(
     val normalWindow = remember(item.content, windowStart) { com.hanan_bhatti.cobalt.notes.NoteEditorWindows.at(item.content, windowStart) }
     val visibleText = if (fileEditing) fileEditor.text else if (item.type == SavedItemType.AUDIO) item.content else normalWindow.text
     var textContent by remember(item.id) { mutableStateOf(TextFieldValue(visibleText, TextRange(visibleText.length))) }
+    val recentLocalTexts = remember(item.id) { ArrayDeque<String>() }
     LaunchedEffect(visibleText, normalWindow.start, fileEditor.window.start) {
-        if (textContent.text != visibleText) textContent = TextFieldValue(visibleText, TextRange(visibleText.length))
+        if (textContent.text != visibleText) {
+            // Avoid overwriting newer fast keystrokes if an earlier local snapshot echoes back late.
+            if (!fileEditing && visibleText in recentLocalTexts) return@LaunchedEffect
+            recentLocalTexts.clear()
+            textContent = TextFieldValue(visibleText, TextRange(visibleText.length))
+        }
     }
     fun applyEditorText(incoming: TextFieldValue) {
         val listUpdated = if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.AUDIO))
@@ -1354,10 +1360,23 @@ fun CaptureScreen(
             if (!com.hanan_bhatti.cobalt.notes.NoteEditorWindows.sectionNeedsStreaming(updated.text)) textContent = updated
             viewModel.editFileWindow(updated.text)
         } else if (item.type != SavedItemType.AUDIO && (com.hanan_bhatti.cobalt.notes.NoteEditorWindows.requiresWindow(item.content) || com.hanan_bhatti.cobalt.notes.NoteEditorWindows.requiresWindow(updated.text))) {
-            viewModel.prepareNoteWindow(item.id, normalWindow.start, normalWindow.end, updated.text,
-                updated.selection.min + normalWindow.start, updated.selection.max + normalWindow.start)
+            // Keep fast typing & focus alive on inline BasicTextField until stageContinuous swaps in the native view.
+            textContent = updated
+            if (recentLocalTexts.size >= 8) recentLocalTexts.removeFirst()
+            recentLocalTexts.addLast(updated.text)
+            viewModel.prepareNoteWindow(
+                id = item.id,
+                start = normalWindow.start,
+                end = normalWindow.end,
+                replacement = updated.text,
+                caretStart = updated.selection.min + normalWindow.start,
+                caretEnd = updated.selection.max + normalWindow.start,
+                autoFocusKeyboard = isKeyboardOpen
+            )
         } else {
             textContent = updated
+            if (recentLocalTexts.size >= 8) recentLocalTexts.removeFirst()
+            recentLocalTexts.addLast(updated.text)
             viewModel.updateActiveCaptureItem {
                 if (it.type == SavedItemType.AUDIO) {
                     it.copy(content = updated.text, extractedText = updated.text, bodyLoaded = true)
@@ -1388,8 +1407,14 @@ fun CaptureScreen(
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val activeMentionQuery = remember(textContent, fileEditing, isEditingItem, item.type) {
-        if (!fileEditing && (item.type == SavedItemType.TEXT || item.type == SavedItemType.CODE) && textContent.selection.collapsed) {
+    var continuousMentionQuery by remember(item.id) { mutableStateOf<com.hanan_bhatti.cobalt.notes.MentionQuery?>(null) }
+    LaunchedEffect(fileEditing) {
+        if (!fileEditing) continuousMentionQuery = null
+    }
+    val activeMentionQuery = remember(textContent, fileEditing, continuousMentionQuery, isEditingItem, item.type) {
+        if (item.type != SavedItemType.TEXT && item.type != SavedItemType.CODE) null
+        else if (fileEditing) continuousMentionQuery
+        else if (textContent.selection.collapsed) {
             com.hanan_bhatti.cobalt.notes.CobaltMentionParser.extractActiveQueryAtCursor(
                 textContent.text,
                 textContent.selection.start
@@ -1401,8 +1426,13 @@ fun CaptureScreen(
         val title = target.displayTitle(captureContext)
         val token = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.formatMentionToken(title, target.id)
         if (fileEditing) {
+            val deleteCount = activeMentionQuery?.let { (it.replaceEndIndex - it.triggerIndex).coerceAtLeast(0) } ?: 0
             val wrapped = if (asStandaloneBlock) "\n$token\n" else "$token "
-            viewModel.formatContinuousEditor("insert_text:$wrapped")
+            if (deleteCount > 0) {
+                viewModel.formatContinuousEditor("replace_mention:$deleteCount:$wrapped")
+            } else {
+                viewModel.formatContinuousEditor("insert_text:$wrapped")
+            }
         } else {
             val updated = com.hanan_bhatti.cobalt.notes.CobaltMentionParser.applyMentionInsertion(
                 current = textContent,
@@ -1902,7 +1932,8 @@ fun CaptureScreen(
                         topPadding = pageTopPadding,
                         bottomPadding = pageBottomPadding,
                         rankedFolders = rankedFolders,
-                        localHazeState = localHazeState
+                        localHazeState = localHazeState,
+                        onContinuousMentionQueryChange = { continuousMentionQuery = it }
                     )
                 } else if (pageType == SavedItemType.AUDIO) {
                     AudioCapturePage(
@@ -3132,10 +3163,11 @@ fun CaptureScreen(
             capturedBitmap = capturedBitmap,
             isOcrLoading = isOcrLoading,
             onLoadBitmapForPage = viewModel::loadBitmapForImagePath,
-            onRegionOcr = { x, y, w, h -> viewModel.performRegionOcr(x, y, w, h) },
+            onRegionOcr = { index, x, y, w, h -> viewModel.performRegionOcr(x, y, w, h, attachmentIndex = index) },
             onUpdateDescription = viewModel::updateImageAttachmentDescription,
             onSetCover = viewModel::setCoverImageAttachment,
             onRemoveImage = viewModel::removeImageAttachment,
+            onSaveEditedImage = viewModel::applyEditedImageAttachment,
             onDismiss = { focusedImageComposerIndex = null },
             modifier = Modifier
                 .fillMaxSize()

@@ -18,24 +18,32 @@
 
 package com.hanan_bhatti.cobalt.ui.components.media
 
-import android.os.SystemClock
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,22 +55,20 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,8 +78,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,10 +87,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -95,17 +103,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.data.model.ImageAttachment
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeSource
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.components.notes.ImageMarkingCanvas
 import com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography
+import com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme
 import com.hanan_bhatti.cobalt.util.HapticManager
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private data class KeyedImageAttachment(
@@ -732,8 +750,8 @@ fun CaptureMultiImageGridEditor(
 
 /**
  * Focused full-screen composer modal overlay for CaptureScreen.
- * Users swipe left/right across all photos (or step with Previous/Next) to inspect full-size
- * images, write per-image descriptions with keyboard handling, set the cover image, or draw OCR.
+ * Users swipe across all photos, pinch/double-tap to zoom, write per-image descriptions
+ * in a clean floating capsule, set the cover image, extract OCR text, or launch the full photo editor.
  */
 @Composable
 fun CaptureImageFocusComposer(
@@ -743,10 +761,11 @@ fun CaptureImageFocusComposer(
     capturedBitmap: Bitmap?,
     isOcrLoading: Boolean,
     onLoadBitmapForPage: (String) -> Unit,
-    onRegionOcr: (Int, Int, Int, Int) -> Unit,
+    onRegionOcr: (Int, Int, Int, Int, Int) -> Unit,
     onUpdateDescription: (Int, String) -> Unit,
     onSetCover: (Int) -> Unit,
     onRemoveImage: (Int) -> Unit,
+    onSaveEditedImage: suspend (Int, Bitmap) -> Boolean = { _, _ -> false },
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -758,157 +777,65 @@ fun CaptureImageFocusComposer(
     if (attachments.isEmpty()) return
 
     val coroutineScope = rememberCoroutineScope()
+    val isDark = LocalIsDarkTheme.current
+    val blurSettings = LocalCobaltBlurSettings.current
+    val useBlur = rememberCobaltBlurEnabled(blurSettings)
+    val composerHazeState = remember { HazeState() }
+    val pillBg = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+    val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
+        alpha = if (isDark) 0.30f else 0.42f
+    )
+
     val clampedInitial = initialIndex.coerceIn(0, attachments.lastIndex)
     val pagerState = rememberPagerState(initialPage = clampedInitial) { attachments.size }
     var isDrawMode by remember { mutableStateOf(false) }
+    var editingPageIndex by remember { mutableStateOf<Int?>(null) }
+    var activePageZoomScale by remember { mutableFloatStateOf(1f) }
 
     val currentPage = pagerState.currentPage.coerceIn(0, attachments.lastIndex)
     val currentAttachment = attachments[currentPage]
 
     LaunchedEffect(currentPage, currentAttachment.path) {
         isDrawMode = false
+        activePageZoomScale = 1f
         onLoadBitmapForPage(currentAttachment.path)
     }
 
-    BackHandler(enabled = true) {
-        onDismiss()
+    BackHandler(enabled = editingPageIndex == null) {
+        if (isDrawMode) {
+            isDrawMode = false
+        } else {
+            onDismiss()
+        }
     }
 
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxSize()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-        ) {
-            // Top Toolbar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.capture_done),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Text(
-                    text = if (attachments.size > 1) {
-                        stringResource(R.string.capture_image_counter, currentPage + 1, attachments.size)
-                    } else {
-                        stringResource(R.string.capture_image_description_label)
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (currentPage > 0 && attachments.size > 1) {
-                        FilledTonalButton(
-                            onClick = {
-                                onSetCover(currentPage)
-                                coroutineScope.launch { pagerState.animateScrollToPage(0) }
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = accentColor.copy(alpha = 0.16f),
-                                contentColor = accentColor
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(R.string.capture_set_as_cover),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    if (capturedBitmap != null) {
-                        FilledTonalButton(
-                            onClick = { isDrawMode = !isDrawMode },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = if (isDrawMode) accentColor else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = if (isDrawMode) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(R.string.capture_screen_draw_mode),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val removedIdx = currentPage
-                            onRemoveImage(removedIdx)
-                            if (attachments.size <= 1) {
-                                onDismiss()
-                            } else {
-                                val nextTarget = removedIdx.coerceAtMost(attachments.lastIndex - 1).coerceAtLeast(0)
-                                coroutineScope.launch { pagerState.scrollToPage(nextTarget) }
-                            }
-                        },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f))
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_custom_delete),
-                            contentDescription = stringResource(R.string.capture_a11y_remove_image),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-
-            // Center Full-Aspect Image Stage (Swipe Left/Right across photos)
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Haze source layer: clean full-bleed photo stage or OCR marking canvas
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .cobaltHazeSource(state = composerHazeState, enabled = useBlur)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 if (isDrawMode && capturedBitmap != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(top = 74.dp, bottom = 84.dp, start = 16.dp, end = 16.dp)
                             .verticalScroll(rememberScrollState()),
                         contentAlignment = Alignment.Center
                     ) {
                         ImageMarkingCanvas(
                             bitmap = capturedBitmap,
                             onRegionSelected = { x, y, w, h ->
-                                onRegionOcr(x, y, w, h)
+                                onRegionOcr(currentPage, x, y, w, h)
                                 isDrawMode = false
-                                onDismiss()
                             },
                             enabled = !isOcrLoading,
                             modifier = Modifier
@@ -919,13 +846,83 @@ fun CaptureImageFocusComposer(
                 } else {
                     HorizontalPager(
                         state = pagerState,
+                        userScrollEnabled = activePageZoomScale <= 1.03f,
                         modifier = Modifier.fillMaxSize()
                     ) { page ->
                         val att = attachments[page]
+                        var pageScale by remember(page, att.path) { mutableFloatStateOf(1f) }
+                        var pageOffset by remember(page, att.path) { mutableStateOf(Offset.Zero) }
+                        var boxSize by remember { mutableStateOf(IntSize.Zero) }
+
+                        LaunchedEffect(page, pageScale, pagerState.currentPage) {
+                            if (page == pagerState.currentPage) {
+                                activePageZoomScale = pageScale
+                            }
+                        }
+
+                        LaunchedEffect(pagerState.currentPage) {
+                            if (page != pagerState.currentPage && pageScale != 1f) {
+                                pageScale = 1f
+                                pageOffset = Offset.Zero
+                            }
+                        }
+
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 4.dp),
+                                .onSizeChanged { boxSize = it }
+                                .pointerInput(page, att.path) {
+                                    detectTapGestures(
+                                        onDoubleTap = { tapOffset ->
+                                            if (pageScale > 1.05f) {
+                                                pageScale = 1f
+                                                pageOffset = Offset.Zero
+                                            } else {
+                                                val targetScale = 2.4f
+                                                val cx = boxSize.width / 2f
+                                                val cy = boxSize.height / 2f
+                                                val rawX = (cx - tapOffset.x) * (targetScale - 1f)
+                                                val rawY = (cy - tapOffset.y) * (targetScale - 1f)
+                                                val maxX = boxSize.width * (targetScale - 1f) / 2f
+                                                val maxY = boxSize.height * (targetScale - 1f) / 2f
+                                                pageScale = targetScale
+                                                pageOffset = Offset(
+                                                    x = rawX.coerceIn(-maxX, maxX),
+                                                    y = rawY.coerceIn(-maxY, maxY)
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+                                .pointerInput(page, att.path) {
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
+                                        do {
+                                            val event = awaitPointerEvent()
+                                            val pointerCount = event.changes.count { it.pressed }
+                                            if (pointerCount >= 2 || pageScale > 1.03f) {
+                                                val zoom = event.calculateZoom()
+                                                val pan = event.calculatePan()
+                                                val nextScale = (pageScale * zoom).coerceIn(1f, 4f)
+                                                val maxX = boxSize.width * (nextScale - 1f) / 2f
+                                                val maxY = boxSize.height * (nextScale - 1f) / 2f
+                                                pageScale = nextScale
+                                                pageOffset = if (nextScale <= 1.02f) {
+                                                    Offset.Zero
+                                                } else {
+                                                    Offset(
+                                                        x = (pageOffset.x + pan.x).coerceIn(-maxX, maxX),
+                                                        y = (pageOffset.y + pan.y).coerceIn(-maxY, maxY)
+                                                    )
+                                                }
+                                                if (pointerCount >= 2 || abs(pan.x) > 1f || abs(pan.y) > 1f) {
+                                                    event.changes.forEach { it.consume() }
+                                                }
+                                            }
+                                        } while (event.changes.any { it.pressed })
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 72.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             AsyncImage(
@@ -936,110 +933,431 @@ fun CaptureImageFocusComposer(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .graphicsLayer {
+                                        scaleX = pageScale
+                                        scaleY = pageScale
+                                        translationX = pageOffset.x
+                                        translationY = pageOffset.y
+                                    }
+                                    .clip(RoundedCornerShape(16.dp))
                             )
                         }
                     }
                 }
             }
 
-            // Bottom Per-Image Caption Input Card
-            Surface(
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
+            // Floating Top Bar (outside hazeSource)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                CobaltFloatingIconPill(
+                    iconRes = R.drawable.ic_custom_back,
+                    contentDescription = if (isDrawMode) {
+                        stringResource(R.string.capture_ocr_cancel)
+                    } else {
+                        stringResource(R.string.common_back)
+                    },
+                    hazeState = composerHazeState,
+                    surfaceColor = pillBg,
+                    borderColor = pillBorderColor,
+                    useBlur = useBlur,
+                    onClick = {
+                        if (isDrawMode) {
+                            isDrawMode = false
+                        } else {
+                            onDismiss()
+                        }
+                    }
+                )
+
+                if (isDrawMode) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .cobaltBlurSurface(
+                                hazeState = composerHazeState,
+                                shape = CircleShape,
+                                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                surfaceColor = pillBg,
+                                settings = blurSettings,
+                                enabled = useBlur
+                            )
+                            .border(0.5.dp, accentColor.copy(alpha = 0.45f), CircleShape)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_ocr),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.capture_ocr_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                } else if (attachments.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .cobaltBlurSurface(
+                                hazeState = composerHazeState,
+                                shape = CircleShape,
+                                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                surfaceColor = pillBg,
+                                settings = blurSettings,
+                                enabled = useBlur
+                            )
+                            .border(0.5.dp, pillBorderColor, CircleShape)
+                            .padding(horizontal = 13.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (currentPage == 0) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_custom_star),
+                                contentDescription = stringResource(R.string.capture_image_cover_badge),
+                                tint = accentColor,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Text(
+                            text = "${currentPage + 1} / ${attachments.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(1.dp))
+                }
+
+                if (!isDrawMode) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (attachments.size > 1) {
-                                stringResource(R.string.capture_image_description_numbered, currentPage + 1)
-                            } else {
-                                stringResource(R.string.capture_image_description_label)
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor
+                        if (currentPage > 0 && attachments.size > 1) {
+                            ComposerFloatingActionPill(
+                                iconRes = R.drawable.ic_custom_star,
+                                label = stringResource(R.string.capture_image_cover_badge),
+                                hazeState = composerHazeState,
+                                surfaceColor = pillBg,
+                                borderColor = accentColor.copy(alpha = 0.4f),
+                                contentColor = accentColor,
+                                useBlur = useBlur,
+                                onClick = {
+                                    onSetCover(currentPage)
+                                    coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                                }
+                            )
+                        }
+
+                        CobaltFloatingIconPill(
+                            iconRes = R.drawable.ic_custom_delete,
+                            contentDescription = stringResource(R.string.capture_a11y_remove_image),
+                            hazeState = composerHazeState,
+                            surfaceColor = pillBg,
+                            borderColor = pillBorderColor,
+                            useBlur = useBlur,
+                            tint = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                val removedIdx = currentPage
+                                onRemoveImage(removedIdx)
+                                if (attachments.size <= 1) {
+                                    onDismiss()
+                                } else {
+                                    val nextTarget = removedIdx.coerceAtMost(attachments.lastIndex - 1).coerceAtLeast(0)
+                                    coroutineScope.launch { pagerState.scrollToPage(nextTarget) }
+                                }
+                            }
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.size(44.dp))
+                }
+            }
+
+            // Floating Bottom Action Strip & Sleek Caption Capsule (outside hazeSource)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isDrawMode) {
+                        ComposerFloatingActionPill(
+                            iconRes = R.drawable.ic_custom_close,
+                            label = stringResource(R.string.capture_ocr_cancel),
+                            hazeState = composerHazeState,
+                            surfaceColor = pillBg,
+                            borderColor = pillBorderColor,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            useBlur = useBlur,
+                            onClick = { isDrawMode = false }
+                        )
+                    } else {
+                        ComposerFloatingActionPill(
+                            iconRes = R.drawable.ic_custom_crop,
+                            label = stringResource(R.string.capture_image_edit),
+                            hazeState = composerHazeState,
+                            surfaceColor = pillBg,
+                            borderColor = pillBorderColor,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            useBlur = useBlur,
+                            onClick = { editingPageIndex = currentPage }
                         )
 
-                        if (attachments.size > 1) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TextButton(
-                                    onClick = {
-                                        if (currentPage > 0) {
-                                            coroutineScope.launch { pagerState.animateScrollToPage(currentPage - 1) }
-                                        }
-                                    },
-                                    enabled = currentPage > 0,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        if (capturedBitmap != null) {
+                            if (isOcrLoading) {
+                                Row(
+                                    modifier = Modifier
+                                        .height(42.dp)
+                                        .cobaltBlurSurface(
+                                            hazeState = composerHazeState,
+                                            shape = CircleShape,
+                                            role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                            surfaceColor = pillBg,
+                                            settings = blurSettings,
+                                            enabled = useBlur
+                                        )
+                                        .border(0.5.dp, pillBorderColor, CircleShape)
+                                        .padding(horizontal = 15.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.capture_previous),
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
-                                TextButton(
-                                    onClick = {
-                                        if (currentPage < attachments.lastIndex) {
-                                            coroutineScope.launch { pagerState.animateScrollToPage(currentPage + 1) }
-                                        } else {
-                                            onDismiss()
-                                        }
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            if (currentPage < attachments.lastIndex) R.string.capture_next else R.string.capture_done
-                                        ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 2.dp,
                                         color = accentColor
                                     )
+                                    Text(
+                                        text = stringResource(R.string.capture_screen_extracting_text),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1
+                                    )
                                 }
+                            } else {
+                                ComposerFloatingActionPill(
+                                    iconRes = R.drawable.ic_custom_ocr,
+                                    label = stringResource(R.string.capture_ocr_short),
+                                    hazeState = composerHazeState,
+                                    surfaceColor = pillBg,
+                                    borderColor = pillBorderColor,
+                                    contentColor = accentColor,
+                                    useBlur = useBlur,
+                                    onClick = { isDrawMode = true }
+                                )
                             }
                         }
                     }
+                }
 
-                    OutlinedTextField(
-                        value = currentAttachment.description,
-                        onValueChange = { onUpdateDescription(currentPage, it) },
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.capture_image_description_placeholder),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                AnimatedVisibility(
+                    visible = !isDrawMode,
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    val captionText = currentAttachment.description
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .cobaltBlurSurface(
+                                hazeState = composerHazeState,
+                                shape = RoundedCornerShape(24.dp),
+                                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                                surfaceColor = pillBg,
+                                settings = blurSettings,
+                                enabled = useBlur
                             )
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        minLines = 2,
-                        maxLines = 4,
-                        textStyle = LocalCobaltTypography.current.body.copy(
-                            textDirection = TextDirection.Content
-                        ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                            .border(0.5.dp, pillBorderColor, RoundedCornerShape(24.dp))
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (attachments.size > 1) {
+                            val canPrev = currentPage > 0
+                            IconButton(
+                                onClick = {
+                                    if (canPrev) {
+                                        coroutineScope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+                                    }
+                                },
+                                enabled = canPrev,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_chevron_right),
+                                    contentDescription = stringResource(R.string.capture_previous),
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = if (canPrev) 0.85f else 0.25f
+                                    ),
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .graphicsLayer { scaleX = -1f }
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(
+                                    horizontal = if (attachments.size > 1) 4.dp else 12.dp,
+                                    vertical = 7.dp
+                                ),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            BasicTextField(
+                                value = captionText,
+                                onValueChange = { onUpdateDescription(currentPage, it) },
+                                textStyle = LocalCobaltTypography.current.body.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textDirection = TextDirection.Content
+                                ),
+                                maxLines = 4,
+                                cursorBrush = SolidColor(accentColor),
+                                decorationBox = { innerTextField ->
+                                    Box(modifier = Modifier.fillMaxWidth()) {
+                                        if (captionText.isEmpty()) {
+                                            Text(
+                                                text = if (attachments.size > 1) {
+                                                    stringResource(R.string.capture_caption_placeholder_numbered, currentPage + 1)
+                                                } else {
+                                                    stringResource(R.string.capture_caption_placeholder_short)
+                                                },
+                                                style = LocalCobaltTypography.current.body,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        if (captionText.isNotEmpty()) {
+                            IconButton(
+                                onClick = { onUpdateDescription(currentPage, "") },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_close),
+                                    contentDescription = stringResource(R.string.capture_image_clear_caption),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+
+                        if (attachments.size > 1) {
+                            val canNext = currentPage < attachments.lastIndex
+                            IconButton(
+                                onClick = {
+                                    if (canNext) {
+                                        coroutineScope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+                                    }
+                                },
+                                enabled = canNext,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_chevron_right),
+                                    contentDescription = stringResource(R.string.capture_next),
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = if (canNext) 0.85f else 0.25f
+                                    ),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
+
+            // Full-screen photo editing studio overlay when user taps "Edit"
+            val activeEditIndex = editingPageIndex
+            val editTargetAttachment = activeEditIndex?.let { attachments.getOrNull(it) }
+            if (activeEditIndex != null && editTargetAttachment != null) {
+                CobaltImageEditorOverlay(
+                    imagePath = editTargetAttachment.path,
+                    accentColor = accentColor,
+                    onApplyEditedBitmap = { editedBitmap ->
+                        onSaveEditedImage(activeEditIndex, editedBitmap)
+                    },
+                    onDismiss = { editingPageIndex = null },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(10f)
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ComposerFloatingActionPill(
+    @DrawableRes iconRes: Int,
+    label: String,
+    hazeState: HazeState,
+    surfaceColor: Color,
+    borderColor: Color,
+    contentColor: Color,
+    useBlur: Boolean,
+    onClick: () -> Unit
+) {
+    val blurSettings = LocalCobaltBlurSettings.current
+    Row(
+        modifier = Modifier
+            .height(42.dp)
+            .cobaltBlurSurface(
+                hazeState = hazeState,
+                shape = CircleShape,
+                role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                surfaceColor = surfaceColor,
+                settings = blurSettings,
+                enabled = useBlur
+            )
+            .border(0.5.dp, borderColor, CircleShape)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 15.dp)
+            .bounceClick(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
     }
 }

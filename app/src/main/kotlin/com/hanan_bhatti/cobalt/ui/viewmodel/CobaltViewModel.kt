@@ -1456,7 +1456,11 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private val userNamedCaptureIds = mutableSetOf<String>()
 
     private fun applyImageExtraction(
-        itemId: String, originalTitle: String, raw: String, requestRevision: Long
+        itemId: String,
+        originalTitle: String,
+        raw: String,
+        requestRevision: Long,
+        attachmentIndex: Int? = null
     ) {
         if (requestRevision != imageRequestRevision) return
         val current = _activeCaptureItem.value?.takeIf { it.id == itemId } ?: return
@@ -1472,7 +1476,22 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         val preserveTitle = itemId in userNamedCaptureIds || current.title != originalTitle || allItems.value.any { it.id == itemId }
         val title = if (preserveTitle || suggested.isNullOrBlank()) current.title else
             ItemTitleResolver.resolveItemTitle(suggested, null, current.type, fallbacks = context.loadTitleFallbacks())
-        val updated = current.copy(title = title, extractedText = parsed.text)
+        val extractedCaption = parsed.text.trim()
+        val updated = if (attachmentIndex != null && current.type == SavedItemType.IMAGE) {
+            val list = current.resolvedImageAttachments().toMutableList()
+            if (attachmentIndex in list.indices && extractedCaption.isNotBlank()) {
+                val existingCaption = list[attachmentIndex].description.trim()
+                val nextCaption = when {
+                    existingCaption.isBlank() -> extractedCaption
+                    existingCaption == extractedCaption -> existingCaption
+                    else -> "$existingCaption\n$extractedCaption"
+                }
+                list[attachmentIndex] = list[attachmentIndex].copy(description = nextCaption)
+            }
+            current.copy(title = title, imageAttachments = list)
+        } else {
+            current.copy(title = title, extractedText = parsed.text)
+        }
         _activeCaptureItem.value = updated
         captureDrafts[updated.type] = updated
         if (!_isEditingItem.value && editOriginalId == null) queueCaptureDraft(updated)
@@ -1505,7 +1524,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun performRegionOcr(x: Int, y: Int, width: Int, height: Int) {
+    fun performRegionOcr(
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        attachmentIndex: Int? = null
+    ) {
         val bitmap = _capturedBitmap.value ?: return
         val item = _activeCaptureItem.value ?: return
         val revision = ++imageRequestRevision
@@ -1515,7 +1540,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val raw = repository.extractTextFromRegion(bitmap, x, y, width, height,
                     apiKey = "", model = "", sensitivity = settingsRepository.ocrSensitivity.value)
-                if (raw != null) applyImageExtraction(item.id, item.title, raw, revision)
+                if (raw != null) {
+                    applyImageExtraction(
+                        itemId = item.id,
+                        originalTitle = item.title,
+                        raw = raw,
+                        requestRevision = revision,
+                        attachmentIndex = attachmentIndex
+                    )
+                }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
             } catch (e: Exception) {
                 if (revision == imageRequestRevision && _activeCaptureItem.value?.id == item.id)
@@ -2060,6 +2093,38 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    suspend fun applyEditedImageAttachment(index: Int, bitmap: Bitmap): Boolean {
+        val current = _activeCaptureItem.value ?: return false
+        if (current.type != SavedItemType.IMAGE) return false
+        val existingList = current.resolvedImageAttachments()
+        if (index !in existingList.indices) return false
+
+        val savedPath = withContext(Dispatchers.IO) {
+            runCatching {
+                val out = java.io.ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 94, out)
+                val bytes = out.toByteArray()
+                repository.saveToLocalCache("edited_${UUID.randomUUID()}.jpg", bytes)
+            }.getOrNull()
+        } ?: return false
+
+        pendingMediaBytes = null
+        updateActiveCaptureItem { cur ->
+            if (cur.type != SavedItemType.IMAGE) return@updateActiveCaptureItem cur
+            val list = cur.resolvedImageAttachments().toMutableList()
+            if (index !in list.indices) return@updateActiveCaptureItem cur
+            list[index] = list[index].copy(path = savedPath)
+            val coverPath = list.first().path
+            cur.copy(
+                content = coverPath,
+                thumbnailPath = coverPath.ifBlank { null },
+                imageAttachments = list
+            ).let { updated -> updated.copy(sizeBytes = updated.calculateSizeBytes()) }
+        }
+        _capturedBitmap.value = bitmap
+        return true
+    }
+
     fun loadBitmapForImagePath(path: String) {
         if (path.isBlank()) {
             _capturedBitmap.value = null
@@ -2502,12 +2567,16 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private var noteTextRevision = 0L
     private var saveAfterNoteInput = false
 
-    fun prepareNoteWindow(id: String, start: Int, end: Int, replacement: String,
-        caretStart: Int? = null, caretEnd: Int? = caretStart) {
+    fun prepareNoteWindow(
+        id: String, start: Int, end: Int, replacement: String,
+        caretStart: Int? = null, caretEnd: Int? = caretStart,
+        autoFocusKeyboard: Boolean = false
+    ) {
         val source = _activeCaptureItem.value?.takeIf { it.id == id } ?: return
         val revision = ++noteTextRevision
         noteTextJob?.cancel()
-        _noteInputBusy.value = true
+        val seamlessInlinePromotion = com.hanan_bhatti.cobalt.notes.NotePersistence.isNote(source) && autoFocusKeyboard
+        if (!seamlessInlinePromotion) _noteInputBusy.value = true
         if (com.hanan_bhatti.cobalt.notes.NotePersistence.isNote(source)) captureStagingId = id
         noteTextJob = viewModelScope.launch {
             var applied = false
@@ -2522,7 +2591,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 if (com.hanan_bhatti.cobalt.notes.NotePersistence.isNote(source)) {
                     captureDraftWrites.awaitInFlight(id)
                     val current = _activeCaptureItem.value?.takeIf { it.id == id } ?: source
-                    plan.openStream().use { input -> fileEditor.stage(current, input, caretStart ?: (start + replacement.length), caretEnd ?: (start + replacement.length)) }
+                    plan.openStream().use { input ->
+                        fileEditor.stageContinuous(
+                            current, input,
+                            caretStart ?: (start + replacement.length),
+                            caretEnd ?: (start + replacement.length),
+                            autoFocusKeyboard = autoFocusKeyboard
+                        )
+                    }
                     if (revision == noteTextRevision && _activeCaptureItem.value?.id == id) {
                         saveAfterNoteInput = false
                         _activeCaptureItem.value = _activeCaptureItem.value?.copy(content = "", bodyLoaded = false)
