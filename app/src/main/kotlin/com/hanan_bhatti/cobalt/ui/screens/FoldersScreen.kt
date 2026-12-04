@@ -169,15 +169,17 @@ fun FoldersScreen(
         newFolderPinned = false
     }
 
-    val context = LocalContext.current
-    val forceDisableBlur by viewModel.forceDisableBlur.collectAsState()
-    val blurRadius by viewModel.blurRadius.collectAsState()
-    val blurOpacity by viewModel.blurOpacity.collectAsState()
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
     val fabBottomMargin by animateDpAsState(
         targetValue = if (useMaterialNavBar) 96.dp else 16.dp,
         label = "foldersFabBottomMargin"
     )
+
+    // Precompute O(N) category, folder, and archive summaries once when allItems changes
+    // so LazyVerticalGrid scroll never scans/sorts allItems on the UI thread per card.
+    val directoryIndex = remember(allItems) {
+        buildFoldersDirectoryIndex(allItems)
+    }
 
     val shareDownloadProgress by viewModel.shareDownloadProgress.collectAsState()
     if (shareDownloadProgress != null) {
@@ -226,7 +228,6 @@ fun FoldersScreen(
             )
         } else {
             // MAIN FOLDERS DIRECTORY LIST VIEW
-            val mainScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
             val rootBlurSettings = LocalCobaltBlurSettings.current
             val rootUseBlur = rememberCobaltBlurEnabled(rootBlurSettings)
             val density = LocalDensity.current
@@ -234,9 +235,7 @@ fun FoldersScreen(
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
-                        .cobaltHazeSource(state = gridHazeState, enabled = rootUseBlur)
-                        .nestedScroll(pullToSearchState.nestedScrollConnection)
-                        .nestedScroll(mainScrollBehavior.nestedScrollConnection),
+                        .nestedScroll(pullToSearchState.nestedScrollConnection),
                     topBar = {
                         TopAppBar(
                             title = {
@@ -249,8 +248,7 @@ fun FoldersScreen(
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.background
-                            ),
-                            scrollBehavior = if (pullToSearchState.isActive) null else mainScrollBehavior
+                            )
                         )
                     },
                     containerColor = MaterialTheme.colorScheme.background
@@ -269,6 +267,7 @@ fun FoldersScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .cobaltHazeSource(state = gridHazeState, enabled = rootUseBlur)
                             .padding(innerPadding)
                             .clipToBounds()
                     ) {
@@ -291,7 +290,10 @@ fun FoldersScreen(
                                 .fillMaxSize()
                                 .testTag("folders_grid")
                                 .padding(top = searchInset)
-                                .graphicsLayer { translationY = pullToSearchState.pullOffset - searchInsetPx }
+                                .graphicsLayer {
+                                    val dy = pullToSearchState.pullOffset - searchInsetPx
+                                    if (dy != 0f) translationY = dy
+                                }
                                 .padding(horizontal = 16.dp),
                             contentPadding = PaddingValues(bottom = if (useMaterialNavBar) 168.dp else 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -299,7 +301,11 @@ fun FoldersScreen(
                         ) {
                         if (folderSearchQuery.isBlank()) {
                             // System Built-in Categories Section
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
+                            item(
+                                key = "header_system",
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                                contentType = "section_header"
+                            ) {
                                 Text(
                                     text = stringResource(R.string.folders_screen_system_categories),
                                     style = MaterialTheme.typography.titleMedium,
@@ -310,16 +316,13 @@ fun FoldersScreen(
                             }
 
                             items(
-                                SavedItemType.entries.size,
-                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }
+                                count = SavedItemType.entries.size,
+                                key = { "sys_${SavedItemType.entries[it].name}" },
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) },
+                                contentType = { "system_category" }
                             ) { index ->
                             val type = SavedItemType.entries[index]
-                            val categoryItems = remember(allItems, type) {
-                                allItems.filter { it.type == type && !it.isArchived }
-                            }
-                            val recentItems = remember(categoryItems) {
-                                categoryItems.sortedByDescending { it.timestamp }.take(4)
-                            }
+                            val summary = directoryIndex.byCategory[type]
                             val iconResId = when (type) {
                                 SavedItemType.LINK -> R.drawable.ic_custom_link
                                 SavedItemType.IMAGE -> R.drawable.ic_custom_image
@@ -330,10 +333,10 @@ fun FoldersScreen(
                             }
                             SystemCategoryCard(
                                 name = stringResource(type.labelResource),
-                                count = categoryItems.size,
+                                count = summary?.count ?: 0,
                                 iconResId = iconResId,
                                 accentColor = type.categoryColor,
-                                recentItems = recentItems,
+                                recentItems = summary?.recentItems ?: emptyList(),
                                 onClick = { onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -342,7 +345,11 @@ fun FoldersScreen(
 
                         // Pinned Folders Section
                         if (pinnedFolders.isNotEmpty()) {
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
+                            item(
+                                key = "header_pinned",
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                                contentType = "section_header"
+                            ) {
                                 Text(
                                     text = stringResource(R.string.folders_screen_pinned_folders),
                                     style = MaterialTheme.typography.titleMedium,
@@ -355,19 +362,15 @@ fun FoldersScreen(
                             items(
                                 pinnedFolders.size,
                                 key = { "pinned_${pinnedFolders[it].name}" },
-                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) },
+                                contentType = { "pinned_folder" }
                             ) { index ->
                                 val folder = pinnedFolders[index]
-                                val count = remember(allItems, folder.name) {
-                                    allItems.count { it.folders.contains(folder.name) }
-                                }
-                                val recentItems = remember(allItems, folder.name) {
-                                    recentFolderItems(allItems, folder.name, limit = 4)
-                                }
+                                val summary = directoryIndex.byFolder[folder.name]
                                 PinnedFolderCard(
                                     folder = folder,
-                                    count = count,
-                                    recentItems = recentItems,
+                                    count = summary?.count ?: 0,
+                                    recentItems = summary?.recentItems ?: emptyList(),
                                     onClick = { onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name } },
                                     onCustomize = { folderToCustomize = folder },
                                     modifier = Modifier.fillMaxWidth()
@@ -376,7 +379,11 @@ fun FoldersScreen(
                         }
 
                         // Custom Folders Directory Section
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
+                        item(
+                            key = "header_custom",
+                            span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                            contentType = "section_header"
+                        ) {
                             Text(
                                 text = stringResource(R.string.folders_screen_custom_folders),
                                 style = MaterialTheme.typography.titleMedium,
@@ -387,7 +394,11 @@ fun FoldersScreen(
                         }
 
                         if (otherFolders.isEmpty() && pinnedFolders.isEmpty()) {
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
+                            item(
+                                key = "folders_empty",
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                                contentType = "empty_state"
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -414,19 +425,15 @@ fun FoldersScreen(
                             items(
                                 otherFolders.size,
                                 key = { "other_${otherFolders[it].name}" },
-                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                                contentType = { "folder_row" }
                             ) { index ->
                                 val folder = otherFolders[index]
-                                val count = remember(allItems, folder.name) {
-                                    allItems.count { it.folders.contains(folder.name) }
-                                }
-                                val recentItems = remember(allItems, folder.name) {
-                                    recentFolderItems(allItems, folder.name, limit = 2)
-                                }
+                                val summary = directoryIndex.byFolder[folder.name]
                                 FolderDirectoryItem(
                                     folder = folder,
-                                    count = count,
-                                    recentItems = recentItems,
+                                    count = summary?.count ?: 0,
+                                    recentItems = summary?.recentItems ?: emptyList(),
                                     onClick = { onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name } },
                                     onCustomize = { folderToCustomize = folder },
                                     modifier = Modifier.fillMaxWidth()
@@ -435,20 +442,22 @@ fun FoldersScreen(
                         }
 
                         // Archive Section
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
+                        item(
+                            key = "archive_spacer",
+                            span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                            contentType = "spacer"
+                        ) {
                             Spacer(modifier = Modifier.height(16.dp))
                         }
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) }) {
-                            val archivedItems = remember(allItems) {
-                                allItems.filter { it.isArchived }
-                            }
-                            val recentArchived = remember(archivedItems) {
-                                archivedItems.sortedByDescending { it.timestamp }.take(2)
-                            }
+                        item(
+                            key = "archive_card",
+                            span = { androidx.compose.foundation.lazy.grid.GridItemSpan(6) },
+                            contentType = "archive_row"
+                        ) {
                             ArchiveCategoryCard(
                                 name = stringResource(R.string.folders_archive_title),
-                                count = archivedItems.size,
-                                recentItems = recentArchived,
+                                count = directoryIndex.archive.count,
+                                recentItems = directoryIndex.archive.recentItems,
                                 onClick = { onOpenFolder?.invoke("Archive") ?: run { activeBrowseFolder = "Archive" } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -607,9 +616,72 @@ private fun ArchiveCategoryCard(
     }
 }
 
-private fun recentFolderItems(allItems: List<SavedItem>, folderName: String, limit: Int): List<SavedItem> {
-    val active = allItems.filter { it.folders.contains(folderName) && !it.isArchived }
-    val source = if (active.isNotEmpty()) active else allItems.filter { it.folders.contains(folderName) }
-    return source.sortedByDescending { it.timestamp }.take(limit)
+@Immutable
+private data class FolderGridSummary(
+    val count: Int,
+    val recentItems: List<SavedItem>
+)
+
+@Immutable
+private data class FoldersDirectoryIndex(
+    val byCategory: Map<SavedItemType, FolderGridSummary>,
+    val byFolder: Map<String, FolderGridSummary>,
+    val archive: FolderGridSummary
+)
+
+private fun buildFoldersDirectoryIndex(allItems: List<SavedItem>): FoldersDirectoryIndex {
+    val sorted = allItems.sortedByDescending { it.timestamp }
+
+    val categoryCounts = java.util.EnumMap<SavedItemType, Int>(SavedItemType::class.java)
+    val categoryRecents = java.util.EnumMap<SavedItemType, MutableList<SavedItem>>(SavedItemType::class.java)
+
+    val folderCounts = HashMap<String, Int>()
+    val folderActiveRecents = HashMap<String, MutableList<SavedItem>>()
+    val folderFallbackRecents = HashMap<String, MutableList<SavedItem>>()
+
+    var archiveCount = 0
+    val archiveRecents = ArrayList<SavedItem>(2)
+
+    for (item in sorted) {
+        if (item.isArchived) {
+            archiveCount++
+            if (archiveRecents.size < 2) archiveRecents.add(item)
+        } else {
+            val t = item.type
+            categoryCounts[t] = (categoryCounts[t] ?: 0) + 1
+            val list = categoryRecents.getOrPut(t) { ArrayList(4) }
+            if (list.size < 4) list.add(item)
+        }
+
+        for (folderName in item.folders) {
+            folderCounts[folderName] = (folderCounts[folderName] ?: 0) + 1
+            if (!item.isArchived) {
+                val activeList = folderActiveRecents.getOrPut(folderName) { ArrayList(4) }
+                if (activeList.size < 4) activeList.add(item)
+            }
+            val fallbackList = folderFallbackRecents.getOrPut(folderName) { ArrayList(4) }
+            if (fallbackList.size < 4) fallbackList.add(item)
+        }
+    }
+
+    val byCategory = SavedItemType.entries.associateWith { type ->
+        FolderGridSummary(
+            count = categoryCounts[type] ?: 0,
+            recentItems = categoryRecents[type] ?: emptyList()
+        )
+    }
+
+    val byFolder = HashMap<String, FolderGridSummary>(folderCounts.size)
+    for ((name, total) in folderCounts) {
+        val active = folderActiveRecents[name]
+        val recents = if (!active.isNullOrEmpty()) active else (folderFallbackRecents[name] ?: emptyList())
+        byFolder[name] = FolderGridSummary(count = total, recentItems = recents)
+    }
+
+    return FoldersDirectoryIndex(
+        byCategory = byCategory,
+        byFolder = byFolder,
+        archive = FolderGridSummary(count = archiveCount, recentItems = archiveRecents)
+    )
 }
 
