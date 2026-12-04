@@ -533,7 +533,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                     ExpressiveSettingsNavigationItem(
                         title = kindTitle,
                         subtitle = stringResource(R.string.backup_destination_summary, labelText, statusText, countSizeText),
-                        leadingIcon = { SettingsIconBadge(if (destination.kind == "device") R.drawable.ic_backup_device else R.drawable.ic_backup_device) },
+                        leadingIcon = { SettingsIconBadge(if (destination.kind == "device") R.drawable.ic_backup_folder else R.drawable.ic_backup_device) },
                         onClick = { actions.destination(index) },
                         enabled = !progress.running,
                         shape = connectedPillShape(itemIdx++, totalLocationItems),
@@ -556,7 +556,7 @@ internal fun BackupSettingsContent(config: BackupConfig, progress: BackupProgres
                         title = stringResource(R.string.backup_ui_choose_device_folder),
                         actionLabel = stringResource(R.string.settings_action_choose),
                         subtitle = stringResource(R.string.backup_ui_keep_a_copy_here_or_on_an_external_drive),
-                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_device) },
+                        leadingIcon = { SettingsIconBadge(R.drawable.ic_backup_folder) },
                         onClick = actions.device,
                         enabled = config.repositoryId.isNotEmpty() && !progress.running,
                         shape = connectedPillShape(itemIdx++, totalLocationItems),
