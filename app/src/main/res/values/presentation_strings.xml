@@ -1579,4 +1579,12 @@
     <string name="image_editor_discard_message">Your crop, adjustments, and markup changes have not been saved yet.</string>
     <string name="image_editor_discard_confirm">Discard</string>
     <string name="image_editor_save_failed">Could not save edited image.</string>
+    <string name="video_player_fullscreen_enter">Fullscreen</string>
+    <string name="video_player_fullscreen_exit">Exit fullscreen</string>
+    <string name="video_player_seek_back">Rewind 10 seconds</string>
+    <string name="video_player_seek_forward">Forward 10 seconds</string>
+    <string name="video_player_speed">Playback speed</string>
+    <string name="video_player_fit">Fit</string>
+    <string name="video_player_fill">Fill</string>
+    <string name="video_player_rotate">Rotate screen</string>
 </resources>
