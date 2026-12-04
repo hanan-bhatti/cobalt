@@ -62,7 +62,8 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
     header: @Composable () -> Unit, footer: @Composable () -> Unit, preview: Boolean = false,
     localHazeState: HazeState? = null, bodyBottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     toolbarBottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
-    editorBottomClearance: androidx.compose.ui.unit.Dp = toolbarBottomClearance) {
+    editorBottomClearance: androidx.compose.ui.unit.Dp = toolbarBottomClearance,
+    onMentionQueryChange: (com.hanan_bhatti.cobalt.notes.MentionQuery?) -> Unit = {}) {
     val state by viewModel.fileEditorState.collectAsState()
     val activeItem by viewModel.activeCaptureItem.collectAsState()
     val selectionController = LocalCobaltSelectionController.current
@@ -92,6 +93,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
         if (state.document == null && !state.busy && state.error == null) viewModel.enableContinuousEditor()
     }
     LaunchedEffect(preview, document, state.busy) {
+        if (preview) onMentionQueryChange(null)
         if (preview && document != null && !previewReady && !state.busy) {
             document.freeze(true)
             viewModel.checkpointFileEditor()
@@ -116,7 +118,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     .then(if (useBlur) Modifier.hazeSource(state = editorHazeState) else Modifier)
             ) {
                 if (document == null) {
-                    if (state.error == null) NoteBodySkeleton()
+                    Spacer(Modifier.fillMaxSize())
                 } else if (preview && previewReady && state.generation != null) {
                     val ref = state.generation!!
                     LazyMarkdownNote(state.id!!, ref.hash, ref.bytes, 0, Modifier.fillMaxSize(),
@@ -135,11 +137,13 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     key(document) {
                         AndroidView(factory = { DiskMarkdownView(it).also { view -> diskNative = view } },
                             modifier = Modifier.fillMaxSize().testTag("capture_content_input"),
-                            onRelease = { view -> view.dispose(); if (diskNative === view) diskNative = null },
+                            onRelease = { view -> onMentionQueryChange(null); view.dispose(); if (diskNative === view) diskNative = null },
                             update = { view ->
                                 view.bottomObstructionPx = bottomObstructionPx
                                 view.applyCobaltTypography(typo, activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE)
-                                view.markdownListsEnabled = activeItem?.type != com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
+                                val isCode = activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
+                                view.markdownListsEnabled = !isCode
+                                view.onMentionQueryChange = if (isCode) ({ onMentionQueryChange(null) }) else onMentionQueryChange
                                 view.message = { message = it }
                                 view.progress = { pasteProgress = it; viewModel.continuousEditorBusy(document, it != null) }
                                 view.tool = { tool = it }
@@ -159,11 +163,12 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                         AndroidView(
                             factory = { context -> ContinuousMarkdownView(context).also { native = it } },
                             modifier = Modifier.fillMaxSize().testTag("capture_content_input"),
-                            onRelease = { view -> view.dispose(); if (native === view) native = null },
+                            onRelease = { view -> onMentionQueryChange(null); view.dispose(); if (native === view) native = null },
                             update = { view ->
                                 view.bottomObstructionPx = bottomObstructionPx
                                 view.applyCobaltTypography(typo, isCode)
                                 view.markdownListsEnabled = !isCode
+                                view.onMentionQueryChange = if (isCode) ({ onMentionQueryChange(null) }) else onMentionQueryChange
                                 view.message = { message = it }
                                 view.pasteProgress = { pasteProgress = it; viewModel.continuousEditorBusy(document, it != null) }
                                 view.onTool = { tool = it }

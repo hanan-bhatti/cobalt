@@ -34,4 +34,16 @@ class NoteEditorWindowsTest {
             assertArrayEquals(expected, TextUtf8InputStream(text).use { it.readBytes() })
         }
     }
+
+    @Test fun normalNotesWithMentionsAndMultilineBodyStayInline() {
+        val multilineWithMentions = buildString {
+            repeat(40) { i ->
+                append("Line $i ")
+                append("@[Item $i](cobalt://item/00000000-0000-0000-0000-0000000000${"%02d".format(i)})\n")
+            }
+        }
+        assertFalse(NoteEditorWindows.requiresWindow(multilineWithMentions))
+        assertTrue(NoteEditorWindows.requiresWindow("x".repeat(NoteEditorWindows.MAX_CHARACTERS + 1)))
+        assertTrue(NoteEditorWindows.requiresWindow("\n".repeat(NoteEditorWindows.MAX_LINES)))
+    }
 }

@@ -8,7 +8,9 @@ import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
+import androidx.core.graphics.ColorUtils
 import com.hanan_bhatti.cobalt.notes.ContinuousNoteDocument
+import com.hanan_bhatti.cobalt.notes.MentionQuery
 import com.hanan_bhatti.cobalt.notes.ContinuousTextSearch
 import com.hanan_bhatti.cobalt.notes.ContinuousEditorCapacity
 import com.hanan_bhatti.cobalt.notes.EditorCapacityException
@@ -68,8 +70,16 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
     var message: (String) -> Unit = {}
     var pasteProgress: (Float?) -> Unit = {}
     var onTool: (String) -> Unit = {}
+    var onMentionQueryChange: (MentionQuery?) -> Unit = {}
     var bottomObstructionPx: Int = 0
     private var preservingIme = false
+    private val mentionHighlighter = SoraMentionHighlighter(this, scope)
+
+    private fun notifyMentionQuery() {
+        onMentionQueryChange(if (binding) null else extractSoraMentionQuery(markdownListsEnabled))
+    }
+
+    private fun scheduleMentionSpans() = mentionHighlighter.schedule(markdownListsEnabled) { isReleased }
 
     override fun getScrollMaxY(): Int = super.getScrollMaxY() + bottomObstructionPx
 
@@ -147,13 +157,21 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
                     if (event.action == ContentChangeEvent.ACTION_DELETE) part.length else 0,
                     if (event.action == ContentChangeEvent.ACTION_INSERT) part else "")
                 changed()
+                notifyMentionQuery()
+                scheduleMentionSpans()
             }
         }
         subscribeEvent(SelectionChangeEvent::class.java) { event, _ ->
-            if (!binding) document?.let { it.selectionStart = event.left.index; it.selectionEnd = event.right.index }
+            if (!binding) {
+                document?.let { it.selectionStart = event.left.index; it.selectionEnd = event.right.index }
+                notifyMentionQuery()
+            }
         }
         subscribeEvent(ScrollEvent::class.java) { _, _ ->
-            if (!binding) document?.let { it.scrollX = offsetX; it.scrollY = offsetY }
+            if (!binding) {
+                document?.let { it.scrollX = offsetX; it.scrollY = offsetY }
+                scheduleMentionSpans()
+            }
         }
     }
 
@@ -164,6 +182,8 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         val end = value.selectionEnd
         val x = value.scrollX
         val y = value.scrollY
+        val shouldAutoFocus = value.autoFocusKeyboard
+        value.autoFocusKeyboard = false
         val previousDocument = document
         value.attachView()
         listFences.invalidate(0)
@@ -171,7 +191,7 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         binding = true
         try {
             setText(value.content, true, null)
-            setStyles(null)
+            mentionHighlighter.reset()
             if (start != 0 || end != 0) {
                 val left = value.content.indexer.getCharPosition(start.coerceIn(0, value.content.length))
                 val right = value.content.indexer.getCharPosition(end.coerceIn(0, value.content.length))
@@ -182,11 +202,14 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         value.onFreeze = freeze
         value.onFormat = format
         freeze(value.frozen)
+        scheduleMentionSpans()
         // Restore cursor/selection without forcing the keyboard open when returning from another screen.
         post {
             if (!isReleased && document === value) {
+                if (shouldAutoFocus && isEditable) requestFocusAndShowSoftKeyboard()
                 if (x == 0 && y == 0 && end > 0 && value.revision == 0L) revealInitialSelection(value)
                 else restoreViewport(x, y, value)
+                notifyMentionQuery()
             }
         }
     }
@@ -238,16 +261,47 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
             setColor(EditorColorScheme.MATCHED_TEXT_BORDER, android.graphics.Color.TRANSPARENT)
             setColor(EditorColorScheme.KEYWORD, accent)
             setColor(EditorColorScheme.LITERAL, muted)
+            setColor(EditorColorScheme.COMMENT, ColorUtils.setAlphaComponent(muted, 96))
             setColor(EditorColorScheme.SCROLL_BAR_THUMB, muted)
             setColor(EditorColorScheme.SCROLL_BAR_TRACK, android.graphics.Color.TRANSPARENT)
             setColor(EditorColorScheme.TEXT_ACTION_WINDOW_BACKGROUND, background)
             setColor(EditorColorScheme.TEXT_ACTION_WINDOW_ICON_COLOR, foreground)
         }
+        scheduleMentionSpans()
     }
 
 
     private fun formatSelection(command: String) {
         if (command.startsWith("table:")) { editTable(command); return }
+        if (command.startsWith("replace_mention:")) {
+            val payload = command.removePrefix("replace_mention:")
+            val sep = payload.indexOf(':')
+            if (sep >= 0) {
+                val deleteCount = payload.substring(0, sep).toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val rawInsertion = payload.substring(sep + 1)
+                val from = cursor.left
+                val until = cursor.right
+                val replaceFrom = (from - deleteCount).coerceAtLeast(0)
+                val prevChar = if (replaceFrom > 0) text[replaceFrom - 1] else null
+                val nextChar = if (until < text.length) text[until] else null
+                val insertion = normalizeContinuousMentionInsertion(rawInsertion, prevChar, nextChar)
+                val known = document?.byteLength
+                if (known == null) { message(context.getString(R.string.editor_format_size_pending)); return }
+                val addBytes = NoteEditorWindows.utf8Bytes(insertion)
+                if (known + addBytes > (document?.permittedBytes ?: NoteSizePolicy.IMPORT_MAX_BYTES)) {
+                    message(context.getString(R.string.editor_format_size_limit)); return
+                }
+                text.beginBatchEdit()
+                try {
+                    text.replace(replaceFrom, until, insertion)
+                    val next = replaceFrom + insertion.length
+                    select(next, next)
+                } finally { text.endBatchEdit() }
+                requestFocusAndShowSoftKeyboard()
+                notifyMentionQuery()
+                return
+            }
+        }
         if (command.startsWith("insert_text:")) {
             val insertion = command.removePrefix("insert_text:")
             val known = document?.byteLength
@@ -752,6 +806,8 @@ internal class ContinuousMarkdownView(context: Context) : CodeEditor(context) {
         }
     }
     fun dispose() {
+        onMentionQueryChange(null)
+        mentionHighlighter.reset()
         document?.let { doc ->
             if (doc.onFreeze === freeze) doc.onFreeze = null
             if (doc.onFormat === format) doc.onFormat = null

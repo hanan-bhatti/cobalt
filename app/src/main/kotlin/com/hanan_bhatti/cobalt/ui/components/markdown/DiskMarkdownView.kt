@@ -12,6 +12,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
 import android.view.inputmethod.InputMethodManager
+import androidx.core.graphics.ColorUtils
 import com.hanan_bhatti.cobalt.notes.*
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.ScrollEvent
@@ -77,7 +78,22 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
     var message: (String) -> Unit = {}
     var progress: (Float?) -> Unit = {}
     var tool: (String) -> Unit = {}
+    var onMentionQueryChange: (MentionQuery?) -> Unit = {}
     var bottomObstructionPx: Int = 0
+    private val mentionHighlighter = SoraMentionHighlighter(this, scope)
+    private var pendingAutoFocusKeyboard = false
+
+    private fun notifyMentionQuery() {
+        onMentionQueryChange(if (binding) null else extractSoraMentionQuery(markdownListsEnabled))
+    }
+
+    private fun resetMentionSpans() = mentionHighlighter.reset()
+
+    private fun scheduleMentionSpans() = mentionHighlighter.schedule(markdownListsEnabled) { released }
+
+    private fun requestFocusAndShowKeyboard() {
+        requestFocusAndShowSoftKeyboard()
+    }
 
     override fun getScrollMaxY(): Int = super.getScrollMaxY() + bottomObstructionPx
 
@@ -133,6 +149,8 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             syncDocumentSelection()
             if (pending.size >= 48 || text.length > DiskTextModel.MAX_VIEW_CHARACTERS + 8192) { backpressure = true; setEditingAvailable(false) }
             if (delivery?.isActive != true) delivery = scope.launch { yield(); deliver() }
+            notifyMentionQuery()
+            scheduleMentionSpans()
         }
         subscribeEvent(SelectionChangeEvent::class.java) { event, _ ->
             if (binding || document == null) return@subscribeEvent
@@ -141,11 +159,13 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             if (event.right.index != oldRight) caret = start + event.right.index
             oldLeft = event.left.index; oldRight = event.right.index
             syncDocumentSelection()
+            notifyMentionQuery()
         }
         subscribeEvent(ScrollEvent::class.java) { _, _ ->
             if (!binding && !loading && !isRestoringScroll) {
                 saveAnchor()
                 maybeRewindow()
+                scheduleMentionSpans()
             }
             triggerScrollbar()
         }
@@ -156,6 +176,8 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         listFences.invalidate(0)
         document?.detachView(); value.attachView(); document = value
         anchor = value.selectionStart; caret = value.selectionEnd; total = value.disk.state.value.characters
+        pendingAutoFocusKeyboard = value.autoFocusKeyboard
+        value.autoFocusKeyboard = false
         value.onFreeze = freeze; value.onFormat = format
         value.disk.captureForExport = { deliverNow(final = true) }
         value.disk.deliverPending = { check(deliverNow()) { "Native edits are waiting for recovery" } }
@@ -164,7 +186,38 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             if (!value && pending.isNotEmpty()) deliverNow()
             freeze(document?.frozen != false)
         }
-        rewindow = scope.launch { load(if (value.viewportStart == 0 && caret > 0) caret else value.viewportStart, false, caret) }
+        val preloaded = value.initialSliceText
+        if (preloaded != null) {
+            val preloadedStart = value.initialSliceStart
+            value.initialSliceText = null
+            binding = true
+            try {
+                windowEpoch++
+                start = preloadedStart
+                setText(Content(preloaded).also { it.setUndoEnabled(false) }, true, null)
+                resetMentionSpans()
+                val a = (minOf(anchor, caret) - start).coerceIn(0, text.length)
+                val b = (maxOf(anchor, caret) - start).coerceIn(0, text.length)
+                val left = text.indexer.getCharPosition(a); val right = text.indexer.getCharPosition(b)
+                setSelectionRegion(left.line, left.column, right.line, right.column, false)
+                oldLeft = a; oldRight = b
+                loadFailed = false
+            } finally { binding = false }
+            freeze(document?.frozen != false)
+            scheduleMentionSpans()
+            post {
+                if (!released && document === value) {
+                    if (pendingAutoFocusKeyboard) {
+                        pendingAutoFocusKeyboard = false
+                        requestFocusAndShowKeyboard()
+                    }
+                    if (isEditable) ensureSelectionVisible()
+                    notifyMentionQuery()
+                }
+            }
+        } else {
+            rewindow = scope.launch { load(if (value.viewportStart == 0 && caret > 0) caret else value.viewportStart, false, caret) }
+        }
     }
     private fun syncDocumentSelection() { document?.let { it.selectionStart = anchor; it.selectionEnd = caret } }
     private suspend fun deliver() { deliverNow() }
@@ -216,28 +269,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 .coerceAtMost(8192) else DiskTextModel.MAX_VIEW_CHARACTERS
             val maxBreaks = if (scrubbing) 96 else 512
             val data = session.execute { model ->
-                val size = model.status.characters
-                var from = (target - windowBack).coerceIn(0, size)
-                var source = model.text(from, windowSize)
-                if (from > 0 && source.isNotEmpty() && Character.isLowSurrogate(source[0])) { from++; source = source.drop(1) }
-                // Prefer an existing line boundary outside the visible region, preserving native wrap layout.
-                if (from > 0) {
-                    val boundary = source.indexOf('\n').takeIf { it in 0..2048 && from + it + 1 < target }
-                    if (boundary != null) { from += boundary + 1; source = source.substring(boundary + 1) }
-                }
-                val targetInSource = (target - from).coerceIn(0, source.length)
-                var index = targetInSource; var breaks = 0
-                while (index > 0 && breaks < maxBreaks) { index--; if (source[index] == '\n' || source[index] == '\r') breaks++ }
-                if (breaks == maxBreaks) { index++; from += index; source = source.substring(index) }
-                index = (target - from).coerceIn(0, source.length); breaks = 0
-                while (index < source.length && breaks < maxBreaks) { if (source[index] == '\n' || source[index] == '\r') breaks++; index++ }
-                if (breaks == maxBreaks) source = source.substring(0, index)
-                if (from + source.length < size) {
-                    val end = source.lastIndexOf('\n')
-                    if (end >= source.length - 2048 && from + end > target) source = source.substring(0, end + 1)
-                    if (source.isNotEmpty() && Character.isHighSurrogate(source.last())) source = source.dropLast(1)
-                }
-                Triple(from, source, size)
+                extractBoundedViewportSlice(model, target, windowBack, windowSize, maxBreaks)
             }
             if (released) return
             if (!accept()) return
@@ -246,7 +278,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 windowEpoch++
                 start = data.first; total = data.third
                 setText(Content(data.second).also { it.setUndoEnabled(false) }, true, null)
-                setStyles(null)
+                resetMentionSpans()
                 val a = (minOf(anchor, caret) - start).coerceIn(0, text.length)
                 val b = (maxOf(anchor, caret) - start).coerceIn(0, text.length)
                 val left = text.indexer.getCharPosition(a); val right = text.indexer.getCharPosition(b)
@@ -254,6 +286,7 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
                 oldLeft = a; oldRight = b
                 loadFailed = false
             } finally { binding = false }
+            scheduleMentionSpans()
 
             if (restoreAnchor(target, pixel, oldX, previousVelocity, reveal, accept, latestTarget)) {
                 saveAnchor()
@@ -269,6 +302,12 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             loading = false
             isRestoringScroll = false
             freeze(document?.frozen != false)
+            if (pendingAutoFocusKeyboard && isEditable) {
+                pendingAutoFocusKeyboard = false
+                post {
+                    if (!released && isEditable) requestFocusAndShowKeyboard()
+                }
+            }
             // Restart only after editability is restored: Sora returns null while blocked.
             if (!isDraggingScrollbar && isEditable && isFocused) post {
                 if (!released && isEditable && isFocused) {
@@ -514,6 +553,28 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
         }
     }
     private fun formatGlobal(command: String) {
+        if (command.startsWith("replace_mention:")) {
+            val payload = command.removePrefix("replace_mention:")
+            val sep = payload.indexOf(':')
+            if (sep >= 0) {
+                val deleteCount = payload.substring(0, sep).toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val rawInsertion = payload.substring(sep + 1)
+                action {
+                    val (from, to) = globalSelection()
+                    val replaceFrom = (from - deleteCount).coerceAtLeast(0)
+                    session.execute { model ->
+                        val prevChar = if (replaceFrom > 0) model.text(replaceFrom - 1, 1).firstOrNull() else null
+                        val nextChar = if (to < model.status.characters) model.text(to, 1).firstOrNull() else null
+                        val insertion = normalizeContinuousMentionInsertion(rawInsertion, prevChar, nextChar)
+                        val caretPos = replaceFrom + insertion.length
+                        model.replace(replaceFrom, to, insertion, DiskTextModel.Position(caretPos, caretPos))
+                    }
+                    restoreModelSelection(reload = true)
+                    post { if (!released) notifyMentionQuery() }
+                }
+                return
+            }
+        }
         if (command.startsWith("insert_text:")) {
             val insertion = command.removePrefix("insert_text:")
             action {
@@ -907,16 +968,20 @@ internal class DiskMarkdownView(context: Context) : CodeEditor(context) {
             setColor(EditorColorScheme.MATCHED_TEXT_BORDER, android.graphics.Color.TRANSPARENT)
             setColor(EditorColorScheme.KEYWORD, accent)
             setColor(EditorColorScheme.LITERAL, muted)
+            setColor(EditorColorScheme.COMMENT, ColorUtils.setAlphaComponent(muted, 96))
             setColor(EditorColorScheme.SCROLL_BAR_THUMB, muted)
             setColor(EditorColorScheme.SCROLL_BAR_TRACK, android.graphics.Color.TRANSPARENT)
             setColor(EditorColorScheme.TEXT_ACTION_WINDOW_BACKGROUND, background)
             setColor(EditorColorScheme.TEXT_ACTION_WINDOW_ICON_COLOR, foreground)
         }
+        scheduleMentionSpans()
         invalidate()
     }
     fun dispose() {
         if (released) return
         released = true
+        onMentionQueryChange(null)
+        mentionHighlighter.reset()
         isDraggingScrollbar = false
         scrollbarFadeJob?.cancel()
         scrubJob?.cancel()

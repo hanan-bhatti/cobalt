@@ -168,11 +168,14 @@ fun MarkdownText(
         Text(stringResource(R.string.markdown_renderer_this_markdown_needs_large_note_mode_open_the_note_to_re), modifier = modifier, color = color)
         return
     }
-    val parsed by produceState<SafeMarkdownDocument?>(prepared, markdown, prepared) {
-        value = prepared ?: withContext(Dispatchers.Default) { parseSafeMarkdown(markdown) }
+    val immediatePrepared = remember(markdown, prepared) {
+        prepared ?: if (markdown.length <= 4_096) parseSafeMarkdown(markdown) else null
+    }
+    val parsed by produceState<SafeMarkdownDocument?>(immediatePrepared, markdown, prepared, immediatePrepared) {
+        value = immediatePrepared ?: withContext(Dispatchers.Default) { parseSafeMarkdown(markdown) }
     }
     val document = parsed?.node
-    if (parsed == null) { NoteBodySkeleton(modifier, lines = 2); return }
+    if (parsed == null) return
     if (document == null) {
         SelectionContainer(modifier) {
             Text(markdown, color = color, maxLines = minOf(maxLines, NoteSizePolicy.MARKDOWN_BLOCK_LINES))

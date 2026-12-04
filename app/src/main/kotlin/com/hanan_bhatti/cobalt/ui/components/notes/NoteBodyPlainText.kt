@@ -83,7 +83,6 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
             Text(stringResource(R.string.note_body_plain_text_this_note_is_too_large_for_recovery_display_use_export))
         } else LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             if (header != null) item { header(); Spacer(Modifier.height(28.dp)) }
-            if (metadata == null && !unavailable) item { NoteBodySkeleton() }
             if (unavailable) item { Text(stringResource(R.string.note_body_plain_text_this_note_could_not_be_read_its_saved_record_is_retaine)) }
             val snapshot = metadata
             if (snapshot != null) items(count.toInt(), key = { it }, contentType = { "plain_note_chunk" }) { index ->
@@ -94,7 +93,7 @@ internal fun NoteBodyPlainText(reader: LegacyNoteRecovery, note: RecoveryNote, m
                 }
                 val text = chunk
                 val isChunkActive = activeMatchByte != null && (index.toLong() * chunkBytes <= activeMatchByte && activeMatchByte < (index + 1).toLong() * chunkBytes)
-                if (text == null) NoteBodySkeleton(lines = 1)
+                if (text == null) Spacer(Modifier.fillMaxWidth().height((lineBaseDp * fontScale * 6).dp))
                 else SelectionContainer {
                     val highlight = if (!searchQuery.isNullOrBlank()) SearchHighlight(
                         query = searchQuery,

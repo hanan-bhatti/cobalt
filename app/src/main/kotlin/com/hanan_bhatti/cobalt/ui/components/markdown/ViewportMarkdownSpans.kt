@@ -45,6 +45,19 @@ internal class ViewportMarkdownSpans(private val content: Content) : Spans {
             }
             for (match in TOKENS.findAll(text)) {
                 val token = match.value
+                val mentionMatch = COBALT_MENTION_TOKEN.matchEntire(token)
+                if (mentionMatch != null) {
+                    if (++links > NoteSizePolicy.DECORATED_LINK_LIMIT) continue
+                    val start = match.range.first
+                    val titleStart = start + 2
+                    val titleEnd = titleStart + mentionMatch.groupValues[1].length
+                    changes[start] = TextStyle.makeStyle(EditorColorScheme.KEYWORD, 0, true, false, false)
+                    changes[start + 1] = EditorColorScheme.COMMENT.toLong()
+                    changes[titleStart] = TextStyle.makeStyle(EditorColorScheme.KEYWORD, 0, true, false, false)
+                    changes[titleEnd] = EditorColorScheme.COMMENT.toLong()
+                    changes[match.range.last + 1] = EditorColorScheme.TEXT_NORMAL.toLong()
+                    continue
+                }
                 val color = when {
                     token.startsWith('`') -> EditorColorScheme.LITERAL
                     token.startsWith('@') || token.startsWith('[') || token.startsWith("http") -> {
@@ -82,6 +95,7 @@ internal class ViewportMarkdownSpans(private val content: Content) : Spans {
         override fun getSpansOnLine(line: Int): List<Span> = spans(line)
     }
     companion object {
-        private val TOKENS = Regex("""`[^`\r\n]+`|\*\*[^*\r\n]+\*\*|_[^_\r\n]+_|~~[^~\r\n]+~~|@?\[[^\]\r\n]+\]\([^\s)]+\)|https?://[^\s]+""")
+        private val COBALT_MENTION_TOKEN = Regex("""@\[([^\]\r\n]*)\]\(cobalt://item/[A-Za-z0-9_-]+\)""")
+        private val TOKENS = Regex("""`[^`\r\n]+`|\*\*[^*\r\n]+\*\*|_[^_\r\n]+_|~~[^~\r\n]+~~|@?\[[^\]\r\n]*\]\([^\s)]+\)|https?://[^\s]+""")
     }
 }

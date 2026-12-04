@@ -356,11 +356,12 @@ class NotePersistence(
     }
 
     suspend fun window(id: String, hash: String, start: Long): EditableNoteWindow = withContext(Dispatchers.IO) {
-        val bytes = store.readRange(id, hash, start, NoteEditorWindows.MAX_CHARACTERS + 4)
+        val readLimit = minOf(NoteEditorWindows.MAX_CHARACTERS + 4, NoteSizePolicy.IO_CHUNK_BYTES)
+        val bytes = store.readRange(id, hash, start, readLimit)
         var end = minOf(NoteEditorWindows.MAX_CHARACTERS, bytes.size)
         while (end > 0 && end < bytes.size && (bytes[end].toInt() and 0xC0) == 0x80) end--
         var lines = 0
-        for (i in 0 until end) if (bytes[i] == '\n'.code.toByte() && ++lines >= 24) { end = i + 1; break }
+        for (i in 0 until end) if (bytes[i] == '\n'.code.toByte() && ++lines >= NoteEditorWindows.MAX_LINES) { end = i + 1; break }
         EditableNoteWindow(start, start + end, String(bytes, 0, end, Charsets.UTF_8))
     }
 

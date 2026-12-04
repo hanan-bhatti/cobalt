@@ -129,4 +129,30 @@ class ContinuousMarkdownViewTest {
         assertTrue("Native editor layout did not become ready", editor.isEditable)
     }
 
+    @Test fun mentionQueryAutocompleteAndSpanStylingWorkInContinuousEditor() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup()
+        val editor = ContinuousMarkdownView(activity.get())
+        editor.setWordwrap(false); activity.get().setContentView(editor)
+        val original = "see @pro"
+        val document = ContinuousNoteDocument(Content(original), original.length.toLong())
+        var latestQuery: com.hanan_bhatti.cobalt.notes.MentionQuery? = null
+        try {
+            editor.onMentionQueryChange = { latestQuery = it }
+            document.selectionStart = original.length; document.selectionEnd = original.length
+            editor.bind(document) { document.changed() }; awaitReady(editor)
+            assertEquals("pro", latestQuery?.query)
+            val deleteCount = latestQuery!!.replaceEndIndex - latestQuery!!.triggerIndex
+            document.onFormat!!.invoke("replace_mention:$deleteCount:@[Project Plan](cobalt://item/abc-123) ")
+            awaitReady(editor)
+            assertEquals("see @[Project Plan](cobalt://item/abc-123) ", editor.text.toString())
+            assertNull(latestQuery)
+            val looper = shadowOf(Looper.getMainLooper())
+            for (attempt in 0 until 50) {
+                looper.idleFor(Duration.ofMillis(16))
+                if (editor.styles != null) break
+                Thread.sleep(5)
+            }
+            assertNotNull("Cobalt mentions should activate span styling", editor.styles)
+        } finally { editor.dispose(); document.content.release(); activity.pause().stop().destroy() }
+    }
 }

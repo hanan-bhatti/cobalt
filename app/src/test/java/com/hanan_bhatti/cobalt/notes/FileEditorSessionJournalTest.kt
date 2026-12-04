@@ -130,4 +130,35 @@ class FileEditorSessionJournalTest {
             files.deleteAll(item.id); database.close(); Dispatchers.resetMain()
         }
     }
+
+    @Test fun stageContinuousPreloadsViewportAndPreservesCaretAndKeyboardIntent() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        val files = PrivateMarkdownStore(context, fileOperations = HostTestNoteFileOperations, sharedStorage = false)
+        val persistence = NotePersistence(context, database, files)
+        val item = SavedItem(type = SavedItemType.TEXT, title = "Seamless handoff", content = "")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        var doc: ContinuousNoteDocument? = null
+        try {
+            val body = "Hello @pro\n" + "line\n".repeat(40)
+            val session = FileEditorSession(context, owner, persistence)
+            body.byteInputStream().use {
+                session.stageContinuous(item, it, caretStart = 10, caretEnd = 10, autoFocusKeyboard = true)
+            }
+            val ready = session.state.value
+            val loaded = requireNotNull(ready.document)
+            doc = loaded
+            assertEquals(10, loaded.selectionStart)
+            assertEquals(10, loaded.selectionEnd)
+            assertTrue(loaded.autoFocusKeyboard)
+            assertEquals(body, loaded.initialSliceText)
+            assertEquals(0, loaded.initialSliceStart)
+        } finally {
+            owner.cancel(); owner.coroutineContext[Job]!!.join()
+            doc?.closeSession(); doc?.disk?.awaitClosed()
+            context.getSharedPreferences("capture_file_sessions", Context.MODE_PRIVATE).edit().remove(item.id).commit()
+            files.deleteAll(item.id); database.close(); Dispatchers.resetMain()
+        }
+    }
 }

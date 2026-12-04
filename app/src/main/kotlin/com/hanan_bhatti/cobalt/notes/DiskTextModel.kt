@@ -452,3 +452,52 @@ class DiskTextModel private constructor(
         }
     }
 }
+
+/** Slices a surrogate- and line-bounded viewport around [target] for disk-backed rendering. */
+internal fun extractBoundedViewportSlice(
+    model: DiskTextModel,
+    target: Int,
+    windowBack: Int = 8192,
+    windowSize: Int = DiskTextModel.MAX_VIEW_CHARACTERS,
+    maxBreaks: Int = 512
+): Triple<Int, String, Int> {
+    val size = model.status.characters
+    var from = (target - windowBack).coerceIn(0, size)
+    var source = model.text(from, windowSize)
+    if (from > 0 && source.isNotEmpty() && Character.isLowSurrogate(source[0])) {
+        from++
+        source = source.drop(1)
+    }
+    if (from > 0) {
+        val boundary = source.indexOf('\n').takeIf { it in 0..2048 && from + it + 1 < target }
+        if (boundary != null) {
+            from += boundary + 1
+            source = source.substring(boundary + 1)
+        }
+    }
+    val targetInSource = (target - from).coerceIn(0, source.length)
+    var index = targetInSource
+    var breaks = 0
+    while (index > 0 && breaks < maxBreaks) {
+        index--
+        if (source[index] == '\n' || source[index] == '\r') breaks++
+    }
+    if (breaks == maxBreaks) {
+        index++
+        from += index
+        source = source.substring(index)
+    }
+    index = (target - from).coerceIn(0, source.length)
+    breaks = 0
+    while (index < source.length && breaks < maxBreaks) {
+        if (source[index] == '\n' || source[index] == '\r') breaks++
+        index++
+    }
+    if (breaks == maxBreaks) source = source.substring(0, index)
+    if (from + source.length < size) {
+        val end = source.lastIndexOf('\n')
+        if (end >= source.length - 2048 && from + end > target) source = source.substring(0, end + 1)
+        if (source.isNotEmpty() && Character.isHighSurrogate(source.last())) source = source.dropLast(1)
+    }
+    return Triple(from, source, size)
+}

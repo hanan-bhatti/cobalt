@@ -308,6 +308,26 @@ class DiskMarkdownViewTest {
             assertEquals(body, f.text())
         }
     }
+    @Test fun preloadedSliceRendersImmediatelyAndMentionAutocompleteReplacesQuery() {
+        val body = "Notes header\n" + "x".repeat(400) + " @ide"
+        Fixture(body).use { f ->
+            var latestQuery: MentionQuery? = null
+            f.view.onMentionQueryChange = { latestQuery = it }
+            f.document.selectionStart = body.length
+            f.document.selectionEnd = body.length
+            f.document.initialSliceStart = 0
+            f.document.initialSliceText = body
+            f.view.bind(f.document)
+            // Synchronous initial bind renders without waiting for async window load
+            assertEquals(body, f.view.text.toString())
+            pump { f.view.isEditable && latestQuery?.query == "ide" }
+            val deleteCount = latestQuery!!.replaceEndIndex - latestQuery!!.triggerIndex
+            f.document.onFormat!!.invoke("replace_mention:$deleteCount:@[Idea](cobalt://item/id-42) ")
+            pump { f.text().contains("@[Idea](cobalt://item/id-42)") && f.view.isEditable }
+            assertTrue(f.view.text.toString().endsWith("@[Idea](cobalt://item/id-42) "))
+            assertNull(latestQuery)
+        }
+    }
     companion object {
         private fun pump(ready: () -> Boolean) {
             repeat(1_200) {

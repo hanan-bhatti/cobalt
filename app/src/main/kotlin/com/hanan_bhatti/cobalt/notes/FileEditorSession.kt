@@ -128,14 +128,13 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
                     if (source.diskToken == null || model.status.revision == source.checkpointRevision) {
                         model.select(source.caretStart.coerceIn(0, model.status.characters), source.caretEnd.coerceIn(0, model.status.characters))
                     }
-                    val disk = DiskEditorSession(scope, model) {
-                        context.getString(com.hanan_bhatti.cobalt.R.string.editor_disk_save_paused)
-                    }
-                    return@withContext ContinuousNoteDocument(io.github.rosemoe.sora.text.Content(""), model.status.bytes, disk, token).also {
-                        it.restoredRevision(model.status.revision); it.savedRevision = source.checkpointRevision
-                        it.selectionStart = model.status.selection.anchor
-                        it.selectionEnd = model.status.selection.caret
-                    }
+                    buildInitialDiskDocument(
+                        token = token,
+                        model = model,
+                        checkpointRevision = source.checkpointRevision,
+                        preloadWindow = false,
+                        autoFocusKeyboard = false
+                    )
                 }
                 if (mutable.value.id == source.id && mutable.value.generation?.hash == source.generation?.hash) {
                     val next = opening.copy(document = loaded, busy = false, dirty = loaded.revision != loaded.savedRevision)
@@ -388,6 +387,33 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
         catch (_: Exception) { mutable.value = mutable.value.copy(busy = false, error = context.getString(R.string.editor_session_body_open_failed)) }
     }
 
+    private fun buildInitialDiskDocument(
+        token: String,
+        model: DiskTextModel,
+        checkpointRevision: Long,
+        preloadWindow: Boolean,
+        autoFocusKeyboard: Boolean
+    ): ContinuousNoteDocument {
+        val initialSlice = if (preloadWindow) {
+            extractBoundedViewportSlice(model, model.status.selection.caret)
+        } else null
+        val disk = DiskEditorSession(scope, model) {
+            context.getString(com.hanan_bhatti.cobalt.R.string.editor_disk_save_paused)
+        }
+        return ContinuousNoteDocument(io.github.rosemoe.sora.text.Content(""), model.status.bytes, disk, token).also {
+            it.restoredRevision(model.status.revision)
+            it.savedRevision = checkpointRevision
+            it.selectionStart = model.status.selection.anchor
+            it.selectionEnd = model.status.selection.caret
+            it.autoFocusKeyboard = autoFocusKeyboard
+            if (initialSlice != null) {
+                it.initialSliceStart = initialSlice.first
+                it.initialSliceText = initialSlice.second
+                it.viewportStart = initialSlice.first
+            }
+        }
+    }
+
     /** A large paste is staged privately; it does not save over the original note. */
     suspend fun stage(item: SavedItem, input: InputStream, caretStart: Int = 0, caretEnd: Int = caretStart) = withContext(Dispatchers.IO) {
         closing?.join(); journal?.cancelAndJoin()
@@ -403,6 +429,61 @@ class FileEditorSession(context: Context, private val scope: CoroutineScope,
         withContext(Dispatchers.Main.immediate) {
             cancellation.ensureActive()
             mutable.value = next
+        }
+    }
+
+    /** Stages and opens the live disk-backed editor in one atomic transition without blank skeleton frames. */
+    suspend fun stageContinuous(
+        item: SavedItem,
+        input: InputStream,
+        caretStart: Int = 0,
+        caretEnd: Int = caretStart,
+        autoFocusKeyboard: Boolean = false
+    ) = withContext(Dispatchers.IO) {
+        closing?.join(); operation?.cancelAndJoin(); journal?.cancelAndJoin()
+        if (failedClosings.containsKey(item.id)) throw EditorEditFailure(R.string.editor_session_unsaved_stage_blocked)
+        failedPaste = null
+        val cancellation = currentCoroutineContext()
+        val ref = NoteWriteLock.mutex.withLock { store.writeAtomic(item.id, input) { cancellation.ensureActive() } }
+        val token = java.util.UUID.randomUUID().toString()
+        val model = store.openLiveEditor(item.id, token, ref, reopen = false) { cancellation.ensureActive() }
+        val loaded = try {
+            val clampedStart = caretStart.coerceIn(0, model.status.characters)
+            val clampedEnd = caretEnd.coerceIn(0, model.status.characters)
+            model.select(clampedStart, clampedEnd)
+            buildInitialDiskDocument(
+                token = token,
+                model = model,
+                checkpointRevision = 0L,
+                preloadWindow = true,
+                autoFocusKeyboard = autoFocusKeyboard
+            )
+        } catch (error: Throwable) {
+            runCatching { model.close() }
+            throw error
+        }
+        val window = readWindow(item.id, ref, 0)
+        val next = State(
+            id = item.id,
+            originalHash = item.contentHash,
+            generation = ref,
+            window = window,
+            text = window.text,
+            caretStart = loaded.selectionStart,
+            caretEnd = loaded.selectionEnd,
+            diskToken = token,
+            document = loaded,
+            dirty = false
+        )
+        snapshot(next)
+        withContext(Dispatchers.Main.immediate) {
+            cancellation.ensureActive()
+            try {
+                mutable.value = attachJournal(next)
+            } catch (error: Throwable) {
+                withContext(NonCancellable + Dispatchers.IO) { loaded.closeSession() }
+                throw error
+            }
         }
     }
 

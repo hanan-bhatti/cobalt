@@ -18,7 +18,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hanan_bhatti.cobalt.notes.*
-import com.hanan_bhatti.cobalt.ui.components.notes.NoteBodySkeleton
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -38,6 +37,8 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
         private set
     val blocks = mutableStateListOf<MarkdownBlocks.Block>()
     var finished by mutableStateOf(false)
+        private set
+    var cacheVersion by mutableIntStateOf(0)
         private set
     private val scanMutex = Mutex()
     private val ioMutex = Mutex()
@@ -92,7 +93,36 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
                     parsed(block, String(bytes, (block.start - start).toInt(), (block.end - block.start).toInt(), Charsets.UTF_8))
                 }
             }
+            withContext(Dispatchers.Main.immediate) { cacheVersion++ }
             index++
+        }
+    }
+    /** Synchronously primes the very first viewport (~8 KB) so opening a note renders immediately on frame 0. */
+    fun primeInitialViewport() {
+        if (blocks.isNotEmpty() || finished || closed) return
+        runCatching {
+            val source = cursor ?: MarkdownBlocks.Cursor(store.open(id, generationHash), byteLimit, lineLimit).also { cursor = it }
+            var eof = false
+            val batch = buildList<MarkdownBlocks.Block> {
+                var visited = 0
+                while (visited++ < 32) {
+                    val next = pending?.also { pending = null } ?: source.next()
+                    if (next == null) { eof = true; break }
+                    if (isNotEmpty() && next.end - first().start > 8_192) { pending = next; break }
+                    if (next.visible) add(next)
+                }
+            }
+            if (batch.isNotEmpty()) {
+                val input = reader ?: store.openRangeReader(id, generationHash).also { reader = it }
+                val start = batch.first().start
+                val bytes = input.read(start, (batch.last().end - start).toInt())
+                for (block in batch) {
+                    parsed(block, String(bytes, (block.start - start).toInt(), (block.end - block.start).toInt(), Charsets.UTF_8))
+                }
+                cacheVersion++
+            }
+            blocks.addAll(batch)
+            finished = eof
         }
     }
     suspend fun append(prepare: Boolean = true) = scanMutex.withLock {
@@ -141,29 +171,29 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
             }
         }
     }
-    suspend fun warm(first: Int, last: Int) {
+    suspend fun warm(first: Int, last: Int, yieldBetweenBatches: Boolean = false) {
         val requested = scanMutex.withLock {
             if (closed || blocks.isEmpty() || last < first || last < 0 || first > blocks.lastIndex) return
             blocks.subList(first.coerceAtLeast(0), last.coerceAtMost(blocks.lastIndex) + 1).toList()
         }
-        // Yield between small speculative batches so newly visible rows never wait behind offscreen parses.
-        for (batch in requested.chunked(8)) {
+        val batches = if (yieldBetweenBatches) requested.chunked(16) else listOf(requested)
+        for (batch in batches) {
             currentCoroutineContext().ensureActive()
             val uncached = batch.filter { cached(it) == null }
             if (uncached.isNotEmpty()) prepareBatch(uncached)
-            yield()
+            if (yieldBetweenBatches) yield()
         }
     }
     suspend fun warmVisible(first: Int, last: Int) {
-        warm(first, last)
-        warm(last + 1, last + NoteSizePolicy.MARKDOWN_PREFETCH_BLOCKS)
-        warm(first - 64, first - 1)
+        warm(first, last, yieldBetweenBatches = false)
+        warm(last + 1, last + NoteSizePolicy.MARKDOWN_PREFETCH_BLOCKS, yieldBetweenBatches = true)
+        warm(first - 64, first - 1, yieldBetweenBatches = true)
     }
     suspend fun prepare(block: MarkdownBlocks.Block): PreparedNoteBlock {
         cached(block)?.let { return it }
         check(!closed)
         val text = range(block.start, (block.end - block.start).toInt()).toString(Charsets.UTF_8)
-        return withContext(Dispatchers.Default) { parsed(block, text) }
+        return withContext(Dispatchers.Default) { parsed(block, text).also { withContext(Dispatchers.Main.immediate) { cacheVersion++ } } }
     }
     suspend fun replaceTask(block: MarkdownBlocks.Block, text: String): PreparedNoteBlock =
         withContext(Dispatchers.Default) { parsed(block, text) }
@@ -212,7 +242,10 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
         val retained = remember(id, bytes, byteLimit, lineLimit, typographyKey) { arrayOfNulls<MarkdownReadSession>(1) }
         val session = remember(id, hash, bytes, byteLimit, lineLimit, typographyKey, taskSaving) {
             retained[0]?.takeIf { it.generationHash == hash || taskSaving }
-                ?: MarkdownReadSession(store, id, hash, byteLimit, lineLimit).also { retained[0] = it }
+                ?: MarkdownReadSession(store, id, hash, byteLimit, lineLimit).also {
+                    if (jumpByte == 0L) it.primeInitialViewport()
+                    retained[0] = it
+                }
         }
         var failure by remember(session) { mutableStateOf(false) }
         var jumping by remember(session) { mutableStateOf(false) }
@@ -283,21 +316,13 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
             catch (_: Exception) { failure = true }
             finally { jumping = false }
         }
-        if (session.blocks.isEmpty() && !session.finished && !failure) {
-            // An initially visible keyed footer must not follow itself to the end as
-            // scanner batches insert real blocks before it. Start the list with content.
-            Column(Modifier.fillMaxSize().padding(contentPadding)) {
-                header?.invoke()
-                Text(stringResource(R.string.lazy_markdown_note_loading_note_content), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-                NoteBodySkeleton()
-            }
-        } else LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = contentPadding) {
             if (header != null) item(key = "note_header") { header(); Spacer(Modifier.height(28.dp)) }
             items(session.blocks.size, key = { session.blocks[it].start }, contentType = { "note_block" }) { index ->
                 val block = session.blocks[index]
                 val isBlockActive = activeMatchByte != null && (activeMatchByte in block.start until block.end || (block.start == block.end && activeMatchByte == block.start))
-                var ready by remember(session, block.start) { mutableStateOf(session.cached(block)) }
+                val cacheTick = session.cacheVersion
+                var ready by remember(session, block.start, cacheTick) { mutableStateOf(session.cached(block)) }
                 LaunchedEffect(session, block.start) {
                     if (ready == null) try { ready = session.prepare(block) }
                     catch (cancel: CancellationException) { throw cancel }
@@ -312,9 +337,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                     if (loaded == null) {
                         val wraps = ((block.end - block.start + columns - 1) / columns).toInt()
                         val lines = maxOf(block.lines, wraps).coerceIn(1, lineLimit * 2)
-                        Box(Modifier.fillMaxWidth().height((lines * lineBaseDp * fontScale).dp)) {
-                            NoteBodySkeleton(lines = minOf(2, lines))
-                        }
+                        Spacer(Modifier.fillMaxWidth().height((lines * lineBaseDp * fontScale).dp))
                     }
                     else if (loaded.document != null) MarkdownText(
                         markdown = loaded.text,
@@ -359,10 +382,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!session.finished && !failure) item(key = "note_loading") {
-                Box(Modifier.fillMaxWidth().height(maxHeight)) {
-                    Text(stringResource(R.string.lazy_markdown_note_loading_more_of_this_note), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Spacer(Modifier.fillMaxWidth().height(maxHeight))
             }
             if (failure) item(key = "note_error") { Text(stringResource(R.string.lazy_markdown_note_this_note_could_not_be_rendered_use_plain_text_or_expor)) }
             if (footer != null && session.finished) item(key = "note_footer") {

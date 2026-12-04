@@ -1,8 +1,8 @@
 package com.hanan_bhatti.cobalt.notes
 
 object NoteEditorWindows {
-    const val MAX_CHARACTERS = 512
-    const val MAX_LINES = 24
+    const val MAX_CHARACTERS = 16_000
+    const val MAX_LINES = 2_000
     const val SECTION_INPUT_CHARACTERS = 2048
     const val SECTION_INPUT_LINES = 48
     fun sectionNeedsStreaming(text: String): Boolean = text.length > SECTION_INPUT_CHARACTERS ||
