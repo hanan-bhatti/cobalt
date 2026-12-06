@@ -13,8 +13,12 @@ class BackupJournal(private val database: AppDatabase) {
     private val sql get() = database.openHelper.writableDatabase
     companion object {
         fun install(db: SupportSQLiteDatabase) {
+            db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() }
             db.execSQL("CREATE TABLE IF NOT EXISTS backup_runtime (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL)")
-            db.execSQL("INSERT OR IGNORE INTO backup_runtime VALUES(1,0)")
+            val hasRuntime = db.query("SELECT 1 FROM backup_runtime WHERE id=1").use { it.moveToFirst() }
+            if (!hasRuntime) {
+                db.execSQL("INSERT OR IGNORE INTO backup_runtime VALUES(1,0)")
+            }
             db.execSQL("CREATE TABLE IF NOT EXISTS backup_events (sequence INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, entityId TEXT NOT NULL)")
             val eventColumns = db.query("PRAGMA table_info(backup_events)").use { cursor -> buildSet { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow("name"))) } }
             if ("operation" !in eventColumns) {
