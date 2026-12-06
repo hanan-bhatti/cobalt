@@ -545,7 +545,7 @@ internal fun MediaHubFullWidthCard(
     }
 
     val isHomeHub = TransitionCoordinator.isHomeHubTransition()
-    val isDetail = TransitionCoordinator.isDetailTransition()
+    val isDetail = TransitionCoordinator.isDetailTransitionFor(item.id)
     val isVisibleOnHome = item.id in TransitionCoordinator.homeVisibleItemIds
     val enableSharedBounds = isDetail || (isHomeHub && isVisibleOnHome)
     val cardShape = FullWidthCardShape
@@ -739,7 +739,7 @@ fun MediaItemCard(
     val statusDot = remember(status) { watchStatusDotColor(status) }
 
     val isHomeHub = TransitionCoordinator.isHomeHubTransition()
-    val isDetail = TransitionCoordinator.isDetailTransition()
+    val isDetail = TransitionCoordinator.isDetailTransitionFor(item.id)
     val isVisibleOnHome = item.id in TransitionCoordinator.homeVisibleItemIds
     val enableSharedBounds = isDetail || (isHomeHub && isVisibleOnHome)
     val cardShape = PosterCardShape

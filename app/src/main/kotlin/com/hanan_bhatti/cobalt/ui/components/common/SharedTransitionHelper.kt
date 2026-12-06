@@ -49,8 +49,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import com.hanan_bhatti.cobalt.core.performance.MotionTier
 
 object TransitionCoordinator {
-    var currentNavRoute by mutableStateOf<String?>("home")
-    var previousNavRoute by mutableStateOf<String?>("home")
+    private var navigationMotion by mutableStateOf(NavigationMotion())
 
     // The set of item IDs that are fully visible in the Home viewport
     var homeVisibleItemIds by mutableStateOf<Set<String>>(emptySet())
@@ -154,17 +153,13 @@ object TransitionCoordinator {
         }
     }
 
-    fun isHomeHubTransition(): Boolean {
-        val from = previousNavRoute
-        val to = currentNavRoute
-        return (from == "home" && to == "media_hub") || (from == "media_hub" && to == "home")
+    fun updateNavigation(route: String, itemId: String?) {
+        navigationMotion = navigationMotion.moveTo(route, itemId)
     }
 
-    fun isDetailTransition(): Boolean {
-        val from = previousNavRoute
-        val to = currentNavRoute
-        return to?.startsWith("detail") == true || from?.startsWith("detail") == true
-    }
+    fun isHomeHubTransition(): Boolean = navigationMotion.isHomeHubTransition()
+
+    fun isDetailTransitionFor(itemId: String): Boolean = navigationMotion.isDetailTransitionFor(itemId)
 }
 
 /**
@@ -312,7 +307,7 @@ fun Modifier.maybeSharedHeroAnchor(
     alignment: Alignment = Alignment.Center,
     zIndexInOverlay: Float = 2.5f,
     enabled: Boolean = true
-): Modifier = maybeSharedBounds(
+): Modifier = if (!enabled || sharedTransitionScope == null || animatedVisibilityScope == null) this else maybeSharedBounds(
     sharedTransitionScope = sharedTransitionScope,
     animatedVisibilityScope = animatedVisibilityScope,
     key = key,
@@ -321,8 +316,7 @@ fun Modifier.maybeSharedHeroAnchor(
     zIndexInOverlay = zIndexInOverlay,
     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(contentScale, alignment),
     enter = fadeIn(animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing)),
-    exit = fadeOut(animationSpec = tween(durationMillis = 130, easing = LinearEasing)),
-    enabled = enabled
+    exit = fadeOut(animationSpec = tween(durationMillis = 130, easing = LinearEasing))
 )
 
 /**
@@ -336,7 +330,7 @@ fun Modifier.maybeSharedTitleAnchor(
     key: Any,
     zIndexInOverlay: Float = 2.2f,
     enabled: Boolean = true
-): Modifier = maybeSharedBounds(
+): Modifier = if (!enabled || sharedTransitionScope == null || animatedVisibilityScope == null) this else maybeSharedBounds(
     sharedTransitionScope = sharedTransitionScope,
     animatedVisibilityScope = animatedVisibilityScope,
     key = key,
@@ -345,8 +339,7 @@ fun Modifier.maybeSharedTitleAnchor(
     zIndexInOverlay = zIndexInOverlay,
     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
     enter = fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)),
-    exit = fadeOut(animationSpec = tween(durationMillis = 120, easing = LinearEasing)),
-    enabled = enabled
+    exit = fadeOut(animationSpec = tween(durationMillis = 120, easing = LinearEasing))
 )
 
 /**
@@ -357,9 +350,9 @@ fun Modifier.maybeSharedTitleAnchor(
 fun Modifier.maybeSkipToLookaheadSize(
     sharedTransitionScope: SharedTransitionScope?,
     enabled: Boolean = true
-): Modifier = composed {
+): Modifier = if (!enabled || sharedTransitionScope == null) this else composed {
     val allowShared = LocalPerformanceProfile.current.allowSharedBounds
-    if (enabled && allowShared && sharedTransitionScope != null) {
+    if (allowShared) {
         with(sharedTransitionScope) {
             this@composed.skipToLookaheadSize()
         }

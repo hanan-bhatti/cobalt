@@ -301,6 +301,7 @@ private fun SettingsOverviewRow(
         else -> com.hanan_bhatti.cobalt.ui.theme.MainSettingsAccent.ABOUT
     }.colors(isDark)
     ExpressiveSettingsNavigationItem(
+        modifier = category?.let { Modifier.testTag("settings_category_${it.name}") } ?: Modifier,
         title = stringResource(title),
         subtitle = stringResource(subtitle),
         leadingIcon = {

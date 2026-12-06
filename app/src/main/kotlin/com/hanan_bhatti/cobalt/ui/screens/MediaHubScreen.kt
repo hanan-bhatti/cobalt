@@ -18,6 +18,7 @@
 
 package com.hanan_bhatti.cobalt.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.LinearGradient as AndroidLinearGradient
@@ -321,7 +322,7 @@ fun MediaHubScreen(
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
-                    IconButton(onClick = { showFilterSheet = true }) {
+                    IconButton(onClick = { showFilterSheet = true }, modifier = Modifier.testTag("media_filters")) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_custom_filter),
@@ -549,9 +550,6 @@ fun MediaHubContent(
             }
         } else {
             val animationsEnabled = rememberSystemAnimationsEnabled()
-            val kineticGridState = rememberKineticLazyGridScrollState(gridState, animationsEnabled)
-            val kineticListState = rememberKineticListScrollState(listState, animationsEnabled)
-
             AnimatedContent(
                 targetState = isListView,
                 transitionSpec = {
@@ -568,6 +566,7 @@ fun MediaHubContent(
                     .fillMaxWidth()
             ) { targetListView ->
                 if (targetListView) {
+                    val kineticListState = rememberKineticListScrollState(listState, animationsEnabled)
                     val playbackById = remember(mediaItems, playbackPositions) {
                         if (playbackPositions.isEmpty()) {
                             emptyMap()
@@ -583,7 +582,7 @@ fun MediaHubContent(
                     }
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().testTag("media_feed"),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
@@ -619,10 +618,11 @@ fun MediaHubContent(
                         }
                     }
                 } else {
+                    val kineticGridState = rememberKineticLazyGridScrollState(gridState, animationsEnabled)
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Adaptive(minSize = 150.dp),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().testTag("media_feed"),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,

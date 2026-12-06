@@ -1,5 +1,6 @@
 package com.hanan_bhatti.cobalt.ui.components.markdown
 
+import androidx.compose.ui.platform.testTag
 import com.hanan_bhatti.cobalt.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -97,43 +98,23 @@ internal class MarkdownReadSession(private val store: NoteBodyStore, private val
             index++
         }
     }
-    /** Synchronously primes the very first viewport (~8 KB) so opening a note renders immediately on frame 0. */
-    fun primeInitialViewport() {
-        if (blocks.isNotEmpty() || finished || closed) return
-        runCatching {
-            val source = cursor ?: MarkdownBlocks.Cursor(store.open(id, generationHash), byteLimit, lineLimit).also { cursor = it }
-            var eof = false
-            val batch = buildList<MarkdownBlocks.Block> {
-                var visited = 0
-                while (visited++ < 32) {
-                    val next = pending?.also { pending = null } ?: source.next()
-                    if (next == null) { eof = true; break }
-                    if (isNotEmpty() && next.end - first().start > 8_192) { pending = next; break }
-                    if (next.visible) add(next)
-                }
-            }
-            if (batch.isNotEmpty()) {
-                val input = reader ?: store.openRangeReader(id, generationHash).also { reader = it }
-                val start = batch.first().start
-                val bytes = input.read(start, (batch.last().end - start).toInt())
-                for (block in batch) {
-                    parsed(block, String(bytes, (block.start - start).toInt(), (block.end - block.start).toInt(), Charsets.UTF_8))
-                }
-                cacheVersion++
-            }
-            blocks.addAll(batch)
-            finished = eof
-        }
-    }
-    suspend fun append(prepare: Boolean = true) = scanMutex.withLock {
+    suspend fun append(prepare: Boolean = true, initialViewport: Boolean = false) = scanMutex.withLock {
         if (finished || closed) return@withLock
         // Publish every consumed range. Cancellation is observed between bounded scanner batches.
         withContext(NonCancellable) {
             var eof = false
             val batch = withContext(Dispatchers.IO) {
                 val source = cursor ?: MarkdownBlocks.Cursor(store.open(id, generationHash), byteLimit, lineLimit).also { cursor = it }
-                val blockLimit = if (prepare) 128 else 512
-                val spanLimit = if (prepare) NoteSizePolicy.IO_CHUNK_BYTES else 256 * 1024
+                val blockLimit = when {
+                    initialViewport -> 32
+                    prepare -> 128
+                    else -> 512
+                }
+                val spanLimit = when {
+                    initialViewport -> 8_192
+                    prepare -> NoteSizePolicy.IO_CHUNK_BYTES
+                    else -> 256 * 1024
+                }
                 buildList<MarkdownBlocks.Block> {
                     var visited = 0
                     while (visited++ < blockLimit) {
@@ -242,10 +223,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
         val retained = remember(id, bytes, byteLimit, lineLimit, typographyKey) { arrayOfNulls<MarkdownReadSession>(1) }
         val session = remember(id, hash, bytes, byteLimit, lineLimit, typographyKey, taskSaving) {
             retained[0]?.takeIf { it.generationHash == hash || taskSaving }
-                ?: MarkdownReadSession(store, id, hash, byteLimit, lineLimit).also {
-                    if (jumpByte == 0L) it.primeInitialViewport()
-                    retained[0] = it
-                }
+                ?: MarkdownReadSession(store, id, hash, byteLimit, lineLimit).also { retained[0] = it }
         }
         var failure by remember(session) { mutableStateOf(false) }
         var jumping by remember(session) { mutableStateOf(false) }
@@ -271,7 +249,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
         SideEffect { onScrollAdapter?.invoke(scrollAdapter) }
         LaunchedEffect(session) {
             try {
-                session.append()
+                session.append(initialViewport = jumpByte == 0L)
                 while (!session.finished) { ensureActive(); session.append(prepare = false); yield() }
                 awaitCancellation()
             }
@@ -316,7 +294,7 @@ fun LazyMarkdownNote(id: String, hash: String, bytes: Long, jumpByte: Long, modi
             catch (_: Exception) { failure = true }
             finally { jumping = false }
         }
-        LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize().testTag("markdown_scroll"), state = state, contentPadding = contentPadding) {
             if (header != null) item(key = "note_header") { header(); Spacer(Modifier.height(28.dp)) }
             items(session.blocks.size, key = { session.blocks[it].start }, contentType = { "note_block" }) { index ->
                 val block = session.blocks[index]

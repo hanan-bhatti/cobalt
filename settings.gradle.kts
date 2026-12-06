@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "Cobalt"
 
 include(":app")
+include(":macrobenchmark", ":baselineprofile")

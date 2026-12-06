@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.exp
@@ -138,6 +140,7 @@ private fun KineticScrollState.reset() {
     scrollDirection = 1
     isScrolling = 0f
     clockNanos = 0L
+    latestFrameNanos = 0L
 }
 
 private suspend fun runKineticScrollIntegrator(
@@ -193,10 +196,17 @@ private suspend fun runKineticScrollIntegrator(
         state.tiltDeg = if (abs(tiltPos) < 0.01f && !scrollingNow) 0f else tiltPos
         state.isScrolling = if (scrollingNow) 1f else 0f
 
-        // Advance shared animation clock while scrolling or within 360ms entry-settle window
-        // so cards finish scaling cleanly with zero per-card coroutines and zero idle invalidations.
-        if (lastActivityNanos != 0L && (frameNanos - lastActivityNanos) < 360_000_000L) {
+        if (lastActivityNanos != 0L) {
             state.clockNanos = frameNanos
+        }
+        if (lastActivityNanos == 0L || frameNanos - lastActivityNanos >= 360_000_000L) {
+            snapshotFlow {
+                activeProvider() || trackScroll(prevKey, prevOffset).let { (key, offset) ->
+                    key != prevKey || offset != prevOffset
+                }
+            }.first { it }
+            prevNanos = 0L
+            lastActivityNanos = 0L
         }
     }
 }
@@ -288,17 +298,19 @@ private class KineticScrollCardNode(
                     } else {
                         0f
                     }
-                    val u = (elapsedSec / 0.24f).coerceIn(0f, 1f)
-                    if (u < 0.999f) {
-                        val inv = 1f - u
+                    val progress = (elapsedSec / 0.24f).coerceIn(0f, 1f)
+                    if (progress < 0.999f) {
+                        val inv = 1f - progress
                         val eased = 1f - inv * inv * inv
                         val remaining = 1f - eased
                         // Keep text high-contrast (>= 0.96 alpha) to prevent eye fatigue during rapid flings.
                         alpha = 0.96f + 0.04f * eased
-                        val s = 0.94f + 0.06f * eased
-                        scaleX = s
-                        scaleY = s
+                        val scale = 0.94f + 0.06f * eased
+                        scaleX = scale
+                        scaleY = scale
                         translationY = direction * remaining * entrySlidePx
+                    } else {
+                        startNanos = 0L
                     }
                 }
                 val tilt = kineticState.tiltDeg

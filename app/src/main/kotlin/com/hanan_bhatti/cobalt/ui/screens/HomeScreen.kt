@@ -33,9 +33,11 @@ import com.hanan_bhatti.cobalt.ui.components.common.rememberKineticGridScrollSta
 import com.hanan_bhatti.cobalt.ui.components.common.rememberKineticListScrollState
 import com.hanan_bhatti.cobalt.ui.components.common.rememberLazyListScrollAdapter
 import com.hanan_bhatti.cobalt.ui.components.common.rememberLazyStaggeredGridScrollAdapter
-import com.hanan_bhatti.cobalt.ui.components.common.cobaltHazeSource
 import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
+import dev.chrisbanes.haze.ExperimentalHazeApi
+import dev.chrisbanes.haze.HazeInputSharing
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.*
@@ -50,14 +52,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -98,6 +96,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,10 +123,6 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 import com.hanan_bhatti.cobalt.ui.components.archive.ArchiveItemCard
 import com.hanan_bhatti.cobalt.ui.components.archive.ArchiveItemRow
 import com.hanan_bhatti.cobalt.ui.components.archive.FolderBottomSheet
@@ -135,10 +130,13 @@ import com.hanan_bhatti.cobalt.ui.components.archive.HomeEmptyState
 import com.hanan_bhatti.cobalt.ui.components.archive.HomePullSearchBar
 import com.hanan_bhatti.cobalt.ui.components.archive.HomeRecentCapturesHeader
 import com.hanan_bhatti.cobalt.ui.components.archive.LocalArchiveCardStyle
+import com.hanan_bhatti.cobalt.ui.components.archive.LocalEditorialTimeFormat
+import com.hanan_bhatti.cobalt.ui.components.archive.LocalEditorialPreviewMeasurer
 import com.hanan_bhatti.cobalt.ui.components.archive.MoveToFolderDialog
 import com.hanan_bhatti.cobalt.ui.components.archive.RecentCaptureMicroCard
 import com.hanan_bhatti.cobalt.ui.components.archive.SwipeToDismissWrapper
 import com.hanan_bhatti.cobalt.ui.components.archive.resolveHomeEmptyState
+import com.hanan_bhatti.cobalt.ui.components.archive.rememberEditorialTimeFormat
 import com.hanan_bhatti.cobalt.ui.components.common.AppVersionBadge
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveEmptyStateBadge
@@ -146,6 +144,10 @@ import com.hanan_bhatti.cobalt.ui.components.common.ReleaseNotesBottomSheet
 import com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.settings.rememberSystemAnimationsEnabled
+
+@OptIn(ExperimentalHazeApi::class)
+private fun Modifier.homeFeedHazeSource(state: HazeState, enabled: Boolean): Modifier =
+    if (enabled) hazeSource(state, inputSharing = HazeInputSharing.Auto) else this
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -953,21 +955,20 @@ fun HomeScreen(
                     }
                 }
                 HomeEmptyState.CONTENT -> {
-                    CompositionLocalProvider(LocalArchiveCardStyle provides archiveCardStyle) {
+                    CompositionLocalProvider(
+                        LocalArchiveCardStyle provides archiveCardStyle,
+                        LocalEditorialTimeFormat provides rememberEditorialTimeFormat(),
+                        LocalEditorialPreviewMeasurer provides if (isListView) null else rememberTextMeasurer(cacheSize = 384)
+                    ) {
                         val isEditorialStyle = archiveCardStyle != SettingsRepository.CARD_STYLE_CLASSIC
                         val showEditorialDayHeaders = isEditorialStyle &&
                             searchQuery.isBlank() &&
                             (homeSortOrder == "Newest" || homeSortOrder == "Oldest" || homeSortOrder.isBlank())
                         // Lazy content can be measured after the flow emits a newer list.
                         val feedItems = items
-                        val dayKeys = remember(feedItems, showEditorialDayHeaders) {
-                            if (!showEditorialDayHeaders) emptyList() else feedItems.map { editorialDayKey(it.timestamp) }
+                        val dayHeaders = remember(feedItems, showEditorialDayHeaders) {
+                            if (showEditorialDayHeaders) buildHomeDayHeaders(feedItems) else emptyMap()
                         }
-                        val dayLabels = remember(feedItems, showEditorialDayHeaders) {
-                            if (!showEditorialDayHeaders) emptyList() else feedItems.map { formatEditorialDayHeader(it.timestamp) }
-                        }
-                        val kineticListState = rememberKineticListScrollState(listState, searchAnimationsEnabled)
-                        val kineticGridState = rememberKineticGridScrollState(gridState, searchAnimationsEnabled)
                         AnimatedContent(
                             targetState = isListView,
                             transitionSpec = {
@@ -980,11 +981,12 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f).fillMaxWidth()
                         ) { targetIsList ->
                             if (targetIsList) {
+                                val kineticListState = rememberKineticListScrollState(listState, searchAnimationsEnabled)
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .fillMaxSize().testTag("home_feed")
+                                        .homeFeedHazeSource(state = pillHazeState, enabled = useBlur)
                                         .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
@@ -1003,15 +1005,8 @@ fun HomeScreen(
                                         key = { _, item -> item.id },
                                         contentType = { _, item -> "${item.type.name}_${!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()}_${item.isUnavailable}" }
                                     ) { index, item ->
-                                        val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
-                                        val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
-                                        val nextDayKey = if (showEditorialDayHeaders && index < feedItems.lastIndex) dayKeys[index + 1] else null
-                                        val isNewDaySection = showEditorialDayHeaders && currDayKey != prevDayKey
-                                        val isLastInDaySection = if (showEditorialDayHeaders) {
-                                            currDayKey != nextDayKey
-                                        } else {
-                                            index == feedItems.lastIndex
-                                        }
+                                        val dayHeader = dayHeaders[index]
+                                        val isLastInDaySection = index == feedItems.lastIndex || index + 1 in dayHeaders
 
                                         Column(
                                             modifier = Modifier
@@ -1023,9 +1018,9 @@ fun HomeScreen(
                                                 )
                                                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
                                         ) {
-                                            if (isNewDaySection) {
+                                            if (dayHeader != null) {
                                                 EditorialDaySectionHeader(
-                                                    label = dayLabels[index],
+                                                    label = dayHeader.label,
                                                     isFirstSection = index == 0
                                                 )
                                             }
@@ -1088,12 +1083,16 @@ fun HomeScreen(
                                     }
                                 }
                             } else {
+                                val kineticGridState = rememberKineticGridScrollState(gridState, searchAnimationsEnabled)
+                                val gridEntries = remember(feedItems, dayHeaders) {
+                                    buildHomeGridEntries(feedItems, dayHeaders)
+                                }
                                 LazyVerticalStaggeredGrid(
                                     columns = StaggeredGridCells.Fixed(2),
                                     state = gridState,
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .cobaltHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .fillMaxSize().testTag("home_feed")
+                                        .homeFeedHazeSource(state = pillHazeState, enabled = useBlur)
                                         .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
@@ -1104,44 +1103,48 @@ fun HomeScreen(
                                     verticalItemSpacing = if (isEditorialStyle) 0.dp else 10.dp
                                 ) {
                                     if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
-                                        item(key = "recent_captures_header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                                        item(key = "recent_captures_header", span = StaggeredGridItemSpan.FullLine) {
                                             HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
                                         }
                                     }
                                     if (isEditorialStyle && !showEditorialDayHeaders && feedItems.isNotEmpty()) {
-                                        item(key = "editorial_grid_top_rule", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                                        item(key = "editorial_grid_top_rule", span = StaggeredGridItemSpan.FullLine) {
                                             HorizontalDivider(
                                                 thickness = 1.dp,
                                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
                                             )
                                         }
                                     }
-                                    feedItems.forEachIndexed { index, item ->
-                                        val prevDayKey = if (showEditorialDayHeaders && index > 0) dayKeys[index - 1] else null
-                                        val currDayKey = if (showEditorialDayHeaders) dayKeys[index] else null
-                                        val isNewDaySection = showEditorialDayHeaders && currDayKey != prevDayKey
-
-                                        if (isNewDaySection) {
-                                            item(
-                                                key = "grid_day_${currDayKey}_$index",
-                                                span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine
-                                            ) {
-                                                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
-                                                    EditorialDaySectionHeader(
-                                                        label = dayLabels[index],
-                                                        isFirstSection = index == 0
-                                                    )
-                                                    HorizontalDivider(
-                                                        thickness = 1.dp,
-                                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
-                                                    )
-                                                }
+                                    items(
+                                        items = gridEntries,
+                                        key = { it.key },
+                                        contentType = { entry ->
+                                            when (entry) {
+                                                is HomeGridEntry.Header -> "editorial_day_header"
+                                                is HomeGridEntry.Card -> entry.contentType
+                                            }
+                                        },
+                                        span = { entry ->
+                                            when (entry) {
+                                                is HomeGridEntry.Header -> StaggeredGridItemSpan.FullLine
+                                                is HomeGridEntry.Card -> StaggeredGridItemSpan.SingleLane
                                             }
                                         }
-                                        item(
-                                            key = item.id,
-                                            contentType = "${item.type.name}_${!item.thumbnailPath.isNullOrBlank()}_${item.isUnavailable}"
-                                        ) {
+                                    ) { entry ->
+                                        if (entry is HomeGridEntry.Header) {
+                                            Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                                                EditorialDaySectionHeader(
+                                                    label = entry.header.label,
+                                                    isFirstSection = entry.isFirst
+                                                )
+                                                HorizontalDivider(
+                                                    thickness = 1.dp,
+                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+                                                )
+                                            }
+                                        }
+                                        if (entry is HomeGridEntry.Card) {
+                                            val item = entry.item
                                             ArchiveItemCard(
                                                 item = item,
                                                 onClick = {
@@ -1179,7 +1182,7 @@ fun HomeScreen(
                                                     .kineticScrollCard(
                                                         key = item.id,
                                                         kineticState = kineticGridState,
-                                                        lane = index % 2,
+                                                        lane = entry.itemIndex % 2,
                                                         animationsEnabled = searchAnimationsEnabled
                                                     )
                                                     .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -1210,6 +1213,7 @@ fun HomeScreen(
             blurOpacity = blurOpacity,
             topPadding = 72.dp,
             bottomPadding = 96.dp,
+            traceHomeScrub = true,
             scrollIndicatorLabel = { fraction ->
                 com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter.labelForHome(
                     items = items,
@@ -1371,32 +1375,6 @@ fun HomeScreen(
 }
         // The FAB overlay has been moved to MainActivity via GlobalExpandingFab
 
-
-private fun editorialDayKey(timestamp: Long): Int {
-    val cal = Calendar.getInstance().apply { timeInMillis = timestamp }
-    return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
-}
-
-private fun formatEditorialDayHeader(timestamp: Long): String {
-    val now = Calendar.getInstance()
-    val target = Calendar.getInstance().apply { timeInMillis = timestamp }
-    val todayStart = (now.clone() as Calendar).apply {
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-    val targetStart = (target.clone() as Calendar).apply {
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-    val diffDays = ((todayStart - targetStart) / (24L * 60L * 60L * 1000L)).toInt()
-    return when {
-        diffDays == 0 -> "TODAY"
-        diffDays == 1 -> "YESTERDAY"
-        diffDays in 2..6 -> "$diffDays DAYS AGO"
-        now.get(Calendar.YEAR) == target.get(Calendar.YEAR) ->
-            SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp)).uppercase(Locale.getDefault())
-        else ->
-            SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(timestamp)).uppercase(Locale.getDefault())
-    }
-}
 
 @Composable
 private fun EditorialDaySectionHeader(

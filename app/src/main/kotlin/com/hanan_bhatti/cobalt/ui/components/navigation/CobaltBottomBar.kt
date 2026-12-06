@@ -18,6 +18,7 @@
 
 package com.hanan_bhatti.cobalt.ui.components.navigation
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -165,6 +166,7 @@ private fun CobaltMaterialNavigationBar(
                 val isSelected = currentRoute == item.route
                 val currentIconRes = if (isSelected && item.selectedIconResId != null) item.selectedIconResId else item.iconResId
                 NavigationBarItem(
+                    modifier = Modifier.testTag("nav_${item.route}"),
                     selected = isSelected,
                     onClick = {
                         if (!isSelected) {
@@ -319,6 +321,7 @@ internal fun CobaltFloatingNavigationBar(
                                 scaleY = neighborScale
                             }
                         }
+                        .testTag("nav_${item.route}")
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = interactionSource,

@@ -395,7 +395,7 @@ fun FolderBrowseItemRow(
         )
     }
 
-    val isDetailTransition = TransitionCoordinator.isDetailTransition()
+    val isDetailTransition = TransitionCoordinator.isDetailTransitionFor(item.id)
 
     Box(modifier = modifier) {
         Surface(

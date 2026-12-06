@@ -18,6 +18,9 @@
 
 package com.hanan_bhatti.cobalt.ui.components.media
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.BorderStroke
@@ -112,6 +115,7 @@ fun MediaHubFilterBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .semantics { testTagsAsResourceId = true }
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 36.dp),
@@ -302,6 +306,7 @@ fun MediaHubFilterBottomSheet(
                                 ),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
+                                    .testTag("media_type_$type")
                                     .clickable { viewModel.setMediaHubFilterType(type) }
                             ) {
                                 Text(

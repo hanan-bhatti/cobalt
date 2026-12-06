@@ -7,6 +7,7 @@ plugins {
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
+  alias(libs.plugins.androidx.baselineprofile)
 }
 
 // Local credentials stay in the ignored root .env; CI environment variables take priority.
@@ -80,6 +81,42 @@ android {
       manifestPlaceholders["appName"] = "Cobalt Debug"
       signingConfig = signingConfigs.findByName("debugConfig")
     }
+    create("performance") {
+      initWith(getByName("release"))
+      matchingFallbacks += listOf("release")
+      applicationIdSuffix = ".debug"
+      manifestPlaceholders["appName"] = "Cobalt Debug"
+      signingConfig = signingConfigs.getByName("debugConfig")
+      val shrink = providers.gradleProperty("cobalt.performanceShrink")
+        .map { it.toBooleanStrict() }.getOrElse(true)
+      isMinifyEnabled = shrink
+      isShrinkResources = shrink
+    }
+    create("benchmark") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".bench"
+      versionNameSuffix = "-bench"
+      manifestPlaceholders["appName"] = "Cobalt Benchmark"
+      signingConfig = signingConfigs.getByName("debug")
+      isDebuggable = false
+      matchingFallbacks += listOf("release")
+    }
+    // ART collection needs original class names. Only the profile producer uses this APK.
+    create("nonMinifiedBenchmark") {
+      initWith(getByName("benchmark"))
+      isMinifyEnabled = false
+      isShrinkResources = false
+      matchingFallbacks += listOf("benchmark")
+    }
+  }
+  sourceSets.named("benchmark") {
+    assets.directories.add("src/androidTest/assets/web")
+  }
+  sourceSets.named("nonMinifiedBenchmark") {
+    manifest.srcFile("src/benchmark/AndroidManifest.xml")
+    kotlin.directories.add("src/benchmark/kotlin")
+    res.directories.add("src/benchmark/res")
+    assets.directories.add("src/androidTest/assets/web")
   }
   compileOptions {
     isCoreLibraryDesugaringEnabled = true
@@ -106,6 +143,33 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+androidComponents {
+  beforeVariants(selector().all()) { variant ->
+    if (variant.buildType in setOf(
+        "benchmarkRelease", "benchmarkPerformance", "nonMinifiedRelease", "nonMinifiedPerformance"
+      )) {
+      variant.enable = false
+    }
+  }
+}
+
+configurations.named("nonMinifiedBenchmarkImplementation") {
+  extendsFrom(configurations.getByName("benchmarkImplementation"))
+}
+
+baselineProfile {
+  automaticGenerationDuringBuild = false
+  saveInSrc = true
+  warnings { disabledVariants = false }
+}
+
+if (providers.gradleProperty("cobalt.composeReports").orNull == "true") {
+  composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_reports")
+    metricsDestination = layout.buildDirectory.dir("compose_reports")
+  }
+}
+
 tasks.withType<Test>().configureEach {
   maxParallelForks = 1
   maxHeapSize = "512m"
@@ -119,6 +183,8 @@ tasks.withType<KotlinCompile>().configureEach {
 
 
 dependencies {
+  "benchmarkImplementation"(libs.androidx.metrics.performance)
+  "benchmarkImplementation"(libs.androidx.profileinstaller)
   implementation("org.bouncycastle:bcprov-jdk15to18:1.81")
   implementation("androidx.documentfile:documentfile:1.1.0")
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

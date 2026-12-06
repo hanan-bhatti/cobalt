@@ -412,7 +412,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         settingsRepository.homeSortOrder
     ) { items, folder, sortOrder ->
         CobaltRepository.filterAndSortHomeItems(items, folder, sortOrder)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, initialHomeItems)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, initialHomeItems)
 
     data class SearchCandidateSet(
         val items: List<SavedItem> = emptyList(),

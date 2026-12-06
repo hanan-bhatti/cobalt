@@ -18,8 +18,11 @@
 
 package com.hanan_bhatti.cobalt
 
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
@@ -128,6 +131,7 @@ import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltHazeState
 import com.hanan_bhatti.cobalt.ui.components.common.LocalLanguageSwitchHandler
 import com.hanan_bhatti.cobalt.ui.components.common.SurveyBottomSheet
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
+import com.hanan_bhatti.cobalt.ui.components.common.DETAIL_MOTION_ROUTE
 import com.hanan_bhatti.cobalt.ui.components.common.UpdateAvailableBottomSheet
 import com.hanan_bhatti.cobalt.ui.components.media.MediaSearchBottomSheet
 import com.hanan_bhatti.cobalt.ui.components.navigation.CobaltExpandingFab
@@ -175,6 +179,9 @@ import com.hanan_bhatti.cobalt.ui.screens.settings.WidgetGalleryScreen
 import com.hanan_bhatti.cobalt.util.PermissionUtils
 
 class MainActivity : ComponentActivity() {
+    internal var onScreenChanged: ((String) -> Unit)? = null
+    internal var experimentalPerformanceSettings: (@androidx.compose.runtime.Composable () -> Unit)? = null
+
     private val viewModel: CobaltViewModel by viewModels()
     private val pendingNavDestination = androidx.compose.runtime.mutableStateOf<String?>(null)
     private val systemLocaleRevision = androidx.compose.runtime.mutableIntStateOf(0)
@@ -190,6 +197,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        requestHighRefreshRate()
         viewModel.settingsRepository.syncAppLanguageFromSystem()
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             if (com.hanan_bhatti.cobalt.notes.StartupCrashGuard.shouldPause(this@MainActivity) || com.hanan_bhatti.cobalt.notes.NoteMigrationManager.shouldPauseBackground(this@MainActivity)) return@launch
@@ -200,6 +208,24 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putLong("trakt_foreground_check", now).apply()
                 runCatching { com.hanan_bhatti.cobalt.util.TraktSyncWorker.enqueueOneTimeSync(this@MainActivity, keepExisting = true) }
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestHighRefreshRate() {
+        val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display ?: return
+        } else {
+            windowManager.defaultDisplay
+        }
+        val currentMode = currentDisplay.mode
+        val preferredRate = currentDisplay.supportedModes.asSequence()
+            .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+            .maxOfOrNull { it.refreshRate } ?: return
+        val attributes = window.attributes
+        if (preferredRate > 60f && attributes.preferredRefreshRate != preferredRate) {
+            attributes.preferredRefreshRate = preferredRate
+            window.attributes = attributes
         }
     }
 
@@ -389,7 +415,9 @@ class MainActivity : ComponentActivity() {
                     com.hanan_bhatti.cobalt.ui.components.notes.TextDocumentImportSheetHost(viewModel)
                     com.hanan_bhatti.cobalt.ui.components.settings.BookmarkTransferHost(viewModel)
                     val activeCaptureItem by viewModel.activeCaptureItem.collectAsState()
-                    val activeDetailItem by viewModel.activeDetailItem.collectAsState()
+                    val activeDetailItemId by remember(viewModel) {
+                        viewModel.activeDetailItem.map { it?.id }
+                    }.collectAsState(initial = viewModel.activeDetailItem.value?.id)
                     val availableUpdate by viewModel.availableUpdate.collectAsState()
                     var pendingCrashReport by remember { mutableStateOf(com.hanan_bhatti.cobalt.util.LocalCrashReporter.getPendingCrashReport(context)) }
 
@@ -449,16 +477,20 @@ class MainActivity : ComponentActivity() {
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
+                if (BuildConfig.APPLICATION_ID == "com.hanan_bhatti.cobalt.bench") {
+                    androidx.compose.runtime.SideEffect {
+                        onScreenChanged?.invoke(if (activeCaptureItem != null) "editor" else currentRoute ?: "startup")
+                    }
+                }
 
                 androidx.compose.runtime.DisposableEffect(navController) {
-                    val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
+                    val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, arguments ->
                         val route = destination.route ?: return@OnDestinationChangedListener
                         viewModel.dismissUndoForNavigation()
                         if (!route.startsWith("detail") && viewModel.activeDetailItem.value != null) {
                             viewModel.closeDetailItem()
                         }
-                        com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator.previousNavRoute = com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator.currentNavRoute
-                        com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator.currentNavRoute = route
+                        TransitionCoordinator.updateNavigation(route, arguments?.getString("itemId"))
                     }
                     navController.addOnDestinationChangedListener(listener)
                     onDispose {
@@ -471,11 +503,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(activeDetailItem) {
-                    val item = activeDetailItem
-                    if (item != null) {
+                LaunchedEffect(activeDetailItemId) {
+                    val itemId = activeDetailItemId
+                    if (itemId != null) {
                         if (navController.currentDestination?.route?.startsWith("detail") != true) {
-                            navController.navigate("detail/${item.id}")
+                            navController.navigate("detail/$itemId")
                         }
                     }
                 }
@@ -487,7 +519,7 @@ class MainActivity : ComponentActivity() {
                 val isSelectionMode by viewModel.isSelectionMode.collectAsState()
                 val configuration = androidx.compose.ui.platform.LocalConfiguration.current
                 val compactFabMenu = configuration.screenHeightDp < 340 || configuration.screenWidthDp < 300
-                var isFabExpanded by remember(currentRoute, isSelectionMode, activeCaptureItem?.id, activeDetailItem?.id, compactFabMenu) {
+                var isFabExpanded by remember(currentRoute, isSelectionMode, activeCaptureItem?.id, activeDetailItemId, compactFabMenu) {
                     mutableStateOf(false)
                 }
                 val blurForRadialFab = isFabExpanded && !compactFabMenu && blurSettings.dialogBackdropBlurEnabled
@@ -507,7 +539,9 @@ class MainActivity : ComponentActivity() {
 
                 Scaffold(
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = if (BuildConfig.APPLICATION_ID == "com.hanan_bhatti.cobalt.bench") {
+                        Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
+                    } else Modifier.fillMaxSize()
                 ) { innerPadding ->
                     Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                         @OptIn(ExperimentalSharedTransitionApi::class)
@@ -827,7 +861,8 @@ class MainActivity : ComponentActivity() {
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
                                             com.hanan_bhatti.cobalt.ui.screens.settings.PerformanceSettingsScreen(
                                                 viewModel = viewModel,
-                                                onNavigateBack = { navController.popBackStack() }
+                                                onNavigateBack = { navController.popBackStack() },
+                                                experimentalSettings = experimentalPerformanceSettings
                                             )
                                         }
                                     }
@@ -1125,7 +1160,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     composable(
-                                        route = "detail/{itemId}",
+                                        route = DETAIL_MOTION_ROUTE,
                                         arguments = listOf(navArgument("itemId") { type = NavType.StringType })
                                     ) { backStackEntry ->
                                         val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
@@ -1270,7 +1305,7 @@ class MainActivity : ComponentActivity() {
                         val routesWithBottomBar = listOf("home", "search", "folders", "profile", "media_hub")
                         val showBottomBarOverlay = currentRoute in routesWithBottomBar &&
                             activeCaptureItem == null &&
-                            activeDetailItem == null &&
+                            activeDetailItemId == null &&
                             !isDetailVisibleInBackStack
                         AnimatedVisibility(
                             visible = showBottomBarOverlay,
@@ -1341,7 +1376,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItem == null) {
+                        if (currentRoute in routesWithBottomBar && activeCaptureItem == null && activeDetailItemId == null) {
                             com.hanan_bhatti.cobalt.ui.components.media.MediaSearchBottomSheet(viewModel = viewModel)
                         }
 
@@ -1399,6 +1434,14 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
+
+        val screenshotBatch = intent.getStringArrayListExtra("capture_screenshot_batch")
+        if (!screenshotBatch.isNullOrEmpty()) {
+            intent.removeExtra("capture_screenshot_batch")
+            val uris = screenshotBatch.map { Uri.fromFile(java.io.File(it)) }
+            viewModel.handleSharedMultipleImages(uris)
+            return
+        }
 
         intent.getStringExtra(com.hanan_bhatti.cobalt.media.recommendation.ScreeningNotifications.EXTRA_TOKEN)?.let { token ->
             pendingNavDestination.value = "screening_feedback/${Uri.encode(token)}"

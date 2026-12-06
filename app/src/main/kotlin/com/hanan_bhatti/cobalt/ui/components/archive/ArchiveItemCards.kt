@@ -20,6 +20,7 @@ package com.hanan_bhatti.cobalt.ui.components.archive
 
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
+import android.util.LruCache
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.hanan_bhatti.cobalt.util.CobaltCustomTabsLauncher
 import com.hanan_bhatti.cobalt.util.ItemTitleResolver
@@ -55,6 +56,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -78,6 +80,7 @@ import com.hanan_bhatti.cobalt.media.mediaTypeLabel
 import com.hanan_bhatti.cobalt.ui.components.common.labelResource
 import com.hanan_bhatti.cobalt.R
 import java.text.SimpleDateFormat
+import java.lang.ref.WeakReference
 import java.util.Date
 import java.util.Locale
 import com.hanan_bhatti.cobalt.ui.theme.ArchiveLinkColor
@@ -102,6 +105,14 @@ import com.hanan_bhatti.cobalt.ui.components.markdown.parseMarkdown
 import com.hanan_bhatti.cobalt.ui.components.media.UnavailableMediaPlaceholder
 
 val LocalArchiveCardStyle = compositionLocalOf { SettingsRepository.CARD_STYLE_EDITORIAL }
+internal val LocalEditorialTimeFormat = compositionLocalOf<String?> { null }
+
+@Composable
+internal fun rememberEditorialTimeFormat(): String {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) { editorialTimeFormat(context) }
+}
 
 private fun Any?.isNotNullOrBlank(): Boolean {
     return this != null && this.toString().isNotBlank()
@@ -232,6 +243,27 @@ fun ArchiveItemCard(
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+private enum class ArchiveCardMotion { None, Detail, HomeHub }
+
+@Composable
+private fun archiveCardMotion(itemId: String): ArchiveCardMotion = remember(itemId) {
+    derivedStateOf(structuralEqualityPolicy()) {
+        when {
+            TransitionCoordinator.isDetailTransitionFor(itemId) -> ArchiveCardMotion.Detail
+            TransitionCoordinator.isHomeHubTransition() && itemId in TransitionCoordinator.homeVisibleItemIds ->
+                ArchiveCardMotion.HomeHub
+            else -> ArchiveCardMotion.None
+        }
+    }
+}.value
+
+private fun Modifier.archiveSelectionScale(scale: State<Float>?): Modifier =
+    if (scale == null) this else graphicsLayer {
+        val value = scale.value
+        scaleX = value
+        scaleY = value
+    }
+
 @Composable
 fun ClassicArchiveItemCard(
     item: SavedItem,
@@ -256,9 +288,9 @@ fun ClassicArchiveItemCard(
             targetValue = if (isSelected) 1.04f else 1.0f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
             label = "card_scale"
-        ).value
+        )
     } else {
-        1.0f
+        null
     }
 
     // Dynamic coloring based on type
@@ -275,16 +307,11 @@ fun ClassicArchiveItemCard(
     Box(
         modifier = modifier
             .padding(4.dp)
-            .graphicsLayer {
-                if (scale != 1.0f) {
-                    scaleX = scale
-                    scaleY = scale
-                }
-            }
+            .archiveSelectionScale(scale)
     ) {
-        val isDetailTransition = TransitionCoordinator.isDetailTransition()
-        val enableSharedBounds = isDetailTransition ||
-            (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
+        val motion = archiveCardMotion(item.id)
+        val isDetailTransition = motion == ArchiveCardMotion.Detail
+        val enableSharedBounds = motion != ArchiveCardMotion.None
 
         Card(
             shape = RoundedCornerShape(18.dp),
@@ -322,7 +349,7 @@ fun ClassicArchiveItemCard(
                 )
                 .testTag("item_card_${item.id}")
         ) {
-            Column(modifier = Modifier.maybeSkipToLookaheadSize(sharedTransitionScope).padding(10.dp)) {
+            Column(modifier = Modifier.maybeSkipToLookaheadSize(sharedTransitionScope, enabled = enableSharedBounds).padding(10.dp)) {
                 // Header: Icon + Type + Date
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -796,9 +823,9 @@ fun ClassicArchiveItemRow(
             targetValue = if (isSelected) 1.02f else 1.0f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
             label = "row_scale"
-        ).value
+        )
     } else {
-        1.0f
+        null
     }
 
     val typeColor = when (item.type) {
@@ -813,16 +840,11 @@ fun ClassicArchiveItemRow(
     Box(
         modifier = modifier
             .padding(horizontal = 4.dp, vertical = 2.dp)
-            .graphicsLayer {
-                if (scale != 1.0f) {
-                    scaleX = scale
-                    scaleY = scale
-                }
-            }
+            .archiveSelectionScale(scale)
     ) {
-        val isDetailTransition = TransitionCoordinator.isDetailTransition()
-        val enableSharedBounds = isDetailTransition ||
-            (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
+        val motion = archiveCardMotion(item.id)
+        val isDetailTransition = motion == ArchiveCardMotion.Detail
+        val enableSharedBounds = motion != ArchiveCardMotion.None
 
         val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
         Card(
@@ -861,7 +883,7 @@ fun ClassicArchiveItemRow(
                 )
                 .testTag("item_row_${item.id}")
         ) {
-            Row(modifier = Modifier.maybeSkipToLookaheadSize(sharedTransitionScope).padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.maybeSkipToLookaheadSize(sharedTransitionScope, enabled = enableSharedBounds).padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Left thumbnail
                 val displayImage = item.getBestImagePath()
                 val hasImage = displayImage.isNotNullOrBlank() && item.type != SavedItemType.AUDIO
@@ -1107,15 +1129,17 @@ private fun formatRelativeDate(context: android.content.Context, timestamp: Long
 private fun formatEditorialTimePill(
     context: android.content.Context,
     timestamp: Long,
-    timeOnly: Boolean
+    timeOnly: Boolean,
+    timeFormat: String? = null
 ): String {
-    val locale = Locale.getDefault()
     if (timeOnly) {
-        val pattern = if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-        return formatCachedDate(pattern, timestamp, locale)
+        return formatCachedDate(timeFormat ?: editorialTimeFormat(context), timestamp)
     }
     return formatRelativeDate(context, timestamp)
 }
+
+private fun editorialTimeFormat(context: android.content.Context): String =
+    if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
 
 private fun extractDomain(url: String): String {
     return runCatching {
@@ -1154,34 +1178,59 @@ private fun resolveCardDescription(item: SavedItem): String {
     return ItemTitleResolver.getDisplaySafeDescription(readable, item.type)
 }
 
+private val editorialHeading = Regex("^#{1,6}\\s+")
+private val editorialRule = Regex("^([*\\-_])\\1{2,}$")
+private val editorialBoldAsterisks = Regex("\\*\\*(.*?)\\*\\*")
+private val editorialBoldUnderscores = Regex("__(.*?)__")
+private class EditorialExcerpt(
+    val item: WeakReference<SavedItem>,
+    val title: String,
+    val text: String
+)
+
+private val editorialCardExcerpts = object : LruCache<String, EditorialExcerpt>(256 * 1024) {
+    override fun sizeOf(key: String, value: EditorialExcerpt): Int =
+        96 + (key.length + value.title.length + value.text.length) * 2
+}
+
+private fun cachedEditorialExcerpt(item: SavedItem, title: String): String {
+    val cached = editorialCardExcerpts.get(item.id)
+    if (cached != null && cached.item.get() === item && cached.title == title) return cached.text
+    val excerpt = resolveEditorialExcerpt(item, title)
+    editorialCardExcerpts.put(item.id, EditorialExcerpt(WeakReference(item), title, excerpt))
+    return excerpt
+}
+
 private fun resolveEditorialExcerpt(item: SavedItem, displayTitle: String): String {
     val raw = resolveCardDescription(item)
     if (raw.isBlank()) return ""
     val normalizedTitle = displayTitle.trim().lowercase()
-    val cleanedLines = raw.lineSequence()
-        .map { line ->
-            line.trim()
-                .replace(Regex("^#{1,6}\\s+"), "")
-                .replace(Regex("^([*\\-_])\\1{2,}$"), "")
-                .replace(Regex("\\*\\*(.*?)\\*\\*"), "$1")
-                .replace(Regex("__(.*?)__"), "$1")
-                .replace("`", "")
-                .trim()
+    return buildString {
+        var firstLine = true
+        raw.lineSequence().forEach { line ->
+            var cleaned = line.trim()
+            if (cleaned.startsWith('#')) cleaned = cleaned.replace(editorialHeading, "")
+            when (cleaned.firstOrNull()) {
+                '*', '-', '_' -> cleaned = cleaned.replace(editorialRule, "")
+                else -> Unit
+            }
+            if ("**" in cleaned) cleaned = cleaned.replace(editorialBoldAsterisks, "$1")
+            if ("__" in cleaned) cleaned = cleaned.replace(editorialBoldUnderscores, "$1")
+            cleaned = cleaned.replace("`", "").trim()
+            if (cleaned.isEmpty()) return@forEach
+            if (firstLine) {
+                firstLine = false
+                if (normalizedTitle.isNotEmpty()) {
+                    val first = cleaned.lowercase()
+                    if (first.startsWith(normalizedTitle) && first.length <= normalizedTitle.length + 2) {
+                        return@forEach
+                    }
+                }
+            }
+            if (isNotEmpty()) append('\n')
+            append(cleaned)
         }
-        .filter { it.isNotBlank() }
-        .toList()
-    if (cleanedLines.isEmpty()) return ""
-    val withoutDuplicateTitle = if (
-        normalizedTitle.isNotBlank() &&
-        cleanedLines.first().lowercase().let { first ->
-            first == normalizedTitle || first.startsWith(normalizedTitle) && first.length <= normalizedTitle.length + 2
-        }
-    ) {
-        cleanedLines.drop(1)
-    } else {
-        cleanedLines
     }
-    return withoutDuplicateTitle.joinToString("\n").trim()
 }
 
 private fun editorialMetaSummary(
@@ -1374,24 +1423,29 @@ fun EditorialArchiveItemCard(
             targetValue = if (isSelected) 0.985f else 1.0f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
             label = "editorial_card_scale"
-        ).value
+        )
     } else {
-        1.0f
+        null
     }
 
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
-    val isDetailTransition = TransitionCoordinator.isDetailTransition()
-    val enableSharedBounds = isDetailTransition ||
-        (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
+    val motion = archiveCardMotion(item.id)
+    val isDetailTransition = motion == ArchiveCardMotion.Detail
+    val enableSharedBounds = motion != ArchiveCardMotion.None
 
     val displayTitle = item.displayTitle(context)
-    val cDesc = remember(item.id, item.content, item.linkDescription, item.extractedText, displayTitle) {
-        resolveEditorialExcerpt(item, displayTitle)
+    val cDesc = remember(item, displayTitle) {
+        when (item.type) {
+            SavedItemType.TEXT, SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.LINK ->
+                cachedEditorialExcerpt(item, displayTitle)
+            else -> ""
+        }
     }
     val isQuoteStyle = item.type == SavedItemType.TEXT &&
         (cDesc.startsWith("\"") || cDesc.startsWith("\u201C"))
-    val datePillText = remember(context, item.timestamp, showDateOnlyTime) {
-        formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime)
+    val timeFormat = if (showDateOnlyTime) LocalEditorialTimeFormat.current else null
+    val datePillText = remember(context, item.timestamp, showDateOnlyTime, timeFormat) {
+        formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime, timeFormat = timeFormat)
     }
     val isGitHubLink = item.type == SavedItemType.LINK &&
         item.content.contains("github.com", ignoreCase = true)
@@ -1419,10 +1473,7 @@ fun EditorialArchiveItemCard(
                 seamState.isLeftColumn = x < 4f
                 seamState.isRightColumn = parentW > 0f && x >= 4f
             }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .archiveSelectionScale(scale)
     ) {
         Surface(
             shape = RectangleShape,
@@ -1506,7 +1557,7 @@ fun EditorialArchiveItemCard(
                 }
                 .testTag("item_card_${item.id}")
         ) {
-            Column(modifier = Modifier.fillMaxWidth().maybeSkipToLookaheadSize(sharedTransitionScope)) {
+            Column(modifier = Modifier.fillMaxWidth().maybeSkipToLookaheadSize(sharedTransitionScope, enabled = enableSharedBounds)) {
                 when (item.type) {
                     SavedItemType.TEXT -> {
                         remember(item.id, item.type) { seamState.topMediaHeightPx = 0f }
@@ -1519,7 +1570,7 @@ fun EditorialArchiveItemCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Text(
+                                EditorialPreviewText(
                                     text = displayTitle,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -1544,7 +1595,7 @@ fun EditorialArchiveItemCard(
 
                             if (cDesc.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(5.dp))
-                                Text(
+                                EditorialPreviewText(
                                     text = cDesc,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontStyle = if (isQuoteStyle) FontStyle.Italic else FontStyle.Normal
@@ -1558,7 +1609,7 @@ fun EditorialArchiveItemCard(
                             val folderTag = item.folders.firstOrNull().orEmpty()
                             if (folderTag.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(
+                                EditorialPreviewText(
                                     text = folderTag,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -2166,7 +2217,7 @@ private fun EditorialDatePill(
             .padding(horizontal = 7.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        EditorialPreviewText(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = contentColor,
@@ -2205,15 +2256,15 @@ fun EditorialArchiveItemRow(
             targetValue = if (isSelected) 0.99f else 1.0f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
             label = "editorial_row_scale"
-        ).value
+        )
     } else {
-        1.0f
+        null
     }
 
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
-    val isDetailTransition = TransitionCoordinator.isDetailTransition()
-    val enableSharedBounds = isDetailTransition ||
-        (TransitionCoordinator.isHomeHubTransition() && item.id in TransitionCoordinator.homeVisibleItemIds)
+    val motion = archiveCardMotion(item.id)
+    val isDetailTransition = motion == ArchiveCardMotion.Detail
+    val enableSharedBounds = motion != ArchiveCardMotion.None
 
     val rawDisplayImage = item.getBestImagePath()
     val hasImage = rawDisplayImage.isNotNullOrBlank() &&
@@ -2246,7 +2297,7 @@ fun EditorialArchiveItemRow(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .archiveSelectionScale(scale)
     ) {
         Surface(
             shape = RectangleShape,
@@ -2276,7 +2327,7 @@ fun EditorialArchiveItemRow(
                 )
                 .testTag("item_row_${item.id}")
         ) {
-            Column(modifier = Modifier.fillMaxWidth().maybeSkipToLookaheadSize(sharedTransitionScope)) {
+            Column(modifier = Modifier.fillMaxWidth().maybeSkipToLookaheadSize(sharedTransitionScope, enabled = enableSharedBounds)) {
                 if (showTopDivider) {
                     HorizontalDivider(
                         thickness = 0.75.dp,

@@ -97,7 +97,8 @@ import java.util.Locale
 fun PerformanceSettingsScreen(
     viewModel: CobaltViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    experimentalSettings: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     val performanceMode by viewModel.performanceMode.collectAsState()
@@ -169,6 +170,7 @@ fun PerformanceSettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (experimentalSettings != null) item { experimentalSettings() }
             item(key = "perf_status_hero") {
                 val heroHeadline = when (profile.tier) {
                     PerformanceTier.ULTRA -> "Running smoothly"

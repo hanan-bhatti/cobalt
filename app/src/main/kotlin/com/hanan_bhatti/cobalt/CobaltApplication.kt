@@ -6,6 +6,8 @@
 package com.hanan_bhatti.cobalt
 
 import android.app.Application
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.contentcapture.ContentCaptureManager
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -27,8 +29,10 @@ class CobaltApplication : Application(), SingletonImageLoader.Factory {
         super.attachBaseContext(com.hanan_bhatti.cobalt.util.AppLanguageManager.wrapContext(base))
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        ContentCaptureManager.isEnabled = false
         val performanceEngine = com.hanan_bhatti.cobalt.core.performance.AdaptivePerformanceEngine.get(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var startedActivities = 0

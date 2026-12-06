@@ -135,34 +135,37 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                     val typo = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current
                     val bottomObstructionPx = with(androidx.compose.ui.platform.LocalDensity.current) { editorBottomClearance.roundToPx() }
                     key(document) {
-                        AndroidView(factory = { DiskMarkdownView(it).also { view -> diskNative = view } },
-                            modifier = Modifier.fillMaxSize().testTag("capture_content_input"),
-                            onRelease = { view -> onMentionQueryChange(null); view.dispose(); if (diskNative === view) diskNative = null },
-                            update = { view ->
-                                view.bottomObstructionPx = bottomObstructionPx
-                                view.applyCobaltTypography(typo, activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE)
-                                val isCode = activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
-                                view.markdownListsEnabled = !isCode
-                                view.onMentionQueryChange = if (isCode) ({ onMentionQueryChange(null) }) else onMentionQueryChange
-                                view.message = { message = it }
-                                view.progress = { pasteProgress = it; viewModel.continuousEditorBusy(document, it != null) }
-                                view.tool = { tool = it }
-                                view.bind(document)
-                                view.useCobaltSelectionMenu(selectionController) { document.onFormat?.invoke(it) }
-                                view.setHostEditable(!state.busy && !preview && pasteProgress == null && !document.frozen)
-                                view.applyColors(colors.background.toArgb(), colors.onBackground.toArgb(), colors.primary.toArgb(),
-                                    colors.onSurfaceVariant.toArgb(), colors.primary.copy(alpha = 0.22f).toArgb())
-                            }
-                        )
+                        Box(Modifier.fillMaxSize().testTag("capture_content_input")) {
+                            AndroidView(factory = { DiskMarkdownView(it).also { view -> diskNative = view } },
+                                modifier = Modifier.fillMaxSize(),
+                                onRelease = { view -> onMentionQueryChange(null); view.dispose(); if (diskNative === view) diskNative = null },
+                                update = { view ->
+                                    view.bottomObstructionPx = bottomObstructionPx
+                                    view.applyCobaltTypography(typo, activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE)
+                                    val isCode = activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
+                                    view.markdownListsEnabled = !isCode
+                                    view.onMentionQueryChange = if (isCode) ({ onMentionQueryChange(null) }) else onMentionQueryChange
+                                    view.message = { message = it }
+                                    view.progress = { pasteProgress = it; viewModel.continuousEditorBusy(document, it != null) }
+                                    view.tool = { tool = it }
+                                    view.bind(document)
+                                    view.useCobaltSelectionMenu(selectionController) { document.onFormat?.invoke(it) }
+                                    view.setHostEditable(!state.busy && !preview && pasteProgress == null && !document.frozen)
+                                    view.applyColors(colors.background.toArgb(), colors.onBackground.toArgb(), colors.primary.toArgb(),
+                                        colors.onSurfaceVariant.toArgb(), colors.primary.copy(alpha = 0.22f).toArgb())
+                                }
+                            )
+                        }
                     }
                 } else {
                     val typo = com.hanan_bhatti.cobalt.ui.theme.LocalCobaltTypography.current
                     val isCode = activeItem?.type == com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
                     val bottomObstructionPx = with(androidx.compose.ui.platform.LocalDensity.current) { editorBottomClearance.roundToPx() }
                     key(document) {
-                        AndroidView(
-                            factory = { context -> ContinuousMarkdownView(context).also { native = it } },
-                            modifier = Modifier.fillMaxSize().testTag("capture_content_input"),
+                        Box(Modifier.fillMaxSize().testTag("capture_content_input")) {
+                            AndroidView(
+                                factory = { context -> ContinuousMarkdownView(context).also { native = it } },
+                                modifier = Modifier.fillMaxSize(),
                             onRelease = { view -> onMentionQueryChange(null); view.dispose(); if (native === view) native = null },
                             update = { view ->
                                 view.bottomObstructionPx = bottomObstructionPx
@@ -179,6 +182,7 @@ internal fun ContinuousNoteEditor(viewModel: CobaltViewModel, modifier: Modifier
                                     colors.primary.toArgb(), colors.onSurfaceVariant.toArgb(), colors.primary.copy(alpha = 0.22f).toArgb())
                             }
                         )
+                        }
                     }
                 }
             }

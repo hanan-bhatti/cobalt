@@ -6,6 +6,7 @@ import org.junit.Test
 import com.hanan_bhatti.cobalt.ui.components.common.LazyScrubGeometry
 import com.hanan_bhatti.cobalt.ui.components.common.lazyScrollFraction
 import com.hanan_bhatti.cobalt.ui.components.common.lazyScrollToEnd
+import com.hanan_bhatti.cobalt.ui.components.common.nearbyScrubDelta
 
 class FloatingScrollGeometryTest {
     @Test fun aLargeSingleItemHasAnInteriorPositionAndExactEndpoints() {
@@ -41,5 +42,13 @@ class FloatingScrollGeometryTest {
         assertEquals(7, sought)
         assertEquals(listOf(18_000f), deltas)
         assertTrue(atBottom)
+    }
+
+    @Test fun nearbyScrubUsesTheSameAnchorInBothDirections() {
+        assertEquals(24, nearbyScrubDelta(12, 12, 800))
+        assertEquals(-24, nearbyScrubDelta(-36, 12, 800))
+        assertEquals(0, nearbyScrubDelta(-12, 12, 800))
+        assertNull(nearbyScrubDelta(110, 12, 800))
+        assertNull(nearbyScrubDelta(-130, 12, 800))
     }
 }

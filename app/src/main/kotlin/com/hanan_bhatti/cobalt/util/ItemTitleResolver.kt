@@ -251,6 +251,17 @@ object ItemTitleResolver {
         linkTitle: String? = null,
         fallbacks: TitleFallbacks = TitleFallbacks()
     ): String {
+        return displayTitleCandidate(rawTitle, type, linkTitle) ?: when (type) {
+            SavedItemType.IMAGE -> fallbacks.untitledImage
+            SavedItemType.VIDEO -> fallbacks.untitledVideo
+            SavedItemType.AUDIO -> fallbacks.untitledAudio
+            SavedItemType.TEXT, SavedItemType.CODE -> fallbacks.untitledNote
+            SavedItemType.LINK -> fallbacks.untitledLink
+            SavedItemType.MEDIA -> fallbacks.untitledItem
+        }
+    }
+
+    internal fun displayTitleCandidate(rawTitle: String?, type: SavedItemType, linkTitle: String?): String? {
         val cleaned = com.hanan_bhatti.cobalt.notes.CobaltMentionParser
             .toReadablePlainText(rawTitle.orEmpty())
             .trim()
@@ -260,14 +271,7 @@ object ItemTitleResolver {
         if (type == SavedItemType.LINK && !linkTitle.isNullOrBlank() && !isInternalPathOrGeneratedName(linkTitle)) {
             return linkTitle.trim()
         }
-        return when (type) {
-            SavedItemType.IMAGE -> fallbacks.untitledImage
-            SavedItemType.VIDEO -> fallbacks.untitledVideo
-            SavedItemType.AUDIO -> fallbacks.untitledAudio
-            SavedItemType.TEXT, SavedItemType.CODE -> fallbacks.untitledNote
-            SavedItemType.LINK -> fallbacks.untitledLink
-            SavedItemType.MEDIA -> fallbacks.untitledItem
-        }
+        return null
     }
 
     /**
@@ -327,6 +331,15 @@ fun Context.loadTitleFallbacks(): TitleFallbacks {
  * Display-time guard extension on [SavedItem].
  */
 fun SavedItem.displayTitle(context: Context? = null): String {
-    val fallbacks = context?.loadTitleFallbacks() ?: TitleFallbacks()
-    return ItemTitleResolver.getDisplaySafeTitle(this.title, this.type, this.linkTitle, fallbacks)
+    if (context == null) return ItemTitleResolver.getDisplaySafeTitle(title, type, linkTitle)
+    return ItemTitleResolver.displayTitleCandidate(title, type, linkTitle) ?: context.getString(
+        when (type) {
+            SavedItemType.IMAGE -> R.string.title_untitled_image
+            SavedItemType.VIDEO -> R.string.title_untitled_video
+            SavedItemType.AUDIO -> R.string.title_untitled_audio
+            SavedItemType.TEXT, SavedItemType.CODE -> R.string.title_untitled_note
+            SavedItemType.LINK -> R.string.title_untitled_link
+            SavedItemType.MEDIA -> R.string.title_untitled_item
+        }
+    )
 }
