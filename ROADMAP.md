@@ -9,7 +9,6 @@ This roadmap tracks upcoming releases using a **Now / Next / Later** structure, 
 ### Remaining Work
 - [ ] **Support saving multiple items together in a single save** — E.g., attaching an image to a saved website link *(Don C Armstrong, Dec 1, 2026 — awaiting workflow preference)*
 - [ ] **Follow up on navigation/UX & speed/stability feedback** — Open replies to SimJuillian Tolero and hottochara
-- [ ] **#29 — `[Feature]: Optional Contextual Data for Notes`** *(GitHub Issue #29)*
 
 ### Completed in This Cycle
 - [x] **Fix `SQLiteDatabaseLockedException` (`SQLITE_BUSY`) on startup** — True singleton `AppDatabase.getDatabase` + stepped `PRAGMA busy_timeout = 5000`
@@ -23,6 +22,7 @@ This roadmap tracks upcoming releases using a **Now / Next / Later** structure, 
 
 ## Next — Following Release
 
+- [ ] **#29 — `[Feature]: Optional Contextual Data for Notes`** *(GitHub Issue #29)*
 - [ ] **#31 — `[Feature]: Print Feature for Existing Notes`** *(GitHub Issue #31)*
 - [ ] **#32 — `[Feature]: TikTok-style vertical swipe feed within folders`** *(GitHub Issue #32)*
 - [ ] **Export an entire folder as an `.md` file** *(mr. A Survey, Nov 18, 2026)*
