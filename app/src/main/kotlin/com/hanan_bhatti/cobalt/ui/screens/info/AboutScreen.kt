@@ -10,16 +10,26 @@
 
 package com.hanan_bhatti.cobalt.ui.screens.info
 
-import androidx.compose.ui.res.stringResource
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,19 +40,26 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hanan_bhatti.cobalt.BuildConfig
 import com.hanan_bhatti.cobalt.R
-import com.hanan_bhatti.cobalt.util.AppVersionManager
 import com.hanan_bhatti.cobalt.ui.components.common.AppVersionBadge
-import com.hanan_bhatti.cobalt.ui.components.common.CobaltWelcomeIllustration
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsActionItem
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsGroup
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsNavigationItem
@@ -50,7 +67,7 @@ import com.hanan_bhatti.cobalt.ui.components.settings.SettingsGroupLabel
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsIconBadge
 import com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     onBack: () -> Unit,
@@ -60,14 +77,39 @@ fun AboutScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    var easterEggClicks by remember { mutableIntStateOf(0) }
-    val isEasterEggActive = easterEggClicks >= 5
+    val haptic = LocalHapticFeedback.current
+    val clipboard = LocalClipboardManager.current
+    val density = LocalDensity.current.density
 
-    val logoScale by animateFloatAsState(
-        targetValue = if (easterEggClicks % 2 == 1) 1.08f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "logoScale"
+    var mascotTaps by remember { mutableIntStateOf(0) }
+    val isEasterEggActive = mascotTaps >= 5
+    var targetTiltX by remember { mutableFloatStateOf(0f) }
+    var targetTiltY by remember { mutableFloatStateOf(0f) }
+
+    val tiltX by animateFloatAsState(
+        targetValue = targetTiltX,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "mascotTiltX"
     )
+    val tiltY by animateFloatAsState(
+        targetValue = targetTiltY,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "mascotTiltY"
+    )
+    val mascotScale by animateFloatAsState(
+        targetValue = if (mascotTaps % 2 == 1) 1.04f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "mascotScale"
+    )
+
+    val koboldWhispers = remember {
+        listOf(
+            "Zero cloud. Zero trackers.",
+            "Guarding your links & notes locally.",
+            "100% yours under AGPL-3.0.",
+            "Built for fast capture, not bloat."
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -123,22 +165,101 @@ fun AboutScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. Hero Illustration & Identity
+            // 1. Interactive Hero Mascot Stage & Identity
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
+                Surface(
+                    shape = RoundedCornerShape(30.dp),
+                    color = Color(0xFF0E1012),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     modifier = Modifier
-                        .scale(logoScale)
+                        .fillMaxWidth()
+                        .height(212.dp)
+                        .graphicsLayer {
+                            rotationX = tiltX
+                            rotationY = tiltY
+                            scaleX = mascotScale
+                            scaleY = mascotScale
+                            cameraDistance = 14f * density
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragEnd = {
+                                    targetTiltX = 0f
+                                    targetTiltY = 0f
+                                },
+                                onDragCancel = {
+                                    targetTiltX = 0f
+                                    targetTiltY = 0f
+                                }
+                            ) { change, dragAmount ->
+                                change.consume()
+                                targetTiltY = (targetTiltY + dragAmount.x * 0.08f).coerceIn(-12f, 12f)
+                                targetTiltX = (targetTiltX - dragAmount.y * 0.08f).coerceIn(-10f, 10f)
+                            }
+                        }
                         .clickable(
                             indication = null,
-                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                        ) { easterEggClicks++ },
-                    contentAlignment = Alignment.Center
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {
+                            mascotTaps++
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                 ) {
-                    CobaltWelcomeIllustration()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        Color(0x881D2D5E),
+                                        Color(0x221D2D5E),
+                                        Color(0x000E1012)
+                                    ),
+                                    radius = 380f
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_kobold_mascot),
+                            contentDescription = stringResource(R.string.about_screen_cobalt),
+                            modifier = Modifier.size(164.dp)
+                        )
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = mascotTaps > 0,
+                            enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.9f),
+                            exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.9f),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(14.dp)
+                        ) {
+                            val line = koboldWhispers[(mascotTaps - 1) % koboldWhispers.size]
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xDD1D2D5E),
+                                border = BorderStroke(1.dp, Color(0x886B8EFF))
+                            ) {
+                                AnimatedContent(
+                                    targetState = line,
+                                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(120)) },
+                                    label = "koboldWhisper"
+                                ) { text ->
+                                    Text(
+                                        text = text,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFFD6E0FF),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Text(
@@ -156,7 +277,7 @@ fun AboutScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
-                // Version & Badges Row
+                // Version & Badges Row (tap version badge to copy build diagnostics)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -164,7 +285,18 @@ fun AboutScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AppVersionBadge()
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                val diag = "Cobalt v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
+                                clipboard.setText(AnnotatedString(diag))
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                Toast.makeText(context, "Copied build info", Toast.LENGTH_SHORT).show()
+                            }
+                    ) {
+                        AppVersionBadge()
+                    }
 
                     Surface(
                         shape = CircleShape,
@@ -243,26 +375,26 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsGroupLabel(stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_section_what_makes_cobalt_different))
+                SettingsGroupLabel(stringResource(R.string.about_screen_section_what_makes_cobalt_different))
 
                 ExpressiveSettingsGroup {
                     AboutFeatureRow(
-                        title = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_title_local_first_privacy),
-                        subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_subtitle_notes_media_and_database_records_remain_strictly_on_yo),
+                        title = stringResource(R.string.about_screen_title_local_first_privacy),
+                        subtitle = stringResource(R.string.about_screen_subtitle_notes_media_and_database_records_remain_strictly_on_yo),
                         icon = R.drawable.ic_custom_privacy,
                         tint = MaterialTheme.colorScheme.primary,
                         shape = connectedPillShape(0, 3)
                     )
                     AboutFeatureRow(
-                        title = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_title_universal_capture),
-                        subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_subtitle_fast_capture_for_raw_thoughts_markdown_notes_code_snip),
+                        title = stringResource(R.string.about_screen_title_universal_capture),
+                        subtitle = stringResource(R.string.about_screen_subtitle_fast_capture_for_raw_thoughts_markdown_notes_code_snip),
                         icon = R.drawable.ic_custom_sparkle,
                         tint = MaterialTheme.colorScheme.secondary,
                         shape = connectedPillShape(1, 3)
                     )
                     AboutFeatureRow(
-                        title = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_title_zero_knowledge_protection),
-                        subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_subtitle_state_of_the_art_encrypted_backups_protected_by_your_p),
+                        title = stringResource(R.string.about_screen_title_zero_knowledge_protection),
+                        subtitle = stringResource(R.string.about_screen_subtitle_state_of_the_art_encrypted_backups_protected_by_your_p),
                         icon = R.drawable.ic_custom_lock,
                         tint = MaterialTheme.colorScheme.tertiary,
                         shape = connectedPillShape(2, 3)
@@ -270,41 +402,37 @@ fun AboutScreen(
                 }
             }
 
-            // 3. Creator / Philosophy Card
+            // 3. Creator / Philosophy Pinned-Note Card
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsGroupLabel(stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_section_the_story))
+                SettingsGroupLabel(stringResource(R.string.about_screen_section_the_story))
 
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .height(IntrinsicSize.Min)
+                            .padding(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_heart),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
                             Column {
                                 Text(
                                     text = stringResource(R.string.about_screen_why_cobalt_was_built),
@@ -317,14 +445,14 @@ fun AboutScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        }
 
-                        Text(
-                            text = stringResource(R.string.about_screen_creator_note),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 22.sp
-                        )
+                            Text(
+                                text = stringResource(R.string.about_screen_creator_note),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 22.sp
+                            )
+                        }
                     }
                 }
             }
@@ -334,30 +462,30 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsGroupLabel(stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_section_links_software))
+                SettingsGroupLabel(stringResource(R.string.about_screen_section_links_software))
 
                 ExpressiveSettingsGroup {
                     ExpressiveSettingsActionItem(
-                        title = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_title_source_code_on_github),
+                        title = stringResource(R.string.about_screen_title_source_code_on_github),
                         actionLabel = stringResource(R.string.settings_action_open),
                         actionIcon = R.drawable.ic_custom_link_external,
-                        subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_subtitle_github_com_hanan_bhatti_cobalt_star_or_fork),
+                        subtitle = stringResource(R.string.about_screen_subtitle_github_com_hanan_bhatti_cobalt_star_or_fork),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_github) },
                         onClick = { uriHandler.openUri("https://github.com/hanan-bhatti/cobalt") },
                         shape = connectedPillShape(0, 3),
                         compact = true
                     )
                     ExpressiveSettingsNavigationItem(
-                        title = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_title_send_feedback_report_issues),
-                        subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_subtitle_share_ideas_suggest_features_or_file_bug_reports),
+                        title = stringResource(R.string.about_screen_title_send_feedback_report_issues),
+                        subtitle = stringResource(R.string.about_screen_subtitle_share_ideas_suggest_features_or_file_bug_reports),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_feedback) },
                         onClick = onNavigateToFeedback,
                         shape = connectedPillShape(1, 3),
                         compact = true
                     )
                     ExpressiveSettingsNavigationItem(
-                        title = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_title_open_source_licenses),
-                        subtitle = stringResource(com.hanan_bhatti.cobalt.R.string.about_screen_subtitle_bundled_fonts_jetpack_libraries_and_assets),
+                        title = stringResource(R.string.about_screen_title_open_source_licenses),
+                        subtitle = stringResource(R.string.about_screen_subtitle_bundled_fonts_jetpack_libraries_and_assets),
                         leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_terms) },
                         onClick = onNavigateToLicenses,
                         shape = connectedPillShape(2, 3),
