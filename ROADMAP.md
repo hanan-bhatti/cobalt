@@ -7,7 +7,6 @@ This roadmap tracks upcoming releases using a **Now / Next / Later** structure, 
 ## Now — Current Major Release *(Version TBD)*
 
 ### Remaining Work
-- [ ] **Export an entire folder as an `.md` file** — Single-file Markdown export for backing up links/notes and syncing to desktop *(mr. A Survey, Nov 18, 2026)*
 - [ ] **Support saving multiple items together in a single save** — E.g., attaching an image to a saved website link *(Don C Armstrong, Dec 1, 2026 — awaiting workflow preference)*
 - [ ] **Follow up on navigation/UX & speed/stability feedback** — Open replies to SimJuillian Tolero and hottochara
 - [ ] **#32 — `[Feature]: TikTok-style vertical swipe feed within folders`** *(GitHub Issue #32)*
@@ -26,6 +25,8 @@ This roadmap tracks upcoming releases using a **Now / Next / Later** structure, 
 
 ## Next — Following Release
 
+- [ ] **Export an entire folder as an `.md` file** *(mr. A Survey, Nov 18, 2026)*
+  - **Scope:** Single-file Markdown export for backing up links/notes and syncing to desktop.
 - [ ] **Add setting to disable Movies & TV (Hub features)** *(mr. A Survey, Nov 16, 2026)*
   - **Scope:** Preference toggle to hide the Media Hub bottom navigation tab, SideDock Hub shortcut, and related Movies & TV / Trakt settings for users who want a pure notes & links archive.
 
