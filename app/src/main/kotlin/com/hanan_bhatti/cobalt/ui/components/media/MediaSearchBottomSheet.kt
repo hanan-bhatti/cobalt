@@ -58,6 +58,7 @@ fun MediaSearchBottomSheet(viewModel: CobaltViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             val userFeedback by viewModel.userFeedback.collectAsState()

@@ -3398,41 +3398,108 @@ private fun CaptureTitleSection(
     val maxTitleChars = 200
     val isTitleOverLimit = title.length > maxTitleChars
     val inputDirection = resolveInputLayoutDirection(title)
+    val textFieldState = androidx.compose.foundation.text.input.rememberTextFieldState(initialText = title)
+    var isFocused by remember { mutableStateOf(false) }
+    var hasAutoSelected by remember { mutableStateOf(false) }
+
+    // Sync external title updates (e.g. link metadata or media filename resolution) into TextFieldState.
+    LaunchedEffect(title) {
+        if (title != textFieldState.text.toString()) {
+            textFieldState.edit {
+                replace(0, length, title)
+                selection = TextRange(length)
+            }
+            if (!isFocused) {
+                hasAutoSelected = false
+            }
+        }
+    }
+
+    // Forward user edits from TextFieldState to ViewModel with char-limit & newline sanitization.
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .collect { raw ->
+                val sanitized = raw.replace("\r", "").replace("\n", " ")
+                val clamped = clampWithCharLimit(title, sanitized, maxTitleChars)
+                if (clamped != raw) {
+                    textFieldState.edit {
+                        replace(0, length, clamped)
+                        selection = TextRange(length)
+                    }
+                }
+                if (clamped != title) {
+                    onTitleChange(clamped)
+                }
+            }
+    }
+
+    LaunchedEffect(isFocused) {
+        if (isFocused && !hasAutoSelected && textFieldState.text.isNotEmpty()) {
+            kotlinx.coroutines.android.awaitFrame()
+            if (isFocused && textFieldState.text.isNotEmpty()) {
+                textFieldState.edit { selection = TextRange(0, length) }
+                hasAutoSelected = true
+            }
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         CompositionLocalProvider(LocalLayoutDirection provides inputDirection) {
-            BasicTextField(
-                value = title,
-                enabled = enabled,
-                onValueChange = { incoming ->
-                    val clamped = clampWithCharLimit(title, incoming, maxTitleChars)
-                    if (clamped != title) onTitleChange(clamped)
-                },
-                textStyle = MaterialTheme.typography.headlineLarge.copy(
-                    textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                ),
-                cursorBrush = SolidColor(pageCategoryColor),
-                decorationBox = { innerTextField ->
-                    if (title.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.capture_screen_title),
-                            style = MaterialTheme.typography.headlineLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BasicTextField(
+                    state = textFieldState,
+                    enabled = enabled,
+                    textStyle = MaterialTheme.typography.headlineLarge.copy(
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    ),
+                    cursorBrush = SolidColor(pageCategoryColor),
+                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = imeAction),
+                    decorator = { innerTextField ->
+                        if (textFieldState.text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.capture_screen_title),
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                )
                             )
+                        }
+                        innerTextField()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { focusState ->
+                            isFocused = focusState.isFocused
+                        }
+                        .testTag("capture_title_input")
+                )
+
+                if (isFocused && textFieldState.text.isNotEmpty() && enabled) {
+                    IconButton(
+                        onClick = {
+                            textFieldState.edit { replace(0, length, "") }
+                            hasAutoSelected = true
+                            onTitleChange("")
+                        },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_close),
+                            contentDescription = stringResource(R.string.capture_screen_a11y_clear_url),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
-                    innerTextField()
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = imeAction),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("capture_title_input")
-            )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))

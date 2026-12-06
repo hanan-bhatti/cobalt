@@ -175,7 +175,7 @@ internal fun SurveySheetContent(
             SurveyStepPill("1", stringResource(R.string.survey_ui_your_experience), active = step == 1, done = step > 1, modifier = Modifier.weight(1f))
             SurveyStepPill("2", stringResource(R.string.survey_ui_your_ideas), active = step == 2, done = false, modifier = Modifier.weight(1f))
         }
-        LazyColumn(Modifier.weight(1f).testTag("survey_questions"), state = list,
+        LazyColumn(Modifier.weight(1f).imePadding().testTag("survey_questions"), state = list,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (step == 1) {

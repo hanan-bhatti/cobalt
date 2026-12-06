@@ -18,6 +18,8 @@
 
 package com.hanan_bhatti.cobalt.ui.components.notes
 
+import androidx.compose.foundation.layout.imePadding
+
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.*
@@ -118,6 +120,7 @@ fun NoteActionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 36.dp),
