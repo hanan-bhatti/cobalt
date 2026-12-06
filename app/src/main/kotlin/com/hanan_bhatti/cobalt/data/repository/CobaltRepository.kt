@@ -495,41 +495,94 @@ class CobaltRepository(
         val draftDirPrefix = File(context.filesDir, "capture_drafts").absolutePath
         fun isTemporaryPath(path: String) = path.startsWith(context.cacheDir.absolutePath) ||
             path.contains("/cache/") || path.startsWith(draftDirPrefix)
-        if (!primaryPath.isNullOrBlank() && primaryPath.startsWith("/") && isTemporaryPath(primaryPath)) {
+        if (!primaryPath.isNullOrBlank() && (primaryPath.startsWith("content://") || primaryPath.startsWith("file://"))) {
+            val uri = android.net.Uri.parse(primaryPath)
+            val permFile = File(destDir, "${item.id}-${java.util.UUID.randomUUID()}.$ext")
+            val copiedBytes = com.hanan_bhatti.cobalt.media.MediaTransferUtils.copyUriToFileWithProgress(
+                context = context,
+                uri = uri,
+                destFile = permFile,
+                isVideo = item.type == SavedItemType.VIDEO,
+                onProgress = { _, _, _ -> }
+            )
+            updated = if (item.type == SavedItemType.AUDIO) {
+                updated.copy(thumbnailPath = permFile.absolutePath)
+            } else {
+                updated.copy(
+                    content = permFile.absolutePath,
+                    thumbnailPath = if (updated.thumbnailPath == primaryPath) permFile.absolutePath else updated.thumbnailPath,
+                    sizeBytes = copiedBytes
+                )
+            }
+        } else if (!primaryPath.isNullOrBlank() && primaryPath.startsWith("/") && isTemporaryPath(primaryPath)) {
             val sourceFile = File(primaryPath)
             if (sourceFile.exists() && sourceFile.length() > 0) {
                 val permFile = File(destDir, "${item.id}-${java.util.UUID.randomUUID()}.$ext")
-                val tempFile = File(destDir, permFile.name+".tmp")
-                try {
-                    sourceFile.inputStream().use { input ->
-                        java.io.FileOutputStream(tempFile).use { output ->
-                            input.copyTo(output)
-                            output.flush()
-                            try { output.fd.sync() } catch (_: Exception) {}
-                        }
+                if (permFile.exists()) permFile.delete()
+                if (sourceFile.renameTo(permFile)) {
+                    updated = if (item.type == SavedItemType.AUDIO) {
+                        updated.copy(thumbnailPath = permFile.absolutePath)
+                    } else {
+                        updated.copy(
+                            content = permFile.absolutePath,
+                            thumbnailPath = if (updated.thumbnailPath == primaryPath) permFile.absolutePath else updated.thumbnailPath,
+                            sizeBytes = permFile.length()
+                        )
                     }
-                    if (tempFile.exists() && tempFile.length() == sourceFile.length()) {
-                        if (permFile.exists()) permFile.delete()
-                        if (tempFile.renameTo(permFile)) {
-                            updated = if (item.type == SavedItemType.AUDIO) {
-                                updated.copy(thumbnailPath = permFile.absolutePath)
-                            } else {
-                                updated.copy(content = permFile.absolutePath,
-                                    thumbnailPath = if (updated.thumbnailPath == primaryPath) permFile.absolutePath else updated.thumbnailPath)
+                } else {
+                    com.hanan_bhatti.cobalt.media.MediaTransferUtils.checkFreeSpace(destDir, sourceFile.length())
+                    val tempFile = File(destDir, permFile.name + ".tmp")
+                    try {
+                        sourceFile.inputStream().use { input ->
+                            java.io.FileOutputStream(tempFile).use { output ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    output.write(buf, 0, n)
+                                }
+                                output.flush()
+                                try { output.fd.sync() } catch (_: Exception) {}
                             }
                         }
-                    } else {
+                        if (tempFile.exists() && tempFile.length() == sourceFile.length()) {
+                            if (permFile.exists()) permFile.delete()
+                            if (tempFile.renameTo(permFile)) {
+                                try { sourceFile.delete() } catch (_: Exception) {}
+                                updated = if (item.type == SavedItemType.AUDIO) {
+                                    updated.copy(thumbnailPath = permFile.absolutePath)
+                                } else {
+                                    updated.copy(
+                                        content = permFile.absolutePath,
+                                        thumbnailPath = if (updated.thumbnailPath == primaryPath) permFile.absolutePath else updated.thumbnailPath,
+                                        sizeBytes = permFile.length()
+                                    )
+                                }
+                            }
+                        } else {
+                            try { tempFile.delete() } catch (_: Exception) {}
+                        }
+                    } catch (e: Exception) {
                         try { tempFile.delete() } catch (_: Exception) {}
+                        throw com.hanan_bhatti.cobalt.media.MediaTransferException(
+                            com.hanan_bhatti.cobalt.media.MediaTransferUtils.toUserError(e, isVideo = item.type == SavedItemType.VIDEO),
+                            e
+                        )
                     }
-                } catch (e: Exception) {
-                    try { tempFile.delete() } catch (_: Exception) {}
-                    throw IllegalStateException("The attachment could not be saved. Check access and free storage, then retry.", e)
                 }
                 check(if (item.type == SavedItemType.AUDIO) updated.thumbnailPath != primaryPath else updated.content != primaryPath) {
                     "The attachment could not be saved. Free storage, then retry."
                 }
             } else {
-                throw IllegalStateException("The shared attachment is no longer available. Share it to Cobalt again.")
+                throw com.hanan_bhatti.cobalt.media.MediaTransferException(
+                    com.hanan_bhatti.cobalt.media.MediaTransferError(
+                        kind = com.hanan_bhatti.cobalt.media.MediaTransferErrorKind.SOURCE_UNAVAILABLE,
+                        title = "Attachment unavailable",
+                        message = "The temporary attachment is no longer available. Pick or share it again.",
+                        retryable = false,
+                        canPickReplacement = true
+                    )
+                )
             }
         }
 
@@ -955,6 +1008,98 @@ class CobaltRepository(
             return i
         }
         return -1
+    }
+
+    fun isVideoStoredInCobalt(item: SavedItem): Boolean {
+        if (item.type != SavedItemType.VIDEO) return true
+        val path = item.content
+        if (path.isBlank() || !path.startsWith("/")) return false
+        val file = File(path)
+        if (!file.exists() || file.length() <= 0L) return false
+        val cobaltRoot = context.filesDir.absolutePath
+        return file.absolutePath.startsWith(cobaltRoot)
+    }
+
+    suspend fun rescueExternalVideo(
+        item: SavedItem,
+        onProgress: (com.hanan_bhatti.cobalt.media.MediaTransferProgress) -> Unit
+    ): Result<SavedItem> = withContext(Dispatchers.IO) {
+        if (item.type != SavedItemType.VIDEO) return@withContext Result.success(item)
+        if (isVideoStoredInCobalt(item)) return@withContext Result.success(item)
+        val source = item.content
+        try {
+            val destDir = getPermanentMediaDir(SavedItemType.VIDEO)
+            val destFile = File(destDir, "${item.id}-${java.util.UUID.randomUUID()}.mp4")
+            val bytesCopied: Long
+            if (source.startsWith("content://") || source.startsWith("file://")) {
+                val uri = android.net.Uri.parse(source)
+                bytesCopied = com.hanan_bhatti.cobalt.media.MediaTransferUtils.copyUriToFileWithProgress(
+                    context = context,
+                    uri = uri,
+                    destFile = destFile,
+                    isVideo = true
+                ) { copied, total, speed ->
+                    onProgress(
+                        com.hanan_bhatti.cobalt.media.MediaTransferProgress(
+                            active = true,
+                            bytesTransferred = copied,
+                            totalBytes = total,
+                            speedBytesPerSec = speed,
+                            label = "Moving video to Cobalt…"
+                        )
+                    )
+                }
+            } else if (source.startsWith("/")) {
+                val srcFile = File(source)
+                if (!srcFile.exists() || srcFile.length() <= 0L) {
+                    throw java.io.FileNotFoundException("Original video not found")
+                }
+                val uri = android.net.Uri.fromFile(srcFile)
+                bytesCopied = com.hanan_bhatti.cobalt.media.MediaTransferUtils.copyUriToFileWithProgress(
+                    context = context,
+                    uri = uri,
+                    destFile = destFile,
+                    isVideo = true
+                ) { copied, total, speed ->
+                    onProgress(
+                        com.hanan_bhatti.cobalt.media.MediaTransferProgress(
+                            active = true,
+                            bytesTransferred = copied,
+                            totalBytes = total,
+                            speedBytesPerSec = speed,
+                            label = "Moving video to Cobalt…"
+                        )
+                    )
+                }
+            } else {
+                return@withContext Result.failure(
+                    com.hanan_bhatti.cobalt.media.MediaTransferException(
+                        com.hanan_bhatti.cobalt.media.MediaTransferError(
+                            kind = com.hanan_bhatti.cobalt.media.MediaTransferErrorKind.SOURCE_UNAVAILABLE,
+                            title = "Video unavailable",
+                            message = "This video reference can't be moved into Cobalt directly.",
+                            retryable = false,
+                            canPickReplacement = true
+                        )
+                    )
+                )
+            }
+            val updated = item.copy(
+                content = destFile.absolutePath,
+                sizeBytes = bytesCopied,
+                updatedAt = System.currentTimeMillis()
+            )
+            saveItemLocallyOnly(updated)
+            Result.success(updated)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Result.failure(
+                com.hanan_bhatti.cobalt.media.MediaTransferException(
+                    com.hanan_bhatti.cobalt.media.MediaTransferUtils.toUserError(t, isVideo = true),
+                    t
+                )
+            )
+        }
     }
 
     suspend fun ensureMediaCached(item: SavedItem): SavedItem? = withContext(Dispatchers.IO) {

@@ -1216,6 +1216,9 @@ fun CaptureScreen(
     }
     val capturedBitmap by viewModel.capturedBitmap.collectAsState()
     val isOcrLoading by viewModel.isOcrLoading.collectAsState()
+    val mediaTransferProgress by viewModel.mediaTransferProgress.collectAsState()
+    val mediaTransferError by viewModel.mediaTransferError.collectAsState()
+    val pendingImageCount by viewModel.pendingImageCount.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
     val ocrError by viewModel.ocrError.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
@@ -2057,12 +2060,71 @@ fun CaptureScreen(
                         viewModel.removeImageAttachment(index)
                     },
                     onDragStateChange = { dragging -> isReorderingImages = dragging },
+                    pendingCount = pendingImageCount,
                     modifier = Modifier.padding(bottom = 14.dp)
                 )
+                mediaTransferError?.let { err ->
+                    com.hanan_bhatti.cobalt.ui.components.media.MediaTransferErrorCard(
+                        error = err,
+                        onRetry = {
+                            viewModel.dismissMediaTransferError()
+                            multiImagePicker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        onPickReplacement = {
+                            viewModel.dismissMediaTransferError()
+                            multiImagePicker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        onOpenStorageSettings = {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+                            }
+                        },
+                        onDismiss = viewModel::dismissMediaTransferError,
+                        modifier = Modifier.padding(bottom = 14.dp)
+                    )
+                }
             } else if (pageType == SavedItemType.VIDEO) {
                 val mediaUrl = item.content
 
-                if (mediaUrl.isBlank()) {
+                if (mediaTransferProgress.active) {
+                    com.hanan_bhatti.cobalt.ui.components.media.MediaTransferProgressCard(
+                        progress = mediaTransferProgress,
+                        accentColor = pageCategoryColor,
+                        modifier = Modifier.padding(bottom = 14.dp)
+                    )
+                }
+
+                mediaTransferError?.let { err ->
+                    com.hanan_bhatti.cobalt.ui.components.media.MediaTransferErrorCard(
+                        error = err,
+                        onRetry = viewModel::retryLastVideoImport,
+                        onPickReplacement = {
+                            viewModel.dismissMediaTransferError()
+                            mediaPicker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.VideoOnly
+                                )
+                            )
+                        },
+                        onOpenStorageSettings = {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+                            }
+                        },
+                        onDismiss = viewModel::dismissMediaTransferError,
+                        modifier = Modifier.padding(bottom = 14.dp)
+                    )
+                }
+
+                if (mediaUrl.isBlank() && !mediaTransferProgress.active) {
                     Surface(
                         onClick = {
                             mediaPicker.launch(

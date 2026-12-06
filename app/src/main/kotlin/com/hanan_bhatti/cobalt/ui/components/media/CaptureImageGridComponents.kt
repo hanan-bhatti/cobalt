@@ -147,6 +147,7 @@ private data class DropImpactWave(
  * Long-press any photo to drag & reorder smoothly; displaced neighbors glide on elastic springs,
  * cushion subtly away from the floating tile, and react with a radial impact ripple when dropped.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CaptureMultiImageGridEditor(
     attachments: List<ImageAttachment>,
@@ -156,13 +157,14 @@ fun CaptureMultiImageGridEditor(
     onMoveImage: (Int, Int) -> Unit,
     onRemoveImage: (Int) -> Unit,
     onDragStateChange: (Boolean) -> Unit = {},
+    pendingCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
 
-    if (attachments.isEmpty()) {
+    if (attachments.isEmpty() && pendingCount <= 0) {
         Surface(
             onClick = onAddImagesClick,
             shape = RoundedCornerShape(20.dp),
@@ -213,9 +215,9 @@ fun CaptureMultiImageGridEditor(
         return
     }
 
-    val columns = if (attachments.size <= 3) 2 else 3
+    val columns = if (attachments.size + pendingCount <= 3) 2 else 3
     val spacing = 8.dp
-    val totalSlots = attachments.size + 1
+    val totalSlots = attachments.size + pendingCount + 1
     val rows = (totalSlots + columns - 1) / columns
 
     Column(
@@ -699,8 +701,27 @@ fun CaptureMultiImageGridEditor(
                     }
                 }
 
-                // Trailing "+ Add more" slot anchored cleanly at attachments.size
-                val addOrigin = slotOrigin(attachments.size)
+                // Pending skeleton tiles with morphing LoadingIndicator (no inner container)
+                for (p in 0 until pendingCount) {
+                    val pendingOrigin = slotOrigin(attachments.size + p)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
+                        modifier = Modifier
+                            .offset { IntOffset(pendingOrigin.x.roundToInt(), pendingOrigin.y.roundToInt()) }
+                            .size(cellSizeDp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            androidx.compose.material3.LoadingIndicator(
+                                color = accentColor,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Trailing "+ Add more" slot anchored cleanly after attachments + pending slots
+                val addOrigin = slotOrigin(attachments.size + pendingCount)
                 val addAnimatedOffset by animateOffsetAsState(
                     targetValue = addOrigin,
                     animationSpec = spring(dampingRatio = 0.74f, stiffness = 360f),

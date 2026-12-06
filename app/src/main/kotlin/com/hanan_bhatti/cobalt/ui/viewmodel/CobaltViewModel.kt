@@ -875,6 +875,49 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     data class SharedCaptureState(val preparing: Boolean = false, val error: String? = null)
     private val _sharedCaptureState = MutableStateFlow(SharedCaptureState())
     val sharedCaptureState = _sharedCaptureState.asStateFlow()
+
+    private val _mediaTransferProgress = MutableStateFlow(com.hanan_bhatti.cobalt.media.MediaTransferProgress())
+    val mediaTransferProgress: StateFlow<com.hanan_bhatti.cobalt.media.MediaTransferProgress> = _mediaTransferProgress.asStateFlow()
+
+    private val _mediaTransferError = MutableStateFlow<com.hanan_bhatti.cobalt.media.MediaTransferError?>(null)
+    val mediaTransferError: StateFlow<com.hanan_bhatti.cobalt.media.MediaTransferError?> = _mediaTransferError.asStateFlow()
+
+    private val _pendingImageCount = MutableStateFlow(0)
+    val pendingImageCount: StateFlow<Int> = _pendingImageCount.asStateFlow()
+
+    private var lastAttemptedVideoUri: Uri? = null
+
+    fun dismissMediaTransferError() {
+        _mediaTransferError.value = null
+    }
+
+    fun retryLastVideoImport() {
+        val uri = lastAttemptedVideoUri ?: return
+        _mediaTransferError.value = null
+        handleMediaSelected(uri, SavedItemType.VIDEO)
+    }
+
+    fun isVideoStoredInCobalt(item: SavedItem): Boolean = repository.isVideoStoredInCobalt(item)
+
+    fun rescueExternalVideo(item: SavedItem) {
+        if (_mediaTransferProgress.value.active) return
+        _mediaTransferError.value = null
+        viewModelScope.launch {
+            _mediaTransferProgress.value = com.hanan_bhatti.cobalt.media.MediaTransferProgress(
+                active = true,
+                label = "Moving video to Cobalt…"
+            )
+            val result = repository.rescueExternalVideo(item) { progress ->
+                _mediaTransferProgress.value = progress
+            }
+            _mediaTransferProgress.value = com.hanan_bhatti.cobalt.media.MediaTransferProgress()
+            result.onSuccess { updated ->
+                openItemById(updated.id)
+            }.onFailure { err ->
+                _mediaTransferError.value = com.hanan_bhatti.cobalt.media.MediaTransferUtils.toUserError(err, isVideo = true)
+            }
+        }
+    }
     private val _lastCaptureSavedId = MutableStateFlow<String?>(null)
     val lastCaptureSavedId = _lastCaptureSavedId.asStateFlow()
     private var sharedPreparationJob: kotlinx.coroutines.Job? = null
@@ -1907,12 +1950,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     fun handleImagesSelected(uris: List<Uri>) {
         if (uris.isEmpty()) return
+        _mediaTransferError.value = null
         viewModelScope.launch {
+            _pendingImageCount.value = (_pendingImageCount.value + uris.size).coerceAtLeast(0)
             try {
                 val fallbacks = context.loadTitleFallbacks()
                 var firstDisplayName: String? = null
                 var previewBitmap: Bitmap? = null
                 val added = ArrayList<ImageAttachment>(uris.size)
+                val draftDir = File(context.filesDir, "capture_drafts").apply { mkdirs() }
 
                 withContext(Dispatchers.IO) {
                     for (uri in uris) {
@@ -1920,16 +1966,17 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         if (firstDisplayName == null && !displayName.isNullOrBlank()) {
                             firstDisplayName = displayName
                         }
-                        val bytes = readUriBytes(uri)
-                        if (bytes != null) {
-                            val localPath = repository.saveToLocalCache("media_${UUID.randomUUID()}.jpg", bytes)
-                            added.add(ImageAttachment(path = localPath, description = ""))
-                            if (previewBitmap == null) {
-                                previewBitmap = decodeSampledBitmap(localPath)
-                                    ?: BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            }
-                        } else {
-                            added.add(ImageAttachment(path = uri.toString(), description = ""))
+                        val destFile = File(draftDir, "media_${UUID.randomUUID()}.jpg")
+                        com.hanan_bhatti.cobalt.media.MediaTransferUtils.copyUriToFileWithProgress(
+                            context = context,
+                            uri = uri,
+                            destFile = destFile,
+                            isVideo = false,
+                            onProgress = { _, _, _ -> }
+                        )
+                        added.add(ImageAttachment(path = destFile.absolutePath, description = ""))
+                        if (previewBitmap == null) {
+                            previewBitmap = decodeSampledBitmap(destFile.absolutePath)
                         }
                     }
                 }
@@ -1960,8 +2007,13 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         title = newTitle
                     ).let { updated -> updated.copy(sizeBytes = updated.calculateSizeBytes()) }
                 }
-            } catch (e: Exception) {
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (e: Throwable) {
                 Log.e("CobaltVM", "Error in handleImagesSelected: ${e.message}")
+                _mediaTransferError.value = com.hanan_bhatti.cobalt.media.MediaTransferUtils.toUserError(e, isVideo = false)
+            } finally {
+                _pendingImageCount.value = (_pendingImageCount.value - uris.size).coerceAtLeast(0)
             }
         }
     }
@@ -2149,29 +2201,44 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun handleMediaSelected(uri: android.net.Uri, type: SavedItemType) {
+        _mediaTransferError.value = null
         viewModelScope.launch {
+            if (type == SavedItemType.IMAGE) _pendingImageCount.value += 1
             try {
                 val originalDisplayName = ItemTitleResolver.queryDisplayName(context, uri)
                 pendingMediaDisplayName = originalDisplayName
                 val fallbacks = context.loadTitleFallbacks()
 
                 if (type == SavedItemType.VIDEO) {
-                    val cacheFile = File(context.cacheDir, "media_${UUID.randomUUID()}.mp4")
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            FileOutputStream(cacheFile).use { output ->
-                                input.copyTo(output)
-                                output.flush()
-                                try { output.fd.sync() } catch (_: Exception) {}
-                            }
+                    lastAttemptedVideoUri = uri
+                    val draftDir = File(context.filesDir, "capture_drafts").apply { mkdirs() }
+                    val cacheFile = File(draftDir, "media_${UUID.randomUUID()}.mp4")
+                    _mediaTransferProgress.value = com.hanan_bhatti.cobalt.media.MediaTransferProgress(
+                        active = true,
+                        label = "Importing video…"
+                    )
+                    val copiedBytes = withContext(Dispatchers.IO) {
+                        com.hanan_bhatti.cobalt.media.MediaTransferUtils.copyUriToFileWithProgress(
+                            context = context,
+                            uri = uri,
+                            destFile = cacheFile,
+                            isVideo = true
+                        ) { copied, total, speed ->
+                            _mediaTransferProgress.value = com.hanan_bhatti.cobalt.media.MediaTransferProgress(
+                                active = true,
+                                bytesTransferred = copied,
+                                totalBytes = total,
+                                speedBytesPerSec = speed,
+                                label = "Importing video…"
+                            )
                         }
                     }
 
-                    // Extract thumbnail frame safely on IO dispatcher
+                    // Extract thumbnail frame safely from the local copied file
                     val retriever = MediaMetadataRetriever()
                     val frameBitmap = withContext(Dispatchers.IO) {
                         try {
-                            retriever.setDataSource(context, uri)
+                            retriever.setDataSource(cacheFile.absolutePath)
                             retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                         } catch (e: Exception) {
                             Log.e("CobaltVM", "Could not extract video thumbnail: ${e.message}")
@@ -2182,11 +2249,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     _capturedBitmap.value = frameBitmap
 
-                    // Save extracted thumbnail bitmap to cache file for instant thumbnail display
                     val thumbPath = if (frameBitmap != null) {
                         withContext(Dispatchers.IO) {
                             try {
-                                val thumbFile = File(context.cacheDir, "thumb_${UUID.randomUUID()}.jpg")
+                                val thumbFile = File(draftDir, "thumb_${UUID.randomUUID()}.jpg")
                                 FileOutputStream(thumbFile).use { fos ->
                                     frameBitmap.compress(Bitmap.CompressFormat.JPEG, 85, fos)
                                     fos.flush()
@@ -2202,67 +2268,57 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                     }
 
                     pendingMediaBytes = null
-                    val fileSize = if (cacheFile.exists()) cacheFile.length() else 0L
-                    val finalPath = if (cacheFile.exists() && cacheFile.length() > 0) cacheFile.absolutePath else uri.toString()
                     updateActiveCaptureItem { cur ->
                         val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
                             ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
                         } else cur.title
-                        cur.copy(content = finalPath, thumbnailPath = thumbPath, type = type, title = newTitle, sizeBytes = fileSize)
+                        cur.copy(content = cacheFile.absolutePath, thumbnailPath = thumbPath, type = type, title = newTitle, sizeBytes = copiedBytes)
                     }
                     } else {
-                        val bytes = readUriBytes(uri)
-                        if (bytes != null) {
-                            pendingMediaBytes = bytes
-                            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            _capturedBitmap.value = bitmap
-
-                            val localPath = repository.saveToLocalCache("media_${UUID.randomUUID()}.jpg", bytes)
-                            updateActiveCaptureItem { cur ->
-                                val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
-                                    ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
-                                } else cur.title
-                                val existingAttachments = if (type == SavedItemType.IMAGE) cur.resolvedImageAttachments() else emptyList()
-                                val nextAttachments = if (type == SavedItemType.IMAGE) {
-                                    existingAttachments + ImageAttachment(path = localPath, description = "")
-                                } else emptyList()
-                                val cover = nextAttachments.firstOrNull()?.path ?: localPath
-                                cur.copy(
-                                    content = cover,
-                                    thumbnailPath = cover,
-                                    imageAttachments = nextAttachments,
-                                    type = type,
-                                    title = newTitle,
-                                    sizeBytes = if (nextAttachments.size > 1) cur.copy(imageAttachments = nextAttachments, content = cover, thumbnailPath = cover).calculateSizeBytes() else bytes.size.toLong()
-                                )
-                            }
-                        } else {
-                            updateActiveCaptureItem { cur ->
-                                val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
-                                    ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
-                                } else cur.title
-                                val nextAttachments = if (type == SavedItemType.IMAGE) {
-                                    cur.resolvedImageAttachments() + ImageAttachment(path = uri.toString(), description = "")
-                                } else emptyList()
-                                val cover = nextAttachments.firstOrNull()?.path ?: uri.toString()
-                                cur.copy(
-                                    content = cover,
-                                    thumbnailPath = cover,
-                                    imageAttachments = nextAttachments,
-                                    type = type,
-                                    title = newTitle
-                                )
-                            }
+                        val draftDir = File(context.filesDir, "capture_drafts").apply { mkdirs() }
+                        val destFile = File(draftDir, "media_${UUID.randomUUID()}.jpg")
+                        withContext(Dispatchers.IO) {
+                            com.hanan_bhatti.cobalt.media.MediaTransferUtils.copyUriToFileWithProgress(
+                                context = context,
+                                uri = uri,
+                                destFile = destFile,
+                                isVideo = false,
+                                onProgress = { _, _, _ -> }
+                            )
+                        }
+                        val bitmap = withContext(Dispatchers.IO) { decodeSampledBitmap(destFile.absolutePath) }
+                        _capturedBitmap.value = bitmap
+                        pendingMediaBytes = null
+                        val localPath = destFile.absolutePath
+                        updateActiveCaptureItem { cur ->
+                            val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
+                                ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = originalDisplayName, type = type, fallbacks = fallbacks)
+                            } else cur.title
+                            val existingAttachments = if (type == SavedItemType.IMAGE) cur.resolvedImageAttachments() else emptyList()
+                            val nextAttachments = if (type == SavedItemType.IMAGE) {
+                                existingAttachments + ImageAttachment(path = localPath, description = "")
+                            } else emptyList()
+                            val cover = nextAttachments.firstOrNull()?.path ?: localPath
+                            cur.copy(
+                                content = cover,
+                                thumbnailPath = cover,
+                                imageAttachments = nextAttachments,
+                                type = type,
+                                title = newTitle,
+                                sizeBytes = if (nextAttachments.size > 1) cur.copy(imageAttachments = nextAttachments, content = cover, thumbnailPath = cover).calculateSizeBytes() else destFile.length()
+                            )
                         }
                     }
-            } catch (e: Exception) {
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (e: Throwable) {
                 Log.e("CobaltVM", "Error in handleMediaSelected: ${e.message}")
-                val fallbacks = context.loadTitleFallbacks()
-                updateActiveCaptureItem { cur ->
-                    val newTitle = if (cur.title.isBlank() || ItemTitleResolver.isInternalPathOrGeneratedName(cur.title)) {
-                        ItemTitleResolver.resolveItemTitle(userTitle = null, displayName = pendingMediaDisplayName, type = type, fallbacks = fallbacks)
-                    } else cur.title
-                    cur.copy(content = uri.toString(), thumbnailPath = uri.toString(), type = type, title = newTitle)
+                _mediaTransferError.value = com.hanan_bhatti.cobalt.media.MediaTransferUtils.toUserError(e, isVideo = type == SavedItemType.VIDEO)
+            } finally {
+                if (type == SavedItemType.VIDEO) {
+                    _mediaTransferProgress.value = com.hanan_bhatti.cobalt.media.MediaTransferProgress()
+                } else {
+                    _pendingImageCount.value = (_pendingImageCount.value - 1).coerceAtLeast(0)
                 }
             }
         }

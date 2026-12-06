@@ -253,6 +253,9 @@ fun DetailScreen(
     }
 
     val shareDownloadProgress by viewModel.shareDownloadProgress.collectAsState()
+    val detailTransferProgress by viewModel.mediaTransferProgress.collectAsState()
+    val detailTransferError by viewModel.mediaTransferError.collectAsState()
+    val isExternalVideo = item.type == SavedItemType.VIDEO && !viewModel.isVideoStoredInCobalt(item)
     if (shareDownloadProgress != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
@@ -1217,6 +1220,68 @@ fun DetailScreen(
                     alpha = bottomBarAlpha
                 }
         ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (isExternalVideo || detailTransferProgress.active || detailTransferError != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (detailTransferProgress.active) {
+                        com.hanan_bhatti.cobalt.ui.components.media.MediaTransferProgressCard(
+                            progress = detailTransferProgress,
+                            accentColor = folderColor
+                        )
+                    } else if (detailTransferError != null) {
+                        detailTransferError?.let { err ->
+                            com.hanan_bhatti.cobalt.ui.components.media.MediaTransferErrorCard(
+                                error = err,
+                                onRetry = { viewModel.rescueExternalVideo(item) },
+                                onPickReplacement = {
+                                    viewModel.dismissMediaTransferError()
+                                    onEdit(item)
+                                },
+                                onOpenStorageSettings = {
+                                    runCatching {
+                                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+                                    }
+                                },
+                                onDismiss = viewModel::dismissMediaTransferError
+                            )
+                        }
+                    } else if (isExternalVideo) {
+                        Surface(
+                            onClick = { viewModel.rescueExternalVideo(item) },
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            color = folderColor,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.bounceClick()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_download),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Save to Cobalt",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             Row(
                 modifier = Modifier
                     .widthIn(min = 240.dp, max = 320.dp)
@@ -1278,6 +1343,7 @@ fun DetailScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.detail_screen_edit_item), fontWeight = FontWeight.Bold)
                 }
+            }
             }
         }
     }
