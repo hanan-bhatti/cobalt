@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dock_action_ocr">OCR</string>
+    <string name="dock_action_capture">Capture</string>
+    <string name="capture_pill_screenshot">Screen</string>
+    <string name="capture_pill_screen_record">Record</string>
+    <string name="capture_pill_audio">Audio</string>
+    <string name="capture_pill_ocr">OCR</string>
+    <string name="capture_record_options_title">Screen Recording</string>
+    <string name="capture_record_mic">Microphone</string>
+    <string name="capture_record_mic_desc">Record your voice</string>
+    <string name="capture_record_system">Device audio</string>
+    <string name="capture_record_system_desc">Record internal app sound</string>
+    <string name="capture_record_start">Start</string>
+    <string name="capture_edit_short">Edit</string>
+    <string name="capture_record_full">Full Screen</string>
+    <string name="capture_record_region">Select Region</string>
+    <string name="capture_audio_recording">Recording Audio</string>
+    <string name="capture_audio_paused">Paused</string>
+    <string name="capture_screen_recording">Recording Screen</string>
+    <string name="capture_pause">Pause</string>
+    <string name="capture_resume">Resume</string>
+    <string name="capture_stop_save">Stop &amp; Save</string>
+    <string name="capture_discard">Discard</string>
+    <string name="capture_edit_group">Edit (%1$d)</string>
     <string name="dock_action_note">Note</string>
     <string name="dock_action_link">Link</string>
     <string name="dock_action_hub">Hub</string>

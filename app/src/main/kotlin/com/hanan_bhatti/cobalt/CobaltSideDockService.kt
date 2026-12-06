@@ -124,6 +124,17 @@ private class DockRootLayout(
 class CobaltSideDockService : Service() {
 
     private lateinit var windowManager: WindowManager
+    private var captureOverlayController: com.hanan_bhatti.cobalt.ui.dock.CaptureOverlayController? = null
+
+    private fun getOrCreateCaptureController(): com.hanan_bhatti.cobalt.ui.dock.CaptureOverlayController {
+        return captureOverlayController ?: com.hanan_bhatti.cobalt.ui.dock.CaptureOverlayController(
+            context = this,
+            windowManager = windowManager,
+            savedItemRepository = repository,
+            settingsRepo = settingsRepo,
+            prefs = prefs
+        ).also { captureOverlayController = it }
+    }
     private var handleContainerView: FrameLayout? = null
     private var handlePillView: View? = null
 
@@ -943,6 +954,18 @@ class CobaltSideDockService : Service() {
                                     dismissDockAction?.invoke() ?: closeDock()
                                     launchOcrCapture()
                                 },
+                                onCaptureScreenshot = {
+                                    dismissDockAction?.invoke() ?: closeDock()
+                                    getOrCreateCaptureController().captureScreenshot()
+                                },
+                                onCaptureScreenRecord = {
+                                    dismissDockAction?.invoke() ?: closeDock()
+                                    getOrCreateCaptureController().startScreenRecording()
+                                },
+                                onCaptureAudio = {
+                                    dismissDockAction?.invoke() ?: closeDock()
+                                    getOrCreateCaptureController().startAudioRecording()
+                                },
                                 onLaunchLink = {
                                     dismissDockAction?.invoke() ?: closeDock()
                                     launchLinkCapture()
@@ -1001,6 +1024,9 @@ class CobaltSideDockService : Service() {
         try {
             windowManager.addView(scrim, scrimParams)
             dialog.show()
+            if (BuildConfig.APPLICATION_ID == "com.hanan_bhatti.cobalt.bench") {
+                onDockWindowShown?.invoke(dockWindow)
+            }
         } catch (e: Exception) {
             com.hanan_bhatti.cobalt.util.SafeLogger.e("CobaltSideDock", "Failed to add dock window: ${e.message}", e)
             closeDock()
@@ -1092,6 +1118,8 @@ class CobaltSideDockService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        captureOverlayController?.destroy()
+        captureOverlayController = null
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         serviceScope.cancel()
 
@@ -1158,6 +1186,8 @@ class CobaltSideDockService : Service() {
     }
 
     companion object {
+        internal var onDockWindowShown: ((android.view.Window) -> Unit)? = null
+
         const val ACTION_OPEN_PANEL = "com.hanan_bhatti.cobalt.ACTION_OPEN_PANEL"
         const val ACTION_REFRESH_THEME = "com.hanan_bhatti.cobalt.ACTION_REFRESH_THEME"
         private const val NOTIFICATION_ID = 9283

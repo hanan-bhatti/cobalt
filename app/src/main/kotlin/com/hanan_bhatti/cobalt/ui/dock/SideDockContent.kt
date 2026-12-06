@@ -139,7 +139,7 @@ private enum class DockInputMode {
 }
 
 @Immutable
-private data class DockGlassColors(
+internal data class DockGlassColors(
     val cardContainer: Color,
     val inputContainer: Color,
     val badgeContainer: Color,
@@ -149,7 +149,7 @@ private data class DockGlassColors(
 )
 
 @Composable
-private fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
+internal fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
     val scheme = MaterialTheme.colorScheme
     val blur = com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings.current
     val cardAlpha = if (useBlur) ((0.22f + blur.tintStrength * 0.46f) * blur.effectAlpha).coerceIn(0.20f, 0.72f) else 1f
@@ -206,6 +206,9 @@ fun SideDockContent(
     onClose: () -> Unit,
     onCloseFinished: () -> Unit,
     onLaunchOcr: () -> Unit,
+    onCaptureScreenshot: () -> Unit = {},
+    onCaptureScreenRecord: () -> Unit = {},
+    onCaptureAudio: () -> Unit = {},
     onLaunchLink: () -> Unit = {},
     onOpenMainApp: (itemId: String?, destination: String?) -> Unit = { _, _ -> },
     standaloneCardWindow: Boolean = false,
@@ -721,21 +724,44 @@ fun SideDockContent(
                             }
                         }
 
+                        var showCapturePill by remember { mutableStateOf(false) }
                         val dockQuickActions = @Composable {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                QuickActionItem(
-                                    actionIndex = 0,
-                                    iconRes = R.drawable.ic_custom_ocr,
-                                    label = stringResource(R.string.dock_action_ocr),
-                                    isSelected = false,
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                CapturePillMenu(
+                                    visible = showCapturePill,
                                     useBlur = useBlur,
-                                    onClick = {
+                                    onScreenshot = {
+                                        showCapturePill = false
+                                        dismissDock { onCaptureScreenshot() }
+                                    },
+                                    onScreenRecord = {
+                                        showCapturePill = false
+                                        dismissDock { onCaptureScreenRecord() }
+                                    },
+                                    onAudioRecord = {
+                                        showCapturePill = false
+                                        dismissDock { onCaptureAudio() }
+                                    },
+                                    onOcr = {
+                                        showCapturePill = false
                                         dismissDock { onLaunchOcr() }
-                                    }
+                                    },
+                                    modifier = Modifier.padding(bottom = 8.dp)
                                 )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    QuickActionItem(
+                                        actionIndex = 0,
+                                        iconRes = R.drawable.ic_custom_capture,
+                                        label = stringResource(R.string.dock_action_capture),
+                                        isSelected = showCapturePill,
+                                        useBlur = useBlur,
+                                        onClick = {
+                                            showCapturePill = !showCapturePill
+                                        }
+                                    )
                                 QuickActionItem(
                                     actionIndex = 1,
                                     iconRes = R.drawable.ic_custom_text,
@@ -780,6 +806,7 @@ fun SideDockContent(
                                         dismissDock { onOpenMainApp(null, null) }
                                     }
                                 )
+                                }
                             }
                         }
 

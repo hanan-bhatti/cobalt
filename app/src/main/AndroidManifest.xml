@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -197,6 +198,13 @@
             android:taskAffinity=".ocr_capture"
             android:excludeFromRecents="true" />
 
+        <activity
+            android:name=".CapturePermissionActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=".capture_permission"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service
             android:name=".CobaltSideDockService"
             android:foregroundServiceType="specialUse"
@@ -210,7 +218,7 @@
 
         <service
             android:name=".ScreenCaptureService"
-            android:foregroundServiceType="mediaProjection"
+            android:foregroundServiceType="mediaProjection|microphone"
             tools:targetApi="q"
             android:exported="false" />
 
