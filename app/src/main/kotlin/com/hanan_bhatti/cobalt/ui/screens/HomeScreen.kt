@@ -848,44 +848,101 @@ fun HomeScreen(
                 }
                 HomeEmptyState.FIRST_TIME_WELCOME -> {
                     // State A: First-time user with an entirely empty archive
+                    val welcomeNoteSample = remember {
+                        SavedItem(
+                            id = "welcome_sample_note",
+                            type = SavedItemType.TEXT,
+                            title = "Books & essays worth revisiting",
+                            content = "1. The Design of Everyday Things\n2. Notes on quiet software — build tools that stay out of your way.",
+                            folders = listOf("Reading")
+                        )
+                    }
+                    val welcomeLinkSample = remember {
+                        SavedItem(
+                            id = "welcome_sample_link",
+                            type = SavedItemType.LINK,
+                            title = "localfirstweb.dev",
+                            content = "https://localfirstweb.dev",
+                            linkTitle = "Local-First Software: You Own Your Data",
+                            linkDescription = "Fast, offline-capable apps where your notes live on your own device.",
+                            folders = listOf("Bookmarks")
+                        )
+                    }
+
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState()),
-                        contentAlignment = BiasAlignment(0f, -0.20f)
+                        contentAlignment = Alignment.TopCenter
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .padding(bottom = 36.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 8.dp, bottom = 32.dp),
+                            horizontalAlignment = Alignment.Start
                         ) {
-                            CobaltWelcomeIllustration()
+                            Text(
+                                text = "COBALT // VAULT READY",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    letterSpacing = 0.9.sp
+                                ),
+                                color = MaterialTheme.colorScheme.primary
+                            )
 
-                            Spacer(modifier = Modifier.height(22.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
                             Text(
                                 text = stringResource(R.string.home_screen_welcome_to_cobalt),
                                 style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                color = MaterialTheme.colorScheme.onBackground
                             )
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
                             Text(
                                 text = stringResource(R.string.home_screen_save_links_notes_images_code_and_anything_worth_keeping),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            Spacer(modifier = Modifier.height(28.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            CobaltWelcomeIllustration()
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            CompositionLocalProvider(
+                                LocalArchiveCardStyle provides archiveCardStyle,
+                                LocalEditorialTimeFormat provides rememberEditorialTimeFormat()
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    ArchiveItemCard(
+                                        item = welcomeNoteSample,
+                                        onClick = { viewModel.openQuickNote() },
+                                        onDelete = {},
+                                        onManageFolders = {},
+                                        onArchive = {},
+                                        cardStyle = archiveCardStyle
+                                    )
+                                    ArchiveItemCard(
+                                        item = welcomeLinkSample,
+                                        onClick = { showHowToCaptureSheet = true },
+                                        onDelete = {},
+                                        onManageFolders = {},
+                                        onArchive = {},
+                                        cardStyle = archiveCardStyle
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(20.dp))
 
                             // Primary action button: "+ Add your first item"
                             Button(
@@ -919,37 +976,28 @@ fun HomeScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                            // Secondary action button: Share icon + "How to capture"
-                            FilledTonalButton(
+                            // Lightweight secondary action: "How to capture"
+                            TextButton(
                                 onClick = { showHowToCaptureSheet = true },
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
+                                    .align(Alignment.CenterHorizontally)
+                                    .height(42.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_custom_share),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.home_screen_how_to_capture),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_custom_share),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.home_screen_how_to_capture),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
                     }
