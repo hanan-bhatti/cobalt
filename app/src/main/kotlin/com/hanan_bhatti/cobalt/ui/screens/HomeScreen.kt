@@ -140,7 +140,10 @@ import com.hanan_bhatti.cobalt.ui.components.archive.rememberEditorialTimeFormat
 import com.hanan_bhatti.cobalt.ui.components.common.AppVersionBadge
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveEmptyStateBadge
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldExploreSpotlightOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
 import com.hanan_bhatti.cobalt.ui.components.common.ReleaseNotesBottomSheet
+import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.settings.rememberSystemAnimationsEnabled
@@ -185,6 +188,8 @@ fun HomeScreen(
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
     val selectedItemIds by viewModel.selectedItemIds.collectAsState()
     val hasDismissedOnboarding by viewModel.hasDismissedOnboarding.collectAsState()
+    val seenExploreTips by viewModel.seenExploreTips.collectAsState()
+    val seenWhatsNewKeys by viewModel.seenWhatsNewKeys.collectAsState()
     val emptyState = resolveHomeEmptyState(
         isLoading = isInitialLoading,
         itemCount = items.size,
@@ -1420,6 +1425,40 @@ fun HomeScreen(
             }
         )
     }
+
+    val homeWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_HOME) }
+    val showHomeWhatsNew = homeWhatsNew != null &&
+        allItems.isNotEmpty() &&
+        homeWhatsNew.key !in seenWhatsNewKeys &&
+        !showHowToCaptureSheet &&
+        !showFilterSheet &&
+        !showReleaseNotesSheet
+
+    if (homeWhatsNew != null) {
+        KoboldWhatsNewOverlay(
+            visible = showHomeWhatsNew,
+            eyebrow = homeWhatsNew.eyebrow,
+            title = homeWhatsNew.title,
+            body = homeWhatsNew.body,
+            demo = homeWhatsNew.demo,
+            bottomBarPadding = 108.dp,
+            onDismiss = { viewModel.markWhatsNewSeen(homeWhatsNew.key) }
+        )
+    }
+
+    KoboldExploreSpotlightOverlay(
+        visible = allItems.isNotEmpty() &&
+            !showHomeWhatsNew &&
+            "home" !in seenExploreTips &&
+            !showHowToCaptureSheet &&
+            !showFilterSheet &&
+            !showReleaseNotesSheet,
+        eyebrow = "TIP · HOME",
+        title = "Quick gestures on Home.",
+        body = "Pull down to search, or long-press any card to multi-select, move to folders, or archive.",
+        bottomBarPadding = 108.dp,
+        onDismiss = { viewModel.markExploreTipSeen("home") }
+    )
 }
         // The FAB overlay has been moved to MainActivity via GlobalExpandingFab
 

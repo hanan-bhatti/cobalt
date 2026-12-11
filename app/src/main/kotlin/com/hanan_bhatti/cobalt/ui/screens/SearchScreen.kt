@@ -83,7 +83,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveEmptyStateBadge
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldExploreSpotlightOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import com.hanan_bhatti.cobalt.ui.components.search.SearchDateRange
 import com.hanan_bhatti.cobalt.ui.components.search.SearchFilterState
 import com.hanan_bhatti.cobalt.ui.components.search.SearchFolderScope
@@ -113,6 +119,9 @@ fun SearchScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
     var showSortSheet by remember { mutableStateOf(false) }
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
+    val seenExploreTips by viewModel.seenExploreTips.collectAsState()
+    val seenWhatsNewKeys by viewModel.seenWhatsNewKeys.collectAsState()
+    var searchBarBounds by remember { mutableStateOf<Rect?>(null) }
     val listBottomPadding = if (useMaterialNavBar) 168.dp else 100.dp
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -133,38 +142,42 @@ fun SearchScreen(
         focusRequester.requestFocus()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                SearchScreenOutlinedBar(
-                    query = searchQuery,
-                    focusRequester = focusRequester,
-                    onQueryChange = { viewModel.setSearchQuery(it) },
-                    onSubmit = {
-                        if (searchQuery.isNotBlank()) {
-                            addQueryToHistory(prefs, searchQuery)
-                            historyList = getSearchHistory(prefs)
-                        }
-                        focusManager.clearFocus()
-                    },
-                    onClearOrDismiss = {
-                        if (searchQuery.isNotEmpty()) {
-                            viewModel.setSearchQuery("")
-                        } else {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    SearchScreenOutlinedBar(
+                        query = searchQuery,
+                        focusRequester = focusRequester,
+                        onQueryChange = { viewModel.setSearchQuery(it) },
+                        onSubmit = {
+                            if (searchQuery.isNotBlank()) {
+                                addQueryToHistory(prefs, searchQuery)
+                                historyList = getSearchHistory(prefs)
+                            }
                             focusManager.clearFocus()
+                        },
+                        onClearOrDismiss = {
+                            if (searchQuery.isNotEmpty()) {
+                                viewModel.setSearchQuery("")
+                            } else {
+                                focusManager.clearFocus()
+                            }
+                        },
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            searchBarBounds = coords.boundsInRoot()
                         }
-                    }
-                )
+                    )
+                }
             }
-        }
-    ) { innerPadding ->
+        ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
@@ -545,6 +558,32 @@ fun SearchScreen(
                 )
             }
         }
+    }
+
+        val searchWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_SEARCH) }
+        val showSearchWhatsNew = searchWhatsNew != null && searchWhatsNew.key !in seenWhatsNewKeys
+
+        if (searchWhatsNew != null) {
+            KoboldWhatsNewOverlay(
+                visible = showSearchWhatsNew,
+                eyebrow = searchWhatsNew.eyebrow,
+                title = searchWhatsNew.title,
+                body = searchWhatsNew.body,
+                demo = searchWhatsNew.demo,
+                onDismiss = { viewModel.markWhatsNewSeen(searchWhatsNew.key) }
+            )
+        }
+
+        KoboldExploreSpotlightOverlay(
+            visible = !showSearchWhatsNew && "search" !in seenExploreTips,
+            eyebrow = "TIP · SEARCH",
+            title = "Filter inside your notes.",
+            body = "Combine filters for type, folder, OCR, or archived items with \"exact phrases\" and -exclusions—full note bodies are indexed locally.",
+            targetBounds = searchBarBounds,
+            targetCornerRadiusDp = 36f,
+            cardAlignment = Alignment.TopCenter,
+            onDismiss = { viewModel.markExploreTipSeen("search") }
+        )
     }
 }
 

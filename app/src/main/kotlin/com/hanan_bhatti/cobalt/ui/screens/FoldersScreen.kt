@@ -69,6 +69,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import com.hanan_bhatti.cobalt.R
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldExploreSpotlightOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import com.hanan_bhatti.cobalt.ui.components.common.labelResource
 import com.hanan_bhatti.cobalt.data.local.CustomFolderEntity
 import com.hanan_bhatti.cobalt.data.model.SavedItem
@@ -548,6 +551,32 @@ fun FoldersScreen(
             hazeState = gridHazeState
         )
     }
+
+    val seenExploreTips by viewModel.seenExploreTips.collectAsState()
+    val seenWhatsNewKeys by viewModel.seenWhatsNewKeys.collectAsState()
+    val foldersWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_FOLDERS) }
+    val showFoldersWhatsNew = foldersWhatsNew != null && foldersWhatsNew.key !in seenWhatsNewKeys
+
+    if (foldersWhatsNew != null) {
+        KoboldWhatsNewOverlay(
+            visible = showFoldersWhatsNew,
+            eyebrow = foldersWhatsNew.eyebrow,
+            title = foldersWhatsNew.title,
+            body = foldersWhatsNew.body,
+            demo = foldersWhatsNew.demo,
+            bottomBarPadding = 108.dp,
+            onDismiss = { viewModel.markWhatsNewSeen(foldersWhatsNew.key) }
+        )
+    }
+
+    KoboldExploreSpotlightOverlay(
+        visible = !showFoldersWhatsNew && "folders" !in seenExploreTips,
+        eyebrow = "TIP · FOLDERS",
+        title = "Organize your way.",
+        body = "Group saved items into custom folders, pin favorites to the top, and browse archived items cleanly.",
+        bottomBarPadding = 108.dp,
+        onDismiss = { viewModel.markExploreTipSeen("folders") }
+    )
     }
 }
 

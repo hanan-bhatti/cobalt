@@ -95,6 +95,40 @@ class SettingsRepository(private val context: Context) {
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(prefListener)
+        syncWhatsNewVersionState()
+    }
+
+    private fun syncWhatsNewVersionState() {
+        val currentVersion = com.hanan_bhatti.cobalt.BuildConfig.VERSION_CODE
+        val lastSeenVersion = prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, -1)
+        when {
+            lastSeenVersion == -1 -> {
+                val hasExistingUserState = prefs.contains(KEY_HAS_DISMISSED_ONBOARDING) ||
+                    prefs.contains(KEY_THEME_MODE) ||
+                    prefs.all.keys.any { it != KEY_LAST_SEEN_VERSION_CODE }
+                if (hasExistingUserState) {
+                    prefs.edit()
+                        .remove(KEY_SEEN_WHATS_NEW_KEYS)
+                        .putInt(KEY_LAST_SEEN_VERSION_CODE, currentVersion)
+                        .apply()
+                    _seenWhatsNewKeys.value = emptySet()
+                } else {
+                    val allSeen = com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog.allKeys
+                    prefs.edit()
+                        .putStringSet(KEY_SEEN_WHATS_NEW_KEYS, allSeen)
+                        .putInt(KEY_LAST_SEEN_VERSION_CODE, currentVersion)
+                        .apply()
+                    _seenWhatsNewKeys.value = allSeen
+                }
+            }
+            currentVersion > lastSeenVersion -> {
+                prefs.edit()
+                    .remove(KEY_SEEN_WHATS_NEW_KEYS)
+                    .putInt(KEY_LAST_SEEN_VERSION_CODE, currentVersion)
+                    .apply()
+                _seenWhatsNewKeys.value = emptySet()
+            }
+        }
     }
 
     fun setHideRecents(enabled: Boolean) {
@@ -163,6 +197,25 @@ class SettingsRepository(private val context: Context) {
 
     private val _hasDismissedOnboarding = MutableStateFlow(prefs.getBoolean(KEY_HAS_DISMISSED_ONBOARDING, false))
     val hasDismissedOnboarding: StateFlow<Boolean> = _hasDismissedOnboarding.asStateFlow()
+
+    private val _hasSeenBackupDiscovery = MutableStateFlow(prefs.getBoolean(KEY_HAS_SEEN_BACKUP_DISCOVERY, false))
+    val hasSeenBackupDiscovery: StateFlow<Boolean> = _hasSeenBackupDiscovery.asStateFlow()
+
+    private val _hasSeenBookmarkImportDiscovery = MutableStateFlow(prefs.getBoolean(KEY_HAS_SEEN_BOOKMARK_IMPORT_DISCOVERY, false))
+    val hasSeenBookmarkImportDiscovery: StateFlow<Boolean> = _hasSeenBookmarkImportDiscovery.asStateFlow()
+
+    private val _seenExploreTips = MutableStateFlow(
+        prefs.getStringSet(KEY_SEEN_EXPLORE_TIPS, emptySet())?.toSet() ?: emptySet()
+    )
+    val seenExploreTips: StateFlow<Set<String>> = _seenExploreTips.asStateFlow()
+
+    private val _isDeveloperModeUnlocked = MutableStateFlow(prefs.getBoolean(KEY_DEVELOPER_MODE_UNLOCKED, false))
+    val isDeveloperModeUnlocked: StateFlow<Boolean> = _isDeveloperModeUnlocked.asStateFlow()
+
+    private val _seenWhatsNewKeys = MutableStateFlow(
+        prefs.getStringSet(KEY_SEEN_WHATS_NEW_KEYS, emptySet())?.toSet() ?: emptySet()
+    )
+    val seenWhatsNewKeys: StateFlow<Set<String>> = _seenWhatsNewKeys.asStateFlow()
 
     private val _isRecentCapturesExpanded = MutableStateFlow(prefs.getBoolean(KEY_RECENT_CAPTURES_EXPANDED, true))
     val isRecentCapturesExpanded: StateFlow<Boolean> = _isRecentCapturesExpanded.asStateFlow()
@@ -417,6 +470,53 @@ class SettingsRepository(private val context: Context) {
     fun setHasDismissedOnboarding(dismissed: Boolean) {
         prefs.edit().putBoolean(KEY_HAS_DISMISSED_ONBOARDING, dismissed).apply()
         _hasDismissedOnboarding.value = dismissed
+    }
+
+    fun markBackupDiscoverySeen() {
+        prefs.edit().putBoolean(KEY_HAS_SEEN_BACKUP_DISCOVERY, true).apply()
+        _hasSeenBackupDiscovery.value = true
+    }
+
+    fun markBookmarkImportDiscoverySeen() {
+        prefs.edit().putBoolean(KEY_HAS_SEEN_BOOKMARK_IMPORT_DISCOVERY, true).apply()
+        _hasSeenBookmarkImportDiscovery.value = true
+    }
+
+    fun markExploreTipSeen(key: String) {
+        val updated = _seenExploreTips.value + key
+        prefs.edit().putStringSet(KEY_SEEN_EXPLORE_TIPS, updated).apply()
+        _seenExploreTips.value = updated
+    }
+
+    fun resetExploreTips() {
+        prefs.edit().remove(KEY_SEEN_EXPLORE_TIPS).apply()
+        _seenExploreTips.value = emptySet()
+    }
+
+    fun setDeveloperModeUnlocked(unlocked: Boolean) {
+        prefs.edit().putBoolean(KEY_DEVELOPER_MODE_UNLOCKED, unlocked).apply()
+        _isDeveloperModeUnlocked.value = unlocked
+    }
+
+    fun markWhatsNewSeen(key: String) {
+        val updated = _seenWhatsNewKeys.value + key
+        prefs.edit().putStringSet(KEY_SEEN_WHATS_NEW_KEYS, updated).apply()
+        _seenWhatsNewKeys.value = updated
+    }
+
+    fun resetAllOnboardingAndExploreTips() {
+        prefs.edit()
+            .remove(KEY_SEEN_EXPLORE_TIPS)
+            .remove(KEY_SEEN_WHATS_NEW_KEYS)
+            .putBoolean(KEY_HAS_SEEN_BACKUP_DISCOVERY, false)
+            .putBoolean(KEY_HAS_SEEN_BOOKMARK_IMPORT_DISCOVERY, false)
+            .putBoolean(KEY_HAS_DISMISSED_ONBOARDING, false)
+            .apply()
+        _seenExploreTips.value = emptySet()
+        _seenWhatsNewKeys.value = emptySet()
+        _hasSeenBackupDiscovery.value = false
+        _hasSeenBookmarkImportDiscovery.value = false
+        _hasDismissedOnboarding.value = false
     }
 
     fun setRecentCapturesExpanded(expanded: Boolean) {
@@ -908,6 +1008,12 @@ URL EXTRACTION RULES for urls:
         private const val KEY_EDGE_SIDE = "edge_panel_side"
         private const val KEY_EDGE_Y_PERCENT = "edge_panel_y_percent"
         private const val KEY_HAS_DISMISSED_ONBOARDING = "has_dismissed_onboarding"
+        private const val KEY_HAS_SEEN_BACKUP_DISCOVERY = "has_seen_backup_discovery"
+        private const val KEY_HAS_SEEN_BOOKMARK_IMPORT_DISCOVERY = "has_seen_bookmark_import_discovery"
+        private const val KEY_SEEN_EXPLORE_TIPS = "seen_explore_tips"
+        private const val KEY_DEVELOPER_MODE_UNLOCKED = "developer_mode_unlocked"
+        private const val KEY_SEEN_WHATS_NEW_KEYS = "seen_whats_new_keys"
+        private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
         private const val KEY_RECENT_CAPTURES_EXPANDED = "recent_captures_expanded"
         private const val KEY_IS_LIST_VIEW = "is_list_view"
         private const val KEY_MEDIA_HUB_IS_LIST_VIEW = "media_hub_is_list_view"

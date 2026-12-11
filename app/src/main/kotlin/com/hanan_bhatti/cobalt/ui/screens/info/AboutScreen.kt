@@ -10,8 +10,10 @@
 
 package com.hanan_bhatti.cobalt.ui.screens.info
 
+import android.content.ClipData
 import android.os.Build
 import android.widget.Toast
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -45,14 +47,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,15 +75,19 @@ fun AboutScreen(
     onBack: () -> Unit,
     onNavigateToLicenses: () -> Unit,
     onNavigateToFeedback: () -> Unit,
+    isDeveloperModeUnlocked: Boolean = false,
+    onUnlockDeveloperMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val density = LocalDensity.current.density
 
     var mascotTaps by remember { mutableIntStateOf(0) }
+    var versionTaps by remember { mutableIntStateOf(0) }
     val isEasterEggActive = mascotTaps >= 5
     var targetTiltX by remember { mutableFloatStateOf(0f) }
     var targetTiltY by remember { mutableFloatStateOf(0f) }
@@ -289,10 +295,32 @@ fun AboutScreen(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable {
-                                val diag = "Cobalt v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
-                                clipboard.setText(AnnotatedString(diag))
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                Toast.makeText(context, "Copied build info", Toast.LENGTH_SHORT).show()
+                                if (!isDeveloperModeUnlocked) {
+                                    versionTaps++
+                                    if (versionTaps >= 7) {
+                                        onUnlockDeveloperMode()
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        Toast.makeText(context, "Developer Options unlocked in Settings", Toast.LENGTH_SHORT).show()
+                                    } else if (versionTaps >= 4) {
+                                        val remaining = 7 - versionTaps
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        Toast.makeText(context, "$remaining more taps to unlock Developer Options", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        val diag = "Cobalt v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
+                                        scope.launch {
+                                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt build info", diag)))
+                                        }
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        Toast.makeText(context, "Copied build info", Toast.LENGTH_SHORT).show()
+                                    }
+                                } else {
+                                    val diag = "Cobalt v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
+                                    scope.launch {
+                                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Cobalt build info", diag)))
+                                    }
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    Toast.makeText(context, "Developer Options unlocked · Copied build info", Toast.LENGTH_SHORT).show()
+                                }
                             }
                     ) {
                         AppVersionBadge()

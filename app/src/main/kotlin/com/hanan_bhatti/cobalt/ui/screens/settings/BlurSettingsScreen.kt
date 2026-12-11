@@ -30,6 +30,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -290,6 +292,20 @@ fun BlurSettingsScreen(
                     )
                 }
             }
+        }
+        val seenWhatsNewKeys by viewModel.seenWhatsNewKeys.collectAsState()
+        val blurWhatsNew = remember(canUseBlur) {
+            WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_BLUR, supportsBlur = canUseBlur)
+        }
+        if (blurWhatsNew != null) {
+            KoboldWhatsNewOverlay(
+                visible = blurWhatsNew.key !in seenWhatsNewKeys,
+                eyebrow = blurWhatsNew.eyebrow,
+                title = blurWhatsNew.title,
+                body = blurWhatsNew.body,
+                demo = blurWhatsNew.demo,
+                onDismiss = { viewModel.markWhatsNewSeen(blurWhatsNew.key) }
+            )
         }
     }
 }

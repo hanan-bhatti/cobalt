@@ -37,12 +37,14 @@ import com.hanan_bhatti.cobalt.ui.components.settings.SettingsGroupLabel
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsIconBadge
 import com.hanan_bhatti.cobalt.ui.components.settings.SettingsPageScaffold
 import com.hanan_bhatti.cobalt.ui.components.settings.TransferHelpTopic
+import com.hanan_bhatti.cobalt.ui.components.common.BookmarkImportDiscoverySheet
 import com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape
 
 @Composable
 fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     val transfer = viewModel.bookmarkTransfer
     val state by transfer.state.collectAsState()
+    val hasSeenBookmarkImportDiscovery by viewModel.hasSeenBookmarkImportDiscovery.collectAsState()
     val markdown by viewModel.markdownImport.collectAsState()
     val importMarkdown = rememberMarkdownImportAction(viewModel)
     var guide by rememberSaveable { mutableStateOf(false) }
@@ -121,6 +123,15 @@ fun BookmarkTransferSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Uni
                 }
             }
         }
+    }
+    if (!hasSeenBookmarkImportDiscovery && !state.busy) {
+        BookmarkImportDiscoverySheet(
+            onDismiss = { viewModel.markBookmarkImportDiscoverySeen() },
+            onStartImport = {
+                viewModel.markBookmarkImportDiscoverySeen()
+                transfer.chooseBookmarks()
+            }
+        )
     }
 }
 

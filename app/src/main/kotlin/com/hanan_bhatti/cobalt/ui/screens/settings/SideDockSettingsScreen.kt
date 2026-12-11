@@ -21,6 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hanan_bhatti.cobalt.CobaltSideDockService
 import com.hanan_bhatti.cobalt.R
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldExploreSpotlightOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
+import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import com.hanan_bhatti.cobalt.ui.viewmodel.CobaltViewModel
 import kotlin.math.roundToInt
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsGroup
@@ -45,6 +48,8 @@ fun SideDockSettingsScreen(
     val repository = viewModel.settingsRepository
     val settings = rememberSideDockPreviewSettings(repository)
     val enabled by repository.isFloatingOcrEnabled.collectAsState()
+    val seenExploreTips by viewModel.seenExploreTips.collectAsState()
+    val seenWhatsNewKeys by viewModel.seenWhatsNewKeys.collectAsState()
     val context = LocalContext.current
     val overlayAllowed = rememberSideDockOverlayPermission()
     val snackbar = remember { SnackbarHostState() }
@@ -79,6 +84,25 @@ fun SideDockSettingsScreen(
             onNavigateBack = onNavigateBack
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        val sideDockWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_SIDEDOCK) }
+        val showSideDockWhatsNew = sideDockWhatsNew != null && sideDockWhatsNew.key !in seenWhatsNewKeys
+        if (sideDockWhatsNew != null) {
+            KoboldWhatsNewOverlay(
+                visible = showSideDockWhatsNew,
+                eyebrow = sideDockWhatsNew.eyebrow,
+                title = sideDockWhatsNew.title,
+                body = sideDockWhatsNew.body,
+                demo = sideDockWhatsNew.demo,
+                onDismiss = { viewModel.markWhatsNewSeen(sideDockWhatsNew.key) }
+            )
+        }
+        KoboldExploreSpotlightOverlay(
+            visible = !showSideDockWhatsNew && "sidedock" !in seenExploreTips,
+            eyebrow = "TIP · SIDEDOCK",
+            title = "Capture from any screen.",
+            body = "Swipe from the edge handle to take batch screenshots, record audio or screen, and jot quick notes over any app.",
+            onDismiss = { viewModel.markExploreTipSeen("sidedock") }
+        )
     }
 }
 

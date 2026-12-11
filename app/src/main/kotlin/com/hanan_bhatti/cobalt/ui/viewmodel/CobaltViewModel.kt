@@ -155,6 +155,36 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         settingsRepository.setHasDismissedOnboarding(true)
     }
 
+    val hasSeenBackupDiscovery = settingsRepository.hasSeenBackupDiscovery
+    fun markBackupDiscoverySeen() {
+        settingsRepository.markBackupDiscoverySeen()
+    }
+
+    val hasSeenBookmarkImportDiscovery = settingsRepository.hasSeenBookmarkImportDiscovery
+    fun markBookmarkImportDiscoverySeen() {
+        settingsRepository.markBookmarkImportDiscoverySeen()
+    }
+
+    val seenExploreTips = settingsRepository.seenExploreTips
+    fun markExploreTipSeen(key: String) {
+        settingsRepository.markExploreTipSeen(key)
+    }
+
+    val isDeveloperModeUnlocked = settingsRepository.isDeveloperModeUnlocked
+    fun unlockDeveloperMode() {
+        settingsRepository.setDeveloperModeUnlocked(true)
+    }
+    fun lockDeveloperMode() {
+        settingsRepository.setDeveloperModeUnlocked(false)
+    }
+    val seenWhatsNewKeys = settingsRepository.seenWhatsNewKeys
+    fun markWhatsNewSeen(key: String) {
+        settingsRepository.markWhatsNewSeen(key)
+    }
+    fun resetAllOnboardingAndExploreTips() {
+        settingsRepository.resetAllOnboardingAndExploreTips()
+    }
+
     private val _showProactiveSurvey = MutableStateFlow(false)
     val showProactiveSurvey: StateFlow<Boolean> = _showProactiveSurvey.asStateFlow()
 

@@ -18,6 +18,7 @@
 
 package com.hanan_bhatti.cobalt.ui.components.archive
 
+import androidx.compose.foundation.Image
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -105,6 +106,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
 import com.hanan_bhatti.cobalt.data.model.getBestImagePath
+import com.hanan_bhatti.cobalt.ui.components.common.CaptureFlowStrip
 import com.hanan_bhatti.cobalt.ui.components.common.CobaltWelcomeIllustration
 import com.hanan_bhatti.cobalt.ui.components.common.HowToCaptureBottomSheet
 import com.hanan_bhatti.cobalt.ui.viewmodel.CobaltViewModel
@@ -339,109 +341,79 @@ fun OnboardingSharingGuide(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        tonalElevation = 0.dp
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Column(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(top = 34.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+            tonalElevation = 0.dp
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(36.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                    Column(modifier = Modifier.weight(1f).padding(end = 84.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_screen_your_cobalt_is_ready),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.home_screen_share_from_any_app_or_add_notes_manually),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("dismiss_onboarding_button")
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_cobalt_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            painter = painterResource(id = R.drawable.ic_custom_close),
+                            contentDescription = stringResource(R.string.home_screen_a11y_dismiss_guide),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.home_screen_your_cobalt_is_ready),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.home_screen_share_from_any_app_or_add_notes_manually),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .testTag("dismiss_onboarding_button")
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.home_screen_a11y_dismiss_guide),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
+
+                CaptureFlowStrip()
+
+                Text(
+                    text = stringResource(R.string.home_manual_step_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-
-            Text(
-                text = stringResource(R.string.home_screen_capture_links_photos_code_and_notes_in_seconds),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            SharingGuideVisualMockup()
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            )
-
-            Text(
-                text = stringResource(R.string.home_screen_how_to_get_started),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            OnboardingStepRow(
-                stepNumber = "1",
-                title = stringResource(com.hanan_bhatti.cobalt.R.string.home_share_step_title),
-                description = stringResource(com.hanan_bhatti.cobalt.R.string.home_share_step_body)
-            )
-
-            OnboardingStepRow(
-                stepNumber = "2",
-                title = stringResource(com.hanan_bhatti.cobalt.R.string.home_select_step_title),
-                description = stringResource(com.hanan_bhatti.cobalt.R.string.home_select_step_body)
-            )
-
-            OnboardingStepRow(
-                stepNumber = "3",
-                title = stringResource(com.hanan_bhatti.cobalt.R.string.home_manual_step_title),
-                description = stringResource(com.hanan_bhatti.cobalt.R.string.home_manual_step_body)
-            )
         }
+
+        Image(
+            painter = painterResource(id = R.drawable.ic_kobold_peeking),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 52.dp)
+                .size(width = 76.dp, height = 78.dp)
+                .zIndex(1f)
+        )
     }
 }
 

@@ -1137,10 +1137,21 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("about") {
                                         ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
+                                            val isDeveloperModeUnlocked by viewModel.isDeveloperModeUnlocked.collectAsState()
                                             com.hanan_bhatti.cobalt.ui.screens.info.AboutScreen(
                                                 onBack = { navController.popBackStack() },
                                                 onNavigateToLicenses = { navController.navigate("licenses") },
-                                                onNavigateToFeedback = { navController.navigate("feedback/0") }
+                                                onNavigateToFeedback = { navController.navigate("feedback/0") },
+                                                isDeveloperModeUnlocked = isDeveloperModeUnlocked,
+                                                onUnlockDeveloperMode = { viewModel.unlockDeveloperMode() }
+                                            )
+                                        }
+                                    }
+                                    composable("developer_settings") {
+                                        ScreenContainer(navController = navController, viewModel = viewModel, animatedVisibilityScope = this) {
+                                            com.hanan_bhatti.cobalt.ui.screens.settings.DeveloperSettingsScreen(
+                                                viewModel = viewModel,
+                                                onBack = { navController.popBackStack() }
                                             )
                                         }
                                     }

@@ -57,6 +57,7 @@ import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
 import com.hanan_bhatti.cobalt.ui.components.archive.getFolderIconRes
+import com.hanan_bhatti.cobalt.ui.components.common.BackupDiscoverySheet
 import com.hanan_bhatti.cobalt.ui.components.archive.parseHexColor
 import com.hanan_bhatti.cobalt.ui.components.common.horizontalFadingEdges
 import com.hanan_bhatti.cobalt.ui.components.notes.NoteStorageNavHost
@@ -92,6 +93,7 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
     val locked by service.lockedSource.collectAsState()
     val candidates by service.restoreCandidates.collectAsState()
     val folders by viewModel.customFolders.collectAsState()
+    val hasSeenBackupDiscovery by viewModel.hasSeenBackupDiscovery.collectAsState()
     val folderEntities by viewModel.customFolderEntities.collectAsState()
     val folderMap = remember(folderEntities) { folderEntities.associateBy { it.name } }
     val navigation = rememberNavController()
@@ -312,6 +314,12 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
                 }
             }
         }
+    }
+    if (!hasSeenBackupDiscovery && sheet.isEmpty() && locked == null && candidates.isEmpty() && checkpoint == null) {
+        BackupDiscoverySheet(
+            onDismiss = { viewModel.markBackupDiscoverySeen() },
+            onSetUpBackup = { viewModel.markBackupDiscoverySeen() }
+        )
     }
     if (sheet == "disconnect") BackupSheet(stringResource(R.string.backup_sheet_disconnect_location), stringResource(R.string.backup_sheet_copies_here_will_stop_existing_backup_files_will_stay_i), { sheet = "" }) {
         BackupButton(stringResource(R.string.backup_sheet_disconnect_location), !progress.running) { service.removeDestination(destinationIndex); sheet = "" }
