@@ -37,8 +37,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.activity.compose.BackHandler
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -436,7 +443,32 @@ fun DetailScreen(
         !item.thumbnailPath.isNullOrBlank() &&
         !item.isUnavailable &&
         !isSearchingNote
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val view = LocalView.current
+    DisposableEffect(view) {
+        var ctx: Context = view.context
+        while (ctx is ContextWrapper && ctx !is Activity) {
+            ctx = ctx.baseContext
+        }
+        val window = (ctx as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val prevBehavior = controller?.systemBarsBehavior
+        if (controller != null) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        onDispose {
+            if (controller != null) {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+                if (prevBehavior != null) {
+                    controller.systemBarsBehavior = prevBehavior
+                }
+            }
+        }
+    }
+
+    val topSafeInsets = WindowInsets.displayCutout.union(WindowInsets.statusBars).only(WindowInsetsSides.Top)
+    val statusBarTop = topSafeInsets.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val detailTopPillClearance = statusBarTop + 58.dp
     val detailBottomBarHeight = if (!isSearchingNote) {
@@ -488,8 +520,9 @@ fun DetailScreen(
     }
     val effectiveBarsVisible = scrollBarsVisible || isSearchingNote
     val barMotionSpec = remember { spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.88f, stiffness = 340f) }
+    val topHideDistance = statusBarTop + 64.dp
     val scrollTopHideY by animateDpAsState(
-        targetValue = if (effectiveBarsVisible) 0.dp else (-84).dp,
+        targetValue = if (effectiveBarsVisible) 0.dp else -topHideDistance,
         animationSpec = barMotionSpec,
         label = "detailScrollTopHideY"
     )
@@ -1042,7 +1075,7 @@ fun DetailScreen(
     }
 
     val topBarsActiveBlur by remember(useBlur) {
-        derivedStateOf { useBlur && scrollTopHideY > (-72).dp }
+        derivedStateOf { useBlur && bottomBarAlpha > 0.02f }
     }
     val bottomBarActiveBlur by remember(useBlur) {
         derivedStateOf { useBlur && bottomBarAlpha > 0.02f }
@@ -1061,10 +1094,13 @@ fun DetailScreen(
                 zIndexInOverlay = 4f
             )
             .fillMaxWidth()
-            .statusBarsPadding()
+            .windowInsetsPadding(topSafeInsets)
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .offset {
                 IntOffset(0, scrollTopHideY.roundToPx())
+            }
+            .graphicsLayer {
+                alpha = bottomBarAlpha
             },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hanan_bhatti.cobalt.CobaltSideDockService
 import com.hanan_bhatti.cobalt.R
+import com.hanan_bhatti.cobalt.util.AppFeatureFlags
 import com.hanan_bhatti.cobalt.ui.components.common.KoboldExploreSpotlightOverlay
 import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
 import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
@@ -85,7 +86,9 @@ fun SideDockSettingsScreen(
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         val sideDockWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_SIDEDOCK) }
-        val showSideDockWhatsNew = sideDockWhatsNew != null && sideDockWhatsNew.key !in seenWhatsNewKeys
+        val showSideDockWhatsNew = AppFeatureFlags.whatsNew &&
+            sideDockWhatsNew != null &&
+            sideDockWhatsNew.key !in seenWhatsNewKeys
         if (sideDockWhatsNew != null) {
             KoboldWhatsNewOverlay(
                 visible = showSideDockWhatsNew,
@@ -97,7 +100,7 @@ fun SideDockSettingsScreen(
             )
         }
         KoboldExploreSpotlightOverlay(
-            visible = !showSideDockWhatsNew && "sidedock" !in seenExploreTips,
+            visible = AppFeatureFlags.exploreTips && !showSideDockWhatsNew && "sidedock" !in seenExploreTips,
             eyebrow = "TIP · SIDEDOCK",
             title = "Capture from any screen.",
             body = "Swipe from the edge handle to take batch screenshots, record audio or screen, and jot quick notes over any app.",

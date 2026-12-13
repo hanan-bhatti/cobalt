@@ -672,6 +672,8 @@ class MainActivity : ComponentActivity() {
                                                 viewModel = viewModel,
                                                 onNavigateToProfile = { navController.navigate("profile") },
                                                 onNavigateToMediaHub = { navController.navigate("media_hub") },
+                                                onNavigateToBackup = { navController.navigate("backup_restore") },
+                                                onNavigateToBookmarkImport = { navController.navigate("import_export") },
                                                 hazeState = hazeState,
                                                 sharedTransitionScope = this@SharedTransitionLayout,
                                                 animatedVisibilityScope = this@composable,

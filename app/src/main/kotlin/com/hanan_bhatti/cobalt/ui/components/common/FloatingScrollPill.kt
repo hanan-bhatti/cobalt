@@ -1133,12 +1133,12 @@ fun FloatingScrollPill(
                                 )
                             }
                         }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 22.dp, vertical = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = lastIndicatorLabel,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface,
                         maxLines = 1,

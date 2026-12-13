@@ -51,7 +51,7 @@ internal fun SideDockMorphSurface(
     val profile = LocalPerformanceProfile.current
     val resolvedTint = (if (useBlur) blurSettings.tintStrength else blurOpacity)
     val baseSurface = if (useBlur) {
-        val dockAlpha = ((0.28f + resolvedTint * 0.62f) * blurSettings.effectAlpha).coerceIn(0.24f, 0.90f)
+        val dockAlpha = ((0.38f + resolvedTint * 0.54f) * blurSettings.effectAlpha).coerceIn(0.38f, 0.92f)
         val tintedSurface = if (blurSettings.vibrancy > 0.01f) {
             lerp(colors.surfaceContainerHigh, colors.surfaceContainerHighest, blurSettings.vibrancy * 0.45f)
         } else {
@@ -136,6 +136,11 @@ internal fun SideDockMorphSurface(
             .then(interactionModifier),
         shape = shape,
         color = lerp(handleColor, baseSurface, morph.surfaceFraction),
+        contentColor = if (useBlur) {
+            ensureReadableDockTextColor(colors.onSurface, baseSurface, colors.surface, minContrast = 4.5)
+        } else {
+            colors.onSurface
+        },
         border = BorderStroke(if (useBlur) 0.75.dp else 0.5.dp, lerp(
             Color.Transparent, glassBorderColor, morph.progressFraction
         )),

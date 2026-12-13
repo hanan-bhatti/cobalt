@@ -117,8 +117,8 @@ fun CapturePillMenu(
             shape = RoundedCornerShape(20.dp),
             color = dockGlass.cardContainer,
             border = dockGlass.border,
-            tonalElevation = if (useBlur) 0.dp else 4.dp,
-            shadowElevation = if (useBlur) 2.dp else 8.dp,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -131,21 +131,25 @@ fun CapturePillMenu(
                 CapturePillAction(
                     iconRes = R.drawable.ic_custom_screenshot,
                     label = stringResource(R.string.capture_pill_screenshot),
+                    labelColor = dockGlass.primaryText,
                     onClick = onScreenshot
                 )
                 CapturePillAction(
                     iconRes = R.drawable.ic_custom_screen_record,
                     label = stringResource(R.string.capture_pill_screen_record),
+                    labelColor = dockGlass.primaryText,
                     onClick = onScreenRecord
                 )
                 CapturePillAction(
                     iconRes = R.drawable.ic_custom_voice,
                     label = stringResource(R.string.capture_pill_audio),
+                    labelColor = dockGlass.primaryText,
                     onClick = onAudioRecord
                 )
                 CapturePillAction(
                     iconRes = R.drawable.ic_custom_ocr,
                     label = stringResource(R.string.capture_pill_ocr),
+                    labelColor = dockGlass.primaryText,
                     onClick = onOcr
                 )
             }
@@ -157,6 +161,7 @@ fun CapturePillMenu(
 private fun CapturePillAction(
     iconRes: Int,
     label: String,
+    labelColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     Column(
@@ -188,7 +193,7 @@ private fun CapturePillAction(
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Medium
             ),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+            color = labelColor.copy(alpha = 0.95f)
         )
     }
 }

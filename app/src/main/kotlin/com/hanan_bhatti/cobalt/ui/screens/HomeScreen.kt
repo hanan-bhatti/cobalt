@@ -24,6 +24,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.BackHandler
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
+import com.hanan_bhatti.cobalt.util.AppFeatureFlags
 import com.hanan_bhatti.cobalt.util.displayTitle
 import com.hanan_bhatti.cobalt.core.performance.DevicePerformance
 import com.hanan_bhatti.cobalt.ui.components.common.FloatingScrollPill
@@ -140,6 +141,8 @@ import com.hanan_bhatti.cobalt.ui.components.archive.rememberEditorialTimeFormat
 import com.hanan_bhatti.cobalt.ui.components.common.AppVersionBadge
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveEmptyStateBadge
+import com.hanan_bhatti.cobalt.ui.components.common.BackupDiscoverySheet
+import com.hanan_bhatti.cobalt.ui.components.common.BookmarkImportDiscoverySheet
 import com.hanan_bhatti.cobalt.ui.components.common.KoboldExploreSpotlightOverlay
 import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
 import com.hanan_bhatti.cobalt.ui.components.common.ReleaseNotesBottomSheet
@@ -147,6 +150,8 @@ import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter
 import com.hanan_bhatti.cobalt.ui.components.common.TransitionCoordinator
 import com.hanan_bhatti.cobalt.ui.components.settings.rememberSystemAnimationsEnabled
+import com.hanan_bhatti.cobalt.ui.theme.AppColorTheme
+import com.hanan_bhatti.cobalt.ui.theme.CobaltTheme
 
 @OptIn(ExperimentalHazeApi::class)
 private fun Modifier.homeFeedHazeSource(state: HazeState, enabled: Boolean): Modifier =
@@ -159,6 +164,8 @@ fun HomeScreen(
     viewModel: CobaltViewModel,
     onNavigateToProfile: () -> Unit,
     onNavigateToMediaHub: () -> Unit = {},
+    onNavigateToBackup: () -> Unit = {},
+    onNavigateToBookmarkImport: () -> Unit = {},
     hazeState: HazeState = remember { HazeState() },
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -528,23 +535,11 @@ fun HomeScreen(
                 TopAppBar(
                     title = {
                         Column {
-                            Row(
-                                verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_screen_cobalt),
-                                    style = MaterialTheme.typography.displayMedium,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                com.hanan_bhatti.cobalt.ui.components.common.AppVersionBadge(
-                                    onClick = { showReleaseNotesSheet = true },
-                                    horizontalPadding = 0.dp,
-                                    verticalPadding = 0.dp,
-                                    isFrameless = true,
-                                    modifier = Modifier.padding(top = 2.dp, start = 2.dp).testTag("topbar_version_badge")
-                                )
-                            }
+                            Text(
+                                text = stringResource(R.string.home_screen_cobalt),
+                                style = MaterialTheme.typography.displayMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
                             Text(
                                 text = if (selectedFolder != "All") stringResource(R.string.home_folder_item_total, items.size, selectedFolder) else pluralStringResource(R.plurals.home_capture_total, items.size, items.size),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -853,26 +848,8 @@ fun HomeScreen(
                 }
                 HomeEmptyState.FIRST_TIME_WELCOME -> {
                     // State A: First-time user with an entirely empty archive
-                    val welcomeNoteSample = remember {
-                        SavedItem(
-                            id = "welcome_sample_note",
-                            type = SavedItemType.TEXT,
-                            title = "Books & essays worth revisiting",
-                            content = "1. The Design of Everyday Things\n2. Notes on quiet software — build tools that stay out of your way.",
-                            folders = listOf("Reading")
-                        )
-                    }
-                    val welcomeLinkSample = remember {
-                        SavedItem(
-                            id = "welcome_sample_link",
-                            type = SavedItemType.LINK,
-                            title = "localfirstweb.dev",
-                            content = "https://localfirstweb.dev",
-                            linkTitle = "Local-First Software: You Own Your Data",
-                            linkDescription = "Fast, offline-capable apps where your notes live on your own device.",
-                            folders = listOf("Bookmarks")
-                        )
-                    }
+                    var showWelcomeBackupSheet by remember { mutableStateOf(false) }
+                    var showWelcomeImportSheet by remember { mutableStateOf(false) }
 
                     Box(
                         modifier = Modifier
@@ -881,130 +858,35 @@ fun HomeScreen(
                             .verticalScroll(rememberScrollState()),
                         contentAlignment = Alignment.TopCenter
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 8.dp, bottom = 32.dp),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                text = "COBALT // VAULT READY",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    letterSpacing = 0.9.sp
-                                ),
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        FirstTimeWelcomeContent(
+                            archiveCardStyle = archiveCardStyle,
+                            onAddFirstItem = { viewModel.openQuickNote() },
+                            onHowToCapture = { showHowToCaptureSheet = true },
+                            onRestoreBackup = { showWelcomeBackupSheet = true },
+                            onImportBookmarks = { showWelcomeImportSheet = true }
+                        )
+                    }
 
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Text(
-                                text = stringResource(R.string.home_screen_welcome_to_cobalt),
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Text(
-                                text = stringResource(R.string.home_screen_save_links_notes_images_code_and_anything_worth_keeping),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            CobaltWelcomeIllustration()
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            CompositionLocalProvider(
-                                LocalArchiveCardStyle provides archiveCardStyle,
-                                LocalEditorialTimeFormat provides rememberEditorialTimeFormat()
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    ArchiveItemCard(
-                                        item = welcomeNoteSample,
-                                        onClick = { viewModel.openQuickNote() },
-                                        onDelete = {},
-                                        onManageFolders = {},
-                                        onArchive = {},
-                                        cardStyle = archiveCardStyle
-                                    )
-                                    ArchiveItemCard(
-                                        item = welcomeLinkSample,
-                                        onClick = { showHowToCaptureSheet = true },
-                                        onDelete = {},
-                                        onManageFolders = {},
-                                        onArchive = {},
-                                        cardStyle = archiveCardStyle
-                                    )
-                                }
+                    if (showWelcomeBackupSheet) {
+                        BackupDiscoverySheet(
+                            onDismiss = { showWelcomeBackupSheet = false },
+                            onSetUpBackup = {
+                                viewModel.markBackupDiscoverySeen()
+                                showWelcomeBackupSheet = false
+                                onNavigateToBackup()
                             }
+                        )
+                    }
 
-                            Spacer(modifier = Modifier.height(20.dp))
-
-                            // Primary action button: "+ Add your first item"
-                            Button(
-                                onClick = {
-                                    viewModel.openQuickNote()
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_custom_plus),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.home_screen_add_your_first_item),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
+                    if (showWelcomeImportSheet) {
+                        BookmarkImportDiscoverySheet(
+                            onDismiss = { showWelcomeImportSheet = false },
+                            onStartImport = {
+                                viewModel.markBookmarkImportDiscoverySeen()
+                                showWelcomeImportSheet = false
+                                onNavigateToBookmarkImport()
                             }
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            // Lightweight secondary action: "How to capture"
-                            TextButton(
-                                onClick = { showHowToCaptureSheet = true },
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .height(42.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_custom_share),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.home_screen_how_to_capture),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
+                        )
                     }
                 }
                 HomeEmptyState.CONTENT -> {
@@ -1427,7 +1309,8 @@ fun HomeScreen(
     }
 
     val homeWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_HOME) }
-    val showHomeWhatsNew = homeWhatsNew != null &&
+    val showHomeWhatsNew = AppFeatureFlags.whatsNew &&
+        homeWhatsNew != null &&
         allItems.isNotEmpty() &&
         homeWhatsNew.key !in seenWhatsNewKeys &&
         !showHowToCaptureSheet &&
@@ -1447,7 +1330,8 @@ fun HomeScreen(
     }
 
     KoboldExploreSpotlightOverlay(
-        visible = allItems.isNotEmpty() &&
+        visible = AppFeatureFlags.exploreTips &&
+            allItems.isNotEmpty() &&
             !showHomeWhatsNew &&
             "home" !in seenExploreTips &&
             !showHowToCaptureSheet &&
@@ -1470,10 +1354,7 @@ private fun EditorialDaySectionHeader(
 ) {
     Text(
         text = label,
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp
-        ),
+        style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
@@ -1484,4 +1365,194 @@ private fun EditorialDaySectionHeader(
                 bottom = 6.dp
             )
     )
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun FirstTimeWelcomeContent(
+    archiveCardStyle: String,
+    onAddFirstItem: () -> Unit,
+    onHowToCapture: () -> Unit,
+    onRestoreBackup: () -> Unit,
+    onImportBookmarks: () -> Unit
+) {
+    val welcomeNoteSample = remember {
+        SavedItem(
+            id = "welcome_sample_note",
+            type = SavedItemType.TEXT,
+            title = "Books & essays worth revisiting",
+            content = "1. The Design of Everyday Things\n2. Notes on quiet software — build tools that stay out of your way.",
+            folders = listOf("Reading")
+        )
+    }
+    val welcomeLinkSample = remember {
+        SavedItem(
+            id = "welcome_sample_link",
+            type = SavedItemType.LINK,
+            title = "localfirstweb.dev",
+            content = "https://localfirstweb.dev",
+            linkTitle = "Local-First Software: You Own Your Data",
+            linkDescription = "Fast, offline-capable apps where your notes live on your own device.",
+            folders = listOf("Bookmarks")
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(top = 16.dp, bottom = 128.dp),
+        horizontalAlignment = Alignment.Start
+    ) {
+        Text(
+            text = "Your quiet archive",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Save links, notes, and media locally",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        CobaltWelcomeIllustration()
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        CompositionLocalProvider(
+            LocalArchiveCardStyle provides archiveCardStyle,
+            LocalEditorialTimeFormat provides rememberEditorialTimeFormat()
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ArchiveItemCard(
+                    item = welcomeNoteSample,
+                    onClick = onAddFirstItem,
+                    onDelete = {},
+                    onManageFolders = {},
+                    onArchive = {},
+                    cardStyle = archiveCardStyle
+                )
+                ArchiveItemCard(
+                    item = welcomeLinkSample,
+                    onClick = onHowToCapture,
+                    onDelete = {},
+                    onManageFolders = {},
+                    onArchive = {},
+                    cardStyle = archiveCardStyle
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onAddFirstItem,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        ) {
+            Text(
+                text = stringResource(R.string.home_screen_add_your_first_item),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = onRestoreBackup,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "Restore backup",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            TextButton(
+                onClick = onImportBookmarks,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "Import bookmarks",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            TextButton(
+                onClick = onHowToCapture,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.home_screen_how_to_capture),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "First-Time Welcome (Dark)",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844
+)
+@Composable
+fun FirstTimeWelcomeDarkPreview() {
+    CobaltTheme(darkTheme = true, colorTheme = AppColorTheme.STONE_COBALT) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            FirstTimeWelcomeContent(
+                archiveCardStyle = SettingsRepository.CARD_STYLE_EDITORIAL,
+                onAddFirstItem = {},
+                onHowToCapture = {},
+                onRestoreBackup = {},
+                onImportBookmarks = {}
+            )
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "First-Time Welcome (Light)",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844
+)
+@Composable
+fun FirstTimeWelcomeLightPreview() {
+    CobaltTheme(darkTheme = false, colorTheme = AppColorTheme.STONE_COBALT) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            FirstTimeWelcomeContent(
+                archiveCardStyle = SettingsRepository.CARD_STYLE_EDITORIAL,
+                onAddFirstItem = {},
+                onHowToCapture = {},
+                onRestoreBackup = {},
+                onImportBookmarks = {}
+            )
+        }
+    }
 }

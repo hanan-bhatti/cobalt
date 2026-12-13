@@ -97,6 +97,7 @@ import com.hanan_bhatti.cobalt.ui.components.search.SearchItemRow
 import com.hanan_bhatti.cobalt.ui.components.search.SearchMatchScope
 import com.hanan_bhatti.cobalt.ui.components.search.SearchSortOrder
 import com.hanan_bhatti.cobalt.ui.components.search.applySearchFiltersAndSort
+import com.hanan_bhatti.cobalt.util.AppFeatureFlags
 import com.hanan_bhatti.cobalt.util.addQueryToHistory
 import com.hanan_bhatti.cobalt.util.clearSearchHistory
 import com.hanan_bhatti.cobalt.util.getSearchHistory
@@ -561,7 +562,9 @@ fun SearchScreen(
     }
 
         val searchWhatsNew = remember { WhatsNewCatalog.entryFor(WhatsNewCatalog.SCREEN_SEARCH) }
-        val showSearchWhatsNew = searchWhatsNew != null && searchWhatsNew.key !in seenWhatsNewKeys
+        val showSearchWhatsNew = AppFeatureFlags.whatsNew &&
+            searchWhatsNew != null &&
+            searchWhatsNew.key !in seenWhatsNewKeys
 
         if (searchWhatsNew != null) {
             KoboldWhatsNewOverlay(
@@ -575,7 +578,7 @@ fun SearchScreen(
         }
 
         KoboldExploreSpotlightOverlay(
-            visible = !showSearchWhatsNew && "search" !in seenExploreTips,
+            visible = AppFeatureFlags.exploreTips && !showSearchWhatsNew && "search" !in seenExploreTips,
             eyebrow = "TIP · SEARCH",
             title = "Filter inside your notes.",
             body = "Combine filters for type, folder, OCR, or archived items with \"exact phrases\" and -exclusions—full note bodies are indexed locally.",

@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -741,7 +742,8 @@ private fun FullscreenVideoDialog(
         FullscreenSystemUiEffect(
             activity = activity,
             dialogWindow = dialogWindow,
-            dialogView = dialogView
+            dialogView = dialogView,
+            wantsPortrait = wantsPortrait
         )
 
         BackHandler(enabled = true) {
@@ -755,12 +757,6 @@ private fun FullscreenVideoDialog(
         val blurSettings = LocalCobaltBlurSettings.current
         val useBlur = rememberCobaltBlurEnabled(blurSettings)
         val fullscreenHazeState = remember { HazeState() }
-        val showFullscreenOverlayPills = !isClosing && (
-            areControlsVisible ||
-                controller.isScrubbing ||
-                controller.seekBurstDeltaSec != 0 ||
-                (controller.isBuffering && controller.pendingStepSeekMs == null)
-            )
 
         BoxWithConstraints(
             modifier = Modifier
@@ -780,11 +776,8 @@ private fun FullscreenVideoDialog(
             val containerH = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
             val isPhysicalLandscape = containerW > containerH
 
-            val targetRotationDeg = when {
-                !isPhysicalLandscape && !wantsPortrait -> 90f
-                isPhysicalLandscape && wantsPortrait -> -90f
-                else -> 0f
-            }
+            // Activity orientation rotates to match wantsPortrait, so no fake GPU rotation is needed.
+            val targetRotationDeg = 0f
             val isQuarterTurn = abs(targetRotationDeg) > 45f
 
             val videoAspect = controller.exactAspectRatio.coerceIn(0.2f, 4f)
@@ -867,7 +860,7 @@ private fun FullscreenVideoDialog(
                     }
                     .cobaltHazeSource(
                         state = fullscreenHazeState,
-                        enabled = useBlur && showFullscreenOverlayPills
+                        enabled = useBlur
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -997,8 +990,17 @@ private fun FullscreenVideoDialog(
 private fun FullscreenSystemUiEffect(
     activity: Activity?,
     dialogWindow: Window?,
-    dialogView: android.view.View
+    dialogView: android.view.View,
+    wantsPortrait: Boolean
 ) {
+    LaunchedEffect(activity, wantsPortrait) {
+        activity?.requestedOrientation = if (wantsPortrait) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
     DisposableEffect(activity, dialogWindow, dialogView) {
         val prevOrientation = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val actController = activity?.window?.let { WindowCompat.getInsetsController(it, it.decorView) }
@@ -1006,9 +1008,6 @@ private fun FullscreenSystemUiEffect(
         val prevBehavior = actController?.systemBarsBehavior
         val prevModeId = dialogWindow?.attributes?.preferredDisplayModeId ?: 0
         val prevRefreshRate = dialogWindow?.attributes?.preferredRefreshRate ?: 0f
-
-        // Lock physical Activity orientation while Dialog rotates purely on GPU (zero Activity relayout).
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
 
         listOfNotNull(actController, dlgController).forEach { ctrl ->
             ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -1892,15 +1891,17 @@ private fun PlayerTopUtilityPill(
             Box(
                 modifier = Modifier
                     .height(pillHeight - 8.dp)
+                    .widthIn(min = 44.dp)
                     .clip(CircleShape)
                     .clickable(onClick = onToggleFitFill)
-                    .padding(horizontal = 11.dp),
+                    .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = stringResource(if (fillViewport) R.string.video_player_fill else R.string.video_player_fit),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                     color = if (fillViewport) primary else onSurface
                 )
             }

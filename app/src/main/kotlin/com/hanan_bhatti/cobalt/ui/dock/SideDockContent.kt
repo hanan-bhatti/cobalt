@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -145,17 +146,39 @@ internal data class DockGlassColors(
     val badgeContainer: Color,
     val floatingPillContainer: Color,
     val border: BorderStroke,
-    val badgeBorder: BorderStroke
+    val badgeBorder: BorderStroke,
+    val primaryText: Color = Color.Unspecified,
+    val secondaryText: Color = Color.Unspecified
 )
+
+internal fun ensureReadableDockTextColor(
+    preferred: Color,
+    overlaySurface: Color,
+    backdropHint: Color,
+    minContrast: Double = 4.5
+): Color {
+    val compositedArgb = androidx.core.graphics.ColorUtils.compositeColors(
+        overlaySurface.toArgb(),
+        backdropHint.toArgb()
+    )
+    if (androidx.core.graphics.ColorUtils.calculateContrast(preferred.toArgb(), compositedArgb) >= minContrast) {
+        return preferred
+    }
+    val darkCandidate = Color(0xFF141619)
+    val lightCandidate = Color(0xFFF7F6F2)
+    val darkRatio = androidx.core.graphics.ColorUtils.calculateContrast(darkCandidate.toArgb(), compositedArgb)
+    val lightRatio = androidx.core.graphics.ColorUtils.calculateContrast(lightCandidate.toArgb(), compositedArgb)
+    return if (lightRatio >= darkRatio) lightCandidate else darkCandidate
+}
 
 @Composable
 internal fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
     val scheme = MaterialTheme.colorScheme
     val blur = com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings.current
-    val cardAlpha = if (useBlur) ((0.22f + blur.tintStrength * 0.46f) * blur.effectAlpha).coerceIn(0.20f, 0.72f) else 1f
-    val inputAlpha = if (useBlur) ((0.28f + blur.tintStrength * 0.48f) * blur.effectAlpha).coerceIn(0.24f, 0.78f) else 1f
-    val badgeAlpha = if (useBlur) ((0.68f + blur.tintStrength * 0.24f) * (0.5f + 0.5f * blur.effectAlpha)).coerceIn(0.60f, 0.94f) else 1f
-    val pillAlpha = if (useBlur) ((0.44f + blur.tintStrength * 0.44f) * blur.effectAlpha).coerceIn(0.38f, 0.88f) else 1f
+    val cardAlpha = if (useBlur) ((0.38f + blur.tintStrength * 0.42f) * blur.effectAlpha).coerceIn(0.38f, 0.82f) else 1f
+    val inputAlpha = if (useBlur) ((0.42f + blur.tintStrength * 0.42f) * blur.effectAlpha).coerceIn(0.40f, 0.86f) else 1f
+    val badgeAlpha = if (useBlur) ((0.72f + blur.tintStrength * 0.22f) * (0.5f + 0.5f * blur.effectAlpha)).coerceIn(0.65f, 0.95f) else 1f
+    val pillAlpha = if (useBlur) ((0.52f + blur.tintStrength * 0.38f) * blur.effectAlpha).coerceIn(0.48f, 0.90f) else 1f
     val borderMix = if (useBlur) (0.26f + blur.vibrancy * 0.45f).coerceIn(0.20f, 0.75f) else 0f
     val borderColor = lerp(scheme.outlineVariant, Color.White, borderMix).copy(alpha = if (useBlur) 0.36f else 0.45f)
     val baseCard = if (blur.vibrancy > 0.01f && useBlur) {
@@ -163,13 +186,26 @@ internal fun rememberDockGlassColors(useBlur: Boolean): DockGlassColors {
     } else {
         scheme.surfaceContainerLow
     }
+    val cardContainer = baseCard.copy(alpha = cardAlpha)
+    val primaryText = if (useBlur) {
+        ensureReadableDockTextColor(scheme.onSurface, cardContainer, scheme.surface, minContrast = 4.5)
+    } else {
+        scheme.onSurface
+    }
+    val secondaryText = if (useBlur) {
+        ensureReadableDockTextColor(scheme.onSurfaceVariant, cardContainer, scheme.surface, minContrast = 4.5)
+    } else {
+        scheme.onSurfaceVariant
+    }
     return DockGlassColors(
-        cardContainer = baseCard.copy(alpha = cardAlpha),
+        cardContainer = cardContainer,
         inputContainer = scheme.surfaceContainerHigh.copy(alpha = inputAlpha),
         badgeContainer = scheme.primaryContainer.copy(alpha = badgeAlpha),
         floatingPillContainer = scheme.surfaceContainerHighest.copy(alpha = pillAlpha),
         border = BorderStroke(0.75.dp, borderColor),
-        badgeBorder = BorderStroke(0.75.dp, scheme.primary.copy(alpha = if (useBlur) 0.32f else 0.25f))
+        badgeBorder = BorderStroke(0.75.dp, scheme.primary.copy(alpha = if (useBlur) 0.32f else 0.25f)),
+        primaryText = primaryText,
+        secondaryText = secondaryText
     )
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import com.hanan_bhatti.cobalt.util.AppFeatureFlags
 import com.hanan_bhatti.cobalt.ui.components.common.KoboldWhatsNewOverlay
 import com.hanan_bhatti.cobalt.ui.components.common.WhatsNewCatalog
 import androidx.compose.foundation.BorderStroke
@@ -299,7 +300,7 @@ fun BlurSettingsScreen(
         }
         if (blurWhatsNew != null) {
             KoboldWhatsNewOverlay(
-                visible = blurWhatsNew.key !in seenWhatsNewKeys,
+                visible = AppFeatureFlags.whatsNew && blurWhatsNew.key !in seenWhatsNewKeys,
                 eyebrow = blurWhatsNew.eyebrow,
                 title = blurWhatsNew.title,
                 body = blurWhatsNew.body,
