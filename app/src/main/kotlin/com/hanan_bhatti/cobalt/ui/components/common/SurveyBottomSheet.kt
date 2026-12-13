@@ -54,6 +54,7 @@ private val surveyAreas = listOf(
     SurveyChoice("Media tracking", R.string.survey_choice_movies_tv, R.drawable.ic_custom_movie),
     SurveyChoice("Sharing", R.string.survey_choice_sharing, R.drawable.ic_custom_share),
     SurveyChoice("Saved history / storage", R.string.survey_choice_saved_history, R.drawable.ic_custom_history),
+    SurveyChoice("Backups / bookmarks", R.string.survey_choice_backups, R.drawable.ic_custom_storage),
     SurveyChoice("Dock / OCR", R.string.survey_choice_dock_ocr, R.drawable.ic_custom_sidedock),
     SurveyChoice("Widgets", R.string.survey_choice_widgets, R.drawable.ic_settings_widgets),
     SurveyChoice("Appearance / fonts", R.string.survey_choice_appearance, R.drawable.ic_custom_settings),
@@ -65,6 +66,7 @@ private val surveyImprovements = listOf(
     SurveyChoice("Media tracking", R.string.survey_choice_movies_tv, R.drawable.ic_custom_movie),
     SurveyChoice("Sharing", R.string.survey_choice_sharing, R.drawable.ic_custom_share),
     SurveyChoice("Storage / migration", R.string.survey_choice_storage_updates, R.drawable.ic_custom_storage),
+    SurveyChoice("Backups / bookmarks", R.string.survey_choice_backups, R.drawable.ic_custom_storage),
     SurveyChoice("Appearance / readability", R.string.survey_choice_look_readability, R.drawable.ic_custom_settings),
     SurveyChoice("Dock / OCR", R.string.survey_choice_dock_ocr, R.drawable.ic_custom_sidedock),
     SurveyChoice("Speed / stability", R.string.survey_choice_speed_stability, R.drawable.ic_custom_sparkle)
