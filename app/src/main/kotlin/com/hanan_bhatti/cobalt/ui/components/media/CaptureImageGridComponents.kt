@@ -136,16 +136,10 @@ private data class DropReleaseState(
     val releaseTopLeft: Offset
 )
 
-private data class DropImpactWave(
-    val id: Int,
-    val droppedIndex: Int,
-    val origin: Offset
-)
-
 /**
- * Physics-driven grid multi-image composer for CaptureScreen.
- * Long-press any photo to drag & reorder smoothly; displaced neighbors glide on elastic springs,
- * cushion subtly away from the floating tile, and react with a radial impact ripple when dropped.
+ * Smooth grid multi-image composer for CaptureScreen.
+ * Long-press any photo to drag & reorder; tiles glide via GPU graphicsLayer translations
+ * while preserving exact grid spacing.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -269,8 +263,6 @@ fun CaptureMultiImageGridEditor(
             var floatingTopLeft by remember { mutableStateOf(Offset.Zero) }
             var dragTiltTargetDeg by remember { mutableFloatStateOf(0f) }
             var pendingRelease by remember { mutableStateOf<DropReleaseState?>(null) }
-            var dropCounter by remember { mutableIntStateOf(0) }
-            var lastDropImpact by remember { mutableStateOf<DropImpactWave?>(null) }
 
             // Synchronous local order keeps pointer hit-testing & swaps exact even across
             // rapid multi-event frames before Compose recomposition updates `attachments`.
@@ -291,20 +283,11 @@ fun CaptureMultiImageGridEditor(
 
             fun finishDrag(triggerImpact: Boolean) {
                 val activeKey = draggedKey ?: return
-                val finalIdx = liveDragOrder.indexOf(activeKey)
-                    .takeIf { it >= 0 }
-                    ?: currentKeyedAttachments.indexOfFirst { it.instanceKey == activeKey }.coerceAtLeast(0)
                 pendingRelease = DropReleaseState(
                     key = activeKey,
                     releaseTopLeft = floatingTopLeft
                 )
                 if (triggerImpact) {
-                    dropCounter += 1
-                    lastDropImpact = DropImpactWave(
-                        id = dropCounter,
-                        droppedIndex = finalIdx,
-                        origin = slotCenter(finalIdx)
-                    )
                     HapticManager.performClick(context)
                 }
                 liveDragOrder.clear()
@@ -346,7 +329,7 @@ fun CaptureMultiImageGridEditor(
                                 change.consume()
                                 // Lock tile position directly to pointer to prevent delta drift on fast sweeps
                                 floatingTopLeft = change.position - dragGrabOffset
-                                dragTiltTargetDeg = (dragAmount.x * 0.25f).coerceIn(-5f, 5f)
+                                dragTiltTargetDeg = (dragAmount.x * 0.18f).coerceIn(-3f, 3f)
 
                                 if (liveDragOrder.size != currentKeyedAttachments.size) {
                                     // External mutation happened while dragging; re-sync safely keeping active item valid
@@ -413,10 +396,6 @@ fun CaptureMultiImageGridEditor(
                     )
                 }
 
-                val cushionRadiusPx = cellSizePx * 1.55f
-                val maxRepulsionPx = with(density) { 5.dp.toPx() }
-                val maxImpactPx = with(density) { 8.dp.toPx() }
-
                 keyedAttachments.forEachIndexed { index, keyed ->
                     val att = keyed.attachment
                     key(keyed.instanceKey) {
@@ -425,18 +404,14 @@ fun CaptureMultiImageGridEditor(
                         var settledSlotOrigin by remember { mutableStateOf(targetOrigin) }
 
                         val glideOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-                        val impactOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-                        val impactScale = remember { Animatable(1f) }
 
                         LaunchedEffect(isDragged) {
                             if (isDragged) {
                                 glideOffset.snapTo(Offset.Zero)
-                                impactOffset.snapTo(Offset.Zero)
-                                impactScale.snapTo(1f)
                             }
                         }
 
-                        // Elastic spring glide when slot changes OR when released/canceled from finger drag.
+                        // Smooth GPU-translated glide when slot changes OR when released from finger drag.
                         // `settledSlotOrigin` is updated BEFORE suspending so rapid swap cancellations never double-count deltas.
                         LaunchedEffect(targetOrigin, isDragged) {
                             if (!isDragged) {
@@ -448,8 +423,8 @@ fun CaptureMultiImageGridEditor(
                                     glideOffset.animateTo(
                                         targetValue = Offset.Zero,
                                         animationSpec = spring(
-                                            dampingRatio = 0.68f,
-                                            stiffness = 380f
+                                            dampingRatio = 0.88f,
+                                            stiffness = 440f
                                         )
                                     )
                                 } else if (settledSlotOrigin != targetOrigin) {
@@ -459,8 +434,8 @@ fun CaptureMultiImageGridEditor(
                                     glideOffset.animateTo(
                                         targetValue = Offset.Zero,
                                         animationSpec = spring(
-                                            dampingRatio = 0.74f,
-                                            stiffness = 360f
+                                            dampingRatio = 0.88f,
+                                            stiffness = 420f
                                         )
                                     )
                                 } else {
@@ -471,126 +446,44 @@ fun CaptureMultiImageGridEditor(
                             }
                         }
 
-                        // ColorOS/HyperOS landing shockwave ripple when a photo is placed down
-                        LaunchedEffect(lastDropImpact?.id) {
-                            val impact = lastDropImpact ?: return@LaunchedEffect
-                            if (isDragged) return@LaunchedEffect
-
-                            if (index == impact.droppedIndex) {
-                                impactScale.snapTo(1.07f)
-                                impactScale.animateTo(
-                                    0.955f,
-                                    spring(dampingRatio = 0.62f, stiffness = 540f)
-                                )
-                                impactScale.animateTo(
-                                    1f,
-                                    spring(dampingRatio = 0.45f, stiffness = 330f)
-                                )
-                            } else {
-                                val myCenter = slotCenter(index)
-                                val delta = myCenter - impact.origin
-                                val dist = delta.getDistance()
-                                val maxWaveDist = cellSizePx * 3.4f
-                                if (dist > 0.5f && dist < maxWaveDist) {
-                                    val staggerMs = ((dist / cellSizePx) * 26f).toLong().coerceAtMost(95L)
-                                    if (staggerMs > 0L) delay(staggerMs)
-
-                                    val decay = 1f / (1f + (dist / cellSizePx) * 0.72f)
-                                    val dir = delta / dist
-                                    val nudge = dir * (maxImpactPx * decay)
-                                    val squishScale = 1f - 0.065f * decay
-
-                                    launch {
-                                        impactOffset.animateTo(
-                                            nudge,
-                                            spring(dampingRatio = 0.58f, stiffness = 520f)
-                                        )
-                                        impactOffset.animateTo(
-                                            Offset.Zero,
-                                            spring(dampingRatio = 0.44f, stiffness = 310f)
-                                        )
-                                    }
-                                    launch {
-                                        impactScale.animateTo(
-                                            squishScale,
-                                            spring(dampingRatio = 0.58f, stiffness = 520f)
-                                        )
-                                        impactScale.animateTo(
-                                            1f,
-                                            spring(dampingRatio = 0.44f, stiffness = 310f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Live cushion proximity reaction while hovering with a dragged card
-                        val targetProximityOffset: Offset
-                        val targetProximityScale: Float
-                        if (draggedKey != null && !isDragged) {
-                            val floatingCenter = floatingTopLeft + Offset(cellSizePx / 2f, cellSizePx / 2f)
-                            val vec = slotCenter(index) - floatingCenter
-                            val dist = vec.getDistance()
-                            if (dist in 1f..cushionRadiusPx) {
-                                val t = 1f - (dist / cushionRadiusPx)
-                                targetProximityOffset = (vec / dist) * (maxRepulsionPx * t)
-                                targetProximityScale = 1f - 0.045f * t
-                            } else {
-                                targetProximityOffset = Offset.Zero
-                                targetProximityScale = 1f
-                            }
-                        } else {
-                            targetProximityOffset = Offset.Zero
-                            targetProximityScale = 1f
-                        }
-
-                        val proximityOffset by animateOffsetAsState(
-                            targetValue = targetProximityOffset,
-                            animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
-                            label = "gridProximityOffset"
-                        )
-                        val proximityScale by animateFloatAsState(
-                            targetValue = targetProximityScale,
-                            animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
-                            label = "gridProximityScale"
-                        )
                         val pickupScale by animateFloatAsState(
-                            targetValue = if (isDragged) 1.08f else 1f,
-                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 440f),
+                            targetValue = if (isDragged) 1.06f else 1f,
+                            animationSpec = spring(dampingRatio = 0.82f, stiffness = 460f),
                             label = "gridPickupScale"
                         )
                         val animatedTilt by animateFloatAsState(
                             targetValue = if (isDragged) dragTiltTargetDeg else 0f,
-                            animationSpec = spring(dampingRatio = 0.7f, stiffness = 380f),
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
                             label = "gridDragTilt"
                         )
                         val cardElevation by animateFloatAsState(
-                            targetValue = if (isDragged) with(density) { 18.dp.toPx() } else 0f,
-                            animationSpec = spring(dampingRatio = 0.8f, stiffness = 400f),
+                            targetValue = if (isDragged) with(density) { 12.dp.toPx() } else 0f,
+                            animationSpec = spring(dampingRatio = 0.88f, stiffness = 440f),
                             label = "gridDragElevation"
                         )
-
-                        val finalPosition = if (isDragged) {
-                            floatingTopLeft
+                        val dragTranslation = if (isDragged) {
+                            floatingTopLeft - targetOrigin
                         } else {
-                            targetOrigin + glideOffset.value + impactOffset.value + proximityOffset
+                            glideOffset.value
                         }
-                        val combinedScale = pickupScale * impactScale.value * proximityScale
 
                         Box(
                             modifier = Modifier
                                 .zIndex(if (isDragged) 20f else 1f)
                                 .offset {
                                     IntOffset(
-                                        x = finalPosition.x.roundToInt(),
-                                        y = finalPosition.y.roundToInt()
+                                        x = targetOrigin.x.roundToInt(),
+                                        y = targetOrigin.y.roundToInt()
                                     )
                                 }
                                 .size(cellSizeDp)
                                 .graphicsLayer {
-                                    scaleX = combinedScale
-                                    scaleY = combinedScale
+                                    translationX = dragTranslation.x
+                                    translationY = dragTranslation.y
+                                    scaleX = pickupScale
+                                    scaleY = pickupScale
                                     rotationZ = animatedTilt
+                                    alpha = if (isDragged) 0.96f else 1f
                                     shadowElevation = cardElevation
                                 }
                                 .clip(RoundedCornerShape(16.dp))

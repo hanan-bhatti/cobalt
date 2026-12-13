@@ -179,6 +179,7 @@ fun CaptureMarkdownToolbar(
     onTogglePreview: () -> Unit,
     modifier: Modifier = Modifier,
     onNativeCommand: ((String) -> Unit)? = null,
+    supportsFindAndOutline: Boolean = false,
     enabled: Boolean = true,
     onMentionClick: (() -> Unit)? = null
 ) {
@@ -258,35 +259,37 @@ fun CaptureMarkdownToolbar(
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .width(1.dp)
-                        .height(16.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
-                )
-
-                listOf(
-                    Triple("find", R.drawable.ic_custom_search, androidx.compose.ui.res.stringResource(com.hanan_bhatti.cobalt.R.string.unified_note_body_a11y_find_in_note)),
-                    Triple("outline", R.drawable.ic_custom_outline, androidx.compose.ui.res.stringResource(com.hanan_bhatti.cobalt.R.string.note_actions_bottom_sheet_note_outline))
-                ).forEach { (command, icon, description) ->
-                    Surface(
-                        onClick = { onNativeCommand(command) },
-                        enabled = enabled,
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Transparent,
+                if (supportsFindAndOutline) {
+                    Box(
                         modifier = Modifier
-                            .size(32.dp)
-                            .bounceClick()
-                            .testTag("markdown_action_$command")
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(
-                                painter = painterResource(icon),
-                                contentDescription = description,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(17.dp)
-                            )
+                            .padding(horizontal = 2.dp)
+                            .width(1.dp)
+                            .height(16.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                    )
+
+                    listOf(
+                        Triple("find", R.drawable.ic_custom_search, androidx.compose.ui.res.stringResource(com.hanan_bhatti.cobalt.R.string.unified_note_body_a11y_find_in_note)),
+                        Triple("outline", R.drawable.ic_custom_outline, androidx.compose.ui.res.stringResource(com.hanan_bhatti.cobalt.R.string.note_actions_bottom_sheet_note_outline))
+                    ).forEach { (command, icon, description) ->
+                        Surface(
+                            onClick = { onNativeCommand(command) },
+                            enabled = enabled,
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color.Transparent,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .bounceClick()
+                                .testTag("markdown_action_$command")
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Icon(
+                                    painter = painterResource(icon),
+                                    contentDescription = description,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
                     }
                 }

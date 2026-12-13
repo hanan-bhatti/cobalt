@@ -1149,12 +1149,6 @@ private fun extractDomain(url: String): String {
     }.getOrDefault(url)
 }
 
-private fun shouldSkipCroppedOgBanner(item: SavedItem, displayImage: String?): Boolean {
-    if (item.type != SavedItemType.LINK || displayImage.isNullOrBlank()) return false
-    if (!item.thumbnailPath.isNullOrBlank()) return false
-    return displayImage.contains("opengraph.githubassets.com", ignoreCase = true)
-}
-
 private fun detectCodeLanguage(title: String, content: String): String {
     val cleanTitle = title.trim().uppercase()
     val known = listOf("KOTLIN", "JAVA", "PYTHON", "RUST", "GO", "SWIFT", "TYPESCRIPT", "JAVASCRIPT", "C++", "C", "HTML", "CSS", "SQL", "BASH", "JSON", "XML", "YAML")
@@ -1447,12 +1441,9 @@ fun EditorialArchiveItemCard(
     val datePillText = remember(context, item.timestamp, showDateOnlyTime, timeFormat) {
         formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime, timeFormat = timeFormat)
     }
-    val isGitHubLink = item.type == SavedItemType.LINK &&
-        item.content.contains("github.com", ignoreCase = true)
     val rawDisplayImage = item.getBestImagePath()
     val hasLinkImage = item.type == SavedItemType.LINK &&
-        rawDisplayImage.isNotNullOrBlank() &&
-        !shouldSkipCroppedOgBanner(item, rawDisplayImage)
+        rawDisplayImage.isNotNullOrBlank()
     val isPurePhotoTile = (item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO) &&
         !item.isUnavailable &&
         rawDisplayImage.isNotNullOrBlank() &&
@@ -1851,7 +1842,6 @@ fun EditorialArchiveItemCard(
                             Spacer(modifier = Modifier.height(7.dp))
                             val domain = remember(item.content) { extractDomain(item.content) }
                             val secondary = item.folders.firstOrNull()
-                                ?: if (isGitHubLink && !hasLinkImage) "Repo" else null
                             val linkLabel = listOfNotNull(domain.takeIf { it.isNotBlank() }, secondary).joinToString(" · ")
 
                             Row(
@@ -2268,8 +2258,7 @@ fun EditorialArchiveItemRow(
 
     val rawDisplayImage = item.getBestImagePath()
     val hasImage = rawDisplayImage.isNotNullOrBlank() &&
-        item.type != SavedItemType.AUDIO &&
-        !shouldSkipCroppedOgBanner(item, rawDisplayImage)
+        item.type != SavedItemType.AUDIO
     val displayImage = if (hasImage) rawDisplayImage else null
     val hasTrailingMediaBlock = hasImage || item.isUnavailable || item.type == SavedItemType.CODE
     val displayTitle = item.displayTitle(context)
@@ -2281,13 +2270,10 @@ fun EditorialArchiveItemRow(
     val datePillText = remember(context, item.timestamp, showDateOnlyTime) {
         formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime)
     }
-    val isGitHubLink = item.type == SavedItemType.LINK &&
-        item.content.contains("github.com", ignoreCase = true)
-    val rowMetaText = remember(context, item.content, item.folders, item.type, item.mediaType, isGitHubLink, hasImage) {
+    val rowMetaText = remember(context, item.content, item.folders, item.type, item.mediaType, hasImage) {
         if (item.type == SavedItemType.LINK) {
             val domain = extractDomain(item.content)
             val secondary = item.folders.firstOrNull()
-                ?: if (isGitHubLink && !hasImage) "Repo" else null
             listOfNotNull(domain.takeIf { it.isNotBlank() }, secondary).joinToString(" · ")
         } else {
             editorialMetaSummary(context, item, includeDate = null)

@@ -1713,6 +1713,7 @@ fun CaptureScreen(
                                 textFieldValue = textContent,
                                 onApplyFormat = ::applyEditorText,
                                 onNativeCommand = if (fileEditing) viewModel::formatContinuousEditor else composeFormattingCommand,
+                                supportsFindAndOutline = fileEditing,
                                 enabled = !fileEditing || (fileEditor.document != null && !fileEditor.busy),
                                 isPreviewMode = isPreviewMode,
                                 onTogglePreview = { if (!fileEditing || !fileEditor.busy) isPreviewMode = !isPreviewMode },

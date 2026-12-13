@@ -1354,7 +1354,7 @@ private fun EditorialDaySectionHeader(
 ) {
     Text(
         text = label,
-        style = MaterialTheme.typography.headlineLarge,
+        style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
