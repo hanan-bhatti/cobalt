@@ -1,33 +1,26 @@
-Cobalt is an offline-first personal archive and capture app for Android. It stores links, notes, images, audio clips, code snippets, and movie, TV, anime and manga lists locally without requiring a Cobalt account. Local note storage supports shared history, recoverable drafts and saved Undo/Redo.
+Cobalt is an offline-first personal archive and capture app for Android. Save links, Markdown notes, images, videos, voice memos, code snippets, and movie, TV, anime, and manga lists locally without an account.
 
-Capture Methods:
-- Android Share Target: Save text, URLs, images, and videos directly from other apps via the system share sheet.
-- Floating Overlay: Access a screen-edge panel to write quick notes, capture links, or trigger OCR without leaving your current app.
-- Screen Region OCR: Capture a screenshot or crop a region on screen using MediaProjection to extract text and links.
-- Quick Settings Tile: Launch OCR capture directly from the system Quick Settings panel.
-- Voice Notes: Record audio memos with real-time waveform display, stored locally on device.
-- Home Screen Widgets: View recent captures or trigger capture actions from your home screen.
+Capture from anywhere:
+- Android Share: Save links, text, files, images, and videos from any app.
+- SideDock Edge Panel: Swipe from the screen edge to write quick notes, take screenshots, record your screen or voice, run OCR, or check recent items.
+- Screen Region OCR: Crop any part of your screen using MediaProjection or the Quick Settings tile to extract text and links.
+- Voice Memos: Record audio locally with a live waveform and optional AI transcription.
+- Home Screen Widgets: Check recent saves or browse picks with Pocket Folio and Screening widgets.
 
-Organization & Viewing:
-- Supported Item Types: Links (with metadata previews), Markdown text notes, Photos/Images, Video clips, Code snippets, Audio recordings, and Movies/Anime.
-- Folders & Archive: Organize items into custom folders or archive them to remove them from the main feed while keeping them stored.
-- Search & Filters: Search across titles, content, extracted OCR text, and URLs, with filter chips for each media type.
-- Media Hub: Track movies, TV, anime and manga with local ratings, watch/read statuses, bookmarks and cached episode details. Configure TMDB, Trakt and custom Jikan v4 endpoints in Media & Providers.
-- Notes & Storage: Continuous Markdown editing, tables, search/replace, local font controls, recoverable drafts, saved versions, Trash and reviewed cleanup that protects unsaved writing.
-- Sharing: Styled note, link, image and movie cards with smaller text, readable excerpts and continuation markers, image/Markdown export and bounded clipboard copy.
-- Local Organization: Smart folder ranking, fuzzy search, capture activity and adaptive review reminders.
+Organize, read, and edit:
+- Markdown Notes: Continuous editing, @mentions with backlinks, tables, Find/Replace, recoverable drafts, saved version history, and Undo/Redo.
+- Media & Galleries: Multi-image attachments with a built-in photo editor, plus an in-app video player with fullscreen controls.
+- Folders, Search & Trash: Color-coded folders, Archive, structured search filters, and 30-day Trash recovery.
+- Media Hub: Track movies, TV, anime, and manga locally with ratings, watch statuses, and optional TMDB, Trakt, or Jikan metadata.
+- Backups & Bookmarks: Import and export browser HTML bookmarks with folders, and create encrypted backups on your device or Nextcloud.
 
-Network & Privacy Disclosures:
-Cobalt stores all data locally on your device. It does not include analytics, tracking SDKs, or Cobalt-owned cloud synchronization. Certain optional features connect to external APIs:
-- AI Screen OCR & Transcription: Sends selected image regions or voice notes to Google's Gemini API for processing. This requires you to provide your own Gemini API key in Settings.
-- Movie & Anime Data: Queries The Movie Database (TMDb) and Jikan (MyAnimeList) for media details and poster images. TMDb searches require your own TMDb API key.
-- Trailers: Embedded playback of YouTube trailers on media detail screens.
+Privacy and network disclosures:
+Cobalt stores your data locally on your device with no analytics or tracking SDKs. Optional features contact external services only when you use or configure them:
+- AI OCR & Transcription: Uses your own AI provider and API key to extract text from cropped screenshots or transcribe voice memos.
+- Movie & Anime Providers: Fetches metadata and posters from TMDB (requires your own API key) and Jikan; plays embedded YouTube trailers on media screens.
+- Trakt: Optional OAuth sign-in for syncing your watch history.
+- Nextcloud: Optional user-configured server for encrypted backups.
+- Links & Updates: Saved URLs may fetch preview metadata from their host; GitHub update checks are opt-in.
+- Feedback: Bug reports and optional feedback open your email app or GitHub only when you choose to send them.
 
-- Trakt: Optional browser or device-code sign-in and user-authorized watch tracking. Initial, manual, eligible app-start and daily background sync can contact Trakt; category switches pause their respective imports and uploads.
-- Updates: GitHub release checks are opt-in in Release & Updates.
-- Links and remote media: Metadata and images can contact saved URL hosts.
-- Feedback: Choose to export/share a bug report or open a pre-filled GitHub/email submission. The optional experience survey uses 1–10 sliders and opens your email app with plain-text answers; you decide whether to send them.
-
-Biometric locking, encrypted notes and complete app backup/restore are not currently provided. The experimental Web Companion is disabled in release builds and unavailable to users.
-
-Automatic Android backup and device transfer are disabled. Uninstalling Cobalt can permanently remove local data.
+Automatic Android cloud backup is disabled, so uninstalling Cobalt removes local app data unless you export a backup first.

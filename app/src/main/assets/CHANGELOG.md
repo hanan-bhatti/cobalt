@@ -1,3 +1,32 @@
+## [2.4.0] - 2026-12-14
+
+### New Identity, Welcome & Discovery
+- Updated adaptive, monochrome, and store icons to the Kobold mascot, paired with the Lead, Stone & Cobalt light/dark palette.
+- Redesigned the welcome screen with real archive card previews and a sleeping Kobold illustration, and updated the About screen around an interactive Kobold stage.
+- Added post-update and onboarding discovery sheets for encrypted backup/restore and browser bookmark import.
+
+### Notes, Mentions & Rich Media
+- Added note `@mentions` with inline `@` autocomplete, rich embedded previews, and automatic backlink tracking.
+- Added multi-image attachments with drag-to-reorder grids, a fullscreen swipeable gallery, and a built-in photo editor.
+- Improved large-note scrolling and paste handling, added a full-body audio transcription editor, and improved capture title editing and keyboard handling.
+- Rebuilt the in-app video player with fast scrubbing, origin-based fullscreen transitions, native screen rotation in fullscreen, and stabilized Fit/Fill controls.
+- Added streaming support with speed/progress indicators and recovery for large videos and images.
+
+### Folders, Search & Detail View
+- Redesigned the Folders directory, layered folder cards, Archive view, and inner folder browser with floating controls.
+- Upgraded search with structured filters, query parsing, note body search indexing, debounced matching, and pull-to-search interactions.
+- Hid the status bar in Detail view, fixed top floating pills peeking on scroll, and scaled up Editorial mode day headers and the floating scroll date indicator.
+
+### SideDock, Widgets & Backups
+- Added screenshot, screen record, and audio capture actions to the SideDock, velocity-tracked swipe-to-open gestures, configurable geometry/motion settings, and contrast-checked text over blur.
+- Replaced legacy home-screen widgets with Pocket Folio and Screening, adding taste learning, score breakdowns, daily scheduling, and Trakt movie playback progress.
+- Added browser HTML bookmark import/export with nested folder support, durable background link-preview enrichment, and encrypted device & Nextcloud backups with a recovery journal.
+
+### Settings, Performance & Localization
+- Added configurable Frosted and Liquid surface styles, adaptive motion and blur scaling based on device capability, and a unified floating scroll pill.
+- Reorganized settings screens, added AI provider/model selection and extraction safeguards, updated storage cleanup and reminder scheduling, and expanded translations (including Portuguese and Turkish).
+- Hardened database concurrency (`SQLITE_BUSY` retries and singleton handling), backup recovery, duplicate link recovery, and OCR title handling.
+
 ## [2.3.0] - 2026-11-11
 
 Cobalt 2.3.0 combines all development since the published v2.2.2 release.

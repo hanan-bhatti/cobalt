@@ -6,18 +6,18 @@
 
   <p align="center">
     <a href="https://github.com/hanan-bhatti/cobalt/releases/latest"><img src="https://img.shields.io/github/v/release/hanan-bhatti/cobalt?style=flat-square&color=00796B&label=Release" alt="Latest Release" /></a>
-    <a href="https://f-droid.org/en/packages/com.hanan_bhatti.cobalt/"><img src="https://img.shields.io/badge/F--Droid-v2.2.0-1976D2?style=flat-square&logo=f-droid&logoColor=white" alt="F-Droid" /></a>
+    <a href="https://f-droid.org/en/packages/com.hanan_bhatti.cobalt/"><img src="https://img.shields.io/badge/F--Droid-v2.4.0-1976D2?style=flat-square&logo=f-droid&logoColor=white" alt="F-Droid" /></a>
     <a href="https://github.com/hanan-bhatti/cobalt"><img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" /></a>
-    <a href="https://github.com/hanan-bhatti/cobalt"><img src="https://img.shields.io/badge/Kotlin-2.1.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" /></a>
+    <a href="https://github.com/hanan-bhatti/cobalt"><img src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" /></a>
     <a href="https://github.com/hanan-bhatti/cobalt"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Compose" /></a>
-    <a href="https://github.com/hanan-bhatti/cobalt"><img src="https://img.shields.io/badge/AI-Google%20Gemini-8E75C2?style=flat-square&logo=google&logoColor=white" alt="Gemini AI" /></a>
+    <a href="https://github.com/hanan-bhatti/cobalt"><img src="https://img.shields.io/badge/AI-Bring%20Your%20Own%20Key-8E75C2?style=flat-square&logoColor=white" alt="Bring Your Own AI Key" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%20v3.0-526070?style=flat-square&logo=gnu&logoColor=white" alt="License" /></a>
     <a href="https://github.com/hanan-bhatti/cobalt/stargazers"><img src="https://img.shields.io/github/stars/hanan-bhatti/cobalt?style=flat-square&color=FFB300&logo=github" alt="Stars" /></a>
   </p>
 
   <p align="center">
-    <b>A minimalist, offline-first personal knowledge base and universal capture suite for Android.</b><br/>
-    Featuring the 60/120fps <b>Cobalt SideDock</b>, Gemini AI Vision OCR region marking, in-app Chrome Custom Tabs, and zero-telemetry local privacy.
+    <b>An offline-first personal archive and capture app for Android.</b><br/>
+    Includes the floating <b>Cobalt SideDock</b>, AI Vision OCR, Markdown notes with @mentions, encrypted backups, and local-first privacy.
   </p>
 
   <p align="center">
@@ -35,7 +35,7 @@
 - [Screenshots](#-screenshots)
 - [Key Features](#-key-features)
   - [⚡ Cobalt SideDock](#-cobalt-sidedock-100-jetpack-compose)
-  - [🔍 Gemini AI OCR & Region Marking](#-gemini-ai-ocr--region-marking)
+  - [🔍 Screen OCR & Region Marking](#-screen-ocr--region-marking)
   - [🌐 Chrome Custom Tabs](#-chrome-custom-tabs-integration)
   - [🎙️ AI Voice Memos](#️-ai-voice-memos--markdown-transcription)
   - [🌍 Multi-Language & RTL](#-automatic-rtl--multi-language-support)
@@ -50,9 +50,9 @@
 
 ## 🌟 Overview
 
-**Cobalt** (`com.hanan_bhatti.cobalt`) is designed to eliminate the friction of digital hoarding and information fragmentation. It acts as your single, centralized vault for ideas, articles, documents, audio clips, snapshots, and shared web content.
+**Cobalt** (`com.hanan_bhatti.cobalt`) is a local-first archive for notes, links, documents, images, videos, voice memos, and media lists.
 
-With Cobalt, you never need to leave your current task to save a thought or extract text. A gentle swipe from the screen edge summons the **Cobalt SideDock**, letting you snap notes, launch OCR bounding-box recognition over other apps, bookmark links, or search your library with zero frame drops.
+Swipe from the screen edge to open the **Cobalt SideDock** without leaving your current app—jot down a quick note, take a screenshot or screen recording, capture a voice memo, run region OCR, or search your saved items.
 
 ---
 
@@ -90,33 +90,38 @@ Crash reports are saved locally and shared through an email chooser only on requ
 ## 🚀 Key Features
 
 ### ⚡ Cobalt SideDock (100% Jetpack Compose)
-* **Decoupled Two-Window System**: The idle handle lives at the screen edge occupying a razor-thin window (`thickness + 16dp`), consuming **0% CPU and zero rendering cycles** when resting.
-* **Fluid 60fps / 90fps / 120fps Animations**: When triggered, the dock animates using GPU RenderThread transforms (`Modifier.graphicsLayer`). Zero window layout resizing Binder transactions occur during animation, eliminating all stutter and dropped frames even on budget chipsets.
-* **Inline Quick Note Scratchpad**: Write down thoughts instantly without opening the app; note bodies are saved as private Markdown files, with Room metadata and automatic home widget updates.
-* **Live Recent Items & Tool Shortcuts**: A bounded list of up to 15 recent items with two-line previews, OCR screen capture, link bookmarking, and instant media search.
-* **Smart Gesture Controls**: Swipe inward to expand, swipe toward the edge to dismiss, or long-press and drag to reposition the handle vertically along the display.
+* **Decoupled Two-Window System**: The idle handle sits at the screen edge in a thin window (`thickness + 16dp`) using minimal resources when resting.
+* **GPU-Transformed Transitions**: The dock expands and dismisses using `Modifier.graphicsLayer` transforms rather than resizing the window on every frame, with contrast-checked text over blur.
+* **Inline Quick Note & Capture Tools**: Write quick Markdown notes, take screenshots, record your screen or voice, run OCR, or save links without opening the main app.
+* **Live Recent Items**: Browse up to 15 recent items with two-line previews directly from the dock.
+* **Gesture Controls**: Swipe inward to open, swipe toward the edge to dismiss, or long-press and drag to move the handle vertically.
 
-### 🔍 Gemini AI OCR & Region Marking
-* **MediaProjection Screen Snapping**: Transparent background snapshotting cleanly captures screen contents without capturing the capture UI.
-* **Interactive Bounding Box**: Drag a marquee box over any region to send cropped visuals directly to the Gemini AI API for instantaneous text extraction.
-* **Smart Link & Content Parsing**: Automatically parses URLs and code snippets within extracted screenshots, allowing 1-tap folder categorization.
+### 🔍 Screen OCR & Region Marking
+* **MediaProjection Screen Snapping**: Captures screen contents cleanly without capturing the capture UI.
+* **Interactive Bounding Box**: Crop any region on screen to extract text with your chosen AI provider.
+* **Link & Code Parsing**: Detects URLs and code snippets inside extracted text for quick folder sorting.
+
+### 📝 Markdown Notes, Media & Backups
+* **Markdown Editor & `@mentions`**: Continuous editing, `@mentions` with backlinks, tables, Find/Replace, recoverable drafts, saved version history, and 30-day Trash recovery.
+* **Multi-Image Gallery, Photo Editor & Video Player**: Attach multiple images, edit photos in-app, and play videos in an in-app fullscreen player.
+* **Encrypted Backups & Bookmark Transfer**: Export and restore encrypted backups locally or on Nextcloud, and import/export browser HTML bookmarks with folders.
+* **Pocket Folio & Screening Widgets**: View recent saves and media picks directly from your home screen.
 
 ### 🌐 Chrome Custom Tabs Integration
-* **Seamless In-App Web Browsing**: Web links open directly inside high-performance, themed Chrome Custom Tabs, preserving your existing browser login sessions and cookies.
-* **Bottom Action Bar**: Includes a 1-tap system share action and clipboard fallback without leaving the current reading view.
+* **In-App Web Browsing**: Saved links open in themed Chrome Custom Tabs, keeping your existing browser cookies and logins.
+* **Bottom Action Bar**: One-tap system share and clipboard copy from the reading view.
 
 ### 🎙️ AI Voice Memos & Markdown Transcription
-* **Live Dynamic Waveform Visualizer**: Monitor vocal input with real-time audio amplitudes and local cache buffering.
-* **Gemini Audio Transcription**: High-accuracy speech-to-text powered by Gemini AI models.
-* **Automatic Markdown Polishing**: Automatically structures raw audio notes with contextual titles, bullet lists, and summary paragraphs.
+* **Live Waveform Recorder**: Records voice memos locally with a real-time waveform display.
+* **Audio Transcription & Editor**: Optional AI speech-to-text with a full-body transcription editor.
 
 ### 🌍 Automatic RTL & Multi-Language Support
-* **Native Bidirectional Layouts**: Intelligently detects Right-to-Left (RTL) scripts (Urdu, Arabic, Hebrew) and dynamically flips reading direction, margins, and typography in Markdown renders and edit fields.
+* **Bidirectional Layouts**: Detects Right-to-Left (RTL) scripts (Urdu, Arabic, Hebrew) and adjusts reading direction, margins, and typography in Markdown views and edit fields.
 
-### 🎨 Material 3 Expressive Design
-* **Glassmorphic Haze Effects**: Subtle background blurs and frosted glass backdrops using modern hardware-accelerated Haze shaders.
-* **Dynamic Material You Accents**: Automatically harmonizes with your system wallpaper palette on Android 12+.
-* **Custom Themed Folders**: Organize and pin custom color-coded categories with curated icons and multi-folder tagging.
+### 🎨 Lead, Stone & Cobalt + Material 3
+* **Cobalt Palette & Kobold Mascot**: Custom Lead, Stone & Cobalt light and dark themes paired with Dynamic Material You accents on Android 12+.
+* **Adaptive Surfaces**: Choose between Frosted and Liquid surface styles with device-aware blur and motion scaling.
+* **Custom Themed Folders**: Organize items into color-coded folders with custom icons and multi-folder tagging.
 
 ---
 
@@ -129,16 +134,16 @@ graph TD
     A["Jetpack Compose UI (100% Declarative)"] --> B["MVVM ViewModel (StateFlow)"]
     B --> C["CobaltRepository (Single Source of Truth)"]
     C --> D[("SQLite / Room Database (Local Cache)")]
-    C --> E["Gemini AI Client (Retrofit / REST)"]
+    C --> E["AI Provider Clients (Retrofit / REST)"]
     A --> G["Cobalt SideDock (WindowManager + RenderThread GPU)"]
     A --> H["Media3 / ExoPlayer (Audio Waveforms)"]
 ```
 
 * **UI Framework**: [Jetpack Compose](https://developer.android.com/jetpack/compose) with Material Design 3 Expressive
-* **Language & Coroutines**: [Kotlin 2.1](https://kotlinlang.org/) + Coroutines & StateFlow
+* **Language & Coroutines**: [Kotlin 2.4](https://kotlinlang.org/) + Coroutines & StateFlow
 * **Database Engine**: [Android Room (SQLite)](https://developer.android.com/training/data-storage/room)
-* **Glassmorphism / Blur**: [Haze 1.7.2](https://github.com/chrisbanes/haze)
-* **Audio & Playback**: [AndroidX Media3 (ExoPlayer)](https://developer.android.com/media/media3)
+* **Blur & Surface Shaders**: [Haze 2.1.0](https://github.com/chrisbanes/haze)
+* **Audio & Video Playback**: [AndroidX Media3 (ExoPlayer)](https://developer.android.com/media/media3)
 * **Web Integration**: [AndroidX Browser (Chrome Custom Tabs)](https://developer.android.com/jetpack/androidx/releases/browser)
 * **Widgets**: [Jetpack Glance](https://developer.android.com/jetpack/compose/glance)
 * **Network & Serializer**: Retrofit 2 + Moshi Kotlin + OkHttp 4
@@ -156,7 +161,7 @@ Cobalt uses only the permissions required to deliver its capture and background 
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Foreground | Enables screen projection for region-based OCR screenshot selection. |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Foreground | Keeps the Cobalt SideDock handle service responsive in background memory. |
 | `RECORD_AUDIO` | Runtime | Captures voice memos for speech-to-text transcription. |
-| `INTERNET` | Normal | Communicates with the Gemini API and fetches link preview metadata. |
+| `INTERNET` | Normal | Connects to your configured AI provider and fetches link preview metadata. |
 | `ACCESS_NETWORK_STATE` | Normal | Checks network connectivity to optimize API requests and conserve battery. |
 | `POST_NOTIFICATIONS` | Runtime | Displays ongoing status notifications for active screen capture and user-enabled reminders. |
 | `RECEIVE_BOOT_COMPLETED` | Normal | Restores the SideDock handle and glance widget updates upon device reboot. |
@@ -167,7 +172,7 @@ Cobalt uses only the permissions required to deliver its capture and background 
 
 ### Prerequisites
 * **Java Development Kit (JDK)**: Version 21
-* **Android SDK**: Compile SDK `35` / Target SDK `35` (Supports Android 7.0+ API 24)
+* **Android SDK**: Compile SDK `37` / Target SDK `37` (Supports Android 7.0+ API 24)
 
 ### 1. Clone Repository
 ```bash

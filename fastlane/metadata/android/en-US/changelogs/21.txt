@@ -1,0 +1,7 @@
+Cobalt 2.4.0:
+- New Kobold mascot, Lead/Stone/Cobalt theme, and welcome screen.
+- Note @mentions, backlinks, multi-image galleries, and photo editor.
+- SideDock screenshot, screen record, and audio capture.
+- Encrypted device & Nextcloud backups plus browser bookmark import/export.
+- Pocket Folio & Screening widgets, structured search, and redesigned folders.
+- Rebuilt video player, streaming large media, and immersive detail view.
