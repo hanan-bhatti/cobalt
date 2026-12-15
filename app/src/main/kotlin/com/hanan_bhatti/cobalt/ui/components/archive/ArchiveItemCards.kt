@@ -205,7 +205,8 @@ fun ArchiveItemCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     cardStyle: String = LocalArchiveCardStyle.current,
-    showDateOnlyTime: Boolean = false
+    showDateOnlyTime: Boolean = false,
+    onPin: (() -> Unit)? = null
 ) {
     val activeStyle = cardStyle.ifBlank { LocalArchiveCardStyle.current }
     if (activeStyle == SettingsRepository.CARD_STYLE_CLASSIC) {
@@ -221,7 +222,8 @@ fun ArchiveItemCard(
             folderColors = folderColors,
             onLongClick = onLongClick,
             sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope
+            animatedVisibilityScope = animatedVisibilityScope,
+            onPin = onPin
         )
     } else {
         EditorialArchiveItemCard(
@@ -237,7 +239,8 @@ fun ArchiveItemCard(
             onLongClick = onLongClick,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
-            showDateOnlyTime = showDateOnlyTime
+            showDateOnlyTime = showDateOnlyTime,
+            onPin = onPin
         )
     }
 }
@@ -277,7 +280,8 @@ fun ClassicArchiveItemCard(
     folderColors: Map<String, String> = emptyMap(),
     onLongClick: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    onPin: (() -> Unit)? = null
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -732,7 +736,8 @@ fun ClassicArchiveItemCard(
                 isDark = isDark,
                 onManageFolders = onManageFolders,
                 onArchive = onArchive,
-                onDelete = onDelete
+                onDelete = onDelete,
+                onPin = onPin
             )
         }
     }
@@ -757,7 +762,8 @@ fun ArchiveItemRow(
     isAlternateRow: Boolean = false,
     showTopDivider: Boolean = false,
     showBottomDivider: Boolean = true,
-    showDateOnlyTime: Boolean = false
+    showDateOnlyTime: Boolean = false,
+    onPin: (() -> Unit)? = null
 ) {
     val activeStyle = cardStyle.ifBlank { LocalArchiveCardStyle.current }
     if (activeStyle == SettingsRepository.CARD_STYLE_CLASSIC) {
@@ -773,7 +779,8 @@ fun ArchiveItemRow(
             folderColors = folderColors,
             onLongClick = onLongClick,
             sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope
+            animatedVisibilityScope = animatedVisibilityScope,
+            onPin = onPin
         )
     } else {
         EditorialArchiveItemRow(
@@ -792,7 +799,8 @@ fun ArchiveItemRow(
             isAlternateRow = isAlternateRow,
             showTopDivider = showTopDivider,
             showBottomDivider = showBottomDivider,
-            showDateOnlyTime = showDateOnlyTime
+            showDateOnlyTime = showDateOnlyTime,
+            onPin = onPin
         )
     }
 }
@@ -811,7 +819,8 @@ fun ClassicArchiveItemRow(
     folderColors: Map<String, String> = emptyMap(),
     onLongClick: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    onPin: (() -> Unit)? = null
 ) {
     // Similar to Card but horizontally aligned
     var showContextMenu by remember { mutableStateOf(false) }
@@ -1094,7 +1103,8 @@ fun ClassicArchiveItemRow(
                 isDark = isDark,
                 onManageFolders = onManageFolders,
                 onArchive = onArchive,
-                onDelete = onDelete
+                onDelete = onDelete,
+                onPin = onPin
             )
         }
     }
@@ -1251,7 +1261,8 @@ private fun ArchiveCardContextMenu(
     isDark: Boolean,
     onManageFolders: () -> Unit,
     onArchive: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onPin: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     DropdownMenu(
@@ -1286,6 +1297,13 @@ private fun ArchiveCardContextMenu(
             onClick = { onDismissRequest(); onManageFolders() },
             leadingIcon = { Icon(painterResource(id = R.drawable.ic_custom_folder_open), null, modifier = Modifier.size(20.dp)) }
         )
+        if (onPin != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (item.isPinned) R.string.action_unpin_item else R.string.action_pin_item), style = MaterialTheme.typography.bodyMedium) },
+                onClick = { onDismissRequest(); onPin() },
+                leadingIcon = { Icon(painterResource(id = if (item.isPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin), null, modifier = Modifier.size(20.dp)) }
+            )
+        }
         val isArchived = item.isArchived
         DropdownMenuItem(
             text = { Text(stringResource(if (isArchived) R.string.archive_restore_action else R.string.archive_move_action), style = MaterialTheme.typography.bodyMedium) },
@@ -1406,7 +1424,8 @@ fun EditorialArchiveItemCard(
     onLongClick: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    showDateOnlyTime: Boolean = false
+    showDateOnlyTime: Boolean = false,
+    onPin: (() -> Unit)? = null
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -2170,7 +2189,8 @@ fun EditorialArchiveItemCard(
                 isDark = isDark,
                 onManageFolders = onManageFolders,
                 onArchive = onArchive,
-                onDelete = onDelete
+                onDelete = onDelete,
+                onPin = onPin
             )
         }
     }
@@ -2235,7 +2255,8 @@ fun EditorialArchiveItemRow(
     isAlternateRow: Boolean = false,
     showTopDivider: Boolean = false,
     showBottomDivider: Boolean = true,
-    showDateOnlyTime: Boolean = false
+    showDateOnlyTime: Boolean = false,
+    onPin: (() -> Unit)? = null
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -2589,7 +2610,8 @@ fun EditorialArchiveItemRow(
                 isDark = isDark,
                 onManageFolders = onManageFolders,
                 onArchive = onArchive,
-                onDelete = onDelete
+                onDelete = onDelete,
+                onPin = onPin
             )
         }
     }

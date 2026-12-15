@@ -139,6 +139,9 @@ def update_security_md(current_version):
 def main():
     current_version = get_current_app_version()
     print(f"Current app version detected: v{current_version}")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", current_version):
+        print(f"Skipping issue/security version sync for non-release version: v{current_version}")
+        return
     all_versions = get_all_versions(current_version)
     update_bug_report_template(current_version, all_versions)
     update_security_md(current_version)

@@ -87,7 +87,9 @@ data class SavedItemEntity(
     @ColumnInfo(defaultValue = "0") val formatVersion: Int = 0,
     @ColumnInfo(defaultValue = "''") val preview: String = "",
     @ColumnInfo(defaultValue = "0") val bodyMissing: Boolean = false,
-    @ColumnInfo(defaultValue = "'[]'") val imageAttachmentsJson: String = "[]"
+    @ColumnInfo(defaultValue = "'[]'") val imageAttachmentsJson: String = "[]",
+    @ColumnInfo(defaultValue = "0") val isPinned: Boolean = false,
+    @ColumnInfo(defaultValue = "NULL") val pinnedAt: Long? = null
 ) {
     fun toDomainModel(bodyLoaded: Boolean = false): com.hanan_bhatti.cobalt.data.model.SavedItem {
         val foldersList = try {
@@ -181,7 +183,9 @@ data class SavedItemEntity(
             bodyLocation = bodyLocation, contentHash = contentHash, byteLength = byteLength,
             formatVersion = formatVersion, preview = preview, bodyMissing = bodyMissing,
             bodyLoaded = bodyLoaded || itemType !in listOf(com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT, com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE),
-            imageAttachments = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson)
+            imageAttachments = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson),
+            isPinned = isPinned,
+            pinnedAt = pinnedAt
         )
         val reliableSize = baseItem.calculateSizeBytes()
         return if (reliableSize > 0L && reliableSize != baseItem.sizeBytes) {
@@ -245,7 +249,9 @@ data class SavedItemEntity(
                 bodyLocation = item.bodyLocation, contentHash = item.contentHash,
                 byteLength = item.byteLength, formatVersion = item.formatVersion,
                 preview = item.preview, bodyMissing = item.bodyMissing,
-                imageAttachmentsJson = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listToJson(item.imageAttachments)
+                imageAttachmentsJson = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listToJson(item.imageAttachments),
+                isPinned = item.isPinned,
+                pinnedAt = item.pinnedAt
             )
         }
     }

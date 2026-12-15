@@ -3047,6 +3047,34 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun togglePinItem(item: SavedItem) {
+        viewModelScope.launch {
+            val nextPinned = !item.isPinned
+            repository.setItemPinned(item.id, nextPinned)
+            showToast(
+                context.getString(
+                    if (nextPinned) com.hanan_bhatti.cobalt.R.string.feedback_item_pinned
+                    else com.hanan_bhatti.cobalt.R.string.feedback_item_unpinned
+                )
+            )
+        }
+    }
+
+    fun setSelectedItemsPinned(pinned: Boolean) {
+        val ids = _selectedItemIds.value.toList()
+        if (ids.isEmpty()) return
+        clearSelection()
+        viewModelScope.launch {
+            ids.forEach { id -> repository.setItemPinned(id, pinned) }
+            showToast(
+                context.getString(
+                    if (pinned) com.hanan_bhatti.cobalt.R.string.feedback_item_pinned
+                    else com.hanan_bhatti.cobalt.R.string.feedback_item_unpinned
+                )
+            )
+        }
+    }
+
     fun createFolder(name: String, colorHex: String? = null, iconName: String? = null, isPinned: Boolean = false) {
         if (name.isBlank()) return
         viewModelScope.launch {

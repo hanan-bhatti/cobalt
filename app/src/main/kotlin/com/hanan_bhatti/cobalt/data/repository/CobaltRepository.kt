@@ -451,6 +451,11 @@ class CobaltRepository(
         } catch (_: Exception) {}
         count
     }
+
+    suspend fun setItemPinned(id: String, pinned: Boolean) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        savedItemDao.setPinned(id, pinned, if (pinned) now else null, now)
+    }
     private fun sanitizeItemTitle(item: SavedItem): SavedItem {
         val sanitized = ItemTitleResolver.resolveItemTitle(
             userTitle = item.title,

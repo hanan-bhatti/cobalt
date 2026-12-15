@@ -1815,6 +1815,7 @@ private fun FolderBrowseGridCard(
                 if (item.isArchived) viewModel.unarchiveItem(item)
                 else viewModel.archiveItem(item)
             },
+            onPin = { viewModel.togglePinItem(item) },
             folderColors = folderColors,
             onLongClick = { showContextMenu = true },
             sharedTransitionScope = sharedTransitionScope,

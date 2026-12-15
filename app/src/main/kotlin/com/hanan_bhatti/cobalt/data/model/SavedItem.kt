@@ -133,7 +133,9 @@ data class SavedItem(
     val preview: String = "",
     val bodyMissing: Boolean = false,
     val bodyLoaded: Boolean = true,
-    val imageAttachments: List<ImageAttachment> = emptyList()
+    val imageAttachments: List<ImageAttachment> = emptyList(),
+    val isPinned: Boolean = false,
+    val pinnedAt: Long? = null
 )
 
 fun SavedItem.resolvedImageAttachments(): List<ImageAttachment> {

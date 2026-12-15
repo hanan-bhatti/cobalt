@@ -10,6 +10,8 @@
     <string name="feedback_draft_safe_retry_open">Couldn’t save. Your draft is safe. Keep the editor open and try again.</string>
     <string name="feedback_item_archived">Item archived</string>
     <string name="feedback_item_unarchived">Item restored from Archive</string>
+    <string name="feedback_item_pinned">Pinned to top</string>
+    <string name="feedback_item_unpinned">Unpinned</string>
     <string name="feedback_body_save_failed">Couldn’t save the change. Your saved content is unchanged.</string>
     <string name="feedback_key_failed">Couldn’t secure the key. Your previous key still works.</string>
     <string name="feedback_already_saved">“%1$s” is already saved.</string>
@@ -298,6 +300,11 @@
     <string name="home_pull_search_close">Close search</string>
     <string name="home_recent_captures_collapse">Collapse recent captures</string>
     <string name="home_recent_captures_expand">Expand recent captures</string>
+    <string name="home_pinned_header">Pinned</string>
+    <string name="home_pinned_collapse">Collapse pinned items</string>
+    <string name="home_pinned_expand">Expand pinned items</string>
+    <string name="action_pin_item">Pin to top</string>
+    <string name="action_unpin_item">Unpin</string>
     <string name="clipboard_camera_capture">Camera capture</string>
     <string name="capture_sheet_add_image">Add image</string>
     <string name="capture_sheet_choose_gallery">Choose from gallery</string>

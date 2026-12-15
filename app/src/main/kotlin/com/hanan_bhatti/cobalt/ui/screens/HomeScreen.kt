@@ -47,6 +47,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -128,17 +129,21 @@ import com.hanan_bhatti.cobalt.ui.components.archive.ArchiveItemCard
 import com.hanan_bhatti.cobalt.ui.components.archive.ArchiveItemRow
 import com.hanan_bhatti.cobalt.ui.components.archive.FolderBottomSheet
 import com.hanan_bhatti.cobalt.ui.components.archive.HomeEmptyState
+import com.hanan_bhatti.cobalt.ui.components.archive.HomePinnedSection
 import com.hanan_bhatti.cobalt.ui.components.archive.HomePullSearchBar
-import com.hanan_bhatti.cobalt.ui.components.archive.HomeRecentCapturesHeader
 import com.hanan_bhatti.cobalt.ui.components.archive.LocalArchiveCardStyle
 import com.hanan_bhatti.cobalt.ui.components.archive.LocalEditorialTimeFormat
 import com.hanan_bhatti.cobalt.ui.components.archive.LocalEditorialPreviewMeasurer
 import com.hanan_bhatti.cobalt.ui.components.archive.MoveToFolderDialog
-import com.hanan_bhatti.cobalt.ui.components.archive.RecentCaptureMicroCard
 import com.hanan_bhatti.cobalt.ui.components.archive.SwipeToDismissWrapper
 import com.hanan_bhatti.cobalt.ui.components.archive.resolveHomeEmptyState
 import com.hanan_bhatti.cobalt.ui.components.archive.rememberEditorialTimeFormat
 import com.hanan_bhatti.cobalt.ui.components.common.AppVersionBadge
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltBlurSurfaceRole
+import com.hanan_bhatti.cobalt.ui.components.common.LocalCobaltBlurSettings
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurface
+import com.hanan_bhatti.cobalt.ui.components.common.cobaltBlurSurfaceColor
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCobaltBlurEnabled
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveEmptyStateBadge
 import com.hanan_bhatti.cobalt.ui.components.common.BackupDiscoverySheet
@@ -219,6 +224,8 @@ fun HomeScreen(
     var itemToManageFolders by remember { mutableStateOf<SavedItem?>(null) }
     var isFabExpanded by remember { mutableStateOf(false) }
     val isRecentCapturesExpanded by viewModel.isRecentCapturesExpanded.collectAsState()
+    val pinnedItems = remember(items) { items.filter { it.isPinned && !it.isArchived && !it.isDeleted } }
+    var pinnedActionItem by remember { mutableStateOf<SavedItem?>(null) }
 
     val context = LocalContext.current
     val speechRecognizerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -367,7 +374,7 @@ fun HomeScreen(
                 val vStart = layout.viewportStartOffset
                 val vEnd = layout.viewportEndOffset
                 val partiallyClippedMedia = layout.visibleItemsInfo.firstOrNull { info ->
-                    val headerCount = if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) 1 else 0
+                    val headerCount = if (pinnedItems.isNotEmpty() && selectedFolder == "All" && searchQuery.isEmpty()) 1 else 0
                     val item = items.getOrNull(info.index - headerCount)
                     if (item?.type == SavedItemType.MEDIA) {
                         val top = info.offset
@@ -464,74 +471,6 @@ fun HomeScreen(
             .nestedScroll(pullToSearchConnection)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            if (isSelectionMode) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.home_selected_count, selectedItemIds.size),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { viewModel.clearSelection() },
-                            modifier = Modifier.testTag("clear_selection_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_close),
-                                contentDescription = stringResource(R.string.home_screen_a11y_clear_selection),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    },
-                    actions = {
-                        val isAllSelected = items.isNotEmpty() && items.all { it.id in selectedItemIds }
-                        IconButton(
-                            onClick = {
-                                if (isAllSelected) {
-                                    viewModel.clearSelection()
-                                } else {
-                                    viewModel.selectAll(items.map { it.id })
-                                }
-                            },
-                            modifier = Modifier.testTag("select_all_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isAllSelected) R.drawable.ic_custom_select_all_bold else R.drawable.ic_custom_select_all
-                                ),
-                                contentDescription = if (isAllSelected) context.getString(R.string.home_copy_deselect_all) else context.getString(R.string.home_copy_select_all),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        IconButton(
-                            onClick = { showBulkTagDialog = true },
-                            modifier = Modifier.testTag("bulk_tag_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_folder),
-                                contentDescription = stringResource(R.string.home_screen_a11y_bulk_tag_folders),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        IconButton(
-                            onClick = { showBulkDeleteConfirm = true },
-                            modifier = Modifier.testTag("bulk_delete_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_custom_delete),
-                                contentDescription = stringResource(R.string.home_screen_a11y_bulk_delete_selected),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                )
-            } else {
                 TopAppBar(
                     title = {
                         Column {
@@ -585,7 +524,6 @@ fun HomeScreen(
                     ),
                     scrollBehavior = if (isPullSearchActive) null else scrollBehavior
                 )
-            }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
@@ -621,36 +559,6 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize().padding(top = searchInset)
                     .graphicsLayer { translationY = pullOffset - searchInsetPx }
             ) {
-
-            // Recent Captures Redesign (Compact, space-saving, and collapsible)
-            if (items.isNotEmpty() && selectedFolder == "All" && searchQuery.isEmpty()) {
-                if (isRecentCapturesExpanded) HomeRecentCapturesHeader(true) {
-                    viewModel.setRecentCapturesExpanded(false)
-                }
-
-                AnimatedVisibility(
-                    visible = isRecentCapturesExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    val recentItems = remember(items) { items.sortedByDescending { it.timestamp }.take(5) }
-                    Column {
-                        LazyRow(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(recentItems, key = { it.id + "_recent" }) { item ->
-                                RecentCaptureMicroCard(
-                                    item = item,
-                                    onClick = { handleItemClick(item) }
-                                )
-                            }
-                        }
-
-                    }
-                }
-            }
 
             // Items Grid list or Empty States
             when (emptyState) {
@@ -930,9 +838,31 @@ fun HomeScreen(
                                     },
                                     verticalArrangement = Arrangement.spacedBy(if (isEditorialStyle) 0.dp else 10.dp)
                                 ) {
-                                    if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
-                                        item(key = "recent_captures_header") {
-                                            HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
+                                    if (pinnedItems.isNotEmpty() && selectedFolder == "All" && searchQuery.isEmpty()) {
+                                        item(key = "pinned_items_section") {
+                                            HomePinnedSection(
+                                                pinnedItems = pinnedItems,
+                                                expanded = isRecentCapturesExpanded,
+                                                folderColors = folderColorsMap,
+                                                selectedItemIds = selectedItemIds,
+                                                isSelectionMode = isSelectionMode,
+                                                onToggleExpanded = { viewModel.setRecentCapturesExpanded(!isRecentCapturesExpanded) },
+                                                onItemClick = {
+                                                    if (isSelectionMode) viewModel.toggleSelection(it.id)
+                                                    else handleItemClick(it)
+                                                },
+                                                onItemLongClick = {
+                                                    if (isSelectionMode) viewModel.toggleSelection(it.id)
+                                                    else pinnedActionItem = it
+                                                },
+                                                onTogglePin = { viewModel.togglePinItem(it) },
+                                                onDelete = { itemToDelete = it },
+                                                onManageFolders = { itemToManageFolders = it },
+                                                onArchive = {
+                                                    if (it.isArchived) viewModel.unarchiveItem(it)
+                                                    else viewModel.archiveItem(it)
+                                                },
+                                            )
                                         }
                                     }
                                     itemsIndexed(
@@ -995,6 +925,7 @@ fun HomeScreen(
                                                                 viewModel.archiveItem(item)
                                                             }
                                                         },
+                                                        onPin = { viewModel.togglePinItem(item) },
                                                         isSelected = selectedItemIds.contains(item.id),
                                                         isSelectionMode = isSelectionMode,
                                                         folderColors = folderColorsMap,
@@ -1037,9 +968,31 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(if (isEditorialStyle) 0.dp else 10.dp),
                                     verticalItemSpacing = if (isEditorialStyle) 0.dp else 10.dp
                                 ) {
-                                    if (!isRecentCapturesExpanded && selectedFolder == "All" && searchQuery.isEmpty()) {
-                                        item(key = "recent_captures_header", span = StaggeredGridItemSpan.FullLine) {
-                                            HomeRecentCapturesHeader(false) { viewModel.setRecentCapturesExpanded(true) }
+                                    if (pinnedItems.isNotEmpty() && selectedFolder == "All" && searchQuery.isEmpty()) {
+                                        item(key = "pinned_items_section", span = StaggeredGridItemSpan.FullLine) {
+                                            HomePinnedSection(
+                                                pinnedItems = pinnedItems,
+                                                expanded = isRecentCapturesExpanded,
+                                                folderColors = folderColorsMap,
+                                                selectedItemIds = selectedItemIds,
+                                                isSelectionMode = isSelectionMode,
+                                                onToggleExpanded = { viewModel.setRecentCapturesExpanded(!isRecentCapturesExpanded) },
+                                                onItemClick = {
+                                                    if (isSelectionMode) viewModel.toggleSelection(it.id)
+                                                    else handleItemClick(it)
+                                                },
+                                                onItemLongClick = {
+                                                    if (isSelectionMode) viewModel.toggleSelection(it.id)
+                                                    else pinnedActionItem = it
+                                                },
+                                                onTogglePin = { viewModel.togglePinItem(it) },
+                                                onDelete = { itemToDelete = it },
+                                                onManageFolders = { itemToManageFolders = it },
+                                                onArchive = {
+                                                    if (it.isArchived) viewModel.unarchiveItem(it)
+                                                    else viewModel.archiveItem(it)
+                                                },
+                                            )
                                         }
                                     }
                                     if (isEditorialStyle && !showEditorialDayHeaders && feedItems.isNotEmpty()) {
@@ -1100,6 +1053,7 @@ fun HomeScreen(
                                                         viewModel.archiveItem(item)
                                                     }
                                                 },
+                                                onPin = { viewModel.togglePinItem(item) },
                                                 isSelected = selectedItemIds.contains(item.id),
                                                 isSelectionMode = isSelectionMode,
                                                 folderColors = folderColorsMap,
@@ -1161,6 +1115,210 @@ fun HomeScreen(
 
     }
 }
+
+        AnimatedVisibility(
+            visible = isSelectionMode,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp, start = 16.dp, end = 16.dp)
+        ) {
+            val pillShape = RoundedCornerShape(32.dp)
+            val blurSettings = LocalCobaltBlurSettings.current
+            val useBlur = rememberCobaltBlurEnabled()
+            val blurSurfaceColor = cobaltBlurSurfaceColor(
+                CobaltBlurSurfaceRole.FLOATING_PILL
+            )
+            val isAllSelected = items.isNotEmpty() && items.all { it.id in selectedItemIds }
+            val selectedAllPinned = selectedItemIds.isNotEmpty() &&
+                items.filter { it.id in selectedItemIds }.all { it.isPinned }
+
+            Row(
+                modifier = Modifier
+                    .cobaltBlurSurface(
+                        hazeState = pillHazeState,
+                        shape = pillShape,
+                        role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                        surfaceColor = blurSurfaceColor,
+                        settings = blurSettings,
+                        enabled = useBlur
+                    )
+                    .border(
+                        width = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        shape = pillShape
+                    )
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = { viewModel.clearSelection() },
+                    modifier = Modifier.size(40.dp).testTag("clear_selection_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_close),
+                        contentDescription = stringResource(R.string.home_screen_a11y_clear_selection),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    text = selectedItemIds.size.toString(),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(end = 6.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(20.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                )
+                IconButton(
+                    onClick = {
+                        if (isAllSelected) viewModel.clearSelection()
+                        else viewModel.selectAll(items.map { it.id })
+                    },
+                    modifier = Modifier.size(40.dp).testTag("select_all_button")
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (isAllSelected) R.drawable.ic_custom_select_all_bold else R.drawable.ic_custom_select_all
+                        ),
+                        contentDescription = if (isAllSelected) context.getString(R.string.home_copy_deselect_all) else context.getString(R.string.home_copy_select_all),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { viewModel.setSelectedItemsPinned(!selectedAllPinned) },
+                    modifier = Modifier.size(40.dp).testTag("bulk_pin_button")
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (selectedAllPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin
+                        ),
+                        contentDescription = stringResource(
+                            if (selectedAllPinned) R.string.action_unpin_item else R.string.action_pin_item
+                        ),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { showBulkTagDialog = true },
+                    modifier = Modifier.size(40.dp).testTag("bulk_tag_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_folder),
+                        contentDescription = stringResource(R.string.home_screen_a11y_bulk_tag_folders),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { showBulkDeleteConfirm = true },
+                    modifier = Modifier.size(40.dp).testTag("bulk_delete_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_delete),
+                        contentDescription = stringResource(R.string.home_screen_a11y_bulk_delete_selected),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = pinnedActionItem != null && !isSelectionMode,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 96.dp, start = 16.dp, end = 16.dp)
+        ) {
+            val target = pinnedActionItem
+            if (target != null) {
+                val pillShape = RoundedCornerShape(32.dp)
+                val blurSettings = LocalCobaltBlurSettings.current
+                val useBlur = rememberCobaltBlurEnabled()
+                val blurSurfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
+
+                Row(
+                    modifier = Modifier
+                        .cobaltBlurSurface(
+                            hazeState = pillHazeState,
+                            shape = pillShape,
+                            role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                            surfaceColor = blurSurfaceColor,
+                            settings = blurSettings,
+                            enabled = useBlur
+                        )
+                        .border(
+                            width = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            shape = pillShape
+                        )
+                        .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = target.displayTitle(context),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 150.dp).padding(end = 4.dp)
+                    )
+                    IconButton(
+                        onClick = {
+                            viewModel.togglePinItem(target)
+                            pinnedActionItem = null
+                        },
+                        modifier = Modifier.size(38.dp).testTag("pinned_pill_unpin_button")
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_unpin),
+                            contentDescription = stringResource(R.string.action_unpin_item),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            pinnedActionItem = null
+                            viewModel.enterSelectionMode(target.id)
+                        },
+                        modifier = Modifier.size(38.dp).testTag("pinned_pill_select_button")
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_select_all),
+                            contentDescription = stringResource(R.string.home_copy_select_all),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { pinnedActionItem = null },
+                        modifier = Modifier.size(38.dp).testTag("pinned_pill_close_button")
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_custom_close),
+                            contentDescription = stringResource(R.string.common_cancel),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
 }
 
     // Add Custom Folder Dialog

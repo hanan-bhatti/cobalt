@@ -1347,7 +1347,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                             ) {
-                                if (!isFabExpanded) Box(
+                                if (!isFabExpanded && !isSelectionMode) Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
                                         .fillMaxWidth()

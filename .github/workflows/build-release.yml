@@ -31,10 +31,15 @@ jobs:
           export VERSION
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/release-pages.json"
           python3 - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
+          version = os.environ['VERSION']
+          if not re.fullmatch(r'\d+\.\d+\.\d+', version):
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('should_build=false\n')
+              raise SystemExit(0)
           pages = json.loads((Path(os.environ['RUNNER_TEMP'])/'release-pages.json').read_text())
-          matching = [release for page in pages for release in page if release['tag_name'] == 'v' + os.environ['VERSION']]
+          matching = [release for page in pages for release in page if release['tag_name'] == 'v' + version]
           if len(matching) > 1:
               raise SystemExit('Multiple releases use this version tag; resolve the ambiguity before publishing.')
           release = matching[0] if matching else None

@@ -1160,6 +1160,20 @@ fun DetailScreen(
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             IconButton(
+                onClick = { viewModel.togglePinItem(item) },
+                modifier = Modifier
+                    .size(38.dp)
+                    .bounceClick()
+                    .testTag("detail_pin_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = if (item.isPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin),
+                    contentDescription = stringResource(if (item.isPinned) R.string.action_unpin_item else R.string.action_pin_item),
+                    tint = if (item.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            IconButton(
                 onClick = { showDeleteConfirm = true },
                 modifier = Modifier
                     .size(38.dp)
