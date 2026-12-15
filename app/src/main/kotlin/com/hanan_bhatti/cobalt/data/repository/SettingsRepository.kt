@@ -93,11 +93,6 @@ class SettingsRepository(private val context: Context) {
         setTypographyPrefs(TypographyPrefs.DEFAULT)
     }
 
-    init {
-        prefs.registerOnSharedPreferenceChangeListener(prefListener)
-        syncWhatsNewVersionState()
-    }
-
     private fun syncWhatsNewVersionState() {
         val currentVersion = com.hanan_bhatti.cobalt.BuildConfig.VERSION_CODE
         val lastSeenVersion = prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, -1)
@@ -970,7 +965,9 @@ class SettingsRepository(private val context: Context) {
     }
 
     init {
+        prefs.registerOnSharedPreferenceChangeListener(prefListener)
         prefs.registerOnSharedPreferenceChangeListener(listener)
+        syncWhatsNewVersionState()
         syncPerformanceEngineControls()
     }
 

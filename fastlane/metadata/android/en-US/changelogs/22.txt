@@ -1,0 +1,2 @@
+Cobalt 2.4.1:
+- Fixed a crash on launch when updating from 2.3.0 to 2.4.0.

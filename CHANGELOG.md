@@ -1,3 +1,8 @@
+## [2.4.1] - 2026-12-15
+
+### Fixes
+- Fixed a startup crash on launch when updating from 2.3.0 to 2.4.0 caused by initialization order in `SettingsRepository`.
+
 ## [2.4.0] - 2026-12-14
 
 ### New Identity, Welcome & Discovery
