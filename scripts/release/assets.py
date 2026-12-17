@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import zipfile
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,10 +111,19 @@ def android_tool(name):
             return str(sorted(locations, key=lambda p: tuple(int(n) for n in re.findall(r'\d+', str(p))), reverse=True)[0])
     raise ValueError('Android SDK tool is unavailable: ' + name)
 
-def verify_apk(apk, root=ROOT, run=subprocess.run, tool=android_tool):
+def verify_apk(apk, root=ROOT, run=subprocess.run, tool=android_tool, expected_revision=None):
     version, code, package = app_version(root)
     if apk.name != f'cobalt-v{version}.apk' or not apk.is_file() or apk.stat().st_size <= 0:
         raise ValueError('Expected the nonempty versioned APK from this build')
+    if expected_revision is not None:
+        with zipfile.ZipFile(apk) as archive:
+            try:
+                vcs_info = archive.read('META-INF/version-control-info.textproto').decode('utf-8')
+            except KeyError as exc:
+                raise ValueError('APK is missing META-INF/version-control-info.textproto') from exc
+        match = re.search(r'revision:\s*"([0-9a-fA-F]+)"', vcs_info)
+        if not match or match[1].lower() != expected_revision.lower():
+            raise ValueError('APK version-control-info revision does not match ' + expected_revision)
     analyzer = tool('apkanalyzer')
     for field, expected in [('version-name', version), ('version-code', str(code)), ('application-id', package), ('debuggable', 'false')]:
         actual = run([analyzer, 'manifest', field, str(apk)], check=True, text=True, capture_output=True).stdout.strip()
@@ -146,7 +156,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     notes = sub.add_parser('notes'); notes.add_argument('--version', required=True); notes.add_argument('--output', type=Path, required=True)
-    verify = sub.add_parser('verify-apk'); verify.add_argument('--apk', type=Path, required=True)
+    verify = sub.add_parser('verify-apk'); verify.add_argument('--apk', type=Path, required=True); verify.add_argument('--expected-revision')
     site = sub.add_parser('website'); site.add_argument('--site', type=Path, default=ROOT/'docs'); site.add_argument('--release-json', type=Path, required=True)
     confirm = sub.add_parser('confirm-upload'); confirm.add_argument('--apk', type=Path, required=True); confirm.add_argument('--release-json', type=Path, required=True); confirm.add_argument('--allow-draft', action='store_true')
     args = parser.parse_args()
@@ -156,7 +166,7 @@ def main():
             raise ValueError('Version or bundled changelog differs from release source')
         args.output.write_text(release_notes((ROOT/'CHANGELOG.md').read_text(), version))
     elif args.command == 'verify-apk':
-        print('Verified APK manifest and official signer. SHA-256:', verify_apk(args.apk))
+        print('Verified APK manifest and official signer. SHA-256:', verify_apk(args.apk, expected_revision=args.expected_revision))
     elif args.command == 'website':
         assets = render_downloads(args.site, json.loads(args.release_json.read_text()))
         print('Website download links use', len(assets), 'confirmed uploaded assets.')

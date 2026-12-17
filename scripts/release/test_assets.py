@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import hashlib
 import tempfile
 import unittest
+import zipfile
 
 import assets
 
@@ -130,6 +131,18 @@ class ReleaseAssetsTest(unittest.TestCase):
         with self.assertRaises(ValueError): assets.verify_apk(self.root / 'random.apk', self.root, self.sdk, lambda tool: tool)
         self.apk.write_bytes(b'')
         with self.assertRaises(ValueError): assets.verify_apk(self.apk, self.root, self.sdk, lambda tool: tool)
+
+    def test_expected_revision_matches_version_control_info(self):
+        revision = '96fe419eda15073667e1016fa56f526ff23b3e0e'
+        with zipfile.ZipFile(self.apk, 'w') as archive:
+            archive.writestr('META-INF/version-control-info.textproto', f'repositories {{\n  revision: "{revision}"\n}}\n')
+        assets.verify_apk(self.apk, self.root, self.sdk, lambda tool: tool, expected_revision=revision)
+        with self.assertRaises(ValueError):
+            assets.verify_apk(self.apk, self.root, self.sdk, lambda tool: tool, expected_revision='39a462ec4f403a73d55257176edb456304526f74')
+        with zipfile.ZipFile(self.apk, 'w') as archive:
+            archive.writestr('AndroidManifest.xml', 'empty')
+        with self.assertRaises(ValueError):
+            assets.verify_apk(self.apk, self.root, self.sdk, lambda tool: tool, expected_revision=revision)
 
     def test_upload_size_and_digest_match_the_verified_local_artifact(self):
         item = release()
