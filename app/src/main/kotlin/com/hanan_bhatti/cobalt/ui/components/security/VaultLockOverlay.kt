@@ -18,9 +18,29 @@
 
 package com.hanan_bhatti.cobalt.ui.components.security
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,7 +59,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,27 +66,40 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.fragment.app.FragmentActivity
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.security.BiometricHelper
 import com.hanan_bhatti.cobalt.security.BiometricHelper.findFragmentActivity
 import com.hanan_bhatti.cobalt.security.VaultUnlockResult
 import com.hanan_bhatti.cobalt.ui.viewmodel.CobaltViewModel
 import kotlinx.coroutines.delay
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 @Composable
 fun VaultLockScreen(
@@ -74,16 +107,21 @@ fun VaultLockScreen(
     biometricAllowed: Boolean,
     title: String = "Cobalt is locked",
     subtitle: String = "Enter your Cobalt PIN to continue",
-    dismissible: Boolean = false,
-    onDismiss: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") dismissible: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") onDismiss: () -> Unit = {},
     onUnlocked: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val activity = remember(context) { context.findFragmentActivity() }
     var pin by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var shakeTrigger by remember { mutableIntStateOf(0) }
     var lockoutRemainingMs by remember { mutableLongStateOf(0L) }
+    var lockoutTotalMs by remember { mutableLongStateOf(0L) }
     var isVerifying by remember { mutableStateOf(false) }
+
+    val isLockedOut = lockoutRemainingMs > 0L
 
     val canUseBiometric = remember(context, biometricAllowed, activity) {
         biometricAllowed && activity != null && BiometricHelper.canAuthenticate(context)
@@ -114,15 +152,19 @@ fun VaultLockScreen(
         }
     }
 
-    LaunchedEffect(lockoutRemainingMs) {
-        if (lockoutRemainingMs > 0L) {
-            delay(1000L)
-            lockoutRemainingMs = (lockoutRemainingMs - 1000L).coerceAtLeast(0L)
+    LaunchedEffect(isLockedOut) {
+        if (isLockedOut) {
+            while (lockoutRemainingMs > 0L) {
+                delay(100L)
+                lockoutRemainingMs = (lockoutRemainingMs - 100L).coerceAtLeast(0L)
+            }
+            lockoutTotalMs = 0L
+            errorText = null
         }
     }
 
     fun submitPin() {
-        if (pin.length < 4 || isVerifying || lockoutRemainingMs > 0L) return
+        if (pin.length < 4 || isVerifying || isLockedOut) return
         isVerifying = true
         errorText = null
         viewModel.verifyVaultPin(pin) { result ->
@@ -134,12 +176,17 @@ fun VaultLockScreen(
                 }
                 is VaultUnlockResult.LockedOut -> {
                     pin = ""
+                    lockoutTotalMs = maxOf(lockoutTotalMs, result.remainingMillis)
                     lockoutRemainingMs = result.remainingMillis
-                    errorText = "Too many attempts. Try again in ${(result.remainingMillis / 1000L).coerceAtLeast(1)}s"
+                    errorText = "Too many attempts"
+                    shakeTrigger++
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
                 VaultUnlockResult.Invalid -> {
                     pin = ""
                     errorText = "Incorrect PIN"
+                    shakeTrigger++
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
             }
         }
@@ -154,88 +201,188 @@ fun VaultLockScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                if (dismissible) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_custom_close),
-                            contentDescription = "Close",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(48.dp))
-                }
-            }
+            Spacer(modifier = Modifier.height(12.dp))
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    modifier = Modifier.size(64.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_custom_lock),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp),
+                AnimatedContent(
+                    targetState = isLockedOut,
+                    transitionSpec = {
+                        (fadeIn(tween(260)) + scaleIn(initialScale = 0.88f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 360f)))
+                            .togetherWith(fadeOut(tween(180)) + scaleOut(targetScale = 0.88f))
+                    },
+                    label = "lockoutHeaderSwap",
+                ) { lockedOut ->
+                    if (lockedOut) {
+                        LockoutCountdownTimer(
+                            remainingMs = lockoutRemainingMs,
+                            totalMs = lockoutTotalMs.coerceAtLeast(1L),
                         )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (errorText != null) {
+                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                                } else {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                },
+                                modifier = Modifier.size(68.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_custom_lock),
+                                        contentDescription = null,
+                                        tint = if (errorText != null) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                        modifier = Modifier.size(30.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = errorText ?: subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (errorText != null) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            PinDotsRow(
+                                length = pin.length,
+                                shakeTrigger = shakeTrigger,
+                                isError = errorText != null,
+                            )
+                        }
                     }
                 }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = if (lockoutRemainingMs > 0L) {
-                        "Locked out for ${(lockoutRemainingMs / 1000L).coerceAtLeast(1)}s"
-                    } else {
-                        errorText ?: subtitle
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (errorText != null || lockoutRemainingMs > 0L) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                PinDotsRow(length = pin.length)
             }
 
             PinKeypad(
                 pinLength = pin.length,
-                canSubmit = pin.length >= 4 && !isVerifying && lockoutRemainingMs == 0L,
+                canSubmit = pin.length >= 4 && !isVerifying && !isLockedOut,
                 showBiometric = canUseBiometric,
+                enabled = !isLockedOut,
+                buttonSize = 80.dp,
+                rowSpacing = 16.dp,
+                columnSpacing = 22.dp,
                 onDigit = { digit ->
-                    if (pin.length < 12 && lockoutRemainingMs == 0L) {
+                    if (pin.length < 12 && !isLockedOut) {
                         errorText = null
                         pin += digit
                     }
                 },
                 onBackspace = {
-                    if (pin.isNotEmpty()) pin = pin.dropLast(1)
+                    if (pin.isNotEmpty()) {
+                        errorText = null
+                        pin = pin.dropLast(1)
+                    }
                 },
                 onBiometric = { triggerBiometric() },
                 onSubmit = { submitPin() },
             )
         }
+    }
+}
+
+@Composable
+private fun LockoutCountdownTimer(
+    remainingMs: Long,
+    totalMs: Long,
+) {
+    val targetProgress = (remainingMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 120, easing = LinearEasing),
+        label = "lockoutProgress",
+    )
+    val secondsLeft = ceil(remainingMs / 1000.0).toInt().coerceAtLeast(1)
+    val trackColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
+    val arcColor = MaterialTheme.colorScheme.error
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(164.dp),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokeWidth = 10.dp.toPx()
+                drawArc(
+                    color = trackColor,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = arcColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * animatedProgress,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedContent(
+                    targetState = secondsLeft,
+                    transitionSpec = {
+                        (slideInVertically(tween(220, easing = FastOutSlowInEasing)) { -it / 2 } + fadeIn(tween(180)))
+                            .togetherWith(slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it / 2 } + fadeOut(tween(140)))
+                    },
+                    label = "lockoutSecondsTick",
+                ) { sec ->
+                    Text(
+                        text = "$sec",
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Text(
+                    text = if (secondsLeft == 1) "second" else "seconds",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            text = "Too many incorrect attempts",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = "Try again when the timer ends",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -271,23 +418,25 @@ fun PinSetupDialog(
     onDismiss: () -> Unit,
     onConfirmPin: (String) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     var step by remember { mutableStateOf(1) }
     var firstPin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var shakeTrigger by remember { mutableIntStateOf(0) }
 
     val activePin = if (step == 1) firstPin else confirmPin
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -302,17 +451,26 @@ fun PinSetupDialog(
                     color = if (errorText != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                PinDotsRow(length = activePin.length)
+                PinDotsRow(
+                    length = activePin.length,
+                    shakeTrigger = shakeTrigger,
+                    isError = errorText != null,
+                )
                 PinKeypad(
                     pinLength = activePin.length,
                     canSubmit = activePin.length >= 4,
                     showBiometric = false,
+                    enabled = true,
+                    buttonSize = 68.dp,
+                    rowSpacing = 12.dp,
+                    columnSpacing = 16.dp,
                     onDigit = { d ->
                         errorText = null
                         if (step == 1 && firstPin.length < 12) firstPin += d
                         else if (step == 2 && confirmPin.length < 12) confirmPin += d
                     },
                     onBackspace = {
+                        errorText = null
                         if (step == 1 && firstPin.isNotEmpty()) firstPin = firstPin.dropLast(1)
                         else if (step == 2 && confirmPin.isNotEmpty()) confirmPin = confirmPin.dropLast(1)
                     },
@@ -325,6 +483,8 @@ fun PinSetupDialog(
                         } else {
                             confirmPin = ""
                             errorText = "PINs did not match"
+                            shakeTrigger++
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
                     },
                 )
@@ -339,10 +499,13 @@ fun PinSetupDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = {
-                                if (confirmPin == firstPin && confirmPin.length >= 4) onConfirmPin(firstPin)
-                                else {
+                                if (confirmPin == firstPin && confirmPin.length >= 4) {
+                                    onConfirmPin(firstPin)
+                                } else {
                                     confirmPin = ""
                                     errorText = "PINs did not match"
+                                    shakeTrigger++
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 }
                             },
                             enabled = confirmPin.length >= 4,
@@ -357,23 +520,56 @@ fun PinSetupDialog(
 }
 
 @Composable
-private fun PinDotsRow(length: Int) {
+private fun PinDotsRow(
+    length: Int,
+    shakeTrigger: Int = 0,
+    isError: Boolean = false,
+) {
     val visibleDots = maxOf(4, length)
+    val shakeOffsetPx = remember { Animatable(0f) }
+    val density = LocalDensity.current
+
+    LaunchedEffect(shakeTrigger) {
+        if (shakeTrigger > 0) {
+            val amplitude = with(density) { 14.dp.toPx() }
+            val sequence = listOf(-1f, 1f, -0.8f, 0.8f, -0.45f, 0.45f, 0f)
+            sequence.forEach { factor ->
+                shakeOffsetPx.animateTo(
+                    targetValue = factor * amplitude,
+                    animationSpec = tween(durationMillis = 46, easing = FastOutSlowInEasing),
+                )
+            }
+        }
+    }
+
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.height(24.dp),
+        modifier = Modifier
+            .height(28.dp)
+            .offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) },
     ) {
         repeat(visibleDots) { index ->
             val filled = index < length
+            val dotSize by animateDpAsState(
+                targetValue = if (filled) 14.dp else 11.dp,
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = 620f),
+                label = "pinDotSize",
+            )
+            val dotColor by animateColorAsState(
+                targetValue = when {
+                    isError -> MaterialTheme.colorScheme.error
+                    filled -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                },
+                animationSpec = tween(160),
+                label = "pinDotColor",
+            )
             Box(
                 modifier = Modifier
-                    .size(if (filled) 12.dp else 10.dp)
+                    .size(dotSize)
                     .clip(CircleShape)
-                    .background(
-                        if (filled) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                    )
+                    .background(dotColor),
             )
         }
     }
@@ -384,138 +580,205 @@ private fun PinKeypad(
     pinLength: Int,
     canSubmit: Boolean,
     showBiometric: Boolean,
+    enabled: Boolean,
+    buttonSize: Dp,
+    rowSpacing: Dp,
+    columnSpacing: Dp,
     onDigit: (String) -> Unit,
     onBackspace: () -> Unit,
     onBiometric: () -> Unit,
     onSubmit: () -> Unit,
 ) {
-    val rows = listOf(
-        listOf("1", "2", "3"),
-        listOf("4", "5", "6"),
-        listOf("7", "8", "9"),
-    )
+    val rows = remember {
+        listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9"),
+        )
+    }
+    val showFingerprint = showBiometric && pinLength == 0
+
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(rowSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.alpha(if (enabled) 1f else 0.4f),
     ) {
         rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
                 row.forEach { digit ->
-                    KeypadButton(label = digit, onClick = { onDigit(digit) })
+                    ExpressiveKeypadButton(
+                        size = buttonSize,
+                        enabled = enabled,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        pressedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        onClick = { onDigit(digit) },
+                    ) {
+                        Text(
+                            text = digit,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontSize = if (buttonSize >= 76.dp) 30.sp else 24.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(columnSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showBiometric) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .clickable { onBiometric() },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = showFingerprint,
+                transitionSpec = {
+                    (fadeIn(tween(150)) + scaleIn(initialScale = 0.8f))
+                        .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.8f))
+                },
+                label = "fingerprintOrBackspace",
+            ) { useFingerprint ->
+                if (useFingerprint) {
+                    ExpressiveKeypadButton(
+                        size = buttonSize,
+                        enabled = enabled,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        pressedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        onClick = onBiometric,
+                    ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_custom_fingerprint),
                             contentDescription = "Biometric unlock",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(if (buttonSize >= 76.dp) 30.dp else 24.dp),
                         )
                     }
-                }
-            } else {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .clickable(enabled = pinLength > 0) { onBackspace() },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+                } else {
+                    ExpressiveKeypadButton(
+                        size = buttonSize,
+                        enabled = enabled && pinLength > 0,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        pressedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        onClick = onBackspace,
+                    ) {
                         Text(
                             text = "⌫",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = if (buttonSize >= 76.dp) 26.sp else 22.sp,
+                            ),
+                            color = if (pinLength > 0) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            },
                         )
                     }
                 }
             }
 
-            KeypadButton(label = "0", onClick = { onDigit("0") })
-
-            if (showBiometric && pinLength > 0) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .clickable(enabled = canSubmit) { onSubmit() },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "OK",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
-            } else if (showBiometric) {
-                Spacer(modifier = Modifier.size(64.dp))
-            } else {
-                Surface(
-                    shape = CircleShape,
-                    color = if (canSubmit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .clickable(enabled = canSubmit) { onSubmit() },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "OK",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (canSubmit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+            ExpressiveKeypadButton(
+                size = buttonSize,
+                enabled = enabled,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                pressedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                onClick = { onDigit("0") },
+            ) {
+                Text(
+                    text = "0",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = if (buttonSize >= 76.dp) 30.sp else 24.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
-        }
-        if (showBiometric && pinLength > 0) {
-            TextButton(onClick = onBackspace) {
-                Text("Backspace")
+
+            ExpressiveKeypadButton(
+                size = buttonSize,
+                enabled = canSubmit,
+                containerColor = if (canSubmit) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
+                },
+                pressedContainerColor = MaterialTheme.colorScheme.primary,
+                onClick = onSubmit,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_custom_check),
+                    contentDescription = "Unlock",
+                    tint = if (canSubmit) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    },
+                    modifier = Modifier.size(if (buttonSize >= 76.dp) 28.dp else 24.dp),
+                )
             }
         }
     }
 }
 
+/**
+ * Material 3 Expressive keypad key that rests as a circle and squashes/morphs
+ * smoothly into a rounded squircle on press with haptic feedback.
+ */
 @Composable
-private fun KeypadButton(
-    label: String,
+private fun ExpressiveKeypadButton(
+    size: Dp,
+    enabled: Boolean,
+    containerColor: Color,
+    pressedContainerColor: Color,
     onClick: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val cornerPercent by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 26f else 50f,
+        animationSpec = spring(
+            dampingRatio = 0.58f,
+            stiffness = 720f,
+        ),
+        label = "keypadCornerMorph",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.90f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = 760f,
+        ),
+        label = "keypadPressScale",
+    )
+    val animatedColor by animateColorAsState(
+        targetValue = if (isPressed && enabled) pressedContainerColor else containerColor,
+        animationSpec = tween(durationMillis = if (isPressed) 70 else 160),
+        label = "keypadColor",
+    )
+
+    val shape = RoundedCornerShape(percent = cornerPercent.roundToInt().coerceIn(0, 50))
+
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(64.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .size(size)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .background(animatedColor)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+            ),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        content()
     }
 }
