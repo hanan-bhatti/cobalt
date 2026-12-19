@@ -3279,11 +3279,20 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun currentLockoutState(): Pair<Long, Long> =
+        com.hanan_bhatti.cobalt.security.PinSlotStore(context).currentLockoutState()
+
     fun unlockWithBiometricKeystore(onResult: (Boolean) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val dek = com.hanan_bhatti.cobalt.security.PinSlotStore(context).unwrapPrimaryWithKeystore()
+            val store = com.hanan_bhatti.cobalt.security.PinSlotStore(context)
+            if (store.remainingLockoutMillis() > 0L) {
+                withContext(Dispatchers.Main) { onResult(false) }
+                return@launch
+            }
+            val dek = store.unwrapPrimaryWithKeystore()
             val ok = dek != null
             if (dek != null) {
+                store.clearFailuresOnBiometricSuccess()
                 com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(dek)
                 val dirs = settingsRepository.lockedFolders.value
                 val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()

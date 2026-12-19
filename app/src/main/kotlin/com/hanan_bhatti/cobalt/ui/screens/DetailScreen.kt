@@ -215,6 +215,7 @@ fun DetailScreen(
 
     val customFolders by viewModel.customFolderEntities.collectAsState()
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
+    com.hanan_bhatti.cobalt.ui.components.security.SecureWindowEffect(enabled = item.isLocked || item.isHidden)
     val folderColor = remember(item, customFolders, isDark) {
         val firstFolder = item.folders.firstOrNull()
         val customFolder = if (firstFolder != null) {

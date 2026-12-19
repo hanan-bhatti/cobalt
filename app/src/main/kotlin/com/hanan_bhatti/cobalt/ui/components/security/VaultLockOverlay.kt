@@ -114,12 +114,15 @@ fun VaultLockScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val activity = remember(context) { context.findFragmentActivity() }
+    val initialLockout = remember(viewModel) { viewModel.currentLockoutState() }
     var pin by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
     var shakeTrigger by remember { mutableIntStateOf(0) }
-    var lockoutRemainingMs by remember { mutableLongStateOf(0L) }
-    var lockoutTotalMs by remember { mutableLongStateOf(0L) }
+    var lockoutRemainingMs by remember { mutableLongStateOf(initialLockout.first) }
+    var lockoutTotalMs by remember { mutableLongStateOf(initialLockout.second) }
     var isVerifying by remember { mutableStateOf(false) }
+
+    SecureWindowEffect()
 
     val isLockedOut = lockoutRemainingMs > 0L
 
@@ -145,8 +148,8 @@ fun VaultLockScreen(
         )
     }
 
-    LaunchedEffect(canUseBiometric, activity) {
-        if (canUseBiometric) {
+    LaunchedEffect(canUseBiometric, activity, isLockedOut) {
+        if (canUseBiometric && !isLockedOut) {
             delay(150L)
             triggerBiometric()
         }
@@ -156,7 +159,9 @@ fun VaultLockScreen(
         if (isLockedOut) {
             while (lockoutRemainingMs > 0L) {
                 delay(100L)
-                lockoutRemainingMs = (lockoutRemainingMs - 100L).coerceAtLeast(0L)
+                val (remaining, total) = viewModel.currentLockoutState()
+                lockoutRemainingMs = remaining
+                if (total > lockoutTotalMs) lockoutTotalMs = total
             }
             lockoutTotalMs = 0L
             errorText = null
@@ -176,7 +181,8 @@ fun VaultLockScreen(
                 }
                 is VaultUnlockResult.LockedOut -> {
                     pin = ""
-                    lockoutTotalMs = maxOf(lockoutTotalMs, result.remainingMillis)
+                    val (_, persistedTotal) = viewModel.currentLockoutState()
+                    lockoutTotalMs = maxOf(persistedTotal, result.remainingMillis)
                     lockoutRemainingMs = result.remainingMillis
                     errorText = "Too many attempts"
                     shakeTrigger++
@@ -348,23 +354,10 @@ private fun LockoutCountdownTimer(
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AnimatedContent(
-                    targetState = secondsLeft,
-                    transitionSpec = {
-                        (slideInVertically(tween(220, easing = FastOutSlowInEasing)) { -it / 2 } + fadeIn(tween(180)))
-                            .togetherWith(slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it / 2 } + fadeOut(tween(140)))
-                    },
-                    label = "lockoutSecondsTick",
-                ) { sec ->
-                    Text(
-                        text = "$sec",
-                        style = MaterialTheme.typography.displayLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+                RollingCountdownText(
+                    value = secondsLeft,
+                    color = MaterialTheme.colorScheme.error,
+                )
                 Text(
                     text = if (secondsLeft == 1) "second" else "seconds",
                     style = MaterialTheme.typography.labelLarge,
@@ -428,6 +421,7 @@ fun PinSetupDialog(
     val activePin = if (step == 1) firstPin else confirmPin
 
     Dialog(onDismissRequest = onDismiss) {
+        SecureWindowEffect()
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -780,5 +774,44 @@ private fun ExpressiveKeypadButton(
             ),
     ) {
         content()
+    }
+}
+
+/**
+ * Animates only the digits that change from one second to the next
+ * (e.g. 234 -> 233 only rolls '4' to '3'; 230 -> 229 rolls '3' and '0').
+ */
+@Composable
+private fun RollingCountdownText(
+    value: Int,
+    color: Color,
+) {
+    val text = value.toString()
+    val style = MaterialTheme.typography.displayLarge.copy(
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum",
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        text.forEachIndexed { index, ch ->
+            // Key by place value from the right (ones = 0, tens = 1, hundreds = 2)
+            // so 100 -> 99 rolls the right digits cleanly instead of shifting every digit.
+            val placeKey = text.length - 1 - index
+            androidx.compose.runtime.key(placeKey) {
+                AnimatedContent(
+                    targetState = ch,
+                    transitionSpec = {
+                        (slideInVertically(tween(220, easing = FastOutSlowInEasing)) { -it * 2 / 3 } + fadeIn(tween(170)))
+                            .togetherWith(slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it * 2 / 3 } + fadeOut(tween(140)))
+                    },
+                    label = "countdownDigit_$placeKey",
+                ) { digit ->
+                    Text(
+                        text = digit.toString(),
+                        style = style,
+                        color = color,
+                    )
+                }
+            }
+        }
     }
 }

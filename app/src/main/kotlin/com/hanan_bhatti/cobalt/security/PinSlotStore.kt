@@ -47,6 +47,20 @@ internal class PinSlotStore(context: Context) {
         return (until - now).coerceAtLeast(0L)
     }
 
+    /**
+     * Returns (remainingMs, totalDurationMs) for an active lockout, or (0L, 0L) if none.
+     */
+    fun currentLockoutState(now: Long = System.currentTimeMillis()): Pair<Long, Long> {
+        val remaining = remainingLockoutMillis(now)
+        if (remaining <= 0L) return 0L to 0L
+        val total = prefs.getLong(KEY_LOCKOUT_TOTAL_MS, remaining).coerceAtLeast(remaining)
+        return remaining to total
+    }
+
+    fun clearFailuresOnBiometricSuccess() {
+        resetFailures()
+    }
+
     fun setupPrimaryPin(pin: CharArray, existingDek: ByteArray? = null): ByteArray {
         if (isPrimaryPinSet && existingDek == null) {
             throw IllegalStateException("Cannot change an existing primary PIN without the current DEK.")
@@ -65,6 +79,7 @@ internal class PinSlotStore(context: Context) {
                 }
                 .putInt(KEY_FAILED_ATTEMPTS, 0)
                 .putLong(KEY_LOCKOUT_UNTIL, 0L)
+                .putLong(KEY_LOCKOUT_TOTAL_MS, 0L)
                 .commit()
             dek
         } finally {
@@ -163,7 +178,8 @@ internal class PinSlotStore(context: Context) {
         prefs.edit()
             .putInt(KEY_FAILED_ATTEMPTS, 0)
             .putLong(KEY_LOCKOUT_UNTIL, 0L)
-            .apply()
+            .putLong(KEY_LOCKOUT_TOTAL_MS, 0L)
+            .commit()
     }
 
     private fun recordFailure(now: Long) {
@@ -178,7 +194,8 @@ internal class PinSlotStore(context: Context) {
         prefs.edit()
             .putInt(KEY_FAILED_ATTEMPTS, next)
             .putLong(KEY_LOCKOUT_UNTIL, if (lockoutMs > 0L) now + lockoutMs else 0L)
-            .apply()
+            .putLong(KEY_LOCKOUT_TOTAL_MS, lockoutMs)
+            .commit()
     }
 
     private fun encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
@@ -194,6 +211,7 @@ internal class PinSlotStore(context: Context) {
         private const val KEY_DECOY_WRAPPED_DEK = "decoy_wrapped_dek"
         private const val KEY_FAILED_ATTEMPTS = "failed_attempts"
         private const val KEY_LOCKOUT_UNTIL = "lockout_until"
+        private const val KEY_LOCKOUT_TOTAL_MS = "lockout_total_ms"
 
         private val PRIMARY_AAD = "cobalt/pin/primary/v1".toByteArray(Charsets.UTF_8)
         private val DECOY_AAD = "cobalt/pin/decoy/v1".toByteArray(Charsets.UTF_8)

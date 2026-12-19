@@ -47,6 +47,15 @@ class VaultSecurityTest {
         val fifth = store.verifyPin("0000".toCharArray(), now = 10_010L)
         assertTrue(fifth is VaultUnlockResult.LockedOut)
         assertTrue((fifth as VaultUnlockResult.LockedOut).remainingMillis > 0L)
+        val (rem, total) = store.currentLockoutState(now = 20_010L)
+        assertEquals(20_000L, rem)
+        assertEquals(30_000L, total)
+
+        // After lockout expires, correct PIN must reset failedAttempts and lockout timer to 0
+        val unlocked = store.verifyPin("123456".toCharArray(), now = 50_000L)
+        assertTrue(unlocked is VaultUnlockResult.Primary)
+        assertEquals(0, store.failedAttempts)
+        assertEquals(0L to 0L, store.currentLockoutState(now = 50_000L))
     }
 
     @Test

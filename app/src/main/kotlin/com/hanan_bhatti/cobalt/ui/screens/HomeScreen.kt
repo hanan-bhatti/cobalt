@@ -183,6 +183,7 @@ fun HomeScreen(
     val bioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
     val disableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
     var pendingUnlockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    com.hanan_bhatti.cobalt.ui.components.security.SecureWindowEffect(enabled = lockState.isHiddenRevealed)
 
     val handleItemClick: (SavedItem) -> Unit = { clickedItem ->
         if (viewModel.isItemCurrentlyLocked(clickedItem)) {
