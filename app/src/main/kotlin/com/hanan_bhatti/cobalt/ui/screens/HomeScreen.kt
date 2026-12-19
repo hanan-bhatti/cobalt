@@ -85,6 +85,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import com.hanan_bhatti.cobalt.ui.components.common.FloatingSelectionActionBar
+import com.hanan_bhatti.cobalt.ui.components.common.SelectionBarAction
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
 import com.hanan_bhatti.cobalt.ui.components.archive.InlineNewFolderCreator
 import androidx.compose.ui.res.painterResource
@@ -1162,155 +1164,81 @@ fun HomeScreen(
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp, start = 16.dp, end = 16.dp)
         ) {
-            val pillShape = RoundedCornerShape(32.dp)
-            val blurSettings = LocalCobaltBlurSettings.current
-            val useBlur = rememberCobaltBlurEnabled()
-            val blurSurfaceColor = cobaltBlurSurfaceColor(
-                CobaltBlurSurfaceRole.FLOATING_PILL
-            )
+            val selectedItems = items.filter { it.id in selectedItemIds }
             val isAllSelected = items.isNotEmpty() && items.all { it.id in selectedItemIds }
-            val selectedAllPinned = selectedItemIds.isNotEmpty() &&
-                items.filter { it.id in selectedItemIds }.all { it.isPinned }
-            val selectedAllLocked = selectedItemIds.isNotEmpty() &&
-                items.filter { it.id in selectedItemIds }.all { it.isLocked }
-            val selectedAllHidden = selectedItemIds.isNotEmpty() &&
-                items.filter { it.id in selectedItemIds }.all { it.isHidden }
+            val selectedAllPinned = selectedItems.isNotEmpty() && selectedItems.all { it.isPinned }
+            val selectedAllLocked = selectedItems.isNotEmpty() && selectedItems.all { it.isLocked }
+            val selectedAllHidden = selectedItems.isNotEmpty() && selectedItems.all { it.isHidden }
 
-            Row(
-                modifier = Modifier
-                    .cobaltBlurSurface(
-                        hazeState = pillHazeState,
-                        shape = pillShape,
-                        role = CobaltBlurSurfaceRole.FLOATING_PILL,
-                        surfaceColor = blurSurfaceColor,
-                        settings = blurSettings,
-                        enabled = useBlur
-                    )
-                    .border(
-                        width = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        shape = pillShape
-                    )
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                IconButton(
-                    onClick = { viewModel.clearSelection() },
-                    modifier = Modifier.size(40.dp).testTag("clear_selection_button")
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_close),
-                        contentDescription = stringResource(R.string.home_screen_a11y_clear_selection),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Text(
-                    text = selectedItemIds.size.toString(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(end = 6.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(20.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                )
-                IconButton(
-                    onClick = {
-                        if (isAllSelected) viewModel.clearSelection()
-                        else viewModel.selectAll(items.map { it.id })
-                    },
-                    modifier = Modifier.size(40.dp).testTag("select_all_button")
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (isAllSelected) R.drawable.ic_custom_select_all_bold else R.drawable.ic_custom_select_all
-                        ),
-                        contentDescription = if (isAllSelected) context.getString(R.string.home_copy_deselect_all) else context.getString(R.string.home_copy_select_all),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { viewModel.setSelectedItemsPinned(!selectedAllPinned) },
-                    modifier = Modifier.size(40.dp).testTag("bulk_pin_button")
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (selectedAllPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin
-                        ),
-                        contentDescription = stringResource(
-                            if (selectedAllPinned) R.string.action_unpin_item else R.string.action_pin_item
-                        ),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { showBulkTagDialog = true },
-                    modifier = Modifier.size(40.dp).testTag("bulk_tag_button")
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_folder),
-                        contentDescription = stringResource(R.string.home_screen_a11y_bulk_tag_folders),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        if (viewModel.requiresVaultUnlockToLock()) {
-                            val ids = selectedItemIds.toList()
-                            val nextLocked = !selectedAllLocked
-                            pendingUnlockAction = { viewModel.setItemsLockedByIds(ids, nextLocked) }
-                        } else {
-                            viewModel.setSelectedItemsLocked(!selectedAllLocked)
-                        }
-                    },
-                    modifier = Modifier.size(38.dp).testTag("bulk_lock_button")
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (selectedAllLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock
-                        ),
-                        contentDescription = stringResource(
-                            if (selectedAllLocked) R.string.security_action_unlock else R.string.security_action_lock
-                        ),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { viewModel.setSelectedItemsHidden(!selectedAllHidden) },
-                    modifier = Modifier.size(38.dp).testTag("bulk_hide_button")
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (selectedAllHidden) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash
-                        ),
-                        contentDescription = stringResource(
-                            if (selectedAllHidden) R.string.security_action_unhide else R.string.security_action_hide
-                        ),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { showBulkDeleteConfirm = true },
-                    modifier = Modifier.size(40.dp).testTag("bulk_delete_button")
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_custom_delete),
-                        contentDescription = stringResource(R.string.home_screen_a11y_bulk_delete_selected),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            val pinLabel = stringResource(if (selectedAllPinned) R.string.action_unpin_item else R.string.action_pin_item)
+            val folderLabel = stringResource(R.string.home_screen_a11y_bulk_tag_folders)
+            val deleteLabel = stringResource(R.string.home_screen_a11y_bulk_delete_selected)
+            val selectAllLabel = if (isAllSelected) context.getString(R.string.home_copy_deselect_all) else context.getString(R.string.home_copy_select_all)
+            val lockLabel = stringResource(if (selectedAllLocked) R.string.security_action_unlock else R.string.security_action_lock)
+            val hideLabel = stringResource(if (selectedAllHidden) R.string.security_action_unhide else R.string.security_action_hide)
+
+            FloatingSelectionActionBar(
+                selectedCount = selectedItemIds.size,
+                onClearSelection = { viewModel.clearSelection() },
+                hazeState = pillHazeState,
+                primaryActions = listOf(
+                    SelectionBarAction(
+                        label = pinLabel,
+                        iconRes = if (selectedAllPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin,
+                        selected = true,
+                        onClick = { viewModel.setSelectedItemsPinned(!selectedAllPinned) },
+                        testTag = "bulk_pin_button",
+                    ),
+                    SelectionBarAction(
+                        label = folderLabel,
+                        iconRes = R.drawable.ic_custom_folder,
+                        onClick = { showBulkTagDialog = true },
+                        testTag = "bulk_tag_button",
+                    ),
+                    SelectionBarAction(
+                        label = deleteLabel,
+                        iconRes = R.drawable.ic_custom_delete,
+                        isDestructive = true,
+                        onClick = { showBulkDeleteConfirm = true },
+                        testTag = "bulk_delete_button",
+                    ),
+                ),
+                overflowActions = listOf(
+                    SelectionBarAction(
+                        label = selectAllLabel,
+                        iconRes = if (isAllSelected) R.drawable.ic_custom_select_all_bold else R.drawable.ic_custom_select_all,
+                        selected = isAllSelected,
+                        onClick = {
+                            if (isAllSelected) viewModel.clearSelection()
+                            else viewModel.selectAll(items.map { it.id })
+                        },
+                        testTag = "select_all_button",
+                    ),
+                    SelectionBarAction(
+                        label = lockLabel,
+                        iconRes = if (selectedAllLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
+                        selected = selectedAllLocked,
+                        showDividerBefore = true,
+                        onClick = {
+                            if (viewModel.requiresVaultUnlockToLock()) {
+                                val ids = selectedItemIds.toList()
+                                val nextLocked = !selectedAllLocked
+                                pendingUnlockAction = { viewModel.setItemsLockedByIds(ids, nextLocked) }
+                            } else {
+                                viewModel.setSelectedItemsLocked(!selectedAllLocked)
+                            }
+                        },
+                        testTag = "bulk_lock_button",
+                    ),
+                    SelectionBarAction(
+                        label = hideLabel,
+                        iconRes = if (selectedAllHidden) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash,
+                        selected = selectedAllHidden,
+                        onClick = { viewModel.setSelectedItemsHidden(!selectedAllHidden) },
+                        testTag = "bulk_hide_button",
+                    ),
+                ),
+            )
         }
 
         AnimatedVisibility(
