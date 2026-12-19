@@ -18,55 +18,85 @@
 
 package com.hanan_bhatti.cobalt.ui.screens.settings
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import com.hanan_bhatti.cobalt.R
+import com.hanan_bhatti.cobalt.data.local.CustomFolderEntity
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import com.hanan_bhatti.cobalt.ui.components.archive.getFolderIconRes
+import com.hanan_bhatti.cobalt.ui.components.archive.parseHexColor
+import com.hanan_bhatti.cobalt.ui.components.common.CollapsibleTopBar
 import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog
+import com.hanan_bhatti.cobalt.ui.components.common.ExpressiveSwitch
 import com.hanan_bhatti.cobalt.ui.components.common.labelResource
+import com.hanan_bhatti.cobalt.ui.components.common.rememberCollapsibleTopBarState
 import com.hanan_bhatti.cobalt.ui.components.security.PinSetupDialog
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsActionItem
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsGroup
-import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsSectionHeader
+import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsNavigationItem
+import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsSelectorItem
 import com.hanan_bhatti.cobalt.ui.components.settings.ExpressiveSettingsSwitchItem
+import com.hanan_bhatti.cobalt.ui.components.settings.SettingsBottomSheet
+import com.hanan_bhatti.cobalt.ui.components.settings.SettingsChoice
+import com.hanan_bhatti.cobalt.ui.components.settings.SettingsChoiceSheet
+import com.hanan_bhatti.cobalt.ui.components.settings.SettingsGroupLabel
+import com.hanan_bhatti.cobalt.ui.components.settings.SettingsIconBadge
 import com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape
+import com.hanan_bhatti.cobalt.ui.components.settings.settingsIconColors
 import com.hanan_bhatti.cobalt.ui.viewmodel.CobaltViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SecuritySettingsScreen(
     viewModel: CobaltViewModel,
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val lockState by viewModel.lockState.collectAsState()
     val fullAppLock by viewModel.fullAppLockEnabled.collectAsState()
@@ -78,304 +108,327 @@ fun SecuritySettingsScreen(
     val lockedFolders by viewModel.lockedFolders.collectAsState()
     val lockedCategories by viewModel.lockedCategories.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
+    val customFolderEntities by viewModel.customFolderEntities.collectAsState()
+    val allItems by viewModel.allItems.collectAsState()
 
-    var showPrimaryPinSetup by remember { mutableStateOf(false) }
-    var showDecoyPinSetup by remember { mutableStateOf(false) }
-    var showRemovePinsConfirm by remember { mutableStateOf(false) }
+    var showPrimaryPinSetup by rememberSaveable { mutableStateOf(false) }
+    var showDecoyPinSetup by rememberSaveable { mutableStateOf(false) }
+    var showRemovePinsConfirm by rememberSaveable { mutableStateOf(false) }
+    var showLockedFoldersSheet by rememberSaveable { mutableStateOf(false) }
+    var showLockedCategoriesSheet by rememberSaveable { mutableStateOf(false) }
 
-    val timeoutOptions = listOf(
-        0L to "Immediately",
-        30_000L to "30 seconds",
-        60_000L to "1 minute",
-        300_000L to "5 minutes",
-    )
+    val folderCounts = remember(allItems) {
+        val counts = mutableMapOf<String, Int>()
+        allItems.forEach { item ->
+            item.folders.forEach { folder ->
+                counts[folder] = (counts[folder] ?: 0) + 1
+            }
+        }
+        counts
+    }
+    val categoryCounts = remember(allItems) {
+        allItems.groupingBy { it.type }.eachCount()
+    }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.security_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_custom_back),
-                            contentDescription = "Back",
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
+    val listState = rememberLazyListState()
+    val topBarState = rememberCollapsibleTopBarState(listState, maxHeight = 160.dp)
+    val topPadding = with(LocalDensity.current) { topBarState.heightPx.toDp() }
+    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    val timeoutChoices = remember {
+        listOf(
+            SettingsChoice("0", "Immediately", "Lock as soon as you leave Cobalt"),
+            SettingsChoice("30000", "30 seconds", "Stay unlocked for 30 seconds in background"),
+            SettingsChoice("60000", "1 minute", "Stay unlocked for 1 minute in background"),
+            SettingsChoice("300000", "5 minutes", "Stay unlocked for 5 minutes in background"),
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .nestedScroll(topBarState.nestedScrollConnection),
+    ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = topPadding + 12.dp,
+                start = 20.dp,
+                end = 20.dp,
+                bottom = bottomPadding + 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            item {
-                ExpressiveSettingsSectionHeader(
-                    title = "PIN & Biometric Unlock",
-                    description = "Use a dedicated Cobalt PIN alongside fingerprint or face unlock.",
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                val count = if (lockState.isPinConfigured) 4 else 1
-                ExpressiveSettingsGroup {
-                    ExpressiveSettingsActionItem(
-                        title = if (lockState.isPinConfigured) "Change Cobalt PIN" else "Set Cobalt PIN",
-                        actionLabel = if (lockState.isPinConfigured) "Change" else "Set PIN",
-                        subtitle = if (lockState.isPinConfigured) "4–12 digit PIN is active" else "Required for app lock, item encryption, and decoy mode",
-                        leadingIcon = {
-                            Icon(painterResource(R.drawable.ic_custom_key), null, modifier = Modifier.size(22.dp))
-                        },
-                        shape = connectedPillShape(0, count),
-                        onClick = { showPrimaryPinSetup = true },
-                    )
-                    if (lockState.isPinConfigured) {
-                        ExpressiveSettingsSwitchItem(
-                            title = "Biometric Unlock",
-                            subtitle = "Use fingerprint or face unlock when available",
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_fingerprint), null, modifier = Modifier.size(22.dp))
-                            },
-                            checked = biometricEnabled,
-                            onCheckedChange = { viewModel.setBiometricUnlockEnabled(it) },
-                            shape = connectedPillShape(1, count),
-                        )
+            item(key = "access_and_unlock") {
+                Column {
+                    SettingsGroupLabel("Access & unlock")
+                    val rowCount = if (lockState.isPinConfigured) 4 else 1
+                    ExpressiveSettingsGroup {
                         ExpressiveSettingsActionItem(
-                            title = "Lock Now",
-                            actionLabel = "Lock",
-                            subtitle = "Clear active unlock session immediately",
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_lock), null, modifier = Modifier.size(22.dp))
+                            title = if (lockState.isPinConfigured) "Change Cobalt PIN" else "Set Cobalt PIN",
+                            actionLabel = if (lockState.isPinConfigured) "Change" else "Set PIN",
+                            subtitle = if (lockState.isPinConfigured) {
+                                "4–12 digit PIN is active"
+                            } else {
+                                "Required for app lock, item encryption, and decoy mode"
                             },
-                            shape = connectedPillShape(2, count),
-                            onClick = {
-                                viewModel.lockVaultNow()
-                                viewModel.showToast("Session locked")
-                            },
+                            leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_key) },
+                            shape = connectedPillShape(0, rowCount),
+                            compact = true,
+                            onClick = { showPrimaryPinSetup = true },
                         )
-                        ExpressiveSettingsActionItem(
-                            title = "Remove Cobalt PIN",
-                            actionLabel = "Remove",
-                            subtitle = "Decrypts locked items and disables app lock",
-                            destructive = true,
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_unlock), null, modifier = Modifier.size(22.dp))
-                            },
-                            shape = connectedPillShape(3, count),
-                            onClick = { showRemovePinsConfirm = true },
-                        )
+                        if (lockState.isPinConfigured) {
+                            ExpressiveSettingsSwitchItem(
+                                title = "Biometric unlock",
+                                subtitle = "Use fingerprint or face unlock when available",
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_fingerprint) },
+                                checked = biometricEnabled,
+                                onCheckedChange = { viewModel.setBiometricUnlockEnabled(it) },
+                                shape = connectedPillShape(1, rowCount),
+                                compact = true,
+                            )
+                            ExpressiveSettingsActionItem(
+                                title = "Lock now",
+                                actionLabel = "Lock",
+                                subtitle = "Clear active unlock session immediately",
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_lock) },
+                                shape = connectedPillShape(2, rowCount),
+                                compact = true,
+                                onClick = {
+                                    viewModel.lockVaultNow()
+                                    viewModel.showToast("Session locked")
+                                },
+                            )
+                            ExpressiveSettingsActionItem(
+                                title = "Remove Cobalt PIN",
+                                actionLabel = "Remove",
+                                subtitle = "Decrypts locked items and disables app lock",
+                                destructive = true,
+                                leadingIcon = {
+                                    SettingsIconBadge(
+                                        icon = R.drawable.ic_custom_unlock,
+                                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+                                        iconColor = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                shape = connectedPillShape(3, rowCount),
+                                compact = true,
+                                onClick = { showRemovePinsConfirm = true },
+                            )
+                        }
                     }
                 }
             }
 
             if (lockState.isPinConfigured && !lockState.isDecoyMode) {
-                item {
-                    ExpressiveSettingsSectionHeader(
-                        title = "Decoy Vault (Dual PIN)",
-                        description = "A second PIN that opens an isolated dummy archive.",
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val count = if (lockState.isDecoyConfigured) 3 else 1
-                    ExpressiveSettingsGroup {
-                        ExpressiveSettingsActionItem(
-                            title = if (lockState.isDecoyConfigured) "Change Decoy PIN" else "Set Decoy PIN",
-                            actionLabel = if (lockState.isDecoyConfigured) "Change" else "Set PIN",
-                            subtitle = if (lockState.isDecoyConfigured) "Decoy PIN is active (must differ from primary PIN)" else "Opens a separate empty vault for dummy notes",
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_shield_tick), null, modifier = Modifier.size(22.dp))
-                            },
-                            shape = connectedPillShape(0, count),
-                            onClick = { showDecoyPinSetup = true },
-                        )
-                        if (lockState.isDecoyConfigured) {
-                            ExpressiveSettingsSwitchItem(
-                                title = "Disable Biometric with Decoy PIN",
-                                subtitle = "Require PIN entry instead of biometric when decoy PIN is configured",
-                                leadingIcon = {
-                                    Icon(painterResource(R.drawable.ic_custom_fingerprint), null, modifier = Modifier.size(22.dp))
-                                },
-                                checked = disableBioWithDecoy,
-                                onCheckedChange = { viewModel.setDisableBiometricWhenDecoy(it) },
-                                shape = connectedPillShape(1, count),
-                            )
+                item(key = "decoy_vault") {
+                    Column {
+                        SettingsGroupLabel("Decoy vault")
+                        val rowCount = if (lockState.isDecoyConfigured) 3 else 1
+                        ExpressiveSettingsGroup {
                             ExpressiveSettingsActionItem(
-                                title = "Remove Decoy PIN",
-                                actionLabel = "Remove",
-                                subtitle = "Disable dual-PIN decoy access",
-                                destructive = true,
-                                leadingIcon = {
-                                    Icon(painterResource(R.drawable.ic_custom_close), null, modifier = Modifier.size(22.dp))
+                                title = if (lockState.isDecoyConfigured) "Change decoy PIN" else "Set decoy PIN",
+                                actionLabel = if (lockState.isDecoyConfigured) "Change" else "Set PIN",
+                                subtitle = if (lockState.isDecoyConfigured) {
+                                    "Opens an isolated dummy archive"
+                                } else {
+                                    "Add a second PIN for a separate dummy vault"
                                 },
-                                shape = connectedPillShape(2, count),
-                                onClick = {
-                                    viewModel.removeDecoyPin()
-                                    viewModel.showToast("Decoy PIN removed")
-                                },
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_shield_tick) },
+                                shape = connectedPillShape(0, rowCount),
+                                compact = true,
+                                onClick = { showDecoyPinSetup = true },
                             )
-                        }
-                    }
-                }
-
-                item {
-                    ExpressiveSettingsSectionHeader(
-                        title = "Lock Behavior & Encryption",
-                        description = "Customize how locked items behave and when Cobalt re-locks.",
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ExpressiveSettingsGroup {
-                        ExpressiveSettingsSwitchItem(
-                            title = "Full-App Lock",
-                            subtitle = "Require PIN or biometric whenever opening Cobalt",
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_lock), null, modifier = Modifier.size(22.dp))
-                            },
-                            checked = fullAppLock,
-                            onCheckedChange = { viewModel.setFullAppLockEnabled(it) },
-                            shape = connectedPillShape(0, 3),
-                        )
-                        ExpressiveSettingsSwitchItem(
-                            title = "Hide Locked Items Completely",
-                            subtitle = if (hideLockedItems) "Locked items are invisible until unlocked" else "Locked items show a redacted 'Tap to unlock' card",
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_eye_slash), null, modifier = Modifier.size(22.dp))
-                            },
-                            checked = hideLockedItems,
-                            onCheckedChange = { viewModel.setHideLockedItems(it) },
-                            shape = connectedPillShape(1, 3),
-                        )
-                        ExpressiveSettingsSwitchItem(
-                            title = "Encrypt Large Videos (>100 MB)",
-                            subtitle = "Encrypts all video files when locking (slower for multi-GB videos)",
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_custom_video), null, modifier = Modifier.size(22.dp))
-                            },
-                            checked = encryptLargeVideos,
-                            onCheckedChange = { viewModel.setEncryptLargeVideos(it) },
-                            shape = connectedPillShape(2, 3),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "Auto-Lock Timeout",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            timeoutOptions.forEach { (ms, label) ->
-                                FilterChip(
-                                    selected = lockTimeoutMs == ms,
-                                    onClick = { viewModel.setLockTimeoutMs(ms) },
-                                    label = { Text(label) },
+                            if (lockState.isDecoyConfigured) {
+                                ExpressiveSettingsSwitchItem(
+                                    title = "Disable biometric with decoy PIN",
+                                    subtitle = "Always require PIN entry while decoy PIN is active",
+                                    leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_fingerprint) },
+                                    checked = disableBioWithDecoy,
+                                    onCheckedChange = { viewModel.setDisableBiometricWhenDecoy(it) },
+                                    shape = connectedPillShape(1, rowCount),
+                                    compact = true,
                                 )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    ExpressiveSettingsSectionHeader(
-                        title = "Locked Categories",
-                        description = "Encrypt and lock every item in selected categories.",
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SavedItemType.entries.forEach { category ->
-                            val isSelected = category.name in lockedCategories
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { viewModel.setCategoryLocked(category, !isSelected) },
-                                label = { Text(stringResource(category.labelResource)) },
-                                leadingIcon = if (isSelected) {
-                                    {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_custom_lock),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
+                                ExpressiveSettingsActionItem(
+                                    title = "Remove decoy PIN",
+                                    actionLabel = "Remove",
+                                    subtitle = "Disable dual-PIN decoy access",
+                                    destructive = true,
+                                    leadingIcon = {
+                                        SettingsIconBadge(
+                                            icon = R.drawable.ic_custom_close,
+                                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+                                            iconColor = MaterialTheme.colorScheme.error,
                                         )
-                                    }
-                                } else null,
+                                    },
+                                    shape = connectedPillShape(2, rowCount),
+                                    compact = true,
+                                    onClick = {
+                                        viewModel.removeDecoyPin()
+                                        viewModel.showToast("Decoy PIN removed")
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item(key = "lock_behavior") {
+                    Column {
+                        SettingsGroupLabel("Lock behavior")
+                        ExpressiveSettingsGroup {
+                            ExpressiveSettingsSwitchItem(
+                                title = "Full-app lock",
+                                subtitle = "Require PIN or biometric whenever opening Cobalt",
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_lock) },
+                                checked = fullAppLock,
+                                onCheckedChange = { viewModel.setFullAppLockEnabled(it) },
+                                shape = connectedPillShape(0, 4),
+                                compact = true,
+                            )
+                            ExpressiveSettingsSelectorItem(
+                                title = "Auto-lock timeout",
+                                description = "When leaving Cobalt",
+                                options = timeoutChoices.associate { it.key to it.label },
+                                selectedKey = lockTimeoutMs.toString(),
+                                onSelectionChanged = { selected ->
+                                    selected.toLongOrNull()?.let(viewModel::setLockTimeoutMs)
+                                },
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_clock) },
+                                shape = connectedPillShape(1, 4),
+                                compact = true,
+                                selectedValueInDescription = true,
+                                sheetContent = { dismiss ->
+                                    SettingsChoiceSheet(
+                                        title = "Auto-lock timeout",
+                                        description = "Choose how long Cobalt stays unlocked after you leave the app.",
+                                        choices = timeoutChoices,
+                                        selectedKey = lockTimeoutMs.toString(),
+                                        onSelectionChanged = { selected ->
+                                            selected.toLongOrNull()?.let(viewModel::setLockTimeoutMs)
+                                        },
+                                        onDismiss = dismiss,
+                                    )
+                                },
+                            )
+                            ExpressiveSettingsSwitchItem(
+                                title = "Hide locked items completely",
+                                subtitle = if (hideLockedItems) {
+                                    "Locked items are invisible until unlocked"
+                                } else {
+                                    "Locked items show a redacted card"
+                                },
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_eye_slash) },
+                                checked = hideLockedItems,
+                                onCheckedChange = { viewModel.setHideLockedItems(it) },
+                                shape = connectedPillShape(2, 4),
+                                compact = true,
+                            )
+                            ExpressiveSettingsSwitchItem(
+                                title = "Encrypt large videos (>100 MB)",
+                                subtitle = "Encrypt all video files when locking",
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_video) },
+                                checked = encryptLargeVideos,
+                                onCheckedChange = { viewModel.setEncryptLargeVideos(it) },
+                                shape = connectedPillShape(3, 4),
+                                compact = true,
                             )
                         }
                     }
                 }
 
-                if (customFolders.isNotEmpty()) {
-                    item {
-                        ExpressiveSettingsSectionHeader(
-                            title = "Locked Folders",
-                            description = "Encrypt and lock every item inside selected folders.",
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            customFolders.forEach { folder ->
-                                val isSelected = folder in lockedFolders
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { viewModel.setFolderLocked(folder, !isSelected) },
-                                    label = { Text(folder) },
-                                    leadingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_custom_lock),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                        }
-                                    } else null,
-                                )
-                            }
+                item(key = "protected_items") {
+                    Column {
+                        SettingsGroupLabel("Protected items")
+                        val folderSummary = when (lockedFolders.size) {
+                            0 -> "None"
+                            1 -> "1 locked"
+                            else -> "${lockedFolders.size} locked"
+                        }
+                        val categorySummary = when (lockedCategories.size) {
+                            0 -> "None"
+                            1 -> "1 locked"
+                            else -> "${lockedCategories.size} locked"
+                        }
+                        ExpressiveSettingsGroup {
+                            ExpressiveSettingsNavigationItem(
+                                title = "Locked folders",
+                                subtitle = "Lock and encrypt items inside selected folders",
+                                trailingBadge = folderSummary,
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_folder) },
+                                onClick = { showLockedFoldersSheet = true },
+                                shape = connectedPillShape(0, 2),
+                                compact = true,
+                            )
+                            ExpressiveSettingsNavigationItem(
+                                title = "Locked categories",
+                                subtitle = "Lock and encrypt items by category",
+                                trailingBadge = categorySummary,
+                                leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_shield_tick) },
+                                onClick = { showLockedCategoriesSheet = true },
+                                shape = connectedPillShape(1, 2),
+                                compact = true,
+                            )
                         }
                     }
                 }
             }
 
-            item {
-                ExpressiveSettingsSectionHeader(
-                    title = "Hidden Items",
-                    description = "Long-press the 'Cobalt' title on Home to toggle hidden items quickly.",
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                ExpressiveSettingsGroup {
-                    ExpressiveSettingsSwitchItem(
-                        title = "Reveal Hidden Items",
-                        subtitle = "Show hidden items on Home during this session",
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(if (lockState.isHiddenRevealed) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash),
-                                null,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        },
-                        checked = lockState.isHiddenRevealed,
-                        onCheckedChange = { viewModel.setHiddenRevealed(it) },
-                        shape = connectedPillShape(0, 1),
-                    )
+            item(key = "hidden_items") {
+                Column {
+                    SettingsGroupLabel("Hidden items")
+                    ExpressiveSettingsGroup {
+                        ExpressiveSettingsSwitchItem(
+                            title = "Reveal hidden items",
+                            subtitle = "Long-press the Cobalt title on Home to toggle quickly",
+                            leadingIcon = {
+                                SettingsIconBadge(
+                                    if (lockState.isHiddenRevealed) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash,
+                                )
+                            },
+                            checked = lockState.isHiddenRevealed,
+                            onCheckedChange = { viewModel.setHiddenRevealed(it) },
+                            shape = RoundedCornerShape(24.dp),
+                            compact = true,
+                        )
+                    }
                 }
             }
         }
+
+        CollapsibleTopBar(
+            title = stringResource(R.string.security_settings_title),
+            subtitle = "PIN, biometrics, encryption, and hidden items",
+            collapseFraction = topBarState.collapseFraction,
+            headerHeight = topPadding,
+            onBackClick = onNavigateBack,
+        )
+    }
+
+    if (showLockedFoldersSheet) {
+        LockedFoldersSheet(
+            customFolders = customFolders,
+            customFolderEntities = customFolderEntities,
+            lockedFolders = lockedFolders,
+            folderCounts = folderCounts,
+            onToggleFolderLock = { folder, lock ->
+                viewModel.setFolderLocked(folder, lock)
+            },
+            onDismiss = { showLockedFoldersSheet = false },
+        )
+    }
+
+    if (showLockedCategoriesSheet) {
+        LockedCategoriesSheet(
+            lockedCategories = lockedCategories,
+            categoryCounts = categoryCounts,
+            onToggleCategoryLock = { category, lock ->
+                viewModel.setCategoryLocked(category, lock)
+            },
+            onDismiss = { showLockedCategoriesSheet = false },
+        )
     }
 
     if (showPrimaryPinSetup) {
@@ -394,7 +447,7 @@ fun SecuritySettingsScreen(
 
     if (showDecoyPinSetup) {
         PinSetupDialog(
-            title = "Set Decoy PIN",
+            title = "Set decoy PIN",
             subtitle = "Must be different from your primary Cobalt PIN",
             onDismiss = { showDecoyPinSetup = false },
             onConfirmPin = { decoyPin ->
@@ -426,4 +479,272 @@ fun SecuritySettingsScreen(
             isDestructive = true,
         )
     }
+}
+
+@Composable
+private fun LockedFoldersSheet(
+    customFolders: List<String>,
+    customFolderEntities: List<CustomFolderEntity>,
+    lockedFolders: Set<String>,
+    folderCounts: Map<String, Int>,
+    onToggleFolderLock: (String, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val isDark = ColorUtils.calculateLuminance(MaterialTheme.colorScheme.background.toArgb()) < 0.5
+    val entityByName = remember(customFolderEntities) {
+        customFolderEntities.associateBy { it.name.lowercase() }
+    }
+    val allFolderNames = remember(customFolders, customFolderEntities, lockedFolders) {
+        (customFolders + customFolderEntities.map { it.name } + lockedFolders)
+            .filter { it.isNotBlank() && it != "Archive" }
+            .distinctBy { it.lowercase() }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+    }
+    var searchQuery by remember { mutableStateOf("") }
+    val filteredFolders = remember(allFolderNames, searchQuery) {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) allFolderNames
+        else allFolderNames.filter { it.contains(query, ignoreCase = true) }
+    }
+
+    SettingsBottomSheet(
+        title = "Locked folders",
+        description = "Items inside locked folders are encrypted and require your PIN or biometric to open.",
+        onDismiss = onDismiss,
+    ) {
+        if (allFolderNames.size > 6) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search folders") },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_custom_search),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                singleLine = true,
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
+        if (filteredFolders.isEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsIconBadge(R.drawable.ic_custom_folder)
+                    Text(
+                        text = if (allFolderNames.isEmpty()) "No custom folders yet" else "No matching folders",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (allFolderNames.isEmpty()) {
+                            "Create a folder first to lock its contents together."
+                        } else {
+                            "Try a different folder name."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp),
+            ) {
+                itemsIndexed(filteredFolders, key = { _, name -> name.lowercase() }) { index, folderName ->
+                    val entity = entityByName[folderName.lowercase()]
+                    val canonicalName = entity?.name ?: folderName
+                    val isLocked = canonicalName in lockedFolders || lockedFolders.any { it.equals(canonicalName, ignoreCase = true) }
+                    val folderColor = parseHexColor(
+                        hex = entity?.colorHex,
+                        defaultColor = MaterialTheme.colorScheme.primary,
+                        isDark = isDark,
+                    )
+                    val iconRes = getFolderIconRes(entity?.iconName)
+                    val count = folderCounts[canonicalName]
+                        ?: folderCounts.entries.firstOrNull { it.key.equals(canonicalName, ignoreCase = true) }?.value
+                        ?: 0
+
+                    LockToggleSheetRow(
+                        title = canonicalName,
+                        subtitle = formatItemCount(count),
+                        checked = isLocked,
+                        iconRes = iconRes,
+                        badgeContainerColor = folderColor.copy(alpha = if (isDark) 0.22f else 0.14f),
+                        badgeIconColor = folderColor,
+                        shape = connectedPillShape(index, filteredFolders.size),
+                        onCheckedChange = { shouldLock -> onToggleFolderLock(canonicalName, shouldLock) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LockedCategoriesSheet(
+    lockedCategories: Set<String>,
+    categoryCounts: Map<SavedItemType, Int>,
+    onToggleCategoryLock: (SavedItemType, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val categories = SavedItemType.entries
+
+    SettingsBottomSheet(
+        title = "Locked categories",
+        description = "Every item in a locked category is encrypted and protected with your PIN or biometric.",
+        onDismiss = onDismiss,
+    ) {
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 520.dp),
+        ) {
+            itemsIndexed(categories, key = { _, category -> category.name }) { index, category ->
+                val isLocked = category.name in lockedCategories
+                val iconRes = categoryIconRes(category)
+                val accent = settingsIconColors(iconRes)
+                val count = categoryCounts[category] ?: 0
+
+                LockToggleSheetRow(
+                    title = stringResource(category.labelResource),
+                    subtitle = formatItemCount(count),
+                    checked = isLocked,
+                    iconRes = iconRes,
+                    badgeContainerColor = accent.first,
+                    badgeIconColor = accent.second,
+                    shape = connectedPillShape(index, categories.size),
+                    onCheckedChange = { shouldLock -> onToggleCategoryLock(category, shouldLock) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LockToggleSheetRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    @DrawableRes iconRes: Int,
+    badgeContainerColor: Color,
+    badgeIconColor: Color,
+    shape: RoundedCornerShape,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Surface(
+        color = if (checked) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 68.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(badgeContainerColor, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = badgeIconColor,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (checked) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_custom_lock),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+            }
+
+            ExpressiveSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+        }
+    }
+}
+
+@DrawableRes
+private fun categoryIconRes(category: SavedItemType): Int = when (category) {
+    SavedItemType.LINK -> R.drawable.ic_custom_link
+    SavedItemType.IMAGE -> R.drawable.ic_custom_image
+    SavedItemType.VIDEO -> R.drawable.ic_custom_video
+    SavedItemType.CODE -> R.drawable.ic_custom_code
+    SavedItemType.TEXT -> R.drawable.ic_custom_text
+    SavedItemType.AUDIO -> R.drawable.ic_custom_voice
+    SavedItemType.MEDIA -> R.drawable.ic_custom_movie
+}
+
+private fun formatItemCount(count: Int): String = when (count) {
+    0 -> "No items"
+    1 -> "1 item"
+    else -> "$count items"
 }
