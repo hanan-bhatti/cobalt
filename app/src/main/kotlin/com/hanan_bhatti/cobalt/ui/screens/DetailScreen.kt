@@ -67,6 +67,9 @@ import com.hanan_bhatti.cobalt.ui.components.common.FloatingScrollPill
 import com.hanan_bhatti.cobalt.ui.components.common.rememberLazyListScrollAdapter
 import com.hanan_bhatti.cobalt.ui.components.common.rememberScrollStateAdapter
 import com.hanan_bhatti.cobalt.ui.components.common.bounceClick
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem
+import com.hanan_bhatti.cobalt.ui.components.common.CobaltOriginPopupMenu
+import androidx.compose.ui.graphics.TransformOrigin
 import com.hanan_bhatti.cobalt.ui.components.markdown.MarkdownText
 import com.hanan_bhatti.cobalt.ui.components.notes.NoteFloatingSearchBar
 import androidx.compose.ui.graphics.Color
@@ -198,6 +201,8 @@ fun DetailScreen(
     }
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showActionsPopup by remember { mutableStateOf(false) }
+    var showNoteOptionsSheet by remember { mutableStateOf(false) }
     var pendingDetailUnlockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showLinkShareSheet by remember { mutableStateOf(false) }
     var showImageShareSheet by remember { mutableStateOf(false) }
@@ -1135,8 +1140,8 @@ fun DetailScreen(
                     .testTag("detail_back_button")
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_close),
-                    contentDescription = stringResource(R.string.common_close),
+                    painter = painterResource(id = R.drawable.ic_custom_back),
+                    contentDescription = stringResource(R.string.common_back),
                     tint = if (isMediaHero && !useBlur) Color.White else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1144,98 +1149,132 @@ fun DetailScreen(
         }
 
         val actionsPillShape = remember { RoundedCornerShape(50) }
-        Row(
-            modifier = Modifier
-                .height(44.dp)
-                .cobaltBlurSurface(
-                    hazeState = localHazeState,
-                    shape = actionsPillShape,
-                    role = CobaltBlurSurfaceRole.FLOATING_PILL,
-                    surfaceColor = topPillBg,
-                    settings = blurSettings,
-                    enabled = topBarsActiveBlur
-                )
-                .border(0.5.dp, pillBorderColor, actionsPillShape)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            IconButton(
-                onClick = {
-                    if (viewModel.requiresVaultUnlockToLock()) {
-                        pendingDetailUnlockAction = { viewModel.toggleLockItem(item) }
-                    } else {
-                        viewModel.toggleLockItem(item)
+        Box(contentAlignment = Alignment.TopEnd) {
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .cobaltBlurSurface(
+                        hazeState = localHazeState,
+                        shape = actionsPillShape,
+                        role = CobaltBlurSurfaceRole.FLOATING_PILL,
+                        surfaceColor = topPillBg,
+                        settings = blurSettings,
+                        enabled = topBarsActiveBlur
+                    )
+                    .border(0.5.dp, pillBorderColor, actionsPillShape)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = { viewModel.togglePinItem(item) },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .bounceClick()
+                        .testTag("detail_pin_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = if (item.isPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin),
+                        contentDescription = stringResource(if (item.isPinned) R.string.action_unpin_item else R.string.action_pin_item),
+                        tint = when {
+                            item.isPinned -> MaterialTheme.colorScheme.primary
+                            isMediaHero && !useBlur -> Color.White
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { showActionsPopup = true },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .bounceClick()
+                        .testTag("detail_more_options_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_custom_more_vert),
+                        contentDescription = stringResource(R.string.unified_note_body_a11y_note_actions),
+                        tint = if (isMediaHero && !useBlur) Color.White else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            CobaltOriginPopupMenu(
+                expanded = showActionsPopup,
+                onDismissRequest = { showActionsPopup = false },
+                alignment = Alignment.TopEnd,
+                transformOrigin = TransformOrigin(1f, 0f),
+                hazeState = localHazeState,
+                blurSettings = blurSettings,
+                useBlur = topBarsActiveBlur,
+                verticalOffset = 52.dp,
+                width = 228.dp
+            ) {
+                CobaltCleanMenuItem(
+                    label = stringResource(if (item.isLocked) R.string.security_action_unlock else R.string.security_action_lock),
+                    iconRes = if (item.isLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
+                    accentColor = if (item.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    selected = item.isLocked,
+                    onClick = {
+                        showActionsPopup = false
+                        if (viewModel.requiresVaultUnlockToLock()) {
+                            pendingDetailUnlockAction = { viewModel.toggleLockItem(item) }
+                        } else {
+                            viewModel.toggleLockItem(item)
+                        }
                     }
-                },
-                modifier = Modifier
-                    .size(38.dp)
-                    .bounceClick()
-                    .testTag("detail_lock_button")
-            ) {
-                Icon(
-                    painter = painterResource(id = if (item.isLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock),
-                    contentDescription = stringResource(if (item.isLocked) R.string.security_action_unlock else R.string.security_action_lock),
-                    tint = if (item.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp)
+                )
+                CobaltCleanMenuItem(
+                    label = stringResource(if (item.isHidden) R.string.security_action_unhide else R.string.security_action_hide),
+                    iconRes = if (item.isHidden) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash,
+                    accentColor = if (item.isHidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    selected = item.isHidden,
+                    onClick = {
+                        showActionsPopup = false
+                        viewModel.toggleHideItem(item)
+                    }
+                )
+                if (isNote) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    CobaltCleanMenuItem(
+                        label = stringResource(R.string.unified_note_body_a11y_find_in_note),
+                        iconRes = R.drawable.ic_custom_search,
+                        accentColor = MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            showActionsPopup = false
+                            isSearchingNote = true
+                        }
+                    )
+                    CobaltCleanMenuItem(
+                        label = stringResource(R.string.note_actions_bottom_sheet_note_actions),
+                        iconRes = R.drawable.ic_custom_more_vert,
+                        accentColor = MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            showActionsPopup = false
+                            showNoteOptionsSheet = true
+                        }
+                    )
+                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                )
+                CobaltCleanMenuItem(
+                    label = viewModel.deletionAction(),
+                    iconRes = R.drawable.ic_custom_delete,
+                    accentColor = MaterialTheme.colorScheme.error,
+                    isDestructive = true,
+                    onClick = {
+                        showActionsPopup = false
+                        showDeleteConfirm = true
+                    }
                 )
             }
-            IconButton(
-                onClick = { viewModel.toggleHideItem(item) },
-                modifier = Modifier
-                    .size(38.dp)
-                    .bounceClick()
-                    .testTag("detail_hide_button")
-            ) {
-                Icon(
-                    painter = painterResource(id = if (item.isHidden) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash),
-                    contentDescription = stringResource(if (item.isHidden) R.string.security_action_unhide else R.string.security_action_hide),
-                    tint = if (item.isHidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-            IconButton(
-                onClick = { viewModel.togglePinItem(item) },
-                modifier = Modifier
-                    .size(38.dp)
-                    .bounceClick()
-                    .testTag("detail_pin_button")
-            ) {
-                Icon(
-                    painter = painterResource(id = if (item.isPinned) R.drawable.ic_custom_unpin else R.drawable.ic_custom_pin),
-                    contentDescription = stringResource(if (item.isPinned) R.string.action_unpin_item else R.string.action_pin_item),
-                    tint = if (item.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-            IconButton(
-                onClick = { showDeleteConfirm = true },
-                modifier = Modifier
-                    .size(38.dp)
-                    .bounceClick()
-                    .testTag("detail_delete_button")
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_delete),
-                    contentDescription = viewModel.deletionAction(),
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.90f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            IconButton(
-                onClick = openShareSheet,
-                modifier = Modifier
-                    .size(38.dp)
-                    .bounceClick()
-                    .testTag("detail_share_button")
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_custom_share),
-                    contentDescription = stringResource(R.string.detail_screen_a11y_share_item),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+
             if (isNote) {
                 NoteDetailActions(
                     item = item,
@@ -1245,7 +1284,10 @@ fun DetailScreen(
                     onJump = { noteJump = it },
                     onStartSearch = { isSearchingNote = true },
                     onDeleteClick = { showDeleteConfirm = true },
-                    onShareClick = { showNoteShareSheet = true }
+                    onShareClick = { showNoteShareSheet = true },
+                    showButtons = false,
+                    externalMenuExpanded = showNoteOptionsSheet,
+                    onExternalMenuDismiss = { showNoteOptionsSheet = false }
                 )
             }
         }

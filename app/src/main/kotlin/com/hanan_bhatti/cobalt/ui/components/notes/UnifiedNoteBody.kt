@@ -85,12 +85,16 @@ fun NoteDetailActions(
     onJump: (Long) -> Unit,
     onStartSearch: () -> Unit = {},
     onDeleteClick: (() -> Unit)? = null,
-    onShareClick: (() -> Unit)? = null
+    onShareClick: (() -> Unit)? = null,
+    showButtons: Boolean = true,
+    externalMenuExpanded: Boolean = false,
+    onExternalMenuDismiss: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val persistence = remember { NotePersistence(context) }
     var menu by remember { mutableStateOf(false) }
+    val isMenuOpen = if (showButtons) menu else externalMenuExpanded
     var headings by remember { mutableStateOf<List<NoteTextNavigator.Heading>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failureMessage by remember { mutableStateOf<String?>(null) }
@@ -129,28 +133,30 @@ fun NoteDetailActions(
         }
     }
 
-    IconButton(
-        onClick = onStartSearch,
-        enabled = !busy,
-        modifier = Modifier.bounceClick().testTag("detail_find_in_note_button")
-    ) {
-        Icon(painterResource(R.drawable.ic_custom_search), contentDescription = stringResource(R.string.unified_note_body_a11y_find_in_note),
-            modifier = Modifier.size(22.dp))
+    if (showButtons) {
+        IconButton(
+            onClick = onStartSearch,
+            enabled = !busy,
+            modifier = Modifier.bounceClick().testTag("detail_find_in_note_button")
+        ) {
+            Icon(painterResource(R.drawable.ic_custom_search), contentDescription = stringResource(R.string.unified_note_body_a11y_find_in_note),
+                modifier = Modifier.size(22.dp))
+        }
+
+        IconButton(
+            onClick = { menu = true },
+            enabled = !busy,
+            modifier = Modifier.bounceClick().testTag("detail_more_options_button")
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_custom_more_vert),
+                contentDescription = stringResource(R.string.unified_note_body_a11y_note_actions),
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 
-    IconButton(
-        onClick = { menu = true },
-        enabled = !busy,
-        modifier = Modifier.bounceClick().testTag("detail_more_options_button")
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_custom_more_vert),
-            contentDescription = stringResource(R.string.unified_note_body_a11y_note_actions),
-            modifier = Modifier.size(22.dp)
-        )
-    }
-
-    if (menu) {
+    if (isMenuOpen) {
         NoteActionsBottomSheet(
             item = item,
             plain = plain,
@@ -185,7 +191,10 @@ fun NoteDetailActions(
             onDelete = {
                 onDeleteClick?.invoke()
             },
-            onDismissRequest = { menu = false }
+            onDismissRequest = {
+                menu = false
+                onExternalMenuDismiss()
+            }
         )
     }
 
