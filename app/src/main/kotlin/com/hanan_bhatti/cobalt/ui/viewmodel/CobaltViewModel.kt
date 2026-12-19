@@ -389,33 +389,38 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     ) { rawItems, session, lockedDirs, lockedCats, hideLocked ->
         val lockedCategoryEnums = lockedCats.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
         val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
-        rawItems.mapNotNull { item ->
-            if (item.isHidden && !session.isHiddenRevealed) return@mapNotNull null
-            val isProtected = com.hanan_bhatti.cobalt.security.SessionLockManager.isItemProtected(
-                item, lockedDirs, lockedCategoryEnums
-            )
-            if (!isProtected) {
-                item
-            } else if (dek != null) {
-                com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemInMemory(context, item, dek)
-            } else if (hideLocked) {
-                null
-            } else {
-                item.copy(
-                    title = context.getString(com.hanan_bhatti.cobalt.R.string.security_locked_item_title),
-                    content = "",
-                    preview = context.getString(com.hanan_bhatti.cobalt.R.string.security_locked_item_subtitle),
-                    extractedText = null,
-                    linkTitle = null,
-                    linkDescription = null,
-                    linkImage = null,
-                    thumbnailPath = null,
-                    imageAttachments = emptyList(),
-                    isLocked = true,
+        try {
+            rawItems.mapNotNull { item ->
+                if (item.isHidden && !session.isHiddenRevealed) return@mapNotNull null
+                val isProtected = com.hanan_bhatti.cobalt.security.SessionLockManager.isItemProtected(
+                    item, lockedDirs, lockedCategoryEnums
                 )
+                if (!isProtected) {
+                    item
+                } else if (dek != null) {
+                    com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemInMemory(context, item, dek)
+                } else if (hideLocked) {
+                    null
+                } else {
+                    item.copy(
+                        title = context.getString(com.hanan_bhatti.cobalt.R.string.security_locked_item_title),
+                        content = "",
+                        preview = context.getString(com.hanan_bhatti.cobalt.R.string.security_locked_item_subtitle),
+                        extractedText = null,
+                        linkTitle = null,
+                        linkDescription = null,
+                        linkImage = null,
+                        thumbnailPath = null,
+                        imageAttachments = emptyList(),
+                        isLocked = true,
+                    )
+                }
             }
+        } finally {
+            com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
         }
     }
+        .flowOn(Dispatchers.Default)
         .onEach { _hasLoadedFromDb.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedItems ?: emptyList())
 
@@ -3245,10 +3250,18 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         com.hanan_bhatti.cobalt.security.SessionLockManager.setHiddenRevealed(revealed)
     }
 
+    fun requiresVaultUnlockToLock(): Boolean =
+        com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isPinConfigured &&
+            com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() == null
+
     fun toggleLockItem(item: SavedItem) {
+        if (!com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isPinConfigured) {
+            showToast(context.getString(com.hanan_bhatti.cobalt.R.string.security_set_pin_first))
+            return
+        }
         val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
         if (dek == null) {
-            showToast(context.getString(com.hanan_bhatti.cobalt.R.string.security_set_pin_first))
+            showToast("Unlock your Cobalt PIN first")
             return
         }
         viewModelScope.launch {
@@ -3264,12 +3277,15 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun setSelectedItemsLocked(locked: Boolean) {
-        val ids = _selectedItemIds.value.toList()
-        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+    fun setItemsLockedByIds(ids: List<String>, locked: Boolean) {
         if (ids.isEmpty()) return
-        if (dek == null) {
+        if (!com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isPinConfigured) {
             showToast(context.getString(com.hanan_bhatti.cobalt.R.string.security_set_pin_first))
+            return
+        }
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+        if (dek == null) {
+            showToast("Unlock your Cobalt PIN first")
             return
         }
         clearSelection()
@@ -3286,6 +3302,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 )
             )
         }
+    }
+
+    fun setSelectedItemsLocked(locked: Boolean) {
+        setItemsLockedByIds(_selectedItemIds.value.toList(), locked)
     }
 
     fun toggleHideItem(item: SavedItem) {

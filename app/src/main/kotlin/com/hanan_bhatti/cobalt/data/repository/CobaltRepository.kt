@@ -87,12 +87,17 @@ class CobaltRepository(
     // LOCAL ROOM DATABASE FLOWS
     // ----------------------------------------------------
 
-    private fun isVisibleForDockAndWidgets(item: SavedItem): Boolean {
-        if (item.isLocked || item.isHidden || item.isEncrypted) return false
-        val settings = SettingsRepository(context)
-        if (item.type.name in settings.lockedCategories.value) return false
-        if (item.folders.any { it in settings.lockedFolders.value }) return false
-        return true
+    private fun filterVisibleForDockAndWidgets(items: List<SavedItem>): List<SavedItem> {
+        val prefs = context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
+        val lockedCategories = prefs.getStringSet(SettingsRepository.KEY_LOCKED_CATEGORIES, emptySet()).orEmpty()
+        val lockedFolders = prefs.getStringSet(SettingsRepository.KEY_LOCKED_FOLDERS, emptySet()).orEmpty()
+        return items.filter { item ->
+            !item.isLocked &&
+                !item.isHidden &&
+                !item.isEncrypted &&
+                item.type.name !in lockedCategories &&
+                item.folders.none { it in lockedFolders }
+        }
     }
 
     fun getAllItemsFlow(): Flow<List<SavedItem>> {
@@ -100,8 +105,7 @@ class CobaltRepository(
             .map { list -> list.map { it.toDomain() } }
             .onEach { items ->
                 cachedItems = items
-                cachedRecentDockItems = items
-                    .filter(::isVisibleForDockAndWidgets)
+                cachedRecentDockItems = filterVisibleForDockAndWidgets(items)
                     .sortedByDescending { it.timestamp }
                     .take(com.hanan_bhatti.cobalt.notes.NoteSizePolicy.DOCK_RECENT_ITEMS)
             }
@@ -109,7 +113,7 @@ class CobaltRepository(
     }
 
     fun getRecentDockItemsFlow(): Flow<List<SavedItem>> = savedItemDao.getRecentDockItemsFlow()
-        .map { items -> items.map { it.toDomainModel() }.filter(::isVisibleForDockAndWidgets) }
+        .map { items -> filterVisibleForDockAndWidgets(items.map { it.toDomainModel() }) }
         .onEach { cachedRecentDockItems = it }
         .flowOn(Dispatchers.IO)
 
@@ -124,11 +128,11 @@ class CobaltRepository(
 
     // Strict widget query: failure must preserve its last preview instead of masquerading as an empty folder.
     suspend fun getWidgetItems(): List<SavedItem> = withContext(Dispatchers.IO) {
-        savedItemDao.getFolioItems().map { it.toItem() }.filter(::isVisibleForDockAndWidgets)
+        filterVisibleForDockAndWidgets(savedItemDao.getFolioItems().map { it.toItem() })
     }
 
     fun getWidgetItemsFlow(): Flow<List<SavedItem>> = savedItemDao.observeFolioItems()
-        .map { items -> items.map { it.toItem() }.filter(::isVisibleForDockAndWidgets) }.flowOn(Dispatchers.IO)
+        .map { items -> filterVisibleForDockAndWidgets(items.map { it.toItem() }) }.flowOn(Dispatchers.IO)
 
     fun getAllFoldersFlow(): Flow<List<String>> {
         return customFolderDao.getAllFoldersFlow()

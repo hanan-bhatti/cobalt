@@ -198,6 +198,7 @@ fun DetailScreen(
     }
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var pendingDetailUnlockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showLinkShareSheet by remember { mutableStateOf(false) }
     var showImageShareSheet by remember { mutableStateOf(false) }
     var showMovieShareSheet by remember { mutableStateOf(false) }
@@ -1160,7 +1161,13 @@ fun DetailScreen(
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             IconButton(
-                onClick = { viewModel.toggleLockItem(item) },
+                onClick = {
+                    if (viewModel.requiresVaultUnlockToLock()) {
+                        pendingDetailUnlockAction = { viewModel.toggleLockItem(item) }
+                    } else {
+                        viewModel.toggleLockItem(item)
+                    }
+                },
                 modifier = Modifier
                     .size(38.dp)
                     .bounceClick()
@@ -1471,6 +1478,23 @@ fun DetailScreen(
             )
         }
         } // CompositionLocalProvider
+    }
+
+    pendingDetailUnlockAction?.let { _ ->
+        val lockState by viewModel.lockState.collectAsState()
+        val bioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+        val disableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+        val allowBio = bioEnabled && !(lockState.isDecoyConfigured && disableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            onDismiss = { pendingDetailUnlockAction = null },
+            onUnlocked = {
+                val action = pendingDetailUnlockAction
+                pendingDetailUnlockAction = null
+                action?.invoke()
+            },
+        )
     }
 
     if (showDeleteConfirm) {

@@ -19,15 +19,27 @@
 package com.hanan_bhatti.cobalt.security
 
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 
 internal object BiometricHelper {
+    private const val ALLOWED_AUTHENTICATORS =
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+
+    tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+        is FragmentActivity -> this
+        is ContextWrapper -> baseContext.findFragmentActivity()
+        else -> null
+    }
+
     fun canAuthenticate(context: Context): Boolean {
         val manager = BiometricManager.from(context.applicationContext)
-        return manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+        return manager.canAuthenticate(ALLOWED_AUTHENTICATORS) ==
             BiometricManager.BIOMETRIC_SUCCESS
     }
 
@@ -40,6 +52,9 @@ internal object BiometricHelper {
         onFallbackToPin: () -> Unit,
         onError: (String) -> Unit = {},
     ) {
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            return
+        }
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(
             activity,
@@ -68,7 +83,7 @@ internal object BiometricHelper {
             .setTitle(title)
             .setSubtitle(subtitle)
             .setNegativeButtonText(negativeButtonText)
-            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
             .build()
 
         prompt.authenticate(info)

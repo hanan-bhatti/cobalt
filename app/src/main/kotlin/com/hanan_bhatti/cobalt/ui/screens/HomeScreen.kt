@@ -1262,7 +1262,15 @@ fun HomeScreen(
                     )
                 }
                 IconButton(
-                    onClick = { viewModel.setSelectedItemsLocked(!selectedAllLocked) },
+                    onClick = {
+                        if (viewModel.requiresVaultUnlockToLock()) {
+                            val ids = selectedItemIds.toList()
+                            val nextLocked = !selectedAllLocked
+                            pendingUnlockAction = { viewModel.setItemsLockedByIds(ids, nextLocked) }
+                        } else {
+                            viewModel.setSelectedItemsLocked(!selectedAllLocked)
+                        }
+                    },
                     modifier = Modifier.size(38.dp).testTag("bulk_lock_button")
                 ) {
                     Icon(

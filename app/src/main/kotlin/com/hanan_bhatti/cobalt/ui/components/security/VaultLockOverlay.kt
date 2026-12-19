@@ -63,6 +63,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.fragment.app.FragmentActivity
 import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.security.BiometricHelper
+import com.hanan_bhatti.cobalt.security.BiometricHelper.findFragmentActivity
 import com.hanan_bhatti.cobalt.security.VaultUnlockResult
 import com.hanan_bhatti.cobalt.ui.viewmodel.CobaltViewModel
 import kotlinx.coroutines.delay
@@ -78,13 +79,13 @@ fun VaultLockScreen(
     onUnlocked: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    val activity = remember(context) { context.findFragmentActivity() }
     var pin by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
     var lockoutRemainingMs by remember { mutableLongStateOf(0L) }
     var isVerifying by remember { mutableStateOf(false) }
 
-    val canUseBiometric = remember(context, biometricAllowed) {
+    val canUseBiometric = remember(context, biometricAllowed, activity) {
         biometricAllowed && activity != null && BiometricHelper.canAuthenticate(context)
     }
 
@@ -106,8 +107,11 @@ fun VaultLockScreen(
         )
     }
 
-    LaunchedEffect(canUseBiometric) {
-        if (canUseBiometric) triggerBiometric()
+    LaunchedEffect(canUseBiometric, activity) {
+        if (canUseBiometric) {
+            delay(150L)
+            triggerBiometric()
+        }
     }
 
     LaunchedEffect(lockoutRemainingMs) {
