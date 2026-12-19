@@ -28,8 +28,8 @@ android {
     applicationId = "com.hanan_bhatti.cobalt"
     minSdk = 24
     targetSdk = 37
-    versionCode = 22
-    versionName = "2.4.1"
+    versionCode = 23
+    versionName = "2.4.1.1"
     buildConfigField("boolean", "WEB_COMPANION_ENABLED", "false")
 
     manifestPlaceholders["appName"] = "Cobalt"
@@ -216,6 +216,8 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
+  implementation(libs.androidx.lifecycle.process)
+  implementation(libs.androidx.biometric)
   implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)

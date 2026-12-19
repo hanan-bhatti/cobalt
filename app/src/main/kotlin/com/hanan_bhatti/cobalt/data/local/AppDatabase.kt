@@ -25,7 +25,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [SavedItemEntity::class, CustomFolderEntity::class, NoteSearchEntity::class, TrashEntryEntity::class, LinkPreviewEntity::class, TraktOutboxEntity::class, TraktEpisodeEntity::class, TraktPlaybackEntity::class, MediaTombstoneEntity::class, NoteChunkEntity::class, NoteNodeEntity::class, NoteRootEntity::class, NoteHistoryStateEntity::class], version = 19, exportSchema = false)
+@Database(entities = [SavedItemEntity::class, CustomFolderEntity::class, NoteSearchEntity::class, TrashEntryEntity::class, LinkPreviewEntity::class, TraktOutboxEntity::class, TraktEpisodeEntity::class, TraktPlaybackEntity::class, MediaTombstoneEntity::class, NoteChunkEntity::class, NoteNodeEntity::class, NoteRootEntity::class, NoteHistoryStateEntity::class], version = 20, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun traktPlaybackDao(): TraktPlaybackDao
     abstract fun mediaTombstoneDao(): MediaTombstoneDao
@@ -39,6 +39,16 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        @Volatile
+        private var DECOY_INSTANCE: AppDatabase? = null
+
+        @Volatile
+        private var decoyModeActive: Boolean = false
+
+        fun switchVaultMode(decoy: Boolean) {
+            decoyModeActive = decoy
+        }
 
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -181,6 +191,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_items ADD COLUMN isLocked INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE saved_items ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE saved_items ADD COLUMN isEncrypted INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE saved_items ADD COLUMN encryptedPayload TEXT DEFAULT NULL")
+                val hasVersions = db.query(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='backup_item_versions'"
+                ).use { it.moveToFirst() }
+                if (hasVersions) {
+                    val cols = listOf(
+                        "isLocked" to "INTEGER NOT NULL DEFAULT 0",
+                        "isHidden" to "INTEGER NOT NULL DEFAULT 0",
+                        "isEncrypted" to "INTEGER NOT NULL DEFAULT 0",
+                        "encryptedPayload" to "TEXT DEFAULT NULL"
+                    )
+                    for ((col, def) in cols) {
+                        val hasCol = db.query("PRAGMA table_info(backup_item_versions)").use { cursor ->
+                            val nameIdx = cursor.getColumnIndexOrThrow("name")
+                            var found = false
+                            while (cursor.moveToNext()) {
+                                if (cursor.getString(nameIdx) == col) found = true
+                            }
+                            found
+                        }
+                        if (!hasCol) {
+                            db.execSQL("ALTER TABLE backup_item_versions ADD COLUMN $col $def")
+                        }
+                    }
+                }
+            }
+        }
+
         private fun ensureMediaMetadata(db: SupportSQLiteDatabase) {
             fun addIfMissing(table: String, column: String) {
                 val exists = db.query("PRAGMA table_info(`$table`)").use { cursor ->
@@ -206,13 +249,26 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         fun getDatabase(context: Context): AppDatabase {
+            if (decoyModeActive) {
+                return DECOY_INSTANCE ?: synchronized(this) {
+                    DECOY_INSTANCE ?: Room.databaseBuilder(
+                        context.applicationContext,
+                        AppDatabase::class.java,
+                        "cobalt_decoy_db"
+                    )
+                    .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
+                    .setJournalMode(JournalMode.TRUNCATE)
+                    .build()
+                    .also { DECOY_INSTANCE = it }
+                }
+            }
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "cobalt_db"
                 )
-                .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
+                .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
                 // API 24+ includes vendor SQLite engines predating the WAL-reset fix.
                 // Use one framework-managed rollback writer until a patched bundled
                 // engine can replace every openHelper caller together.

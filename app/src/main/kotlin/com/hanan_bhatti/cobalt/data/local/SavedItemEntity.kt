@@ -89,7 +89,11 @@ data class SavedItemEntity(
     @ColumnInfo(defaultValue = "0") val bodyMissing: Boolean = false,
     @ColumnInfo(defaultValue = "'[]'") val imageAttachmentsJson: String = "[]",
     @ColumnInfo(defaultValue = "0") val isPinned: Boolean = false,
-    @ColumnInfo(defaultValue = "NULL") val pinnedAt: Long? = null
+    @ColumnInfo(defaultValue = "NULL") val pinnedAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val isLocked: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val isHidden: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val isEncrypted: Boolean = false,
+    @ColumnInfo(defaultValue = "NULL") val encryptedPayload: String? = null
 ) {
     fun toDomainModel(bodyLoaded: Boolean = false): com.hanan_bhatti.cobalt.data.model.SavedItem {
         val foldersList = try {
@@ -185,7 +189,11 @@ data class SavedItemEntity(
             bodyLoaded = bodyLoaded || itemType !in listOf(com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT, com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE),
             imageAttachments = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson),
             isPinned = isPinned,
-            pinnedAt = pinnedAt
+            pinnedAt = pinnedAt,
+            isLocked = isLocked,
+            isHidden = isHidden,
+            isEncrypted = isEncrypted,
+            encryptedPayload = encryptedPayload
         )
         val reliableSize = baseItem.calculateSizeBytes()
         return if (reliableSize > 0L && reliableSize != baseItem.sizeBytes) {
@@ -251,7 +259,11 @@ data class SavedItemEntity(
                 preview = item.preview, bodyMissing = item.bodyMissing,
                 imageAttachmentsJson = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listToJson(item.imageAttachments),
                 isPinned = item.isPinned,
-                pinnedAt = item.pinnedAt
+                pinnedAt = item.pinnedAt,
+                isLocked = item.isLocked,
+                isHidden = item.isHidden,
+                isEncrypted = item.isEncrypted,
+                encryptedPayload = item.encryptedPayload
             )
         }
     }

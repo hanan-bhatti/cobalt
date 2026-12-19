@@ -215,6 +215,7 @@ fun ProfileScreen(
             }
             item(key = "library_device") {
                 SettingsOverviewGroup(stringResource(R.string.settings_library_device)) {
+                    SettingsOverviewRow(R.string.security_settings_title, R.string.security_settings_subtitle, R.drawable.ic_custom_shield_tick, SettingsCategory.SECURITY, isDark) { onNavigateToPreferences(SettingsCategory.SECURITY) }
                     SettingsOverviewRow(R.string.settings_media_providers, R.string.settings_media_providers_summary, R.drawable.ic_custom_movie, null, isDark, onClick = onNavigateToTraktSync)
                     SettingsOverviewRow(R.string.settings_backup_restore, R.string.settings_backup_restore_summary, R.drawable.ic_backup_verified, null, isDark) { onNavigateToLegal("backup_restore") }
                     SettingsOverviewRow(R.string.settings_import_export, R.string.settings_import_export_summary, R.drawable.ic_transfer_export, null, isDark) { onNavigateToLegal("import_export") }

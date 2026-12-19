@@ -127,6 +127,12 @@ fun FoldersScreen(
     val allItems by viewModel.allItems.collectAsState()
     val customFolderEntities by viewModel.customFolderEntities.collectAsState()
     val customFolders by viewModel.customFolders.collectAsState()
+    val lockState by viewModel.lockState.collectAsState()
+    val lockedFolders by viewModel.lockedFolders.collectAsState()
+    val lockedCategories by viewModel.lockedCategories.collectAsState()
+    val bioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+    val disableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    var pendingUnlockFolder by remember { mutableStateOf<String?>(null) }
 
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
     val gridHazeState = hazeState
@@ -341,7 +347,11 @@ fun FoldersScreen(
                                 iconResId = iconResId,
                                 accentColor = type.categoryColor,
                                 recentItems = summary?.recentItems ?: emptyList(),
-                                onClick = { onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName } },
+                                onClick = {
+                                    val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && type.name in lockedCategories
+                                    if (locked) pendingUnlockFolder = type.displayName
+                                    else onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName }
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -375,7 +385,11 @@ fun FoldersScreen(
                                     folder = folder,
                                     count = summary?.count ?: 0,
                                     recentItems = summary?.recentItems ?: emptyList(),
-                                    onClick = { onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name } },
+                                    onClick = {
+                                        val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && folder.name in lockedFolders
+                                        if (locked) pendingUnlockFolder = folder.name
+                                        else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
+                                    },
                                     onCustomize = { folderToCustomize = folder },
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -438,7 +452,11 @@ fun FoldersScreen(
                                     folder = folder,
                                     count = summary?.count ?: 0,
                                     recentItems = summary?.recentItems ?: emptyList(),
-                                    onClick = { onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name } },
+                                    onClick = {
+                                        val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && folder.name in lockedFolders
+                                        if (locked) pendingUnlockFolder = folder.name
+                                        else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
+                                    },
                                     onCustomize = { folderToCustomize = folder },
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -519,6 +537,23 @@ fun FoldersScreen(
                 }
             }
         }
+    }
+
+    pendingUnlockFolder?.let { folderToOpen ->
+        val allowBio = bioEnabled && !(lockState.isDecoyConfigured && disableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            title = "Unlock $folderToOpen",
+            onDismiss = { pendingUnlockFolder = null },
+            onUnlocked = {
+                val target = pendingUnlockFolder
+                pendingUnlockFolder = null
+                if (target != null) {
+                    onOpenFolder?.invoke(target) ?: run { activeBrowseFolder = target }
+                }
+            },
+        )
     }
 
     // Add Custom Folder Dialog

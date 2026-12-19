@@ -150,6 +150,10 @@ fun SettingsCategoryDetailScreen(
     onNavigateToPerformanceSettings: () -> Unit = {},
     onNavigateToScreeningWidgetSettings: () -> Unit = {}
 ) {
+    if (category == SettingsCategory.SECURITY) {
+        SecuritySettingsScreen(viewModel = viewModel, onNavigateBack = onNavigateBack)
+        return
+    }
     if (category == SettingsCategory.SYSTEM_HEALTH) {
         val perfProfile by viewModel.performanceProfile.collectAsState()
         val perfBadge = when (perfProfile.tier) {
@@ -414,7 +418,7 @@ fun SettingsCategoryDetailScreen(
                 // ==========================================
                 // SUBPAGE: SYSTEM & BACKGROUND HEALTH
                 // ==========================================
-                SettingsCategory.SYSTEM_HEALTH -> Unit
+                SettingsCategory.SYSTEM_HEALTH, SettingsCategory.SECURITY -> Unit
             }
         }
 

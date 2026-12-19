@@ -135,7 +135,11 @@ data class SavedItem(
     val bodyLoaded: Boolean = true,
     val imageAttachments: List<ImageAttachment> = emptyList(),
     val isPinned: Boolean = false,
-    val pinnedAt: Long? = null
+    val pinnedAt: Long? = null,
+    val isLocked: Boolean = false,
+    val isHidden: Boolean = false,
+    val isEncrypted: Boolean = false,
+    val encryptedPayload: String? = null
 )
 
 fun SavedItem.resolvedImageAttachments(): List<ImageAttachment> {

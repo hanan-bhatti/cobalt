@@ -177,8 +177,18 @@ fun HomeScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     onItemClick: ((SavedItem) -> Unit)? = null
 ) {
+    val lockState by viewModel.lockState.collectAsState()
+    val bioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+    val disableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    var pendingUnlockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
     val handleItemClick: (SavedItem) -> Unit = { clickedItem ->
-        if (onItemClick != null) {
+        if (viewModel.isItemCurrentlyLocked(clickedItem)) {
+            pendingUnlockAction = {
+                if (onItemClick != null) onItemClick(clickedItem)
+                else viewModel.showDetailItem(clickedItem)
+            }
+        } else if (onItemClick != null) {
             onItemClick(clickedItem)
         } else {
             viewModel.showDetailItem(clickedItem)
@@ -473,12 +483,39 @@ fun HomeScreen(
         topBar = {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.home_screen_cobalt),
-                                style = MaterialTheme.typography.displayMedium,
-                                color = MaterialTheme.colorScheme.onBackground
+                        Column(
+                            modifier = Modifier.combinedClickable(
+                                onClick = {},
+                                onLongClick = {
+                                    if (lockState.isDecoyMode) return@combinedClickable
+                                    if (lockState.isPinConfigured && !lockState.isSessionUnlocked && !lockState.isHiddenRevealed) {
+                                        pendingUnlockAction = { viewModel.setHiddenRevealed(true) }
+                                    } else {
+                                        val next = !lockState.isHiddenRevealed
+                                        viewModel.setHiddenRevealed(next)
+                                        viewModel.showToast(if (next) "Hidden items revealed" else "Hidden items hidden")
+                                    }
+                                }
                             )
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_screen_cobalt),
+                                    style = MaterialTheme.typography.displayMedium,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                if (lockState.isHiddenRevealed) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_custom_eye),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                             Text(
                                 text = if (selectedFolder != "All") stringResource(R.string.home_folder_item_total, items.size, selectedFolder) else pluralStringResource(R.plurals.home_capture_total, items.size, items.size),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1134,6 +1171,10 @@ fun HomeScreen(
             val isAllSelected = items.isNotEmpty() && items.all { it.id in selectedItemIds }
             val selectedAllPinned = selectedItemIds.isNotEmpty() &&
                 items.filter { it.id in selectedItemIds }.all { it.isPinned }
+            val selectedAllLocked = selectedItemIds.isNotEmpty() &&
+                items.filter { it.id in selectedItemIds }.all { it.isLocked }
+            val selectedAllHidden = selectedItemIds.isNotEmpty() &&
+                items.filter { it.id in selectedItemIds }.all { it.isHidden }
 
             Row(
                 modifier = Modifier
@@ -1218,6 +1259,36 @@ fun HomeScreen(
                         contentDescription = stringResource(R.string.home_screen_a11y_bulk_tag_folders),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { viewModel.setSelectedItemsLocked(!selectedAllLocked) },
+                    modifier = Modifier.size(38.dp).testTag("bulk_lock_button")
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (selectedAllLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock
+                        ),
+                        contentDescription = stringResource(
+                            if (selectedAllLocked) R.string.security_action_unlock else R.string.security_action_lock
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { viewModel.setSelectedItemsHidden(!selectedAllHidden) },
+                    modifier = Modifier.size(38.dp).testTag("bulk_hide_button")
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (selectedAllHidden) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash
+                        ),
+                        contentDescription = stringResource(
+                            if (selectedAllHidden) R.string.security_action_unhide else R.string.security_action_hide
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
                 IconButton(
@@ -1346,6 +1417,20 @@ fun HomeScreen(
         hazeState = null,
         existingFolderNames = customFolders
     )
+
+    pendingUnlockAction?.let { _ ->
+        val allowBio = bioEnabled && !(lockState.isDecoyConfigured && disableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            onDismiss = { pendingUnlockAction = null },
+            onUnlocked = {
+                val action = pendingUnlockAction
+                pendingUnlockAction = null
+                action?.invoke()
+            },
+        )
+    }
 
     // Delete Confirmation Dialog
     if (itemToDelete != null) {

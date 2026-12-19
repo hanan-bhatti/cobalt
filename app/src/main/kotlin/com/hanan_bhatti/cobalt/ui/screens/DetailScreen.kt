@@ -1160,6 +1160,34 @@ fun DetailScreen(
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             IconButton(
+                onClick = { viewModel.toggleLockItem(item) },
+                modifier = Modifier
+                    .size(38.dp)
+                    .bounceClick()
+                    .testTag("detail_lock_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = if (item.isLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock),
+                    contentDescription = stringResource(if (item.isLocked) R.string.security_action_unlock else R.string.security_action_lock),
+                    tint = if (item.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            IconButton(
+                onClick = { viewModel.toggleHideItem(item) },
+                modifier = Modifier
+                    .size(38.dp)
+                    .bounceClick()
+                    .testTag("detail_hide_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = if (item.isHidden) R.drawable.ic_custom_eye else R.drawable.ic_custom_eye_slash),
+                    contentDescription = stringResource(if (item.isHidden) R.string.security_action_unhide else R.string.security_action_hide),
+                    tint = if (item.isHidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            IconButton(
                 onClick = { viewModel.togglePinItem(item) },
                 modifier = Modifier
                     .size(38.dp)

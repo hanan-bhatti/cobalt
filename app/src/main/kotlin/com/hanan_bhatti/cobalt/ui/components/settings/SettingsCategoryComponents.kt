@@ -176,6 +176,11 @@ enum class SettingsCategory(
         titleRes = R.string.profile_category_system_health,
         subtitleRes = R.string.profile_settings_subtitle_battery_settings_and_background_updates,
         iconRes = R.drawable.ic_settings_system_health
+    ),
+    SECURITY(
+        titleRes = R.string.security_settings_title,
+        subtitleRes = R.string.security_settings_subtitle,
+        iconRes = R.drawable.ic_custom_shield_tick
     )
 }
 
@@ -195,6 +200,7 @@ fun getSettingsCategoryColors(category: SettingsCategory, isDark: Boolean): Pair
         SettingsCategory.DATA_MIGRATION -> com.hanan_bhatti.cobalt.ui.theme.MainSettingsAccent.IMPORT_EXPORT
         SettingsCategory.WEB_COMPANION -> com.hanan_bhatti.cobalt.ui.theme.MainSettingsAccent.WEB_COMPANION
         SettingsCategory.SYSTEM_HEALTH -> com.hanan_bhatti.cobalt.ui.theme.MainSettingsAccent.BACKGROUND_ACTIVITY
+        SettingsCategory.SECURITY -> com.hanan_bhatti.cobalt.ui.theme.MainSettingsAccent.APPEARANCE
     }
     return accent.colors(isDark).let { it.container to it.icon }
 }
@@ -211,6 +217,7 @@ private fun SettingsCategory.badgePolygon() = when (this) {
     SettingsCategory.DATA_MIGRATION -> MaterialShapes.Slanted
     SettingsCategory.WEB_COMPANION -> MaterialShapes.Gem
     SettingsCategory.SYSTEM_HEALTH -> MaterialShapes.Cookie12Sided
+    SettingsCategory.SECURITY -> MaterialShapes.Clover4Leaf
 }
 
 /**

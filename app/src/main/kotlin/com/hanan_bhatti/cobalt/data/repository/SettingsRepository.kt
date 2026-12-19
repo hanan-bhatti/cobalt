@@ -248,6 +248,76 @@ class SettingsRepository(private val context: Context) {
     private val _blurVibrancy = MutableStateFlow(prefs.getFloat(KEY_BLUR_VIBRANCY, CobaltBlurSettings.DEFAULT_VIBRANCY))
     val blurVibrancy: StateFlow<Float> = _blurVibrancy.asStateFlow()
 
+    private val _fullAppLockEnabled = MutableStateFlow(prefs.getBoolean(KEY_FULL_APP_LOCK, false))
+    val fullAppLockEnabled: StateFlow<Boolean> = _fullAppLockEnabled.asStateFlow()
+
+    private val _biometricUnlockEnabled = MutableStateFlow(prefs.getBoolean(KEY_BIOMETRIC_UNLOCK, true))
+    val biometricUnlockEnabled: StateFlow<Boolean> = _biometricUnlockEnabled.asStateFlow()
+
+    private val _disableBiometricWhenDecoy = MutableStateFlow(prefs.getBoolean(KEY_DISABLE_BIOMETRIC_WITH_DECOY, false))
+    val disableBiometricWhenDecoy: StateFlow<Boolean> = _disableBiometricWhenDecoy.asStateFlow()
+
+    private val _lockTimeoutMs = MutableStateFlow(prefs.getLong(KEY_LOCK_TIMEOUT_MS, 60_000L))
+    val lockTimeoutMs: StateFlow<Long> = _lockTimeoutMs.asStateFlow()
+
+    private val _hideLockedItems = MutableStateFlow(prefs.getBoolean(KEY_HIDE_LOCKED_ITEMS, false))
+    val hideLockedItems: StateFlow<Boolean> = _hideLockedItems.asStateFlow()
+
+    private val _encryptLargeVideos = MutableStateFlow(prefs.getBoolean(KEY_ENCRYPT_LARGE_VIDEOS, false))
+    val encryptLargeVideos: StateFlow<Boolean> = _encryptLargeVideos.asStateFlow()
+
+    private val _lockedFolders = MutableStateFlow(
+        prefs.getStringSet(KEY_LOCKED_FOLDERS, emptySet())?.toSet() ?: emptySet()
+    )
+    val lockedFolders: StateFlow<Set<String>> = _lockedFolders.asStateFlow()
+
+    private val _lockedCategories = MutableStateFlow(
+        prefs.getStringSet(KEY_LOCKED_CATEGORIES, emptySet())?.toSet() ?: emptySet()
+    )
+    val lockedCategories: StateFlow<Set<String>> = _lockedCategories.asStateFlow()
+
+    fun setFullAppLockEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_FULL_APP_LOCK, enabled).apply()
+        _fullAppLockEnabled.value = enabled
+    }
+
+    fun setBiometricUnlockEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BIOMETRIC_UNLOCK, enabled).apply()
+        _biometricUnlockEnabled.value = enabled
+    }
+
+    fun setDisableBiometricWhenDecoy(disabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DISABLE_BIOMETRIC_WITH_DECOY, disabled).apply()
+        _disableBiometricWhenDecoy.value = disabled
+    }
+
+    fun setLockTimeoutMs(timeoutMs: Long) {
+        prefs.edit().putLong(KEY_LOCK_TIMEOUT_MS, timeoutMs).apply()
+        _lockTimeoutMs.value = timeoutMs
+    }
+
+    fun setHideLockedItems(hide: Boolean) {
+        prefs.edit().putBoolean(KEY_HIDE_LOCKED_ITEMS, hide).apply()
+        _hideLockedItems.value = hide
+    }
+
+    fun setEncryptLargeVideos(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ENCRYPT_LARGE_VIDEOS, enabled).apply()
+        _encryptLargeVideos.value = enabled
+    }
+
+    fun setFolderLocked(folder: String, locked: Boolean) {
+        val next = if (locked) _lockedFolders.value + folder else _lockedFolders.value - folder
+        prefs.edit().putStringSet(KEY_LOCKED_FOLDERS, next).apply()
+        _lockedFolders.value = next
+    }
+
+    fun setCategoryLocked(categoryName: String, locked: Boolean) {
+        val next = if (locked) _lockedCategories.value + categoryName else _lockedCategories.value - categoryName
+        prefs.edit().putStringSet(KEY_LOCKED_CATEGORIES, next).apply()
+        _lockedCategories.value = next
+    }
+
     private val _blurEdgeFade = MutableStateFlow(prefs.getFloat(KEY_BLUR_EDGE_FADE, CobaltBlurSettings.DEFAULT_EDGE_FADE))
     val blurEdgeFade: StateFlow<Float> = _blurEdgeFade.asStateFlow()
 
@@ -1033,6 +1103,14 @@ URL EXTRACTION RULES for urls:
         const val KEY_BLUR_GLASS_SPECULAR = "blur_glass_specular"
         const val KEY_BLUR_GLASS_CHROMATIC = "blur_glass_chromatic"
         const val KEY_BLUR_GLASS_PROFILE = "blur_glass_profile"
+        const val KEY_FULL_APP_LOCK = "security_full_app_lock"
+        const val KEY_BIOMETRIC_UNLOCK = "security_biometric_unlock"
+        const val KEY_DISABLE_BIOMETRIC_WITH_DECOY = "security_disable_biometric_with_decoy"
+        const val KEY_LOCK_TIMEOUT_MS = "security_lock_timeout_ms"
+        const val KEY_HIDE_LOCKED_ITEMS = "security_hide_locked_items"
+        const val KEY_ENCRYPT_LARGE_VIDEOS = "security_encrypt_large_videos"
+        const val KEY_LOCKED_FOLDERS = "security_locked_folders"
+        const val KEY_LOCKED_CATEGORIES = "security_locked_categories"
         const val KEY_BLUR_LIQUID_MORPH = "blur_liquid_morph"
         const val KEY_BLUR_PROGRESSIVE = "blur_progressive"
         const val KEY_BLUR_PERFORMANCE_MODE = "blur_performance_mode"

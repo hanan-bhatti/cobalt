@@ -2,6 +2,7 @@ package com.hanan_bhatti.cobalt.backup
 
 import android.content.Context
 import android.net.Uri
+import com.hanan_bhatti.cobalt.R
 import com.hanan_bhatti.cobalt.data.local.SavedItemEntity
 import com.hanan_bhatti.cobalt.data.model.SavedItem
 import com.hanan_bhatti.cobalt.data.model.SavedItemType
@@ -128,11 +129,29 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
         return body(sequence, entity, hash, part).use { repo.upload(it, hash, bytes) }
     }
 
-    private fun attachment(path: String): InputStream = try {
-        val input = if (path.startsWith('/')) File(path).inputStream() else
+    private fun attachment(path: String, itemId: String? = null, fieldTag: String? = null): InputStream = try {
+        val input = if (path.startsWith('/')) {
+            val file = File(path)
+            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+            if (com.hanan_bhatti.cobalt.security.VaultCrypto.isFileEncrypted(file)) {
+                val key = dek ?: throw BackupStateException(R.string.backup_unlock_required_for_locked_items)
+                val tag = when (fieldTag) {
+                    "thumbnail" -> "thumb"
+                    "content" -> "media"
+                    else -> fieldTag?.let { if (it.startsWith("image-")) "att_${it.removePrefix("image-")}" else it } ?: "media"
+                }
+                val aad = "cobalt/file/v1/${itemId.orEmpty()}/$tag".toByteArray(Charsets.UTF_8)
+                val plain = com.hanan_bhatti.cobalt.security.VaultCrypto.decryptFileToBytes(file, key, aad)
+                    ?: throw BackupSourceException("attachment_missing", "attachment")
+                java.io.ByteArrayInputStream(plain)
+            } else {
+                file.inputStream()
+            }
+        } else {
             context.contentResolver.openInputStream(Uri.parse(path)) ?: throw java.io.FileNotFoundException()
+        }
         BackupSourceInputStream(input, "attachment")
-    } catch (cancel: CancellationException) { throw cancel } catch (failure: Exception) {
+    } catch (cancel: CancellationException) { throw cancel } catch (failure: BackupStateException) { throw failure } catch (failure: Exception) {
         throw BackupSourceException("attachment_missing", "attachment", failure)
     }
 
@@ -141,12 +160,26 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
 
     fun export(repo: BackupRepository, sequence: Long, entity: SavedItemEntity, selection: BackupSelection,
         previous: BackupRecord? = null, hasHistory: Boolean = true): BackupRecord {
-        val source = entity.toDomainModel()
+        val rawSource = entity.toDomainModel()
+        val source = if (rawSource.isEncrypted) {
+            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+                ?: throw BackupStateException(R.string.backup_unlock_required_for_locked_items)
+            com.hanan_bhatti.cobalt.security.ItemEncryptionManager
+                .decryptItemInMemory(context, rawSource, dek)
+                .copy(isEncrypted = false, encryptedPayload = null)
+        } else {
+            rawSource
+        }
         val note = NotePersistence.isNote(source)
         if (note && entity.bodyMissing) throw BackupSourceException("body_missing", "body")
         val payload = if (note) {
-            val bytes = if (entity.bodyLocation == "FILE") entity.byteLength else null
-            exportBody(repo, sequence, entity, entity.contentHash, bytes)
+            if (rawSource.isEncrypted && rawSource.bodyLocation == "FILE") {
+                val bytes = source.content.toByteArray(Charsets.UTF_8)
+                java.io.ByteArrayInputStream(bytes).use { repo.upload(it, null, bytes.size.toLong()) }
+            } else {
+                val bytes = if (entity.bodyLocation == "FILE") entity.byteLength else null
+                exportBody(repo, sequence, entity, entity.contentHash, bytes)
+            }
         } else null
         val assets = LinkedHashMap<String, BackupPayload>()
         val issues = ArrayList<BackupIssue>()
@@ -162,8 +195,9 @@ class BackupExporter(private val context: Context, private val journal: BackupJo
                     val previousAsset = previous?.assets?.get(field)?.takeIf {
                         allFingerprintsUnchanged || (attachmentList.size == 1 && entryFingerprint != null && entryFingerprint == previous.sourceFingerprint)
                     }
-                    val saved = previousAsset?.let { repo.reusePayload(it.sha256, bytes) }
-                        ?: attachment(path).use { input -> repo.upload(input, expectedBytes = bytes) }
+                    val expected = if (path.startsWith('/') && !com.hanan_bhatti.cobalt.security.VaultCrypto.isFileEncrypted(File(path))) bytes else null
+                    val saved = previousAsset?.let { repo.reusePayload(it.sha256, expected) }
+                        ?: attachment(path, source.id, field).use { input -> repo.upload(input, expectedBytes = expected) }
                     if (saved.bytes == 0L) throw BackupSourceException("attachment_missing", "attachment")
                     if (entryFingerprint != fingerprint(path)) throw BackupSourceException("source_changed", "attachment")
                     assets[field] = saved

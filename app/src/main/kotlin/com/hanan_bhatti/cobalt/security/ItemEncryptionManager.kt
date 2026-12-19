@@ -1,0 +1,192 @@
+/*
+ * Cobalt - A universal capture and personal knowledge archive
+ * Copyright (C) 2026 Hanan Bhatti
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package com.hanan_bhatti.cobalt.security
+
+import android.content.Context
+import android.util.Base64
+import com.hanan_bhatti.cobalt.data.model.SavedItem
+import com.hanan_bhatti.cobalt.data.model.SavedItemType
+import org.json.JSONObject
+import java.io.File
+
+internal object ItemEncryptionManager {
+    private const val MAX_DEFAULT_MEDIA_BYTES = 100L * 1024L * 1024L
+
+    private fun itemAad(itemId: String): ByteArray =
+        "cobalt/item/v1/$itemId".toByteArray(Charsets.UTF_8)
+
+    private fun fileAad(itemId: String, tag: String): ByteArray =
+        "cobalt/file/v1/$itemId/$tag".toByteArray(Charsets.UTF_8)
+
+    private fun lockedBodyFile(context: Context, itemId: String): File {
+        val dir = File(context.applicationContext.filesDir, "locked_bodies").apply { mkdirs() }
+        return File(dir, "$itemId.cenc")
+    }
+
+    fun encryptItem(
+        context: Context,
+        item: SavedItem,
+        dek: ByteArray,
+        encryptLargeVideos: Boolean = false,
+        loadedBodyText: String? = null,
+    ): SavedItem {
+        if (item.isEncrypted && !item.encryptedPayload.isNullOrBlank()) {
+            return item
+        }
+
+        val json = JSONObject().apply {
+            put("title", item.title)
+            put("content", item.content)
+            put("preview", item.preview)
+            if (item.extractedText != null) put("extractedText", item.extractedText)
+            if (item.linkTitle != null) put("linkTitle", item.linkTitle)
+            if (item.linkDescription != null) put("linkDescription", item.linkDescription)
+            if (item.linkImage != null) put("linkImage", item.linkImage)
+        }
+        val plainBytes = json.toString().toByteArray(Charsets.UTF_8)
+        val sealed = VaultCrypto.sealBytes(plainBytes, dek, itemAad(item.id))
+        VaultCrypto.zeroize(plainBytes)
+        val encodedPayload = Base64.encodeToString(sealed, Base64.NO_WRAP)
+        VaultCrypto.zeroize(sealed)
+
+        // If this is a FILE-backed text/code note, seal its full body into locked_bodies/<id>.cenc.
+        if (item.bodyLocation == "FILE" && loadedBodyText != null) {
+            val bodyBytes = loadedBodyText.toByteArray(Charsets.UTF_8)
+            val sealedBody = VaultCrypto.sealBytes(bodyBytes, dek, fileAad(item.id, "body"))
+            VaultCrypto.zeroize(bodyBytes)
+            lockedBodyFile(context, item.id).writeBytes(sealedBody)
+            VaultCrypto.zeroize(sealedBody)
+        }
+
+        // Encrypt local thumbnail and media files in place when within size policy.
+        encryptLocalFilesIfEligible(context, item, dek, encryptLargeVideos)
+
+        return item.copy(
+            title = "",
+            content = if (item.type in setOf(SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO)) item.content else "",
+            preview = "",
+            extractedText = null,
+            linkTitle = null,
+            linkDescription = null,
+            linkImage = null,
+            isEncrypted = true,
+            encryptedPayload = encodedPayload,
+        )
+    }
+
+    fun decryptItemInMemory(
+        context: Context,
+        item: SavedItem,
+        dek: ByteArray,
+    ): SavedItem {
+        if (!item.isEncrypted || item.encryptedPayload.isNullOrBlank()) return item
+        val sealed = runCatching { Base64.decode(item.encryptedPayload, Base64.NO_WRAP) }.getOrNull() ?: return item
+        val plainBytes = VaultCrypto.openBytes(sealed, dek, itemAad(item.id)) ?: return item
+        return try {
+            val json = JSONObject(String(plainBytes, Charsets.UTF_8))
+            val sealedBodyFile = lockedBodyFile(context, item.id)
+            val bodyText = if (item.bodyLocation == "FILE" && sealedBodyFile.isFile) {
+                val bodyPlain = VaultCrypto.openBytes(sealedBodyFile.readBytes(), dek, fileAad(item.id, "body"))
+                bodyPlain?.let {
+                    val str = String(it, Charsets.UTF_8)
+                    VaultCrypto.zeroize(it)
+                    str
+                }
+            } else {
+                null
+            }
+            item.copy(
+                title = json.optString("title", item.title),
+                content = bodyText ?: json.optString("content", item.content),
+                preview = json.optString("preview", item.preview),
+                extractedText = if (json.has("extractedText")) json.optString("extractedText") else item.extractedText,
+                linkTitle = if (json.has("linkTitle")) json.optString("linkTitle") else item.linkTitle,
+                linkDescription = if (json.has("linkDescription")) json.optString("linkDescription") else item.linkDescription,
+                linkImage = if (json.has("linkImage")) json.optString("linkImage") else item.linkImage,
+                bodyLoaded = if (bodyText != null) true else item.bodyLoaded,
+            )
+        } catch (_: Exception) {
+            item
+        } finally {
+            VaultCrypto.zeroize(plainBytes)
+            VaultCrypto.zeroize(sealed)
+        }
+    }
+
+    fun decryptItemPermanently(
+        context: Context,
+        item: SavedItem,
+        dek: ByteArray,
+    ): SavedItem {
+        val decrypted = decryptItemInMemory(context, item, dek)
+        decryptLocalFiles(context, decrypted, dek)
+        val sealedBodyFile = lockedBodyFile(context, item.id)
+        if (sealedBodyFile.exists()) sealedBodyFile.delete()
+        return decrypted.copy(
+            isEncrypted = false,
+            encryptedPayload = null,
+        )
+    }
+
+    private fun encryptLocalFilesIfEligible(
+        context: Context,
+        item: SavedItem,
+        dek: ByteArray,
+        encryptLargeVideos: Boolean,
+    ) {
+        val filesDir = context.applicationContext.filesDir
+        fun tryEncryptPath(path: String?, tag: String) {
+            if (path.isNullOrBlank()) return
+            val file = File(path)
+            if (!file.isFile || !file.canonicalPath.startsWith(filesDir.canonicalPath)) return
+            val limitOk = encryptLargeVideos || item.type != SavedItemType.VIDEO || file.length() <= MAX_DEFAULT_MEDIA_BYTES
+            if (limitOk) {
+                VaultCrypto.encryptFileInPlace(file, dek, fileAad(item.id, tag))
+            }
+        }
+        tryEncryptPath(item.thumbnailPath, "thumb")
+        if (item.type in setOf(SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO)) {
+            tryEncryptPath(item.content, "media")
+        }
+        item.imageAttachments.forEachIndexed { idx, att ->
+            tryEncryptPath(att.path, "att_$idx")
+        }
+    }
+
+    private fun decryptLocalFiles(
+        context: Context,
+        item: SavedItem,
+        dek: ByteArray,
+    ) {
+        val filesDir = context.applicationContext.filesDir
+        fun tryDecryptPath(path: String?, tag: String) {
+            if (path.isNullOrBlank()) return
+            val file = File(path)
+            if (!file.isFile || !file.canonicalPath.startsWith(filesDir.canonicalPath)) return
+            VaultCrypto.decryptFileInPlace(file, dek, fileAad(item.id, tag))
+        }
+        tryDecryptPath(item.thumbnailPath, "thumb")
+        if (item.type in setOf(SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO)) {
+            tryDecryptPath(item.content, "media")
+        }
+        item.imageAttachments.forEachIndexed { idx, att ->
+            tryDecryptPath(att.path, "att_$idx")
+        }
+    }
+}

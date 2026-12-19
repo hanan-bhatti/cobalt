@@ -39,10 +39,17 @@ class BackupEngine(private val context: Context, private val database: AppDataba
     }
 
     suspend fun run(full: Boolean, after: Long = 0): BackupRunResult {
+        if (com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isDecoyMode) {
+            throw BackupStateException(com.hanan_bhatti.cobalt.R.string.backup_disabled_in_decoy_mode)
+        }
         repo.beginBackupRun()
         exporter.beginRun()
         phase("Preparing items", 0, 0)
         val source = capture()
+        if (source.entries.any { !it.removed && it.entity.isEncrypted } &&
+            com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() == null) {
+            throw BackupStateException(com.hanan_bhatti.cobalt.R.string.backup_unlock_required_for_locked_items)
+        }
         val created = System.currentTimeMillis()
         val preferences = BackupPreferences.export(context, selection.settings)
         val selected = source.entries.filter { !it.removed && selection.includes(it.entity.toDomainModel()) }

@@ -93,6 +93,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     val availableUpdate: StateFlow<com.hanan_bhatti.cobalt.util.UpdateCheckResult.UpdateAvailable?> = _availableUpdate.asStateFlow()
 
     init {
+        com.hanan_bhatti.cobalt.security.SessionLockManager.init(context)
         checkForAppUpdatesOnStartup()
     }
 
@@ -332,7 +333,89 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     private val initialCachedFolders = CobaltRepository.cachedFolderEntities
     private val _hasLoadedFromDb = MutableStateFlow(initialCachedItems != null)
 
-    val allItems: StateFlow<List<SavedItem>> = repository.getAllItemsFlow()
+    val lockState = com.hanan_bhatti.cobalt.security.SessionLockManager.state
+    val fullAppLockEnabled = settingsRepository.fullAppLockEnabled
+    val biometricUnlockEnabled = settingsRepository.biometricUnlockEnabled
+    val disableBiometricWhenDecoy = settingsRepository.disableBiometricWhenDecoy
+    val lockTimeoutMs = settingsRepository.lockTimeoutMs
+    val hideLockedItems = settingsRepository.hideLockedItems
+    val encryptLargeVideos = settingsRepository.encryptLargeVideos
+    val lockedFolders = settingsRepository.lockedFolders
+    val lockedCategories = settingsRepository.lockedCategories
+
+    fun setFullAppLockEnabled(enabled: Boolean) {
+        settingsRepository.setFullAppLockEnabled(enabled)
+        com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
+    }
+
+    fun setBiometricUnlockEnabled(enabled: Boolean) = settingsRepository.setBiometricUnlockEnabled(enabled)
+    fun setDisableBiometricWhenDecoy(disabled: Boolean) = settingsRepository.setDisableBiometricWhenDecoy(disabled)
+    fun setLockTimeoutMs(timeoutMs: Long) = settingsRepository.setLockTimeoutMs(timeoutMs)
+    fun setHideLockedItems(hide: Boolean) = settingsRepository.setHideLockedItems(hide)
+    fun setEncryptLargeVideos(enabled: Boolean) = settingsRepository.setEncryptLargeVideos(enabled)
+
+    fun setFolderLocked(folder: String, locked: Boolean) {
+        settingsRepository.setFolderLocked(folder, locked)
+        if (locked) {
+            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
+            val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+            viewModelScope.launch {
+                repository.reencryptProtectedItems(dek, settingsRepository.lockedFolders.value, cats, settingsRepository.encryptLargeVideos.value)
+            }
+        }
+    }
+
+    fun setCategoryLocked(category: SavedItemType, locked: Boolean) {
+        settingsRepository.setCategoryLocked(category.name, locked)
+        if (locked) {
+            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
+            val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+            viewModelScope.launch {
+                repository.reencryptProtectedItems(dek, settingsRepository.lockedFolders.value, cats, settingsRepository.encryptLargeVideos.value)
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val allItems: StateFlow<List<SavedItem>> = combine(
+        com.hanan_bhatti.cobalt.security.SessionLockManager.state
+            .map { it.isDecoyMode }
+            .distinctUntilChanged()
+            .flatMapLatest { repository.getAllItemsFlow() },
+        com.hanan_bhatti.cobalt.security.SessionLockManager.state,
+        settingsRepository.lockedFolders,
+        settingsRepository.lockedCategories,
+        settingsRepository.hideLockedItems,
+    ) { rawItems, session, lockedDirs, lockedCats, hideLocked ->
+        val lockedCategoryEnums = lockedCats.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+        rawItems.mapNotNull { item ->
+            if (item.isHidden && !session.isHiddenRevealed) return@mapNotNull null
+            val isProtected = com.hanan_bhatti.cobalt.security.SessionLockManager.isItemProtected(
+                item, lockedDirs, lockedCategoryEnums
+            )
+            if (!isProtected) {
+                item
+            } else if (dek != null) {
+                com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemInMemory(context, item, dek)
+            } else if (hideLocked) {
+                null
+            } else {
+                item.copy(
+                    title = context.getString(com.hanan_bhatti.cobalt.R.string.security_locked_item_title),
+                    content = "",
+                    preview = context.getString(com.hanan_bhatti.cobalt.R.string.security_locked_item_subtitle),
+                    extractedText = null,
+                    linkTitle = null,
+                    linkDescription = null,
+                    linkImage = null,
+                    thumbnailPath = null,
+                    imageAttachments = emptyList(),
+                    isLocked = true,
+                )
+            }
+        }
+    }
         .onEach { _hasLoadedFromDb.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedItems ?: emptyList())
 
@@ -3070,6 +3153,164 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 context.getString(
                     if (pinned) com.hanan_bhatti.cobalt.R.string.feedback_item_pinned
                     else com.hanan_bhatti.cobalt.R.string.feedback_item_unpinned
+                )
+            )
+        }
+    }
+
+    fun isItemCurrentlyLocked(item: SavedItem): Boolean {
+        val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+        return com.hanan_bhatti.cobalt.security.SessionLockManager.isItemProtected(
+            item, settingsRepository.lockedFolders.value, cats
+        ) && com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() == null
+    }
+
+    fun setupPrimaryPin(pin: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val store = com.hanan_bhatti.cobalt.security.PinSlotStore(context)
+            val existingDek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+            val dek = store.setupPrimaryPin(pin.toCharArray(), existingDek)
+            com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(dek)
+            com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
+            val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+            repository.reencryptProtectedItems(dek, settingsRepository.lockedFolders.value, cats, settingsRepository.encryptLargeVideos.value)
+            com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            withContext(Dispatchers.Main) { onDone() }
+        }
+    }
+
+    fun setupDecoyPin(pin: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = com.hanan_bhatti.cobalt.security.PinSlotStore(context).setupDecoyPin(pin.toCharArray())
+            com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
+            withContext(Dispatchers.Main) { onResult(ok) }
+        }
+    }
+
+    fun removeDecoyPin() {
+        com.hanan_bhatti.cobalt.security.PinSlotStore(context).removeDecoyPin()
+        com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
+    }
+
+    fun removeAllPins(onDone: () -> Unit = {}) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+            if (dek != null) {
+                repository.decryptAllForPinRemoval(dek)
+                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            }
+            com.hanan_bhatti.cobalt.security.PinSlotStore(context).removeAllPins()
+            settingsRepository.setFullAppLockEnabled(false)
+            com.hanan_bhatti.cobalt.security.SessionLockManager.lockSession()
+            com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
+            withContext(Dispatchers.Main) { onDone() }
+        }
+    }
+
+    fun verifyVaultPin(pin: String, onResult: (com.hanan_bhatti.cobalt.security.VaultUnlockResult) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = com.hanan_bhatti.cobalt.security.PinSlotStore(context).verifyPin(pin.toCharArray())
+            when (result) {
+                is com.hanan_bhatti.cobalt.security.VaultUnlockResult.Primary -> {
+                    com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(result.dek)
+                    com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(result.dek)
+                }
+                is com.hanan_bhatti.cobalt.security.VaultUnlockResult.Decoy -> {
+                    com.hanan_bhatti.cobalt.security.SessionLockManager.unlockDecoy(result.decoyDek)
+                    com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(result.decoyDek)
+                }
+                else -> {}
+            }
+            withContext(Dispatchers.Main) { onResult(result) }
+        }
+    }
+
+    fun unlockWithBiometricKeystore(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val dek = com.hanan_bhatti.cobalt.security.PinSlotStore(context).unwrapPrimaryWithKeystore()
+            val ok = dek != null
+            if (dek != null) {
+                com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(dek)
+                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            }
+            withContext(Dispatchers.Main) { onResult(ok) }
+        }
+    }
+
+    fun lockVaultNow() {
+        com.hanan_bhatti.cobalt.security.SessionLockManager.lockSession()
+    }
+
+    fun setHiddenRevealed(revealed: Boolean) {
+        com.hanan_bhatti.cobalt.security.SessionLockManager.setHiddenRevealed(revealed)
+    }
+
+    fun toggleLockItem(item: SavedItem) {
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+        if (dek == null) {
+            showToast(context.getString(com.hanan_bhatti.cobalt.R.string.security_set_pin_first))
+            return
+        }
+        viewModelScope.launch {
+            val nextLocked = !item.isLocked
+            repository.setItemLocked(item, nextLocked, dek, settingsRepository.encryptLargeVideos.value)
+            com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            showToast(
+                context.getString(
+                    if (nextLocked) com.hanan_bhatti.cobalt.R.string.security_item_locked
+                    else com.hanan_bhatti.cobalt.R.string.security_item_unlocked
+                )
+            )
+        }
+    }
+
+    fun setSelectedItemsLocked(locked: Boolean) {
+        val ids = _selectedItemIds.value.toList()
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+        if (ids.isEmpty()) return
+        if (dek == null) {
+            showToast(context.getString(com.hanan_bhatti.cobalt.R.string.security_set_pin_first))
+            return
+        }
+        clearSelection()
+        viewModelScope.launch {
+            val snapshot = allItems.value.associateBy { it.id }
+            ids.forEach { id ->
+                snapshot[id]?.let { repository.setItemLocked(it, locked, dek, settingsRepository.encryptLargeVideos.value) }
+            }
+            com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            showToast(
+                context.getString(
+                    if (locked) com.hanan_bhatti.cobalt.R.string.security_item_locked
+                    else com.hanan_bhatti.cobalt.R.string.security_item_unlocked
+                )
+            )
+        }
+    }
+
+    fun toggleHideItem(item: SavedItem) {
+        viewModelScope.launch {
+            val nextHidden = !item.isHidden
+            repository.setItemHidden(item.id, nextHidden)
+            showToast(
+                context.getString(
+                    if (nextHidden) com.hanan_bhatti.cobalt.R.string.security_item_hidden
+                    else com.hanan_bhatti.cobalt.R.string.security_item_unhidden
+                )
+            )
+        }
+    }
+
+    fun setSelectedItemsHidden(hidden: Boolean) {
+        val ids = _selectedItemIds.value.toList()
+        if (ids.isEmpty()) return
+        clearSelection()
+        viewModelScope.launch {
+            ids.forEach { id -> repository.setItemHidden(id, hidden) }
+            showToast(
+                context.getString(
+                    if (hidden) com.hanan_bhatti.cobalt.R.string.security_item_hidden
+                    else com.hanan_bhatti.cobalt.R.string.security_item_unhidden
                 )
             )
         }

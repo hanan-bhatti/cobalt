@@ -206,7 +206,26 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                             
                             val knownFolders=database.customFolderDao().getAllFolders().map {it.name}.toSet()
                             item.folders.filterNot {it in knownFolders}.forEach {folder->database.customFolderDao().insertBookmarkFolder(checkpoint.folders.firstOrNull {it.name==folder}?.copy(isSynced=false) ?: com.hanan_bhatti.cobalt.data.local.CustomFolderEntity(folder))}
-                            database.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(item))
+                            val activeDek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+                            val settingsRepo = com.hanan_bhatti.cobalt.data.repository.SettingsRepository(context)
+                            val shouldEncrypt = activeDek != null && (
+                                item.isLocked ||
+                                item.type.name in settingsRepo.lockedCategories.value ||
+                                item.folders.any { it in settingsRepo.lockedFolders.value }
+                            )
+                            val finalItem = if (shouldEncrypt && activeDek != null) {
+                                val bodyText = if (note) staged.getValue(name(record, "body")).readBytes().toString(Charsets.UTF_8) else null
+                                com.hanan_bhatti.cobalt.security.ItemEncryptionManager.encryptItem(
+                                    context = context,
+                                    item = item,
+                                    dek = activeDek,
+                                    encryptLargeVideos = settingsRepo.encryptLargeVideos.value,
+                                    loadedBodyText = bodyText,
+                                )
+                            } else {
+                                item
+                            }
+                            database.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(finalItem))
                             if(note && selection.history && record.historyState!=null)sql.execSQL("INSERT OR REPLACE INTO note_history_state(noteId,state) VALUES(?,?)",arrayOf(id,record.historyState))
                             if(record.item.isDeleted) {
                                 sql.execSQL("UPDATE saved_items SET isDeleted=1 WHERE id=?",arrayOf(id))

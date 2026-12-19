@@ -178,7 +178,7 @@ import com.hanan_bhatti.cobalt.ui.screens.settings.TraktSyncSettingsScreen
 import com.hanan_bhatti.cobalt.ui.screens.settings.WidgetGalleryScreen
 import com.hanan_bhatti.cobalt.util.PermissionUtils
 
-class MainActivity : ComponentActivity() {
+class MainActivity : androidx.fragment.app.FragmentActivity() {
     internal var onScreenChanged: ((String) -> Unit)? = null
     internal var experimentalPerformanceSettings: (@androidx.compose.runtime.Composable () -> Unit)? = null
 
@@ -282,10 +282,14 @@ class MainActivity : ComponentActivity() {
 
     private fun startNormalApp() {
         lifecycleScope.launch {
-            viewModel.settingsRepository.hideRecents.collect { hidden ->
-                if (hidden) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-            }
+            kotlinx.coroutines.flow.combine(
+                viewModel.settingsRepository.hideRecents,
+                viewModel.lockState
+            ) { hidden, lock -> hidden || lock.isAppLocked || lock.fullAppLockEnabled }
+                .collect { secure ->
+                    if (secure) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                }
         }
         pendingNavDestination.value = intent?.getStringExtra("NAVIGATE_TO")?.takeUnless { it == "capture" }
 
@@ -1430,6 +1434,17 @@ class MainActivity : ComponentActivity() {
                                 languageVeilTarget = 0f
                             }
                         )
+
+                        val currentLockState by viewModel.lockState.collectAsState()
+                        val bioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+                        val disableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+                        if (currentLockState.isAppLocked) {
+                            val allowBio = bioEnabled && !(currentLockState.isDecoyConfigured && disableBioWithDecoy)
+                            com.hanan_bhatti.cobalt.ui.components.security.VaultLockScreen(
+                                viewModel = viewModel,
+                                biometricAllowed = allowBio,
+                            )
+                        }
                     }
                 }
             }
