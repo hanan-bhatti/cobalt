@@ -212,15 +212,20 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                                 item.type.name in settingsRepo.lockedCategories.value ||
                                 item.folders.any { it in settingsRepo.lockedFolders.value }
                             val finalItem = if (activeDek != null && needsEncryption) {
-                                val bodyText = if (note) staged.getValue(name(record, "body")).readBytes().toString(Charsets.UTF_8) else null
-                                com.hanan_bhatti.cobalt.security.ItemEncryptionManager.encryptItem(
-                                    context = context,
-                                    item = item,
-                                    dek = activeDek,
-                                    encryptLargeVideos = settingsRepo.encryptLargeVideos.value,
-                                    loadedBodyText = bodyText,
-                                )
+                                try {
+                                    val bodyText = if (note) staged.getValue(name(record, "body")).readBytes().toString(Charsets.UTF_8) else null
+                                    com.hanan_bhatti.cobalt.security.ItemEncryptionManager.encryptItem(
+                                        context = context,
+                                        item = item,
+                                        dek = activeDek,
+                                        encryptLargeVideos = settingsRepo.encryptLargeVideos.value,
+                                        loadedBodyText = bodyText,
+                                    )
+                                } finally {
+                                    com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(activeDek)
+                                }
                             } else {
+                                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(activeDek)
                                 item
                             }
                             database.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(finalItem))
@@ -230,7 +235,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                                 val now=System.currentTimeMillis()
                                 sql.execSQL("INSERT OR REPLACE INTO trash_entries(itemId,deletedAt,expiresAt,undoOnly,purgeStarted) VALUES(?,?,?,0,0)",arrayOf<Any>(id,now,now+TrashPolicy.RETENTION_MS))
                             }
-                            if(note) {
+                            if(note && !finalItem.isEncrypted) {
                                 val prefix=staged.getValue(name(record,"body")).inputStream().use {input->
                                     val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
                                     while(out.size()<NoteSizePolicy.SEARCH_PREFIX_BYTES){val n=input.read(buffer,0,minOf(buffer.size,NoteSizePolicy.SEARCH_PREFIX_BYTES-out.size()));if(n<0)break;out.write(buffer,0,n)}

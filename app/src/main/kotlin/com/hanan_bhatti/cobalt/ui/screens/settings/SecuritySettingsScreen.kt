@@ -116,6 +116,15 @@ fun SecuritySettingsScreen(
     var showRemovePinsConfirm by rememberSaveable { mutableStateOf(false) }
     var showLockedFoldersSheet by rememberSaveable { mutableStateOf(false) }
     var showLockedCategoriesSheet by rememberSaveable { mutableStateOf(false) }
+    var pendingUnlockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val requireUnlockedFor: (() -> Unit) -> Unit = { action ->
+        if (lockState.isPinConfigured && !lockState.isSessionUnlocked) {
+            pendingUnlockAction = action
+        } else {
+            action()
+        }
+    }
 
     val folderCounts = remember(allItems) {
         val counts = mutableMapOf<String, Int>()
@@ -177,7 +186,7 @@ fun SecuritySettingsScreen(
                             leadingIcon = { SettingsIconBadge(R.drawable.ic_custom_key) },
                             shape = connectedPillShape(0, rowCount),
                             compact = true,
-                            onClick = { showPrimaryPinSetup = true },
+                            onClick = { requireUnlockedFor { showPrimaryPinSetup = true } },
                         )
                         if (lockState.isPinConfigured) {
                             ExpressiveSettingsSwitchItem(
@@ -215,7 +224,7 @@ fun SecuritySettingsScreen(
                                 },
                                 shape = connectedPillShape(3, rowCount),
                                 compact = true,
-                                onClick = { showRemovePinsConfirm = true },
+                                onClick = { requireUnlockedFor { showRemovePinsConfirm = true } },
                             )
                         }
                     }
@@ -477,6 +486,22 @@ fun SecuritySettingsScreen(
             },
             dismissButtonText = stringResource(R.string.common_cancel),
             isDestructive = true,
+        )
+    }
+
+    pendingUnlockAction?.let { _ ->
+        val allowBio = biometricEnabled && !(lockState.isDecoyConfigured && disableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            title = "Unlock Cobalt",
+            subtitle = "Verify your current PIN before changing security settings",
+            onDismiss = { pendingUnlockAction = null },
+            onUnlocked = {
+                val action = pendingUnlockAction
+                pendingUnlockAction = null
+                action?.invoke()
+            },
         )
     }
 }

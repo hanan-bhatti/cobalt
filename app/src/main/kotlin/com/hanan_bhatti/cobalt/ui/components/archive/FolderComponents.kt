@@ -222,6 +222,8 @@ fun SystemCategoryCard(
     modifier: Modifier = Modifier,
     accentColor: Color? = null,
     recentItems: List<SavedItem> = emptyList(),
+    isLocked: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val isDark = com.hanan_bhatti.cobalt.ui.theme.LocalIsDarkTheme.current
@@ -244,6 +246,8 @@ fun SystemCategoryCard(
         recentItems = recentItems,
         isCompact = true,
         onClick = onClick,
+        onLongClick = onLongClick,
+        isLocked = isLocked,
         modifier = modifier
     )
 }
@@ -254,6 +258,7 @@ fun PinnedFolderCard(
     count: Int,
     modifier: Modifier = Modifier,
     recentItems: List<SavedItem> = emptyList(),
+    isLocked: Boolean = false,
     onClick: () -> Unit,
     onCustomize: () -> Unit
 ) {
@@ -269,17 +274,20 @@ fun PinnedFolderCard(
         onClick = onClick,
         onLongClick = onCustomize,
         onLongClickLabel = stringResource(R.string.folders_screen_a11y_customize),
+        isLocked = isLocked,
         modifier = modifier
     )
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FolderDirectoryItem(
     folder: CustomFolderEntity,
     count: Int,
     modifier: Modifier = Modifier,
     recentItems: List<SavedItem> = emptyList(),
+    isLocked: Boolean = false,
     onClick: () -> Unit,
     onCustomize: () -> Unit
 ) {
@@ -290,13 +298,18 @@ fun FolderDirectoryItem(
     val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.55f)
 
     Surface(
-        onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .height(78.dp)
             .bounceClick(interactionSource)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.foundation.LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onCustomize
+            )
     ) {
         Row(
             modifier = Modifier
@@ -318,14 +331,28 @@ fun FolderDirectoryItem(
                 Spacer(modifier = Modifier.width(14.dp))
 
                 Column {
-                    Text(
-                        text = folder.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = folder.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (isLocked) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_custom_lock),
+                                contentDescription = "Locked",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = pluralStringResource(R.plurals.folders_item_count, count, count),
                         style = MaterialTheme.typography.bodySmall,

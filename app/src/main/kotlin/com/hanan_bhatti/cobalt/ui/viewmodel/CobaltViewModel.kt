@@ -329,7 +329,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     // STATE FLOWS
     // ----------------------------------------------------
 
-    private val initialCachedItems = CobaltRepository.cachedItems
+    private val initialCachedItems = CobaltRepository.cachedItems?.filterNot { it.isHidden }
     private val initialCachedFolders = CobaltRepository.cachedFolderEntities
     private val _hasLoadedFromDb = MutableStateFlow(initialCachedItems != null)
 
@@ -3172,9 +3172,21 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setupPrimaryPin(pin: String, onDone: () -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isDecoyMode) {
+                withContext(Dispatchers.Main) { showToast("Unlock with your primary Cobalt PIN first") }
+                return@launch
+            }
             val store = com.hanan_bhatti.cobalt.security.PinSlotStore(context)
             val existingDek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
-            val dek = store.setupPrimaryPin(pin.toCharArray(), existingDek)
+            if (store.isPrimaryPinSet && existingDek == null) {
+                withContext(Dispatchers.Main) { showToast("Unlock your Cobalt PIN first before changing it") }
+                return@launch
+            }
+            val dek = try {
+                store.setupPrimaryPin(pin.toCharArray(), existingDek)
+            } finally {
+                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(existingDek)
+            }
             com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(dek)
             com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
             val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
@@ -3199,12 +3211,32 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     fun removeAllPins(onDone: () -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
-            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
-            if (dek != null) {
-                repository.decryptAllForPinRemoval(dek)
-                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            if (com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isDecoyMode) {
+                withContext(Dispatchers.Main) { showToast("Unlock with your primary Cobalt PIN first") }
+                return@launch
             }
-            com.hanan_bhatti.cobalt.security.PinSlotStore(context).removeAllPins()
+            val store = com.hanan_bhatti.cobalt.security.PinSlotStore(context)
+            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+            if (store.isPrimaryPinSet && dek == null) {
+                withContext(Dispatchers.Main) { showToast("Unlock your Cobalt PIN first before removing it") }
+                return@launch
+            }
+            val failedCount = if (dek != null) {
+                try {
+                    repository.decryptAllForPinRemoval(dek)
+                } finally {
+                    com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+                }
+            } else {
+                0
+            }
+            if (failedCount > 0) {
+                withContext(Dispatchers.Main) {
+                    showToast("Kept Cobalt PIN: $failedCount encrypted item(s) could not be decrypted")
+                }
+                return@launch
+            }
+            store.removeAllPins()
             settingsRepository.setFullAppLockEnabled(false)
             com.hanan_bhatti.cobalt.security.SessionLockManager.lockSession()
             com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
@@ -3266,13 +3298,17 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
         viewModelScope.launch {
             val nextLocked = !item.isLocked
-            repository.setItemLocked(item, nextLocked, dek, settingsRepository.encryptLargeVideos.value)
+            val ok = repository.setItemLocked(item, nextLocked, dek, settingsRepository.encryptLargeVideos.value)
             com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             showToast(
-                context.getString(
-                    if (nextLocked) com.hanan_bhatti.cobalt.R.string.security_item_locked
-                    else com.hanan_bhatti.cobalt.R.string.security_item_unlocked
-                )
+                if (!ok) {
+                    "Could not decrypt item. Check your Cobalt PIN."
+                } else {
+                    context.getString(
+                        if (nextLocked) com.hanan_bhatti.cobalt.R.string.security_item_locked
+                        else com.hanan_bhatti.cobalt.R.string.security_item_unlocked
+                    )
+                }
             )
         }
     }
@@ -3291,15 +3327,43 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         clearSelection()
         viewModelScope.launch {
             val snapshot = allItems.value.associateBy { it.id }
+            var anyFailed = false
             ids.forEach { id ->
-                snapshot[id]?.let { repository.setItemLocked(it, locked, dek, settingsRepository.encryptLargeVideos.value) }
+                snapshot[id]?.let {
+                    val ok = repository.setItemLocked(it, locked, dek, settingsRepository.encryptLargeVideos.value)
+                    if (!ok) anyFailed = true
+                }
             }
             com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             showToast(
-                context.getString(
-                    if (locked) com.hanan_bhatti.cobalt.R.string.security_item_locked
-                    else com.hanan_bhatti.cobalt.R.string.security_item_unlocked
-                )
+                if (anyFailed) {
+                    "Some items could not be decrypted."
+                } else {
+                    context.getString(
+                        if (locked) com.hanan_bhatti.cobalt.R.string.security_item_locked
+                        else com.hanan_bhatti.cobalt.R.string.security_item_unlocked
+                    )
+                }
+            )
+        }
+    }
+
+    fun setFolderItemsHidden(folder: String, hidden: Boolean) {
+        viewModelScope.launch {
+            repository.setFolderItemsHidden(folder, hidden)
+            showToast(
+                if (hidden) "All items in $folder hidden"
+                else "All items in $folder unhidden"
+            )
+        }
+    }
+
+    fun setCategoryItemsHidden(category: SavedItemType, hidden: Boolean) {
+        viewModelScope.launch {
+            repository.setCategoryItemsHidden(category, hidden)
+            showToast(
+                if (hidden) "All ${category.displayName} hidden"
+                else "All ${category.displayName} unhidden"
             )
         }
     }

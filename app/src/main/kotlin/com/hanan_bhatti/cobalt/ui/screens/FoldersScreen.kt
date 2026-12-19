@@ -146,6 +146,10 @@ fun FoldersScreen(
         activeBrowseFolder = null
     }
     var folderToCustomize by remember { mutableStateOf<CustomFolderEntity?>(null) }
+    var folderActionTarget by remember { mutableStateOf<CustomFolderEntity?>(null) }
+    var categoryActionTarget by remember { mutableStateOf<SavedItemType?>(null) }
+    var folderToDelete by remember { mutableStateOf<CustomFolderEntity?>(null) }
+    var pendingLockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     var showAddFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
@@ -347,6 +351,8 @@ fun FoldersScreen(
                                 iconResId = iconResId,
                                 accentColor = type.categoryColor,
                                 recentItems = summary?.recentItems ?: emptyList(),
+                                isLocked = type.name in lockedCategories,
+                                onLongClick = { categoryActionTarget = type },
                                 onClick = {
                                     val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && type.name in lockedCategories
                                     if (locked) pendingUnlockFolder = type.displayName
@@ -385,12 +391,13 @@ fun FoldersScreen(
                                     folder = folder,
                                     count = summary?.count ?: 0,
                                     recentItems = summary?.recentItems ?: emptyList(),
+                                    isLocked = folder.name in lockedFolders,
                                     onClick = {
                                         val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && folder.name in lockedFolders
                                         if (locked) pendingUnlockFolder = folder.name
                                         else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
                                     },
-                                    onCustomize = { folderToCustomize = folder },
+                                    onCustomize = { folderActionTarget = folder },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -452,12 +459,13 @@ fun FoldersScreen(
                                     folder = folder,
                                     count = summary?.count ?: 0,
                                     recentItems = summary?.recentItems ?: emptyList(),
+                                    isLocked = folder.name in lockedFolders,
                                     onClick = {
                                         val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && folder.name in lockedFolders
                                         if (locked) pendingUnlockFolder = folder.name
                                         else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
                                     },
-                                    onCustomize = { folderToCustomize = folder },
+                                    onCustomize = { folderActionTarget = folder },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -585,6 +593,161 @@ fun FoldersScreen(
             viewModel = viewModel,
             onDismiss = { folderToCustomize = null },
             hazeState = gridHazeState
+        )
+    }
+
+    folderActionTarget?.let { target ->
+        val isFolderLocked = target.name in lockedFolders
+        val itemCount = directoryIndex.byFolder[target.name]?.count ?: 0
+        val setPinFirstText = stringResource(R.string.security_set_pin_first)
+        com.hanan_bhatti.cobalt.ui.components.settings.SettingsBottomSheet(
+            title = target.name,
+            description = "$itemCount ${if (itemCount == 1) "item" else "items"} in this folder",
+            onDismiss = { folderActionTarget = null },
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+            ) {
+                FolderActionSheetRow(
+                    title = "Edit & customize",
+                    iconRes = R.drawable.ic_custom_edit,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(0, 5),
+                    onClick = {
+                        folderActionTarget = null
+                        folderToCustomize = target
+                    },
+                )
+                FolderActionSheetRow(
+                    title = if (isFolderLocked) "Unlock folder" else "Lock folder",
+                    iconRes = if (isFolderLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
+                    tint = if (isFolderLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(1, 5),
+                    onClick = {
+                        folderActionTarget = null
+                        if (!lockState.isPinConfigured) {
+                            viewModel.showToast(setPinFirstText)
+                        } else if (viewModel.requiresVaultUnlockToLock()) {
+                            pendingLockAction = { viewModel.setFolderLocked(target.name, !isFolderLocked) }
+                        } else {
+                            viewModel.setFolderLocked(target.name, !isFolderLocked)
+                        }
+                    },
+                )
+                FolderActionSheetRow(
+                    title = "Hide all items",
+                    iconRes = R.drawable.ic_custom_eye_slash,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(2, 5),
+                    onClick = {
+                        folderActionTarget = null
+                        viewModel.setFolderItemsHidden(target.name, true)
+                    },
+                )
+                FolderActionSheetRow(
+                    title = "Unhide all items",
+                    iconRes = R.drawable.ic_custom_eye,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(3, 5),
+                    onClick = {
+                        folderActionTarget = null
+                        viewModel.setFolderItemsHidden(target.name, false)
+                    },
+                )
+                FolderActionSheetRow(
+                    title = "Delete folder",
+                    iconRes = R.drawable.ic_custom_delete,
+                    isDestructive = true,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(4, 5),
+                    onClick = {
+                        folderActionTarget = null
+                        folderToDelete = target
+                    },
+                )
+            }
+        }
+    }
+
+    categoryActionTarget?.let { category ->
+        val isCategoryLocked = category.name in lockedCategories
+        val itemCount = directoryIndex.byCategory[category]?.count ?: 0
+        val categoryLabel = stringResource(category.labelResource)
+        val setPinFirstText = stringResource(R.string.security_set_pin_first)
+        com.hanan_bhatti.cobalt.ui.components.settings.SettingsBottomSheet(
+            title = categoryLabel,
+            description = "$itemCount ${if (itemCount == 1) "item" else "items"} in this category",
+            onDismiss = { categoryActionTarget = null },
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+            ) {
+                FolderActionSheetRow(
+                    title = if (isCategoryLocked) "Unlock category" else "Lock category",
+                    iconRes = if (isCategoryLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
+                    tint = if (isCategoryLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(0, 3),
+                    onClick = {
+                        categoryActionTarget = null
+                        if (!lockState.isPinConfigured) {
+                            viewModel.showToast(setPinFirstText)
+                        } else if (viewModel.requiresVaultUnlockToLock()) {
+                            pendingLockAction = { viewModel.setCategoryLocked(category, !isCategoryLocked) }
+                        } else {
+                            viewModel.setCategoryLocked(category, !isCategoryLocked)
+                        }
+                    },
+                )
+                FolderActionSheetRow(
+                    title = "Hide all items",
+                    iconRes = R.drawable.ic_custom_eye_slash,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(1, 3),
+                    onClick = {
+                        categoryActionTarget = null
+                        viewModel.setCategoryItemsHidden(category, true)
+                    },
+                )
+                FolderActionSheetRow(
+                    title = "Unhide all items",
+                    iconRes = R.drawable.ic_custom_eye,
+                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(2, 3),
+                    onClick = {
+                        categoryActionTarget = null
+                        viewModel.setCategoryItemsHidden(category, false)
+                    },
+                )
+            }
+        }
+    }
+
+    folderToDelete?.let { target ->
+        com.hanan_bhatti.cobalt.ui.components.common.ExpressiveConfirmationDialog(
+            onDismissRequest = { folderToDelete = null },
+            title = "Delete \"${target.name}\"?",
+            message = "Items inside this folder will stay in your archive.",
+            confirmButtonText = "Delete",
+            onConfirm = {
+                folderToDelete = null
+                viewModel.deleteFolder(target.name)
+            },
+            dismissButtonText = stringResource(R.string.common_cancel),
+            isDestructive = true,
+        )
+    }
+
+    pendingLockAction?.let { _ ->
+        val allowBio = bioEnabled && !(lockState.isDecoyConfigured && disableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            onDismiss = { pendingLockAction = null },
+            onUnlocked = {
+                val action = pendingLockAction
+                pendingLockAction = null
+                action?.invoke()
+            },
         )
     }
 
@@ -750,5 +913,49 @@ private fun buildFoldersDirectoryIndex(allItems: List<SavedItem>): FoldersDirect
         byFolder = byFolder,
         archive = FolderGridSummary(count = archiveCount, recentItems = archiveRecents)
     )
+}
+
+@Composable
+private fun FolderActionSheetRow(
+    title: String,
+    @androidx.annotation.DrawableRes iconRes: Int,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+    tint: Color? = null,
+    isDestructive: Boolean = false,
+) {
+    val resolvedTint = tint ?: if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val container = if (isDestructive) {
+        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = container,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = resolvedTint,
+                modifier = Modifier.size(21.dp),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = resolvedTint,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
 }
 

@@ -482,10 +482,17 @@ class CobaltRepository(
         locked: Boolean,
         dek: ByteArray?,
         encryptLargeVideos: Boolean,
-    ) = withContext(Dispatchers.IO) {
+    ): Boolean = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
+        // Always load the full untruncated row from Room rather than trusting a UI projection
+        // (which may have truncated TEXT/CODE content to 200 chars or redacted a locked item).
+        val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
         if (locked && dek != null) {
-            val loaded = if (item.bodyLocation == "FILE" && !item.bodyLoaded) getItemForOpen(item.id) ?: item else item
+            if (fresh.isEncrypted && !fresh.encryptedPayload.isNullOrBlank()) {
+                savedItemDao.setLocked(fresh.id, true, now)
+                return@withContext true
+            }
+            val loaded = if (fresh.bodyLocation == "FILE") getItemForOpen(fresh.id) ?: fresh else fresh
             val encrypted = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.encryptItem(
                 context = context,
                 item = loaded.copy(isLocked = true, updatedAt = now),
@@ -494,15 +501,36 @@ class CobaltRepository(
                 loadedBodyText = if (loaded.bodyLocation == "FILE") loaded.content else null,
             )
             savedItemDao.insertItem(SavedItemEntity.fromDomainModel(encrypted))
-        } else if (!locked && dek != null && item.isEncrypted) {
-            val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanently(
+            true
+        } else if (!locked && dek != null && fresh.isEncrypted) {
+            val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanentlyOrNull(
                 context = context,
-                item = item.copy(isLocked = false, updatedAt = now),
+                item = fresh.copy(isLocked = false, updatedAt = now),
                 dek = dek,
-            )
+            ) ?: return@withContext false
             savedItemDao.insertItem(SavedItemEntity.fromDomainModel(plain))
+            true
         } else {
-            savedItemDao.setLocked(item.id, locked, now)
+            savedItemDao.setLocked(fresh.id, locked, now)
+            true
+        }
+    }
+
+    suspend fun setFolderItemsHidden(folder: String, hidden: Boolean) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val matches = savedItemDao.getAllItems()
+            .filter { entity -> entity.toDomain().folders.any { it.equals(folder, ignoreCase = true) } }
+        matches.forEach { entity ->
+            savedItemDao.setHidden(entity.id, hidden, now)
+        }
+    }
+
+    suspend fun setCategoryItemsHidden(category: SavedItemType, hidden: Boolean) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val matches = savedItemDao.getAllItems()
+            .filter { entity -> entity.toDomain().type == category }
+        matches.forEach { entity ->
+            savedItemDao.setHidden(entity.id, hidden, now)
         }
     }
 
@@ -518,7 +546,8 @@ class CobaltRepository(
                 item.type in lockedCategories ||
                 item.folders.any { it in lockedFolders }
             if (shouldBeEncrypted && !item.isEncrypted) {
-                val loaded = if (item.bodyLocation == "FILE") getItemForOpen(item.id) ?: item else item
+                val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
+                val loaded = if (fresh.bodyLocation == "FILE") getItemForOpen(fresh.id) ?: fresh else fresh
                 val encrypted = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.encryptItem(
                     context = context,
                     item = loaded,
@@ -531,18 +560,31 @@ class CobaltRepository(
         }
     }
 
-    suspend fun decryptAllForPinRemoval(dek: ByteArray) = withContext(Dispatchers.IO) {
+    /**
+     * Permanently decrypts all encrypted/locked items prior to removing the primary PIN.
+     * Returns the number of encrypted items that failed to decrypt (0 means safe to delete the key).
+     */
+    suspend fun decryptAllForPinRemoval(dek: ByteArray): Int = withContext(Dispatchers.IO) {
+        var failedCount = 0
         val items = savedItemDao.getAllItems().map { it.toDomain() }
         for (item in items) {
-            if (item.isEncrypted || item.isLocked) {
-                val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanently(
+            if (item.isEncrypted) {
+                val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
+                val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanentlyOrNull(
                     context = context,
-                    item = item.copy(isLocked = false),
+                    item = fresh.copy(isLocked = false),
                     dek = dek,
                 )
+                if (plain == null) {
+                    failedCount++
+                    continue
+                }
                 savedItemDao.insertItem(SavedItemEntity.fromDomainModel(plain))
+            } else if (item.isLocked) {
+                savedItemDao.setLocked(item.id, false, System.currentTimeMillis())
             }
         }
+        failedCount
     }
     private fun sanitizeItemTitle(item: SavedItem): SavedItem {
         val sanitized = ItemTitleResolver.resolveItemTitle(

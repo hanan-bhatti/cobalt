@@ -112,4 +112,54 @@ class VaultSecurityTest {
         assertEquals("sensitive-binary-payload", file.readText())
         file.delete()
     }
+
+    @Test(expected = IllegalStateException::class)
+    fun `changing primary pin without existing dek throws instead of rotating key`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = PinSlotStore(context)
+        store.removeAllPins()
+
+        store.setupPrimaryPin("123456".toCharArray())
+        assertTrue(store.isPrimaryPinSet)
+        // Must refuse to overwrite primary PIN without supplying the current DEK
+        store.setupPrimaryPin("654321".toCharArray(), existingDek = null)
+    }
+
+    @Test
+    fun `decryptItemPermanentlyOrNull returns null on wrong key and never clears payload`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dek = VaultCrypto.randomBytes(VaultCrypto.KEY_BYTES)
+        val wrongDek = VaultCrypto.randomBytes(VaultCrypto.KEY_BYTES)
+
+        val link = SavedItem(
+            id = "secret-link-1",
+            type = SavedItemType.LINK,
+            title = "Example Link",
+            content = "https://example.com/private",
+            preview = "https://example.com/private",
+            linkTitle = "Private Docs",
+            linkDescription = "Top secret link description",
+            linkImage = "https://example.com/preview.png",
+            isLocked = true,
+        )
+
+        val encrypted = ItemEncryptionManager.encryptItem(context, link, dek)
+        assertTrue(encrypted.isEncrypted)
+        assertEquals("", encrypted.content)
+        assertNotNull(encrypted.encryptedPayload)
+
+        // Wrong key must return null instead of wiping encryptedPayload
+        assertNull(ItemEncryptionManager.decryptItemPermanentlyOrNull(context, encrypted, wrongDek))
+
+        // Correct key restores full link metadata
+        val restored = ItemEncryptionManager.decryptItemPermanentlyOrNull(context, encrypted, dek)
+        assertNotNull(restored)
+        assertFalse(restored!!.isEncrypted)
+        assertNull(restored.encryptedPayload)
+        assertEquals("Example Link", restored.title)
+        assertEquals("https://example.com/private", restored.content)
+        assertEquals("Private Docs", restored.linkTitle)
+        assertEquals("Top secret link description", restored.linkDescription)
+        assertEquals("https://example.com/preview.png", restored.linkImage)
+    }
 }

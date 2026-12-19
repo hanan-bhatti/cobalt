@@ -48,7 +48,10 @@ internal class PinSlotStore(context: Context) {
     }
 
     fun setupPrimaryPin(pin: CharArray, existingDek: ByteArray? = null): ByteArray {
-        val dek = existingDek ?: VaultCrypto.randomBytes(VaultCrypto.KEY_BYTES)
+        if (isPrimaryPinSet && existingDek == null) {
+            throw IllegalStateException("Cannot change an existing primary PIN without the current DEK.")
+        }
+        val dek = existingDek?.copyOf() ?: VaultCrypto.randomBytes(VaultCrypto.KEY_BYTES)
         val salt = VaultCrypto.randomBytes(VaultCrypto.SALT_BYTES)
         val kek = VaultCrypto.derivePinKek(pin, salt)
         return try {

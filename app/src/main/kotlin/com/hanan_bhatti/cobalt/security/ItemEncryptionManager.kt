@@ -115,10 +115,10 @@ internal object ItemEncryptionManager {
                 title = json.optString("title", item.title),
                 content = bodyText ?: json.optString("content", item.content),
                 preview = json.optString("preview", item.preview),
-                extractedText = if (json.has("extractedText")) json.optString("extractedText") else item.extractedText,
-                linkTitle = if (json.has("linkTitle")) json.optString("linkTitle") else item.linkTitle,
-                linkDescription = if (json.has("linkDescription")) json.optString("linkDescription") else item.linkDescription,
-                linkImage = if (json.has("linkImage")) json.optString("linkImage") else item.linkImage,
+                extractedText = if (json.has("extractedText") && !json.isNull("extractedText")) json.optString("extractedText") else item.extractedText,
+                linkTitle = if (json.has("linkTitle") && !json.isNull("linkTitle")) json.optString("linkTitle") else item.linkTitle,
+                linkDescription = if (json.has("linkDescription") && !json.isNull("linkDescription")) json.optString("linkDescription") else item.linkDescription,
+                linkImage = if (json.has("linkImage") && !json.isNull("linkImage")) json.optString("linkImage") else item.linkImage,
                 bodyLoaded = if (bodyText != null) true else item.bodyLoaded,
             )
         } catch (_: Exception) {
@@ -129,12 +129,59 @@ internal object ItemEncryptionManager {
         }
     }
 
-    fun decryptItemPermanently(
+    /**
+     * Permanently decrypts an encrypted item and its local files.
+     * Returns null if decryption fails so callers never overwrite ciphertext with empty plaintext.
+     */
+    fun decryptItemPermanentlyOrNull(
         context: Context,
         item: SavedItem,
         dek: ByteArray,
-    ): SavedItem {
-        val decrypted = decryptItemInMemory(context, item, dek)
+    ): SavedItem? {
+        if (!item.isEncrypted) {
+            decryptLocalFiles(context, item, dek)
+            val sealedBodyFile = lockedBodyFile(context, item.id)
+            if (sealedBodyFile.exists()) sealedBodyFile.delete()
+            return item.copy(
+                isEncrypted = false,
+                encryptedPayload = null,
+            )
+        }
+        if (item.encryptedPayload.isNullOrBlank()) return null
+        val sealed = runCatching { Base64.decode(item.encryptedPayload, Base64.NO_WRAP) }.getOrNull() ?: return null
+        val plainBytes = VaultCrypto.openBytes(sealed, dek, itemAad(item.id)) ?: run {
+            VaultCrypto.zeroize(sealed)
+            return null
+        }
+        val decrypted = try {
+            val json = JSONObject(String(plainBytes, Charsets.UTF_8))
+            val sealedBodyFile = lockedBodyFile(context, item.id)
+            val bodyText = if (item.bodyLocation == "FILE" && sealedBodyFile.isFile) {
+                val bodyPlain = VaultCrypto.openBytes(sealedBodyFile.readBytes(), dek, fileAad(item.id, "body"))
+                bodyPlain?.let {
+                    val str = String(it, Charsets.UTF_8)
+                    VaultCrypto.zeroize(it)
+                    str
+                }
+            } else {
+                null
+            }
+            item.copy(
+                title = json.optString("title", item.title),
+                content = bodyText ?: json.optString("content", item.content),
+                preview = json.optString("preview", item.preview),
+                extractedText = if (json.has("extractedText") && !json.isNull("extractedText")) json.optString("extractedText") else item.extractedText,
+                linkTitle = if (json.has("linkTitle") && !json.isNull("linkTitle")) json.optString("linkTitle") else item.linkTitle,
+                linkDescription = if (json.has("linkDescription") && !json.isNull("linkDescription")) json.optString("linkDescription") else item.linkDescription,
+                linkImage = if (json.has("linkImage") && !json.isNull("linkImage")) json.optString("linkImage") else item.linkImage,
+                bodyLoaded = if (bodyText != null) true else item.bodyLoaded,
+            )
+        } catch (_: Exception) {
+            return null
+        } finally {
+            VaultCrypto.zeroize(plainBytes)
+            VaultCrypto.zeroize(sealed)
+        }
         decryptLocalFiles(context, decrypted, dek)
         val sealedBodyFile = lockedBodyFile(context, item.id)
         if (sealedBodyFile.exists()) sealedBodyFile.delete()
@@ -143,6 +190,12 @@ internal object ItemEncryptionManager {
             encryptedPayload = null,
         )
     }
+
+    fun decryptItemPermanently(
+        context: Context,
+        item: SavedItem,
+        dek: ByteArray,
+    ): SavedItem = decryptItemPermanentlyOrNull(context, item, dek) ?: item
 
     private fun encryptLocalFilesIfEligible(
         context: Context,
