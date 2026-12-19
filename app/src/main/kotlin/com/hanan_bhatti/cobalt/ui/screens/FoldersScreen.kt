@@ -146,10 +146,11 @@ fun FoldersScreen(
         activeBrowseFolder = null
     }
     var folderToCustomize by remember { mutableStateOf<CustomFolderEntity?>(null) }
-    var folderActionTarget by remember { mutableStateOf<CustomFolderEntity?>(null) }
-    var categoryActionTarget by remember { mutableStateOf<SavedItemType?>(null) }
     var folderToDelete by remember { mutableStateOf<CustomFolderEntity?>(null) }
     var pendingLockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val setPinFirstText = stringResource(R.string.security_set_pin_first)
+    val popupBlurSettings = LocalCobaltBlurSettings.current
+    val popupUseBlur = rememberCobaltBlurEnabled(popupBlurSettings)
 
     var showAddFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
@@ -345,21 +346,71 @@ fun FoldersScreen(
                                 SavedItemType.TEXT -> R.drawable.ic_custom_text
                                 SavedItemType.AUDIO -> R.drawable.ic_custom_voice
                             }
-                            SystemCategoryCard(
-                                name = stringResource(type.labelResource),
-                                count = summary?.count ?: 0,
-                                iconResId = iconResId,
-                                accentColor = type.categoryColor,
-                                recentItems = summary?.recentItems ?: emptyList(),
-                                isLocked = type.name in lockedCategories,
-                                onLongClick = { categoryActionTarget = type },
-                                onClick = {
-                                    val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && type.name in lockedCategories
-                                    if (locked) pendingUnlockFolder = type.displayName
-                                    else onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            var showCategoryMenu by remember { mutableStateOf(false) }
+                            val isCategoryLocked = type.name in lockedCategories
+                            Box(contentAlignment = Alignment.TopCenter) {
+                                SystemCategoryCard(
+                                    name = stringResource(type.labelResource),
+                                    count = summary?.count ?: 0,
+                                    iconResId = iconResId,
+                                    accentColor = type.categoryColor,
+                                    recentItems = summary?.recentItems ?: emptyList(),
+                                    isLocked = isCategoryLocked,
+                                    onLongClick = { showCategoryMenu = true },
+                                    onClick = {
+                                        val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && isCategoryLocked
+                                        if (locked) pendingUnlockFolder = type.displayName
+                                        else onOpenFolder?.invoke(type.displayName) ?: run { activeBrowseFolder = type.displayName }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                CobaltOriginPopupMenu(
+                                    expanded = showCategoryMenu,
+                                    onDismissRequest = { showCategoryMenu = false },
+                                    alignment = Alignment.TopCenter,
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f),
+                                    hazeState = gridHazeState,
+                                    blurSettings = popupBlurSettings,
+                                    useBlur = popupUseBlur,
+                                    verticalOffset = 44.dp,
+                                    width = 212.dp,
+                                ) {
+                                    com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+                                        label = if (isCategoryLocked) "Unlock category" else "Lock category",
+                                        iconRes = if (isCategoryLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
+                                        accentColor = if (isCategoryLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        selected = isCategoryLocked,
+                                        onClick = {
+                                            showCategoryMenu = false
+                                            if (!lockState.isPinConfigured) {
+                                                viewModel.showToast(setPinFirstText)
+                                            } else if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setCategoryLocked(type, !isCategoryLocked) }
+                                            } else {
+                                                viewModel.setCategoryLocked(type, !isCategoryLocked)
+                                            }
+                                        },
+                                    )
+                                    com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+                                        label = "Hide all items",
+                                        iconRes = R.drawable.ic_custom_eye_slash,
+                                        accentColor = MaterialTheme.colorScheme.onSurface,
+                                        onClick = {
+                                            showCategoryMenu = false
+                                            viewModel.setCategoryItemsHidden(type, true)
+                                        },
+                                    )
+                                    com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+                                        label = "Unhide all items",
+                                        iconRes = R.drawable.ic_custom_eye,
+                                        accentColor = MaterialTheme.colorScheme.onSurface,
+                                        onClick = {
+                                            showCategoryMenu = false
+                                            viewModel.setCategoryItemsHidden(type, false)
+                                        },
+                                    )
+                                }
+                            }
                         }
                         }
 
@@ -387,19 +438,58 @@ fun FoldersScreen(
                             ) { index ->
                                 val folder = pinnedFolders[index]
                                 val summary = directoryIndex.byFolder[folder.name]
-                                PinnedFolderCard(
-                                    folder = folder,
-                                    count = summary?.count ?: 0,
-                                    recentItems = summary?.recentItems ?: emptyList(),
-                                    isLocked = folder.name in lockedFolders,
-                                    onClick = {
-                                        val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && folder.name in lockedFolders
-                                        if (locked) pendingUnlockFolder = folder.name
-                                        else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
-                                    },
-                                    onCustomize = { folderActionTarget = folder },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                var showFolderMenu by remember { mutableStateOf(false) }
+                                val isFolderLocked = folder.name in lockedFolders
+                                Box(contentAlignment = Alignment.TopEnd) {
+                                    PinnedFolderCard(
+                                        folder = folder,
+                                        count = summary?.count ?: 0,
+                                        recentItems = summary?.recentItems ?: emptyList(),
+                                        isLocked = isFolderLocked,
+                                        onClick = {
+                                            val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && isFolderLocked
+                                            if (locked) pendingUnlockFolder = folder.name
+                                            else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
+                                        },
+                                        onCustomize = { showFolderMenu = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    FolderActionPopupMenu(
+                                        expanded = showFolderMenu,
+                                        isLocked = isFolderLocked,
+                                        hazeState = gridHazeState,
+                                        blurSettings = popupBlurSettings,
+                                        useBlur = popupUseBlur,
+                                        verticalOffset = 44.dp,
+                                        onDismiss = { showFolderMenu = false },
+                                        onEdit = {
+                                            showFolderMenu = false
+                                            folderToCustomize = folder
+                                        },
+                                        onToggleLock = {
+                                            showFolderMenu = false
+                                            if (!lockState.isPinConfigured) {
+                                                viewModel.showToast(setPinFirstText)
+                                            } else if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setFolderLocked(folder.name, !isFolderLocked) }
+                                            } else {
+                                                viewModel.setFolderLocked(folder.name, !isFolderLocked)
+                                            }
+                                        },
+                                        onHideAll = {
+                                            showFolderMenu = false
+                                            viewModel.setFolderItemsHidden(folder.name, true)
+                                        },
+                                        onUnhideAll = {
+                                            showFolderMenu = false
+                                            viewModel.setFolderItemsHidden(folder.name, false)
+                                        },
+                                        onDelete = {
+                                            showFolderMenu = false
+                                            folderToDelete = folder
+                                        },
+                                    )
+                                }
                             }
                         }
 
@@ -455,19 +545,58 @@ fun FoldersScreen(
                             ) { index ->
                                 val folder = otherFolders[index]
                                 val summary = directoryIndex.byFolder[folder.name]
-                                FolderDirectoryItem(
-                                    folder = folder,
-                                    count = summary?.count ?: 0,
-                                    recentItems = summary?.recentItems ?: emptyList(),
-                                    isLocked = folder.name in lockedFolders,
-                                    onClick = {
-                                        val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && folder.name in lockedFolders
-                                        if (locked) pendingUnlockFolder = folder.name
-                                        else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
-                                    },
-                                    onCustomize = { folderActionTarget = folder },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                var showFolderMenu by remember { mutableStateOf(false) }
+                                val isFolderLocked = folder.name in lockedFolders
+                                Box(contentAlignment = Alignment.TopEnd) {
+                                    FolderDirectoryItem(
+                                        folder = folder,
+                                        count = summary?.count ?: 0,
+                                        recentItems = summary?.recentItems ?: emptyList(),
+                                        isLocked = isFolderLocked,
+                                        onClick = {
+                                            val locked = lockState.isPinConfigured && !lockState.isSessionUnlocked && isFolderLocked
+                                            if (locked) pendingUnlockFolder = folder.name
+                                            else onOpenFolder?.invoke(folder.name) ?: run { activeBrowseFolder = folder.name }
+                                        },
+                                        onCustomize = { showFolderMenu = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    FolderActionPopupMenu(
+                                        expanded = showFolderMenu,
+                                        isLocked = isFolderLocked,
+                                        hazeState = gridHazeState,
+                                        blurSettings = popupBlurSettings,
+                                        useBlur = popupUseBlur,
+                                        verticalOffset = 48.dp,
+                                        onDismiss = { showFolderMenu = false },
+                                        onEdit = {
+                                            showFolderMenu = false
+                                            folderToCustomize = folder
+                                        },
+                                        onToggleLock = {
+                                            showFolderMenu = false
+                                            if (!lockState.isPinConfigured) {
+                                                viewModel.showToast(setPinFirstText)
+                                            } else if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setFolderLocked(folder.name, !isFolderLocked) }
+                                            } else {
+                                                viewModel.setFolderLocked(folder.name, !isFolderLocked)
+                                            }
+                                        },
+                                        onHideAll = {
+                                            showFolderMenu = false
+                                            viewModel.setFolderItemsHidden(folder.name, true)
+                                        },
+                                        onUnhideAll = {
+                                            showFolderMenu = false
+                                            viewModel.setFolderItemsHidden(folder.name, false)
+                                        },
+                                        onDelete = {
+                                            showFolderMenu = false
+                                            folderToDelete = folder
+                                        },
+                                    )
+                                }
                             }
                         }
 
@@ -594,132 +723,6 @@ fun FoldersScreen(
             onDismiss = { folderToCustomize = null },
             hazeState = gridHazeState
         )
-    }
-
-    folderActionTarget?.let { target ->
-        val isFolderLocked = target.name in lockedFolders
-        val itemCount = directoryIndex.byFolder[target.name]?.count ?: 0
-        val setPinFirstText = stringResource(R.string.security_set_pin_first)
-        com.hanan_bhatti.cobalt.ui.components.settings.SettingsBottomSheet(
-            title = target.name,
-            description = "$itemCount ${if (itemCount == 1) "item" else "items"} in this folder",
-            onDismiss = { folderActionTarget = null },
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-            ) {
-                FolderActionSheetRow(
-                    title = "Edit & customize",
-                    iconRes = R.drawable.ic_custom_edit,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(0, 5),
-                    onClick = {
-                        folderActionTarget = null
-                        folderToCustomize = target
-                    },
-                )
-                FolderActionSheetRow(
-                    title = if (isFolderLocked) "Unlock folder" else "Lock folder",
-                    iconRes = if (isFolderLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
-                    tint = if (isFolderLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(1, 5),
-                    onClick = {
-                        folderActionTarget = null
-                        if (!lockState.isPinConfigured) {
-                            viewModel.showToast(setPinFirstText)
-                        } else if (viewModel.requiresVaultUnlockToLock()) {
-                            pendingLockAction = { viewModel.setFolderLocked(target.name, !isFolderLocked) }
-                        } else {
-                            viewModel.setFolderLocked(target.name, !isFolderLocked)
-                        }
-                    },
-                )
-                FolderActionSheetRow(
-                    title = "Hide all items",
-                    iconRes = R.drawable.ic_custom_eye_slash,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(2, 5),
-                    onClick = {
-                        folderActionTarget = null
-                        viewModel.setFolderItemsHidden(target.name, true)
-                    },
-                )
-                FolderActionSheetRow(
-                    title = "Unhide all items",
-                    iconRes = R.drawable.ic_custom_eye,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(3, 5),
-                    onClick = {
-                        folderActionTarget = null
-                        viewModel.setFolderItemsHidden(target.name, false)
-                    },
-                )
-                FolderActionSheetRow(
-                    title = "Delete folder",
-                    iconRes = R.drawable.ic_custom_delete,
-                    isDestructive = true,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(4, 5),
-                    onClick = {
-                        folderActionTarget = null
-                        folderToDelete = target
-                    },
-                )
-            }
-        }
-    }
-
-    categoryActionTarget?.let { category ->
-        val isCategoryLocked = category.name in lockedCategories
-        val itemCount = directoryIndex.byCategory[category]?.count ?: 0
-        val categoryLabel = stringResource(category.labelResource)
-        val setPinFirstText = stringResource(R.string.security_set_pin_first)
-        com.hanan_bhatti.cobalt.ui.components.settings.SettingsBottomSheet(
-            title = categoryLabel,
-            description = "$itemCount ${if (itemCount == 1) "item" else "items"} in this category",
-            onDismiss = { categoryActionTarget = null },
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-            ) {
-                FolderActionSheetRow(
-                    title = if (isCategoryLocked) "Unlock category" else "Lock category",
-                    iconRes = if (isCategoryLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
-                    tint = if (isCategoryLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(0, 3),
-                    onClick = {
-                        categoryActionTarget = null
-                        if (!lockState.isPinConfigured) {
-                            viewModel.showToast(setPinFirstText)
-                        } else if (viewModel.requiresVaultUnlockToLock()) {
-                            pendingLockAction = { viewModel.setCategoryLocked(category, !isCategoryLocked) }
-                        } else {
-                            viewModel.setCategoryLocked(category, !isCategoryLocked)
-                        }
-                    },
-                )
-                FolderActionSheetRow(
-                    title = "Hide all items",
-                    iconRes = R.drawable.ic_custom_eye_slash,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(1, 3),
-                    onClick = {
-                        categoryActionTarget = null
-                        viewModel.setCategoryItemsHidden(category, true)
-                    },
-                )
-                FolderActionSheetRow(
-                    title = "Unhide all items",
-                    iconRes = R.drawable.ic_custom_eye,
-                    shape = com.hanan_bhatti.cobalt.ui.components.settings.connectedPillShape(2, 3),
-                    onClick = {
-                        categoryActionTarget = null
-                        viewModel.setCategoryItemsHidden(category, false)
-                    },
-                )
-            }
-        }
     }
 
     folderToDelete?.let { target ->
@@ -916,46 +919,67 @@ private fun buildFoldersDirectoryIndex(allItems: List<SavedItem>): FoldersDirect
 }
 
 @Composable
-private fun FolderActionSheetRow(
-    title: String,
-    @androidx.annotation.DrawableRes iconRes: Int,
-    shape: RoundedCornerShape,
-    onClick: () -> Unit,
-    tint: Color? = null,
-    isDestructive: Boolean = false,
+private fun FolderActionPopupMenu(
+    expanded: Boolean,
+    isLocked: Boolean,
+    hazeState: dev.chrisbanes.haze.HazeState,
+    blurSettings: CobaltBlurSettings,
+    useBlur: Boolean,
+    verticalOffset: androidx.compose.ui.unit.Dp,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onToggleLock: () -> Unit,
+    onHideAll: () -> Unit,
+    onUnhideAll: () -> Unit,
+    onDelete: () -> Unit,
 ) {
-    val resolvedTint = tint ?: if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    val container = if (isDestructive) {
-        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    Surface(
-        onClick = onClick,
-        shape = shape,
-        color = container,
-        modifier = Modifier.fillMaxWidth(),
+    CobaltOriginPopupMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        alignment = Alignment.TopEnd,
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f),
+        hazeState = hazeState,
+        blurSettings = blurSettings,
+        useBlur = useBlur,
+        verticalOffset = verticalOffset,
+        width = 224.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                tint = resolvedTint,
-                modifier = Modifier.size(21.dp),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = resolvedTint,
-                fontWeight = FontWeight.Medium,
-            )
-        }
+        com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+            label = "Edit & customize",
+            iconRes = R.drawable.ic_custom_edit,
+            accentColor = MaterialTheme.colorScheme.onSurface,
+            onClick = onEdit,
+        )
+        com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+            label = if (isLocked) "Unlock folder" else "Lock folder",
+            iconRes = if (isLocked) R.drawable.ic_custom_unlock else R.drawable.ic_custom_lock,
+            accentColor = if (isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            selected = isLocked,
+            onClick = onToggleLock,
+        )
+        com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+            label = "Hide all items",
+            iconRes = R.drawable.ic_custom_eye_slash,
+            accentColor = MaterialTheme.colorScheme.onSurface,
+            onClick = onHideAll,
+        )
+        com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+            label = "Unhide all items",
+            iconRes = R.drawable.ic_custom_eye,
+            accentColor = MaterialTheme.colorScheme.onSurface,
+            onClick = onUnhideAll,
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+        )
+        com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
+            label = "Delete folder",
+            iconRes = R.drawable.ic_custom_delete,
+            accentColor = MaterialTheme.colorScheme.error,
+            isDestructive = true,
+            onClick = onDelete,
+        )
     }
 }
 

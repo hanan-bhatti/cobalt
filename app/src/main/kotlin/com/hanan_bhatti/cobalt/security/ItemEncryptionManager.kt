@@ -90,6 +90,53 @@ internal object ItemEncryptionManager {
         )
     }
 
+    private fun decryptedCacheDir(context: Context): File =
+        File(context.applicationContext.cacheDir, "unlocked_media")
+
+    /**
+     * Deletes any temporary decrypted media files written for in-session playback/display.
+     */
+    fun clearDecryptedMediaCache(context: Context) {
+        runCatching {
+            val dir = decryptedCacheDir(context)
+            if (dir.exists()) dir.deleteRecursively()
+        }
+    }
+
+    private fun resolvePlayablePath(
+        context: Context,
+        itemId: String,
+        rawPath: String?,
+        tag: String,
+        dek: ByteArray,
+    ): String? {
+        if (rawPath.isNullOrBlank()) return rawPath
+        val source = File(rawPath)
+        if (!source.isFile) return rawPath
+        if (!VaultCrypto.isFileEncrypted(source)) return rawPath
+        val ext = source.extension.takeIf { it.isNotBlank() }?.let { ".$it" } ?: ""
+        val dir = decryptedCacheDir(context).apply { mkdirs() }
+        val safeId = itemId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val target = File(dir, "${safeId}_${tag}$ext")
+        if (target.isFile && target.length() > 0L && target.lastModified() >= source.lastModified()) {
+            return target.absolutePath
+        }
+        val plain = VaultCrypto.decryptFileToBytes(source, dek, fileAad(itemId, tag)) ?: return rawPath
+        val tmp = File(dir, "${target.name}.tmp")
+        return try {
+            tmp.outputStream().use { out ->
+                out.write(plain)
+                out.fd.sync()
+            }
+            if (tmp.renameTo(target)) target.absolutePath else rawPath
+        } catch (_: Exception) {
+            rawPath
+        } finally {
+            VaultCrypto.zeroize(plain)
+            if (tmp.exists()) tmp.delete()
+        }
+    }
+
     fun decryptItemInMemory(
         context: Context,
         item: SavedItem,
@@ -111,14 +158,32 @@ internal object ItemEncryptionManager {
             } else {
                 null
             }
+            val rawContent = bodyText ?: json.optString("content", item.content)
+            val isMediaType = item.type in setOf(SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.AUDIO)
+            val playableContent = if (isMediaType) {
+                resolvePlayablePath(context, item.id, rawContent, "media", dek) ?: rawContent
+            } else {
+                rawContent
+            }
+            val playableThumb = resolvePlayablePath(context, item.id, item.thumbnailPath, "thumb", dek)
+            val playableAttachments = if (item.imageAttachments.isEmpty()) {
+                item.imageAttachments
+            } else {
+                item.imageAttachments.mapIndexed { idx, att ->
+                    val resolved = resolvePlayablePath(context, item.id, att.path, "att_$idx", dek)
+                    if (resolved != null && resolved != att.path) att.copy(path = resolved) else att
+                }
+            }
             item.copy(
                 title = json.optString("title", item.title),
-                content = bodyText ?: json.optString("content", item.content),
+                content = playableContent,
                 preview = json.optString("preview", item.preview),
                 extractedText = if (json.has("extractedText") && !json.isNull("extractedText")) json.optString("extractedText") else item.extractedText,
                 linkTitle = if (json.has("linkTitle") && !json.isNull("linkTitle")) json.optString("linkTitle") else item.linkTitle,
                 linkDescription = if (json.has("linkDescription") && !json.isNull("linkDescription")) json.optString("linkDescription") else item.linkDescription,
                 linkImage = if (json.has("linkImage") && !json.isNull("linkImage")) json.optString("linkImage") else item.linkImage,
+                thumbnailPath = playableThumb,
+                imageAttachments = playableAttachments,
                 bodyLoaded = if (bodyText != null) true else item.bodyLoaded,
             )
         } catch (_: Exception) {

@@ -561,6 +561,33 @@ class CobaltRepository(
     }
 
     /**
+     * Permanently decrypts any encrypted items that are no longer protected by
+     * an individual lock, a locked folder, or a locked category.
+     */
+    suspend fun decryptUnprotectedItems(
+        dek: ByteArray,
+        lockedFolders: Set<String>,
+        lockedCategories: Set<SavedItemType>,
+    ) = withContext(Dispatchers.IO) {
+        val items = savedItemDao.getAllItems().map { it.toDomain() }
+        for (item in items) {
+            if (!item.isEncrypted) continue
+            val stillProtected = item.isLocked ||
+                item.type in lockedCategories ||
+                item.folders.any { it in lockedFolders }
+            if (!stillProtected) {
+                val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
+                val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanentlyOrNull(
+                    context = context,
+                    item = fresh,
+                    dek = dek,
+                ) ?: continue
+                savedItemDao.insertItem(SavedItemEntity.fromDomainModel(plain))
+            }
+        }
+    }
+
+    /**
      * Permanently decrypts all encrypted/locked items prior to removing the primary PIN.
      * Returns the number of encrypted items that failed to decrypt (0 means safe to delete the key).
      */

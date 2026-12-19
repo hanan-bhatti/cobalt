@@ -356,22 +356,36 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setFolderLocked(folder: String, locked: Boolean) {
         settingsRepository.setFolderLocked(folder, locked)
-        if (locked) {
-            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
-            val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
-            viewModelScope.launch {
-                repository.reencryptProtectedItems(dek, settingsRepository.lockedFolders.value, cats, settingsRepository.encryptLargeVideos.value)
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
+        val dirs = settingsRepository.lockedFolders.value
+        val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+        viewModelScope.launch {
+            try {
+                if (locked) {
+                    repository.reencryptProtectedItems(dek, dirs, cats, settingsRepository.encryptLargeVideos.value)
+                } else {
+                    repository.decryptUnprotectedItems(dek, dirs, cats)
+                }
+            } finally {
+                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             }
         }
     }
 
     fun setCategoryLocked(category: SavedItemType, locked: Boolean) {
         settingsRepository.setCategoryLocked(category.name, locked)
-        if (locked) {
-            val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
-            val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
-            viewModelScope.launch {
-                repository.reencryptProtectedItems(dek, settingsRepository.lockedFolders.value, cats, settingsRepository.encryptLargeVideos.value)
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
+        val dirs = settingsRepository.lockedFolders.value
+        val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+        viewModelScope.launch {
+            try {
+                if (locked) {
+                    repository.reencryptProtectedItems(dek, dirs, cats, settingsRepository.encryptLargeVideos.value)
+                } else {
+                    repository.decryptUnprotectedItems(dek, dirs, cats)
+                }
+            } finally {
+                com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             }
         }
     }
@@ -395,7 +409,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 val isProtected = com.hanan_bhatti.cobalt.security.SessionLockManager.isItemProtected(
                     item, lockedDirs, lockedCategoryEnums
                 )
-                if (!isProtected) {
+                if (!isProtected && !item.isEncrypted) {
                     item
                 } else if (dek != null) {
                     com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemInMemory(context, item, dek)
@@ -3250,6 +3264,9 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             when (result) {
                 is com.hanan_bhatti.cobalt.security.VaultUnlockResult.Primary -> {
                     com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(result.dek)
+                    val dirs = settingsRepository.lockedFolders.value
+                    val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+                    repository.decryptUnprotectedItems(result.dek, dirs, cats)
                     com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(result.dek)
                 }
                 is com.hanan_bhatti.cobalt.security.VaultUnlockResult.Decoy -> {
@@ -3268,6 +3285,9 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             val ok = dek != null
             if (dek != null) {
                 com.hanan_bhatti.cobalt.security.SessionLockManager.unlockPrimary(dek)
+                val dirs = settingsRepository.lockedFolders.value
+                val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
+                repository.decryptUnprotectedItems(dek, dirs, cats)
                 com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             }
             withContext(Dispatchers.Main) { onResult(ok) }

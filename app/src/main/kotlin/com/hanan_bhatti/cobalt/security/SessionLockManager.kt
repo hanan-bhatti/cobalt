@@ -152,6 +152,9 @@ object SessionLockManager : DefaultLifecycleObserver {
         val wasDecoy = _state.value.isDecoyMode
         VaultCrypto.zeroize(activeDekBytes)
         activeDekBytes = null
+        if (::appContext.isInitialized) {
+            ItemEncryptionManager.clearDecryptedMediaCache(appContext)
+        }
         if (wasDecoy) {
             AppDatabase.switchVaultMode(decoy = false)
         }

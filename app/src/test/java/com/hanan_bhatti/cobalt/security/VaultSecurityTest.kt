@@ -162,4 +162,43 @@ class VaultSecurityTest {
         assertEquals("Top secret link description", restored.linkDescription)
         assertEquals("https://example.com/preview.png", restored.linkImage)
     }
+
+    @Test
+    fun `decryptItemInMemory exposes playable temp media without decrypting file at rest`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dek = VaultCrypto.randomBytes(VaultCrypto.KEY_BYTES)
+        val mediaFile = File(context.filesDir, "locked_clip.mp4").apply {
+            writeBytes("fake-mp4-container-bytes".toByteArray(Charsets.UTF_8))
+        }
+
+        val original = SavedItem(
+            id = "secret-video-1",
+            type = SavedItemType.VIDEO,
+            title = "Private Video",
+            content = mediaFile.absolutePath,
+            preview = "",
+            isLocked = true,
+        )
+
+        val encrypted = ItemEncryptionManager.encryptItem(context, original, dek)
+        assertTrue(VaultCrypto.isFileEncrypted(mediaFile))
+
+        val inMemory = ItemEncryptionManager.decryptItemInMemory(context, encrypted, dek)
+        assertTrue(inMemory.content != mediaFile.absolutePath)
+        val tempFile = File(inMemory.content)
+        assertTrue(tempFile.isFile)
+        assertEquals("fake-mp4-container-bytes", tempFile.readText())
+        assertTrue(tempFile.extension == "mp4")
+        // Original file on disk must remain encrypted at rest
+        assertTrue(VaultCrypto.isFileEncrypted(mediaFile))
+
+        ItemEncryptionManager.clearDecryptedMediaCache(context)
+        assertFalse(tempFile.exists())
+        // Permanent decrypt restores original file in place
+        val restored = ItemEncryptionManager.decryptItemPermanentlyOrNull(context, encrypted, dek)
+        assertNotNull(restored)
+        assertFalse(VaultCrypto.isFileEncrypted(mediaFile))
+        assertEquals("fake-mp4-container-bytes", mediaFile.readText())
+        mediaFile.delete()
+    }
 }
