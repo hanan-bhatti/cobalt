@@ -1151,12 +1151,74 @@ private fun formatEditorialTimePill(
 private fun editorialTimeFormat(context: android.content.Context): String =
     if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
 
+private val domainCache = LruCache<String, String>(512)
+
 private fun extractDomain(url: String): String {
-    return runCatching {
+    domainCache.get(url)?.let { return it }
+    val domain = runCatching {
         val uri = Uri.parse(url)
         val host = uri.host ?: url
         host.removePrefix("www.")
     }.getOrDefault(url)
+    domainCache.put(url, domain)
+    return domain
+}
+
+internal class EditorialCardText(
+    val itemRef: WeakReference<SavedItem>,
+    val displayTitle: String,
+    val excerpt: String,
+    val datePillText: String,
+    val metaText: String
+)
+
+private val editorialCardTextCache = object : LruCache<String, EditorialCardText>(512 * 1024) {
+    override fun sizeOf(key: String, value: EditorialCardText): Int =
+        128 + (key.length + value.displayTitle.length + value.excerpt.length + value.datePillText.length + value.metaText.length) * 2
+}
+
+private fun editorialCardTextKey(itemId: String, showDateOnlyTime: Boolean): String =
+    if (showDateOnlyTime) "$itemId|t" else "$itemId|r"
+
+private fun resolveAndCacheEditorialCardText(
+    context: android.content.Context,
+    item: SavedItem,
+    showDateOnlyTime: Boolean,
+    timeFormat: String?
+): EditorialCardText {
+    val key = editorialCardTextKey(item.id, showDateOnlyTime)
+    val cached = editorialCardTextCache.get(key)
+    if (cached != null && cached.itemRef.get() === item) return cached
+    val displayTitle = item.displayTitle(context)
+    val excerpt = cachedEditorialExcerpt(item, displayTitle)
+    val datePillText = formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime, timeFormat = timeFormat)
+    val metaText = if (item.type == SavedItemType.LINK) {
+        val domain = extractDomain(item.content)
+        val secondary = item.folders.firstOrNull()
+        listOfNotNull(domain.takeIf { it.isNotBlank() }, secondary).joinToString(" · ")
+    } else {
+        editorialMetaSummary(context, item, includeDate = null)
+    }
+    val entry = EditorialCardText(WeakReference(item), displayTitle, excerpt, datePillText, metaText)
+    editorialCardTextCache.put(key, entry)
+    return entry
+}
+
+/**
+ * Precomputes editorial card display strings off the UI thread so even slow drags
+ * and normal scrolling hit an O(1) LRU cache with zero Uri.parse, regex, or date work.
+ */
+internal fun prewarmEditorialCardTexts(
+    context: android.content.Context,
+    items: List<SavedItem>,
+    showDateOnlyTime: Boolean,
+    timeFormat: String?
+) {
+    val appContext = context.applicationContext
+    val limit = items.size.coerceAtMost(400)
+    for (i in 0 until limit) {
+        resolveAndCacheEditorialCardText(appContext, items[i], showDateOnlyTime, timeFormat)
+    }
 }
 
 private fun detectCodeLanguage(title: String, content: String): String {
@@ -2284,26 +2346,16 @@ fun EditorialArchiveItemRow(
         item.type != SavedItemType.AUDIO
     val displayImage = if (hasImage) rawDisplayImage else null
     val hasTrailingMediaBlock = hasImage || item.isUnavailable || item.type == SavedItemType.CODE
-    val displayTitle = remember(item.id, item.title, item.type, item.timestamp) {
-        item.displayTitle(context)
+    val editorialTimeFormat = LocalEditorialTimeFormat.current
+    val cardText = remember(context, item, showDateOnlyTime, editorialTimeFormat) {
+        resolveAndCacheEditorialCardText(context, item, showDateOnlyTime, editorialTimeFormat)
     }
-    val cDesc = remember(item.id, item.content, item.linkDescription, item.extractedText, displayTitle) {
-        resolveEditorialExcerpt(item, displayTitle)
-    }
+    val displayTitle = cardText.displayTitle
+    val cDesc = cardText.excerpt
     val isQuoteStyle = item.type == SavedItemType.TEXT &&
         (cDesc.startsWith("\"") || cDesc.startsWith("\u201C"))
-    val datePillText = remember(context, item.timestamp, showDateOnlyTime) {
-        formatEditorialTimePill(context, item.timestamp, timeOnly = showDateOnlyTime)
-    }
-    val rowMetaText = remember(context, item.content, item.folders, item.type, item.mediaType, hasImage) {
-        if (item.type == SavedItemType.LINK) {
-            val domain = extractDomain(item.content)
-            val secondary = item.folders.firstOrNull()
-            listOfNotNull(domain.takeIf { it.isNotBlank() }, secondary).joinToString(" · ")
-        } else {
-            editorialMetaSummary(context, item, includeDate = null)
-        }
-    }
+    val datePillText = cardText.datePillText
+    val rowMetaText = cardText.metaText
 
     Box(
         modifier = modifier
@@ -2651,5 +2703,174 @@ private fun MultiImageCountBadge(
                 color = Color.White
             )
         }
+    }
+}
+
+/**
+ * Lightweight zero-text, zero-image, zero-layer placeholder shown only during active
+ * high-speed scrollbar thumb dragging. Eliminates StaticLayout shaping, Compose subtree
+ * churn, favicon bitmap uploads, and GC pressure while keeping 100% of real card
+ * animations and visual effects intact during normal scrolling and at rest.
+ */
+@Composable
+fun FastScrubSkeletonRow(
+    seed: Int,
+    hasMediaHint: Boolean,
+    isEditorialStyle: Boolean,
+    showBottomDivider: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val barColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+    val softColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val titleFraction = 0.52f + ((seed and 7) * 0.05f)
+    val bodyFraction = 0.72f + (((seed ushr 3) and 3) * 0.06f)
+
+    if (isEditorialStyle) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.24f)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(softColor)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(titleFraction)
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(barColor)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(bodyFraction)
+                            .height(11.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(softColor)
+                    )
+                }
+                if (hasMediaHint) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 72.dp, height = 64.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(barColor)
+                    )
+                }
+            }
+            if (showBottomDivider) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(titleFraction)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(barColor)
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(bodyFraction)
+                        .height(11.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(softColor)
+                )
+            }
+            if (hasMediaHint) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(barColor)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FastScrubSkeletonCard(
+    seed: Int,
+    hasMediaHint: Boolean,
+    isEditorialStyle: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val barColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+    val softColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
+    val cardShape = if (isEditorialStyle) RectangleShape else RoundedCornerShape(20.dp)
+    val bgColor = if (isEditorialStyle) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceContainerLow
+    val cardHeight = if (hasMediaHint) 196.dp else 132.dp
+    val titleFraction = 0.58f + ((seed and 7) * 0.04f)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(cardHeight)
+            .clip(cardShape)
+            .background(bgColor)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (hasMediaHint) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(barColor)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(titleFraction)
+                .height(14.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(barColor)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.84f)
+                .height(11.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(softColor)
+        )
     }
 }

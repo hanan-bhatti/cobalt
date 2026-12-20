@@ -22,7 +22,7 @@ object ScrollIndicatorFormatter {
         val item = itemAtFraction(items, fraction) ?: return null
         return when (sortOrder) {
             "Title A-Z" -> formatInitial(item.title.ifBlank { item.content })
-            "Size" -> formatSize(item.calculateSizeBytes())
+            "Size" -> formatSize(if (item.sizeBytes > 0L) item.sizeBytes else item.calculateSizeBytes())
             else -> formatDate(item.timestamp) // "Newest", "Oldest", or default
         }
     }
@@ -48,29 +48,50 @@ object ScrollIndicatorFormatter {
         return items[index]
     }
 
+    private val monthDayFormat = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue() = SimpleDateFormat("MMM d", Locale.getDefault())
+    }
+    private val fullDateFormat = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue() = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
+    }
+    private val calendarLocal = object : ThreadLocal<Calendar>() {
+        override fun initialValue() = Calendar.getInstance()
+    }
+    private val dateLocal = object : ThreadLocal<Date>() {
+        override fun initialValue() = Date()
+    }
+
     internal fun formatDate(timestamp: Long): String {
-        val now = Calendar.getInstance()
-        val target = Calendar.getInstance().apply { timeInMillis = timestamp }
-        val todayStart = (now.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val targetStart = (target.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val cal = calendarLocal.get()!!
+        val nowMs = System.currentTimeMillis()
+        cal.timeInMillis = nowMs
+        val nowYear = cal.get(Calendar.YEAR)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val todayStart = cal.timeInMillis
+
+        cal.timeInMillis = timestamp
+        val targetYear = cal.get(Calendar.YEAR)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val targetStart = cal.timeInMillis
+
         val diffDays = ((todayStart - targetStart) / (24L * 60L * 60L * 1000L)).toInt()
         return when {
             diffDays == 0 -> "Today"
             diffDays == 1 -> "Yesterday"
-            now.get(Calendar.YEAR) == target.get(Calendar.YEAR) ->
-                SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp))
-            else ->
-                SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(timestamp))
+            nowYear == targetYear -> {
+                val date = dateLocal.get()!!.apply { time = timestamp }
+                monthDayFormat.get()!!.format(date)
+            }
+            else -> {
+                val date = dateLocal.get()!!.apply { time = timestamp }
+                fullDateFormat.get()!!.format(date)
+            }
         }
     }
 

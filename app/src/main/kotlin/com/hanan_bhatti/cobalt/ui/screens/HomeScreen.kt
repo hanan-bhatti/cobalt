@@ -229,6 +229,7 @@ fun HomeScreen(
     var itemToManageFolders by remember { mutableStateOf<SavedItem?>(null) }
     var isFabExpanded by remember { mutableStateOf(false) }
     val isRecentCapturesExpanded by viewModel.isRecentCapturesExpanded.collectAsState()
+    var isFastScrubbing by remember { mutableStateOf(false) }
     val pinnedItems = remember(items) { items.filter { it.isPinned && !it.isArchived && !it.isDeleted } }
     var pinnedActionItem by remember { mutableStateOf<SavedItem?>(null) }
 
@@ -896,6 +897,19 @@ fun HomeScreen(
                                 }
                             }
                         }
+                        val currentTimeFormat = LocalEditorialTimeFormat.current
+                        LaunchedEffect(feedItems, showEditorialDayHeaders, currentTimeFormat, isEditorialStyle) {
+                            if (isEditorialStyle && feedItems.isNotEmpty()) {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    com.hanan_bhatti.cobalt.ui.components.archive.prewarmEditorialCardTexts(
+                                        context = context,
+                                        items = feedItems,
+                                        showDateOnlyTime = showEditorialDayHeaders,
+                                        timeFormat = currentTimeFormat
+                                    )
+                                }
+                            }
+                        }
                         AnimatedContent(
                             targetState = isListView,
                             transitionSpec = {
@@ -913,7 +927,7 @@ fun HomeScreen(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize().testTag("home_feed")
-                                        .homeFeedHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .homeFeedHazeSource(state = pillHazeState, enabled = useBlur && !isFastScrubbing)
                                         .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
@@ -953,13 +967,25 @@ fun HomeScreen(
                                         items = feedItems,
                                         key = { _, item -> item.id },
                                         contentType = { _, item ->
-                                            (item.type.ordinal shl 2) or
-                                                (if (!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()) 2 else 0) or
-                                                (if (item.isUnavailable) 1 else 0)
+                                            if (isFastScrubbing) {
+                                                -1
+                                            } else {
+                                                (item.type.ordinal shl 2) or
+                                                    (if (!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()) 2 else 0) or
+                                                    (if (item.isUnavailable) 1 else 0)
+                                            }
                                         }
                                     ) { index, item ->
-                                        val dayHeader = dayHeaders[index]
                                         val isLastInDaySection = index == feedItems.lastIndex || index + 1 in dayHeaders
+                                        if (isFastScrubbing) {
+                                            com.hanan_bhatti.cobalt.ui.components.archive.FastScrubSkeletonRow(
+                                                seed = index,
+                                                hasMediaHint = !item.thumbnailPath.isNullOrBlank() || item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO,
+                                                isEditorialStyle = isEditorialStyle,
+                                                showBottomDivider = !isLastInDaySection
+                                            )
+                                        } else {
+                                        val dayHeader = dayHeaders[index]
 
                                         Column(
                                             modifier = Modifier
@@ -1034,6 +1060,7 @@ fun HomeScreen(
                                                 }
                                             )
                                         }
+                                        }
                                     }
                                 }
                             } else {
@@ -1046,7 +1073,7 @@ fun HomeScreen(
                                     state = gridState,
                                     modifier = Modifier
                                         .fillMaxSize().testTag("home_feed")
-                                        .homeFeedHazeSource(state = pillHazeState, enabled = useBlur)
+                                        .homeFeedHazeSource(state = pillHazeState, enabled = useBlur && !isFastScrubbing)
                                         .background(MaterialTheme.colorScheme.background),
                                     contentPadding = if (isEditorialStyle) {
                                         PaddingValues(top = 4.dp, bottom = 100.dp)
@@ -1097,7 +1124,7 @@ fun HomeScreen(
                                         contentType = { entry ->
                                             when (entry) {
                                                 is HomeGridEntry.Header -> "editorial_day_header"
-                                                is HomeGridEntry.Card -> entry.contentType
+                                                is HomeGridEntry.Card -> if (isFastScrubbing) "scrub_skeleton_card" else entry.contentType
                                             }
                                         },
                                         span = { entry ->
@@ -1121,6 +1148,13 @@ fun HomeScreen(
                                         }
                                         if (entry is HomeGridEntry.Card) {
                                             val item = entry.item
+                                            if (isFastScrubbing) {
+                                                com.hanan_bhatti.cobalt.ui.components.archive.FastScrubSkeletonCard(
+                                                    seed = entry.itemIndex,
+                                                    hasMediaHint = !item.thumbnailPath.isNullOrBlank() || item.type == SavedItemType.IMAGE || item.type == SavedItemType.VIDEO,
+                                                    isEditorialStyle = isEditorialStyle
+                                                )
+                                            } else {
                                             ArchiveItemCard(
                                                 item = item,
                                                 onClick = {
@@ -1164,6 +1198,7 @@ fun HomeScreen(
                                                     )
                                                     .animateItem(fadeInSpec = null, fadeOutSpec = null)
                                             )
+                                            }
                                         }
                                     }
                                 }
@@ -1197,6 +1232,7 @@ fun HomeScreen(
                     withFrameNanos { }
                 }
             },
+            onScrubStateChange = { isFastScrubbing = it },
             scrollIndicatorLabel = { fraction ->
                 com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter.labelForHome(
                     items = items,

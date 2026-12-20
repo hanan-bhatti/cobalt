@@ -81,6 +81,7 @@ interface ScrollAdapter {
     val scrollFraction: Float
     val isScrolling: Boolean
     val isScrollable: Boolean
+    val totalItems: Int get() = 0
     suspend fun scrollToFraction(fraction: Float)
     suspend fun scrollToTop()
     suspend fun scrollToBottom()
@@ -231,6 +232,7 @@ private class LazyContainerScrollAdapter(
     }
     override val isScrolling: Boolean get() = scrolling()
     override val isScrollable: Boolean get() = backward() || forward()
+    override val totalItems: Int get() = itemCount()
     override suspend fun scrollToFraction(fraction: Float) {
         val progress = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
         val total = itemCount()
@@ -557,6 +559,7 @@ fun FloatingScrollPill(
     bottomPadding: Dp = 100.dp,
     traceHomeScrub: Boolean = false,
     onBeforeJumpToEnd: (suspend () -> Unit)? = null,
+    onScrubStateChange: ((Boolean) -> Unit)? = null,
     scrollIndicatorLabel: ((Float) -> String?)? = null
 ) {
     val scrollable by remember(adapter) { derivedStateOf { adapter.isScrollable } }
@@ -569,6 +572,7 @@ fun FloatingScrollPill(
     val density = LocalDensity.current
 
     var isDragging by remember { mutableStateOf(false) }
+    var isFastScrubbing by remember { mutableStateOf(false) }
     var pointerDown by remember { mutableStateOf(false) }
     var isVisible by remember { mutableStateOf(false) }
     var hideJob by remember { mutableStateOf<Job?>(null) }
@@ -673,7 +677,21 @@ fun FloatingScrollPill(
             }
         }
     }
-    DisposableEffect(adapter) { onDispose { adapter.endScrub() } }
+    DisposableEffect(adapter) {
+        onDispose {
+            adapter.endScrub()
+            onScrubStateChange?.invoke(false)
+        }
+    }
+    LaunchedEffect(isFastScrubbing, onScrubStateChange) {
+        onScrubStateChange?.invoke(isFastScrubbing)
+    }
+    LaunchedEffect(isDragging) {
+        if (!isDragging && isFastScrubbing) {
+            delay(100L)
+            isFastScrubbing = false
+        }
+    }
 
     val visibilityAnim = remember { Animatable(0f) }
     var renderPill by remember { mutableStateOf(false) }
@@ -912,6 +930,19 @@ fun FloatingScrollPill(
                                 } else if (dtMs > 45L) {
                                     scrubVelPxPerSec *= 0.4f
                                 }
+                                if (trackHeightPx > 0f) {
+                                    val fracVel = abs(scrubVelPxPerSec) / trackHeightPx
+                                    val total = adapter.totalItems
+                                    // Velocity-gated hysteresis in items/sec (scales cleanly from 50 to 50k items):
+                                    // slow drags always show real cards; only high-speed scrubs switch to skeletons.
+                                    val shouldEnter = if (total > 0) (fracVel * total) > 40f else fracVel > 0.65f
+                                    val shouldExit = if (total > 0) (fracVel * total) < 16f else fracVel < 0.25f
+                                    if (!isFastScrubbing && shouldEnter) {
+                                        isFastScrubbing = true
+                                    } else if (isFastScrubbing && (shouldExit || (nowMs - lastMoveMs) > 100L)) {
+                                        isFastScrubbing = false
+                                    }
+                                }
                                 moved = moved || abs(distance) > viewConfiguration.touchSlop
                                 if (moved && trackHeightPx > 0) {
                                     dragFraction = (initialFraction + distance / trackHeightPx).coerceIn(0f, 1f)
@@ -962,7 +993,7 @@ fun FloatingScrollPill(
             val downDescription = stringResource(R.string.floating_scroll_pill_a11y_scroll_to_bottom)
 
             val blurSettings = LocalCobaltBlurSettings.current
-            val effectiveBlur = useBlur && blurSettings.enabled && localHazeState != null
+            val effectiveBlur = useBlur && !isFastScrubbing && blurSettings.enabled && localHazeState != null
             val pillShape = remember { androidx.compose.foundation.shape.RoundedCornerShape(50) }
             val surfaceColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.FLOATING_PILL)
             val glassHighlightBrush = remember(isDark) {
@@ -1096,7 +1127,7 @@ fun FloatingScrollPill(
 
         if ((renderIndicator || shouldShowIndicator) && lastIndicatorLabel.isNotBlank()) {
             val blurSettings = LocalCobaltBlurSettings.current
-            val effectiveBlur = useBlur && blurSettings.enabled && localHazeState != null
+            val effectiveBlur = useBlur && !isFastScrubbing && blurSettings.enabled && localHazeState != null
             val indicatorShape = remember { RoundedCornerShape(50) }
             val baseIndicatorRim = colors.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.60f)
             val activeIndicatorRim = colors.primary.copy(alpha = if (isDark) 0.86f else 0.88f)
