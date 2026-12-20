@@ -27,7 +27,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "home-list": "bdc8321a9dc4a8602b71e7e4c1bad774368eec5b2b42dfb71c2b4b3e335ee190"
+      "home-list": "736de98ef0794fcdca78f432a8c573156176bf43fb994c738320c525673ccbb6"
     }
   },
   {
@@ -59,8 +59,8 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "home-list": "bdc8321a9dc4a8602b71e7e4c1bad774368eec5b2b42dfb71c2b4b3e335ee190",
-      "home-grid-final": "4ae13006908fcf474dd4bc3a4f4cf10f06542deab8f4b058185b1bf276d57f00"
+      "home-list": "736de98ef0794fcdca78f432a8c573156176bf43fb994c738320c525673ccbb6",
+      "home-grid-final": "fe280a378e7d19dc668a04b720ce179aff3d722c6df9109bab96afe6e7334ae9"
     }
   },
   {
@@ -92,8 +92,8 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "add-options-final": "2b43e4fcb6457627b76a3a76f0437b4764cd88028e7ac0ccd71345c2a145db80",
-      "image-reader": "eb53f7a5d13cdba1866cfdba0c20032e3d95ef713d1cb1acedbd442fba090ef8"
+      "add-options-final": "6764a65d7093c10fbc706a8caef384dfc455d5e3a6a78be54d8c487fbac890be",
+      "image-reader": "80d024718a1e2a0b4294718bfd41e7078ab7e14e2f4ad17c6555b6b6adbb6b7c"
     }
   },
   {
@@ -124,7 +124,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "note-reader": "13b6951dea945d440b3d99833af711203e68ffdf0382c83a35f8edc874659060"
+      "note-reader": "120914e9c34f3f4fa1ff98051354b9c6d4793bc69e4372e7f2b5f11dea2f872f"
     }
   },
   {
@@ -155,7 +155,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "code-reader": "09faa894762a4b389dbf68ed1e36390bc243b174a7fec38af3b6d2b92af8cca7"
+      "code-reader": "3a4852eaa2d5975fb9cb1410c41e901d59cfec2de2b8e1bfa2d2de3442ce4573"
     }
   },
   {
@@ -186,7 +186,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "link-detail": "c0e6bd0c1c1310962fb2417634d18c8927e60f10e228a380f62c298f1a3964f9"
+      "link-detail": "81b87c0bea1a2cf5b0e157201567e494c4ca62de5753b2219cc38d0ff68b364d"
     }
   },
   {
@@ -217,7 +217,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "folders-final": "0d43575146b5681c2864794a77186ab12a08cecf599c1307799c5fe480aadcda"
+      "folders-final": "5694440d0706e93e3d3478167998ff0a3e4c7f64657287b0f1e33364a66db266"
     }
   },
   {
@@ -248,7 +248,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "add-folder-final": "a5181ab91f6bac4ecec621fd2b6c4cfba1aceebb7e8451d6d5e51cfd5e30f7a5"
+      "add-folder-final": "705ea7759024c256befbac35ff29a789f73120b3b4ddd5aedb5d92202f58f32f"
     }
   },
   {
@@ -280,8 +280,8 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "pinned-folder": "b5431eaeee8df1a204039e9f4044e270aa09bacd4a61e517af28801d3600efd3",
-      "note-reader": "13b6951dea945d440b3d99833af711203e68ffdf0382c83a35f8edc874659060"
+      "pinned-folder": "347e5240cf7613274f1204abddd73b10efb57107cbd2cd8cb53a0ded1510c6f4",
+      "note-reader": "120914e9c34f3f4fa1ff98051354b9c6d4793bc69e4372e7f2b5f11dea2f872f"
     }
   },
   {
@@ -312,7 +312,7 @@
     "ui": "Unmodified emulator capture shown as a framed results close-up.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "search": "a8af18312488e559566404589f0837f5b4fb66d526460bc3a8b2d43024a39a1e"
+      "search": "febe2c2f320ffd1a33f4caa4ddc8abc4be2f6dcb1219e848cd1efcade2d0791a"
     }
   },
   {
@@ -343,7 +343,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "media-hub": "26da149bcbb956e30022e4ab8c6f79e59190ffa7be64b9758023dd3b0ee17d85"
+      "media-hub": "2b74e711578004888fb653b9da71ad42d426ea4e16e8670a4857488c43efa182"
     }
   },
   {
@@ -374,7 +374,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "media-detail": "2867eaddd242f1c599c334e7e0513f8eb041dc98cafdf49c40bdc7d1e1bb6aa4"
+      "media-detail": "85b5d2f1dadc1b4bd74f58e7001461547c84d9152d523ef95c67c9fc38f030c3"
     }
   },
   {
@@ -405,7 +405,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt.debug",
     "raw_sha256": {
-      "settings-heatmap": "cc2927e1eaf40c3e010a1ddffea1c192cdf4b8227e11fa5b7b3d58e6678b5de7"
+      "settings-heatmap": "276d62240a494383a1d3bb86cb24e6aca0aa4d1a185b8c526f6d6ec4fe1c95c9"
     }
   },
   {
@@ -436,7 +436,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "appearance": "bc4124e499221f033215ab14e1a1ac0c84b746ddb068f11a34b3d213a1d7f38d"
+      "appearance": "60c06be9f6bf18a7c50e1a06b5c8fb729cc6ad408ed0d5bd4b79aca37f53d6ae"
     }
   },
   {
@@ -467,7 +467,7 @@
     "ui": "Unmodified emulator capture; uniformly scaled and clipped by device bezel.",
     "source_package": "com.hanan_bhatti.cobalt",
     "raw_sha256": {
-      "storage": "db8fc7e3ce7e35c52dbf2be6666bace750dba4d1b1d6f4d22f710c8c4a06f44c"
+      "storage": "bd0cf5916aa1fe6d171123071a3c90180ae472bd5e222c00da2c1fa82f454751"
     }
   }
 ]
