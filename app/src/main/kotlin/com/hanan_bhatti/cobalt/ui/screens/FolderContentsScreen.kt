@@ -311,7 +311,10 @@ fun FolderContentsScreen(
         when (sortOption) {
             FolderSortOption.NEWEST -> filtered.sortedByDescending { it.timestamp }
             FolderSortOption.OLDEST -> filtered.sortedBy { it.timestamp }
-            FolderSortOption.TITLE -> filtered.sortedBy { it.displayTitle(context).lowercase() }
+            FolderSortOption.TITLE -> {
+                val keyed = filtered.map { it to it.displayTitle(context).lowercase() }
+                keyed.sortedBy { it.second }.map { it.first }
+            }
         }
     }
 
@@ -524,7 +527,17 @@ fun FolderContentsScreen(
                     ) {
                         // Clipped scroll-collapsing Hero Header (above filter chips; smoothly morphs into floating pill)
                         val recentPreviewItems = remember(folderItems) {
-                            folderItems.sortedByDescending { it.timestamp }.take(2)
+                            var first: SavedItem? = null
+                            var second: SavedItem? = null
+                            for (candidate in folderItems) {
+                                if (first == null || candidate.timestamp > first.timestamp) {
+                                    second = first
+                                    first = candidate
+                                } else if (second == null || candidate.timestamp > second.timestamp) {
+                                    second = candidate
+                                }
+                            }
+                            listOfNotNull(first, second)
                         }
                         val heroLiftPx = with(density) { 12.dp.toPx() }
                         Box(
@@ -669,7 +682,14 @@ fun FolderContentsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         verticalItemSpacing = 10.dp
                                     ) {
-                                        items(filteredItems, key = { it.id }) { item ->
+                                        items(
+                                            items = filteredItems,
+                                            key = { it.id },
+                                            contentType = { item ->
+                                                (item.type.ordinal shl 1) or
+                                                    (if (!item.thumbnailPath.isNullOrBlank()) 1 else 0)
+                                            }
+                                        ) { item ->
                                             FolderBrowseGridCard(
                                                 item = item,
                                                 viewModel = viewModel,
@@ -698,16 +718,25 @@ fun FolderContentsScreen(
                                         ),
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        items(filteredItems, key = { it.id }) { item ->
+                                        items(
+                                            items = filteredItems,
+                                            key = { it.id },
+                                            contentType = { item ->
+                                                (item.type.ordinal shl 1) or
+                                                    (if (!item.thumbnailPath.isNullOrBlank()) 1 else 0)
+                                            }
+                                        ) { item ->
                                             val archiveSubtitle = if (isArchive) {
                                                 val typeName = stringResource(item.type.labelResource)
-                                                val relDate = DateUtils.getRelativeTimeSpanString(
-                                                    item.updatedAt,
-                                                    System.currentTimeMillis(),
-                                                    DateUtils.DAY_IN_MILLIS,
-                                                    DateUtils.FORMAT_ABBREV_RELATIVE
-                                                ).toString()
-                                                stringResource(R.string.archive_item_subtitle_format, typeName, relDate)
+                                                remember(item.id, item.updatedAt, typeName) {
+                                                    val relDate = DateUtils.getRelativeTimeSpanString(
+                                                        item.updatedAt,
+                                                        System.currentTimeMillis(),
+                                                        DateUtils.DAY_IN_MILLIS,
+                                                        DateUtils.FORMAT_ABBREV_RELATIVE
+                                                    ).toString()
+                                                    context.getString(R.string.archive_item_subtitle_format, typeName, relDate)
+                                                }
                                             } else {
                                                 null
                                             }

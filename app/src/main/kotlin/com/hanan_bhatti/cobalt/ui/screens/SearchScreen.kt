@@ -319,7 +319,11 @@ fun SearchScreen(
                     )
                 }
 
-                items(SavedItemType.entries, key = { "pill_type_${it.name}" }) { type ->
+                items(
+                    items = SavedItemType.entries,
+                    key = { "pill_type_${it.name}" },
+                    contentType = { "filter_pill" }
+                ) { type ->
                     val isSelected = type in filterState.selectedTypes
                     SearchPill(
                         label = stringResource(type.labelResource),
@@ -364,7 +368,11 @@ fun SearchScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
-                        items(historyList) { query ->
+                        items(
+                            items = historyList,
+                            key = { "history_$it" },
+                            contentType = { "history_row" }
+                        ) { query ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -464,7 +472,13 @@ fun SearchScreen(
                             }
                         }
                     } else {
-                        items(displayItems, key = { it.id }) { item ->
+                        items(
+                            items = displayItems,
+                            key = { it.id },
+                            contentType = { item ->
+                                (item.type.ordinal shl 1) or (if (!item.thumbnailPath.isNullOrBlank()) 1 else 0)
+                            }
+                        ) { item ->
                             SearchItemRow(
                                 item = item,
                                 query = searchQuery,
@@ -542,7 +556,13 @@ fun SearchScreen(
                         contentPadding = PaddingValues(bottom = listBottomPadding), // For bottom nav spacing
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(displayItems, key = { it.id }) { item ->
+                        items(
+                            items = displayItems,
+                            key = { it.id },
+                            contentType = { item ->
+                                (item.type.ordinal shl 1) or (if (!item.thumbnailPath.isNullOrBlank()) 1 else 0)
+                            }
+                        ) { item ->
                             SearchItemRow(
                                 item = item,
                                 query = searchQuery,

@@ -385,11 +385,14 @@ fun BackupSettingsScreen(viewModel: CobaltViewModel, onBack: () -> Unit) {
         val issues = (progress.issues + config.destinations.flatMap { it.issues }).distinctBy { it.itemId + it.part + it.code }
         BackupSheet(stringResource(R.string.backup_sheet_items_needing_attention), stringResource(R.string.backup_sheet_available_items_were_saved_fix_these_gaps_then_retry), { sheet = "" }, scroll = false) {
             var search by remember { mutableStateOf("") }
+            val filteredIssues = remember(issues, search) {
+                if (search.isBlank()) issues else issues.filter { it.title.contains(search, ignoreCase = true) }
+            }
             if (issues.isEmpty()) BackupDescription(stringResource(R.string.backup_sheet_no_item_failures_are_recorded_check_the_save_location_i))
             if (issues.size > 8) OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.backup_settings_screen_find_an_item)) },
                 singleLine = true, shape = CircleShape, modifier = Modifier.fillMaxWidth())
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                items(issues.filter { it.title.contains(search, ignoreCase = true) }, key = { it.itemId + it.part + it.code }) { issue ->
+                items(filteredIssues, key = { it.itemId + it.part + it.code }, contentType = { "issue" }) { issue ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(issue.title.ifBlank { stringResource(R.string.title_untitled_item) }, style = MaterialTheme.typography.titleMedium)
                         BackupDescription(stringResource(issue.descriptionResource()))

@@ -237,32 +237,33 @@ fun MediaHubScreen(
     }
 
     val mediaItems = remember(allMediaItems, selectedStatus, selectedType, selectedGenre, selectedSort) {
-        allMediaItems.filter { item ->
-            when (selectedStatus) {
+        val filtered = allMediaItems.filter { item ->
+            val matchesStatus = when (selectedStatus) {
                 "All" -> true
                 "Completed" -> item.watchStatus.equals("Completed", ignoreCase = true) || item.watchStatus.equals("Watched", ignoreCase = true)
                 else -> item.watchStatus.equals(selectedStatus, ignoreCase = true)
             }
-        }.filter { item ->
-            when (selectedType) {
+            if (!matchesStatus) return@filter false
+            val matchesType = when (selectedType) {
                 "All Types" -> true
-                "Movies" -> item.mediaType?.lowercase() == "movie"
-                "TV shows" -> item.mediaType?.lowercase() in listOf("tv", "tv show", "tv_show")
-                "Anime" -> item.mediaType?.lowercase() == "anime"
-                "Manga" -> item.mediaType?.lowercase() == "manga"
+                "Movies" -> item.mediaType.equals("movie", ignoreCase = true)
+                "TV shows" -> {
+                    val t = item.mediaType
+                    t.equals("tv", ignoreCase = true) || t.equals("tv show", ignoreCase = true) || t.equals("tv_show", ignoreCase = true)
+                }
+                "Anime" -> item.mediaType.equals("anime", ignoreCase = true)
+                "Manga" -> item.mediaType.equals("manga", ignoreCase = true)
                 else -> true
             }
-        }.filter { item ->
-            if (selectedGenre == "All Genres") true
-            else item.genres.contains(selectedGenre)
-        }.let { list ->
-            when (selectedSort) {
-                "Rating" -> list.sortedByDescending { it.rating ?: 0.0 }
-                "Newest" -> list.sortedByDescending { it.timestamp }
-                "Year" -> list.sortedByDescending { it.releaseYear ?: "" }
-                "Title A-Z" -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-                else -> list
-            }
+            if (!matchesType) return@filter false
+            selectedGenre == "All Genres" || item.genres.contains(selectedGenre)
+        }
+        when (selectedSort) {
+            "Rating" -> filtered.sortedByDescending { it.rating ?: 0.0 }
+            "Newest" -> filtered.sortedByDescending { it.timestamp }
+            "Year" -> filtered.sortedByDescending { it.releaseYear ?: "" }
+            "Title A-Z" -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            else -> filtered
         }
     }
 
@@ -274,6 +275,7 @@ fun MediaHubScreen(
     val fabColor = cobaltBlurSurfaceColor(CobaltBlurSurfaceRole.CHROME)
     val blurSettings = LocalCobaltBlurSettings.current
     val useBlur = rememberCobaltBlurEnabled(blurSettings) && !forceDisableBlur
+    var isFastScrubbing by remember { mutableStateOf(false) }
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
     val fabBottomOffset by animateDpAsState(
         targetValue = if (useMaterialNavBar) 80.dp else 0.dp,
@@ -296,7 +298,7 @@ fun MediaHubScreen(
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
-                .cobaltHazeSource(state = hazeState, enabled = useBlur)
+                .cobaltHazeSource(state = hazeState, enabled = useBlur && !isFastScrubbing)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
@@ -431,6 +433,7 @@ fun MediaHubScreen(
             blurOpacity = blurOpacity,
             topPadding = 72.dp,
             bottomPadding = if (useMaterialNavBar) 176.dp else 112.dp,
+            onScrubStateChange = { isFastScrubbing = it },
             scrollIndicatorLabel = { fraction ->
                 com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter.labelForMediaHub(
                     items = mediaItems,
@@ -633,9 +636,8 @@ fun MediaHubContent(
                             items = mediaItems,
                             key = { _, item -> item.id },
                             contentType = { _, item ->
-                                val hasArt = !item.backdropUrl.isNullOrBlank() || item.getBestImagePath() != null
-                                val hasProgress = item.showProgress != null
-                                "full_${hasArt}_$hasProgress"
+                                (if (!item.backdropUrl.isNullOrBlank() || item.getBestImagePath() != null) 2 else 0) or
+                                    (if (item.showProgress != null) 1 else 0)
                             }
                         ) { _, item ->
                             MediaHubFullWidthCard(

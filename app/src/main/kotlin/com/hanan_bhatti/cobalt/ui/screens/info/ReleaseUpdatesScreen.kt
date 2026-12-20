@@ -400,7 +400,7 @@ fun ReleaseUpdatesScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
             // Dynamic Changelog Release Cards
-            items(releases) { release ->
+            items(releases, key = { it.versionName }, contentType = { "release_card" }) { release ->
                 val isExpanded = expandedVersion == release.versionName
                 Surface(
                     shape = RoundedCornerShape(18.dp),
