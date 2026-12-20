@@ -37,7 +37,8 @@ object ScreeningService {
     private val observationMutex = Mutex()
     private val observedMedia = java.util.WeakHashMap<Context, List<SavedItem>>()
     suspend fun ranked(context: Context, cooldowns: Boolean = true): List<ScreeningRecommendation> = withContext(Dispatchers.IO) {
-        val items = AppDatabase.getDatabase(context).savedItemDao().screeningMedia().map { it.toDomainModel() }
+        val raw = AppDatabase.getDatabase(context).savedItemDao().screeningMedia().map { it.toDomainModel() }
+        val items = com.hanan_bhatti.cobalt.data.repository.CobaltRepository.filterVisibleForExternalSurfaces(context, raw)
         val now = System.currentTimeMillis()
         val store = ScreeningStore(context)
         val signals = observationMutex.withLock {
@@ -52,7 +53,8 @@ object ScreeningService {
     }
     /** Reading insights does not observe progress, reserve a question, publish, or train new evidence. */
     suspend fun insights(context: Context): ScreeningInsights = withContext(Dispatchers.IO) {
-        val items = AppDatabase.getDatabase(context).savedItemDao().screeningMedia().map { it.toDomainModel() }
+        val raw = AppDatabase.getDatabase(context).savedItemDao().screeningMedia().map { it.toDomainModel() }
+        val items = com.hanan_bhatti.cobalt.data.repository.CobaltRepository.filterVisibleForExternalSurfaces(context, raw)
         val now = System.currentTimeMillis(); val store = ScreeningStore(context)
         buildInsights(items, store.learningSnapshot(now), now)
     }
@@ -81,7 +83,8 @@ object ScreeningService {
     suspend fun ignoreEvidence(context: Context, id: String, ignored: Boolean): Boolean = withContext(Dispatchers.IO) {
         feedbackMutex.withLock {
             val store = ScreeningStore(context)
-            val items = AppDatabase.getDatabase(context).savedItemDao().screeningMedia().map { it.toDomainModel() }
+            val raw = AppDatabase.getDatabase(context).savedItemDao().screeningMedia().map { it.toDomainModel() }
+            val items = com.hanan_bhatti.cobalt.data.repository.CobaltRepository.filterVisibleForExternalSurfaces(context, raw)
             val now = System.currentTimeMillis(); val signals = store.observe(items, now)
             val canonicalId = if (id.startsWith("rating:")) "rating:${signals.aliases[id.removePrefix("rating:")] ?: id.removePrefix("rating:")}" else id
             if (ScreeningTaste.profile(items, signals, now).evidence.none { it.id == canonicalId }) return@withLock false

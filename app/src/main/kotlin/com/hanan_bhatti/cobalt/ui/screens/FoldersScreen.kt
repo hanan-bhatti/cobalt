@@ -190,10 +190,15 @@ fun FoldersScreen(
         label = "foldersFabBottomMargin"
     )
 
-    // Precompute O(N) category, folder, and archive summaries once when allItems changes
-    // so LazyVerticalGrid scroll never scans/sorts allItems on the UI thread per card.
-    val directoryIndex = remember(allItems) {
-        buildFoldersDirectoryIndex(allItems)
+    // Precompute O(N) category, folder, and archive summaries off the main thread
+    // so opening Folders or navigating back never blocks a frame on sorting allItems.
+    val directoryIndex by produceState(
+        initialValue = remember { FoldersDirectoryIndex(emptyMap(), emptyMap(), FolderGridSummary(0, emptyList())) },
+        allItems
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            buildFoldersDirectoryIndex(allItems)
+        }
     }
 
     val shareDownloadProgress by viewModel.shareDownloadProgress.collectAsState()
@@ -397,7 +402,11 @@ fun FoldersScreen(
                                         accentColor = MaterialTheme.colorScheme.onSurface,
                                         onClick = {
                                             showCategoryMenu = false
-                                            viewModel.setCategoryItemsHidden(type, true)
+                                            if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setCategoryItemsHidden(type, true) }
+                                            } else {
+                                                viewModel.setCategoryItemsHidden(type, true)
+                                            }
                                         },
                                     )
                                     com.hanan_bhatti.cobalt.ui.components.common.CobaltCleanMenuItem(
@@ -406,7 +415,11 @@ fun FoldersScreen(
                                         accentColor = MaterialTheme.colorScheme.onSurface,
                                         onClick = {
                                             showCategoryMenu = false
-                                            viewModel.setCategoryItemsHidden(type, false)
+                                            if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setCategoryItemsHidden(type, false) }
+                                            } else {
+                                                viewModel.setCategoryItemsHidden(type, false)
+                                            }
                                         },
                                     )
                                 }
@@ -478,15 +491,27 @@ fun FoldersScreen(
                                         },
                                         onHideAll = {
                                             showFolderMenu = false
-                                            viewModel.setFolderItemsHidden(folder.name, true)
+                                            if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setFolderItemsHidden(folder.name, true) }
+                                            } else {
+                                                viewModel.setFolderItemsHidden(folder.name, true)
+                                            }
                                         },
                                         onUnhideAll = {
                                             showFolderMenu = false
-                                            viewModel.setFolderItemsHidden(folder.name, false)
+                                            if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setFolderItemsHidden(folder.name, false) }
+                                            } else {
+                                                viewModel.setFolderItemsHidden(folder.name, false)
+                                            }
                                         },
                                         onDelete = {
                                             showFolderMenu = false
-                                            folderToDelete = folder
+                                            if (isFolderLocked && viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { folderToDelete = folder }
+                                            } else {
+                                                folderToDelete = folder
+                                            }
                                         },
                                     )
                                 }
@@ -585,15 +610,27 @@ fun FoldersScreen(
                                         },
                                         onHideAll = {
                                             showFolderMenu = false
-                                            viewModel.setFolderItemsHidden(folder.name, true)
+                                            if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setFolderItemsHidden(folder.name, true) }
+                                            } else {
+                                                viewModel.setFolderItemsHidden(folder.name, true)
+                                            }
                                         },
                                         onUnhideAll = {
                                             showFolderMenu = false
-                                            viewModel.setFolderItemsHidden(folder.name, false)
+                                            if (viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { viewModel.setFolderItemsHidden(folder.name, false) }
+                                            } else {
+                                                viewModel.setFolderItemsHidden(folder.name, false)
+                                            }
                                         },
                                         onDelete = {
                                             showFolderMenu = false
-                                            folderToDelete = folder
+                                            if (isFolderLocked && viewModel.requiresVaultUnlockToLock()) {
+                                                pendingLockAction = { folderToDelete = folder }
+                                            } else {
+                                                folderToDelete = folder
+                                            }
                                         },
                                     )
                                 }

@@ -118,6 +118,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -182,21 +183,12 @@ fun HomeScreen(
     val lockState by viewModel.lockState.collectAsState()
     val bioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
     val disableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    val openItemDetail: (SavedItem) -> Unit = { clickedItem ->
+        if (onItemClick != null) onItemClick(clickedItem)
+        else viewModel.showDetailItem(clickedItem)
+    }
     var pendingUnlockAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     com.hanan_bhatti.cobalt.ui.components.security.SecureWindowEffect(enabled = lockState.isHiddenRevealed)
-
-    val handleItemClick: (SavedItem) -> Unit = { clickedItem ->
-        if (viewModel.isItemCurrentlyLocked(clickedItem)) {
-            pendingUnlockAction = {
-                if (onItemClick != null) onItemClick(clickedItem)
-                else viewModel.showDetailItem(clickedItem)
-            }
-        } else if (onItemClick != null) {
-            onItemClick(clickedItem)
-        } else {
-            viewModel.showDetailItem(clickedItem)
-        }
-    }
 
     val items by viewModel.filteredItems.collectAsState()
     val allItems by viewModel.allItems.collectAsState()
@@ -347,6 +339,30 @@ fun HomeScreen(
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val gridState = rememberLazyStaggeredGridState()
+    val pageSize = 60
+    var visibleLimit by rememberSaveable(selectedFolder, homeSortOrder, searchQuery) {
+        mutableIntStateOf(pageSize)
+    }
+
+    val handleItemClick: (SavedItem) -> Unit = { clickedItem ->
+        val launchDetail: () -> Unit = {
+            // Open Detail immediately (0ms tap delay), then snap the tapped card into the safe
+            // viewport in the background so the return transition never clips under top/bottom bars.
+            openItemDetail(clickedItem)
+            coroutineScope.launch {
+                if (isListView) {
+                    com.hanan_bhatti.cobalt.ui.components.common.snapItemIntoSafeViewport(listState, clickedItem.id)
+                } else {
+                    com.hanan_bhatti.cobalt.ui.components.common.snapItemIntoSafeViewport(gridState, clickedItem.id)
+                }
+            }
+        }
+        if (viewModel.isItemCurrentlyLocked(clickedItem)) {
+            pendingUnlockAction = launchDetail
+        } else {
+            launchDetail()
+        }
+    }
     // Sibling HazeState scoped strictly to the Home scroll container so FloatingScrollPill
     // sits outside the hazeSource subtree (Haze ignores ancestor sources inside the same hierarchy).
     val pillHazeState = hazeState
@@ -847,10 +863,38 @@ fun HomeScreen(
                         val showEditorialDayHeaders = isEditorialStyle &&
                             searchQuery.isBlank() &&
                             (homeSortOrder == "Newest" || homeSortOrder == "Oldest" || homeSortOrder.isBlank())
-                        // Lazy content can be measured after the flow emits a newer list.
-                        val feedItems = items
-                        val dayHeaders = remember(feedItems, showEditorialDayHeaders) {
-                            if (showEditorialDayHeaders) buildHomeDayHeaders(feedItems) else emptyMap()
+                        // Paginate Home feed in 60-item windows so initial layout, day headers,
+                        // and scroll diffing stay constant-cost even on multi-thousand-item archives.
+                        val feedItems = remember(items, visibleLimit) {
+                            if (items.size <= visibleLimit) items else items.subList(0, visibleLimit)
+                        }
+                        val hasMoreItems = feedItems.size < items.size
+                        LaunchedEffect(isListView, listState, gridState, hasMoreItems, feedItems.size, items.size) {
+                            if (!hasMoreItems) return@LaunchedEffect
+                            snapshotFlow {
+                                if (isListView) {
+                                    listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                } else {
+                                    gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                }
+                            }.distinctUntilChanged().collect { lastVisible ->
+                                if (feedItems.size < items.size && lastVisible >= (feedItems.size - 12).coerceAtLeast(0)) {
+                                    visibleLimit = (visibleLimit + pageSize).coerceAtMost(items.size)
+                                }
+                            }
+                        }
+                        val dayHeaders by produceState<Map<Int, HomeDayHeader>>(
+                            initialValue = emptyMap(),
+                            items,
+                            showEditorialDayHeaders
+                        ) {
+                            value = if (!showEditorialDayHeaders || items.isEmpty()) {
+                                emptyMap()
+                            } else {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    buildHomeDayHeaders(items)
+                                }
+                            }
                         }
                         AnimatedContent(
                             targetState = isListView,
@@ -908,7 +952,11 @@ fun HomeScreen(
                                     itemsIndexed(
                                         items = feedItems,
                                         key = { _, item -> item.id },
-                                        contentType = { _, item -> "${item.type.name}_${!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()}_${item.isUnavailable}" }
+                                        contentType = { _, item ->
+                                            (item.type.ordinal shl 2) or
+                                                (if (!item.thumbnailPath.isNullOrBlank() || !item.extractedText.isNullOrBlank()) 2 else 0) or
+                                                (if (item.isUnavailable) 1 else 0)
+                                        }
                                     ) { index, item ->
                                         val dayHeader = dayHeaders[index]
                                         val isLastInDaySection = index == feedItems.lastIndex || index + 1 in dayHeaders
@@ -1143,6 +1191,12 @@ fun HomeScreen(
             topPadding = 72.dp,
             bottomPadding = 96.dp,
             traceHomeScrub = true,
+            onBeforeJumpToEnd = {
+                if (visibleLimit < items.size) {
+                    visibleLimit = items.size
+                    withFrameNanos { }
+                }
+            },
             scrollIndicatorLabel = { fraction ->
                 com.hanan_bhatti.cobalt.ui.components.common.ScrollIndicatorFormatter.labelForHome(
                     items = items,

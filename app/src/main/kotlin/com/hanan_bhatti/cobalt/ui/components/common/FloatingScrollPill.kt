@@ -309,7 +309,15 @@ fun rememberLazyListScrollAdapter(state: LazyListState): ScrollAdapter = remembe
         },
         requestSeek = state::requestScrollToItem,
         seek = { index, offset -> state.scrollToItem(index, offset) },
-        animate = { state.animateScrollToItem(it) }, move = { state.scrollBy(it) })
+        animate = { state.animateScrollToItem(it) },
+        move = { state.scrollBy(it) },
+        moveToNearbyItem = nearby@{ index, offset ->
+            val info = state.layoutInfo
+            val visibleItem = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@nearby false
+            val delta = nearbyScrubDelta(visibleItem.offset, offset, info.viewportSize.height) ?: return@nearby false
+            if (delta != 0) state.scroll(androidx.compose.foundation.MutatePriority.UserInput) { scrollBy(delta.toFloat()) }
+            true
+        })
 }
 
 @Composable
@@ -357,7 +365,15 @@ fun rememberLazyGridScrollAdapter(state: LazyGridState): ScrollAdapter = remembe
         },
         requestSeek = state::requestScrollToItem,
         seek = { index, offset -> state.scrollToItem(index, offset) },
-        animate = { state.animateScrollToItem(it) }, move = { state.scrollBy(it) })
+        animate = { state.animateScrollToItem(it) },
+        move = { state.scrollBy(it) },
+        moveToNearbyItem = nearby@{ index, offset ->
+            val info = state.layoutInfo
+            val visibleItem = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@nearby false
+            val delta = nearbyScrubDelta(visibleItem.offset.y, offset, info.viewportSize.height) ?: return@nearby false
+            if (delta != 0) state.scroll(androidx.compose.foundation.MutatePriority.UserInput) { scrollBy(delta.toFloat()) }
+            true
+        })
 }
 
 @Composable
@@ -540,6 +556,7 @@ fun FloatingScrollPill(
     topPadding: Dp = 80.dp,
     bottomPadding: Dp = 100.dp,
     traceHomeScrub: Boolean = false,
+    onBeforeJumpToEnd: (suspend () -> Unit)? = null,
     scrollIndicatorLabel: ((Float) -> String?)? = null
 ) {
     val scrollable by remember(adapter) { derivedStateOf { adapter.isScrollable } }
@@ -922,7 +939,10 @@ fun FloatingScrollPill(
                                 snapshotFlow { isDragging }.first { !it }
                                 if (clickEpoch == scrubEpoch) {
                                     if (within < arrowHeightPx) adapter.scrollToTop()
-                                    else adapter.scrollToBottom()
+                                    else {
+                                        onBeforeJumpToEnd?.invoke()
+                                        adapter.scrollToBottom()
+                                    }
                                 }
                             }
                         }

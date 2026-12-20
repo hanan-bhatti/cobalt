@@ -70,12 +70,14 @@ class CobaltApplication : Application(), SingletonImageLoader.Factory {
         // Install local reporting first so the startup guard chains to it.
         com.hanan_bhatti.cobalt.util.LocalCrashReporter.init(this)
         com.hanan_bhatti.cobalt.notes.StartupCrashGuard.install(this)
-        com.hanan_bhatti.cobalt.backup.BackupService.get(this).start()
         com.hanan_bhatti.cobalt.notes.NoteStorageOverview.prewarm(this)
         com.hanan_bhatti.cobalt.media.recommendation.ScreeningReadModel.get(this)
         com.hanan_bhatti.cobalt.widget.WidgetInventory.get(this)
-        // Defer expiry if WorkManager is temporarily unavailable; opening Trash also retries.
-        runCatching { com.hanan_bhatti.cobalt.notes.TrashCleanupWorker.schedule(this) }
+        // Initialize BackupService and schedule Trash cleanup off the main thread to avoid cold-start disk stalls.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { com.hanan_bhatti.cobalt.backup.BackupService.get(this@CobaltApplication).start() }
+            runCatching { com.hanan_bhatti.cobalt.notes.TrashCleanupWorker.schedule(this@CobaltApplication) }
+        }
 
         // Pre-warm local items & folders cache off main thread so home & side dock render instantly
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {

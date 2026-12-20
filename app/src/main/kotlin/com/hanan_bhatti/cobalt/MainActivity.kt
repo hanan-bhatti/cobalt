@@ -1496,7 +1496,14 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 val exists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     com.hanan_bhatti.cobalt.data.repository.CobaltRepository(applicationContext).getAllFolderEntitiesFlow().first().any { it.name == name }
                 }
+                val isFolderLocked = name != null &&
+                    name in viewModel.settingsRepository.lockedFolders.value &&
+                    viewModel.requiresVaultUnlockToLock()
                 if (!exists) pendingNavDestination.value = "widget_settings"
+                else if (isFolderLocked) {
+                    viewModel.showToast("Unlock your Cobalt PIN to open this folder")
+                    pendingNavDestination.value = "folders"
+                }
                 else if (intent.action == "com.hanan_bhatti.cobalt.ACTION_OPEN_FOLIO_FOLDER") pendingNavDestination.value = "folder/${Uri.encode(name)}"
                 else viewModel.startManualCapture(com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT, initialFolders = listOfNotNull(name))
             }

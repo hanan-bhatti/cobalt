@@ -307,21 +307,25 @@ object ElasticFuzzySearchEngine {
         }
 
         if (queryTerms.isNotEmpty()) {
-            val bodyTokens = tokenize(foldedBody)
+            val bodyTokenCounts = HashMap<String, Int>(64)
+            for (tok in tokenize(foldedBody)) {
+                bodyTokenCounts[tok] = (bodyTokenCounts[tok] ?: 0) + 1
+            }
             var bestMatchedDocToken: String? = null
             var bestSingleTermWeight = 0.0
 
             for (qTerm in queryTerms) {
+                val qStem = if (qTerm.length >= 3) lightStem(qTerm) else qTerm
                 var bestSim = 0.0
                 var tf = 0
                 var matchedTokenForTerm: String? = null
-                for (tok in bodyTokens) {
-                    val sim = computeTokenSimilarity(tok, qTerm)
+                for ((tok, count) in bodyTokenCounts) {
+                    val sim = computeTokenSimilarity(tok, qTerm, qStem)
                     if (sim > bestSim) {
                         bestSim = sim
                         matchedTokenForTerm = tok
                     }
-                    if (sim >= 0.72) tf++
+                    if (sim >= 0.72) tf += count
                 }
                 if (bestSim > 0.0) {
                     val tfSat = if (tf > 0) (tf * 2.2) / (tf + 1.2) else 1.0
@@ -375,11 +379,12 @@ object ElasticFuzzySearchEngine {
     private fun scoreField(docTokens: List<String>, qTerm: String): Double {
         if (docTokens.isEmpty()) return 0.0
 
+        val qStem = if (qTerm.length >= 3) lightStem(qTerm) else qTerm
         var bestMatch = 0.0
         var termFrequency = 0
 
         for (token in docTokens) {
-            val similarity = computeTokenSimilarity(token, qTerm)
+            val similarity = computeTokenSimilarity(token, qTerm, qStem)
             if (similarity > bestMatch) {
                 bestMatch = similarity
             }
@@ -403,7 +408,7 @@ object ElasticFuzzySearchEngine {
     /**
      * Determines the similarity between a document token and query term (0.0 to 1.0).
      */
-    internal fun computeTokenSimilarity(token: String, queryTerm: String): Double {
+    internal fun computeTokenSimilarity(token: String, queryTerm: String, precomputedQueryStem: String? = null): Double {
         if (token == queryTerm) return 1.0
         if (queryTerm.isEmpty() || token.isEmpty()) return 0.0
 
@@ -433,7 +438,7 @@ object ElasticFuzzySearchEngine {
 
         // Lightweight morphological stem match (e.g. "notes" <-> "note", "running" <-> "run")
         if (queryTerm.length >= 3 && token.length >= 3) {
-            val qStem = lightStem(queryTerm)
+            val qStem = precomputedQueryStem ?: lightStem(queryTerm)
             val tStem = lightStem(token)
             if (qStem.isNotEmpty() && qStem == tStem) {
                 return 0.90

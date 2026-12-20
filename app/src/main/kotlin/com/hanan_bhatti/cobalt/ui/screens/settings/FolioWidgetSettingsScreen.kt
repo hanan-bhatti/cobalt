@@ -103,7 +103,16 @@ fun FolioWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> 
     val config = if (configurationId != null && activityEdited) activityConfig
         else configOverrides[selectedId] ?: inventory.folios[selectedId] ?: FolioConfig()
     val folder = folders.find { it.name == config.folderName }
-    val selectedItems = remember(allItems, config, folder) { if (folder == null) emptyList() else FolioItems.select(allItems, config) }
+    val lockedFolders by viewModel.lockedFolders.collectAsState()
+    val lockedCategories by viewModel.lockedCategories.collectAsState()
+    val widgetVisibleItems = remember(allItems, lockedFolders, lockedCategories) {
+        allItems.filter { item ->
+            com.hanan_bhatti.cobalt.data.repository.CobaltRepository.isVisibleOnExternalSurface(
+                item, lockedFolders, lockedCategories
+            )
+        }
+    }
+    val selectedItems = remember(widgetVisibleItems, config, folder) { if (folder == null) emptyList() else FolioItems.select(widgetVisibleItems, config) }
 
     LaunchedEffect(pages) {
         if (pages.isNotEmpty()) {
@@ -152,7 +161,7 @@ fun FolioWidgetSettingsScreen(viewModel: CobaltViewModel, onNavigateBack: () -> 
                                 val pageConfig = if (configurationId != null && activityEdited) activityConfig
                                     else configOverrides[id] ?: inventory.folios[id] ?: FolioConfig()
                                 val pageFolder = folders.find { it.name == pageConfig.folderName }
-                                val pageItems = remember(allItems, pageConfig, pageFolder) { if (pageFolder == null) emptyList() else FolioItems.select(allItems, pageConfig) }
+                                val pageItems = remember(widgetVisibleItems, pageConfig, pageFolder) { if (pageFolder == null) emptyList() else FolioItems.select(widgetVisibleItems, pageConfig) }
                                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
                                     FolioLivePreview(pageConfig, pageFolder, pageItems, typography, theme, dynamic,
                                         onChooseFolder = { showFolders = true }, onItem = { viewModel.openItemById(it.id) })

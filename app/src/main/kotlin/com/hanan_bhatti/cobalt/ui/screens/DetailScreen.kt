@@ -193,6 +193,29 @@ fun DetailScreen(
         return
     }
 
+    val detailLockState by viewModel.lockState.collectAsState()
+    val detailBioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+    val detailDisableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    val detailLockedFolders by viewModel.lockedFolders.collectAsState()
+    val detailLockedCategories by viewModel.lockedCategories.collectAsState()
+    val isDetailLocked = remember(item, detailLockState, detailLockedFolders, detailLockedCategories) {
+        viewModel.isItemCurrentlyLocked(item)
+    }
+    if (isDetailLocked) {
+        val allowBio = detailBioEnabled && !(detailLockState.isDecoyConfigured && detailDisableBioWithDecoy)
+        Box(
+            modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        ) {
+            com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+                viewModel = viewModel,
+                biometricAllowed = allowBio,
+                onDismiss = onClose,
+                onUnlocked = { /* StateFlow emits unlocked session and recomposes DetailScreen */ },
+            )
+        }
+        return
+    }
+
 
     LaunchedEffect(item.id) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

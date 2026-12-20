@@ -89,6 +89,9 @@ object AdaptiveReminderEngine {
         val eligible = allItems.filter { item ->
             !item.isArchived &&
             !item.isDeleted &&
+            !item.isLocked &&
+            !item.isHidden &&
+            !item.isEncrypted &&
             item.type != SavedItemType.MEDIA &&
             (now - item.timestamp >= 24L * 60L * 60L * 1000L) // At least 24 hours old
         }

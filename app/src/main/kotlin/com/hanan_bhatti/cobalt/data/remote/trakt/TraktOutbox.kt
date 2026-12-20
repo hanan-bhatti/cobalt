@@ -273,16 +273,28 @@ internal object TraktOutbox {
                 "watchlist:remove" -> api.removeFromWatchlist(payload)
                 else -> error("Unsupported queued Trakt change")
             }
-            fun matches(ids: TraktSyncIds, raw: Map<String, Any?>): Boolean {
-                val remote = (raw["ids"] as? Map<*, *>) ?: raw
-                fun number(key: String) = (remote[key] as? Number)?.toLong() ?: remote[key]?.toString()?.toLongOrNull()
-                return (ids.trakt != null && ids.trakt == number("trakt")) ||
-                    (ids.tmdb != null && ids.tmdb.toLong() == number("tmdb")) ||
-                    (!ids.imdb.isNullOrBlank() && ids.imdb == remote["imdb"])
+            fun indexNotFound(items: List<Map<String, Any?>>?): Triple<Set<Long>, Set<Long>, Set<String>> {
+                val traktIds = HashSet<Long>()
+                val tmdbIds = HashSet<Long>()
+                val imdbIds = HashSet<String>()
+                items.orEmpty().forEach { raw ->
+                    val remote = (raw["ids"] as? Map<*, *>) ?: raw
+                    fun number(key: String) = (remote[key] as? Number)?.toLong() ?: remote[key]?.toString()?.toLongOrNull()
+                    number("trakt")?.let(traktIds::add)
+                    number("tmdb")?.let(tmdbIds::add)
+                    (remote["imdb"] as? String)?.takeIf(String::isNotBlank)?.let(imdbIds::add)
+                }
+                return Triple(traktIds, tmdbIds, imdbIds)
             }
+            val missingMovies = indexNotFound(result.not_found?.movies)
+            val missingShows = indexNotFound(result.not_found?.shows)
+            fun isMissing(ids: TraktSyncIds, index: Triple<Set<Long>, Set<Long>, Set<String>>): Boolean =
+                (ids.trakt != null && ids.trakt in index.first) ||
+                    (ids.tmdb != null && ids.tmdb.toLong() in index.second) ||
+                    (!ids.imdb.isNullOrBlank() && ids.imdb in index.third)
             val rejected = values.map { value ->
-                value.movies.orEmpty().any { movie -> result.not_found?.movies.orEmpty().any { matches(movie.ids, it) } } ||
-                    value.shows.orEmpty().any { show -> result.not_found?.shows.orEmpty().any { matches(show.ids, it) } }
+                value.movies.orEmpty().any { isMissing(it.ids, missingMovies) } ||
+                    value.shows.orEmpty().any { isMissing(it.ids, missingShows) }
             }
             val hasUnmatched = !result.not_found?.movies.isNullOrEmpty() || !result.not_found?.shows.isNullOrEmpty()
             val unknownShape = hasUnmatched && rejected.none { it }

@@ -397,3 +397,82 @@ fun Modifier.maybeOverlayChrome(
         withOverlay
     }
 }
+
+private fun safeViewportScrollDelta(
+    itemStart: Int,
+    itemSize: Int,
+    viewportStart: Int,
+    viewportEnd: Int,
+    beforePad: Int,
+    afterPad: Int
+): Float {
+    val safeTop = viewportStart + beforePad
+    val safeBottom = viewportEnd - afterPad
+    if (safeBottom <= safeTop) return 0f
+    return when {
+        itemStart < safeTop -> (itemStart - safeTop).toFloat()
+        itemStart + itemSize > safeBottom -> (itemStart + itemSize - safeBottom).toFloat()
+        else -> 0f
+    }
+}
+
+/**
+ * Snaps a partially occluded item cleanly inside the safe viewport using instant [scrollBy]
+ * (0ms tap delay, zero per-frame scroll overhead) so shared-element return transitions never clip.
+ */
+suspend fun snapItemIntoSafeViewport(
+    state: androidx.compose.foundation.lazy.LazyListState,
+    key: Any
+) {
+    val layout = state.layoutInfo
+    val info = layout.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+    val delta = safeViewportScrollDelta(
+        itemStart = info.offset,
+        itemSize = info.size,
+        viewportStart = layout.viewportStartOffset,
+        viewportEnd = layout.viewportEndOffset,
+        beforePad = layout.beforeContentPadding,
+        afterPad = layout.afterContentPadding
+    )
+    if (kotlin.math.abs(delta) > 1f) {
+        state.scroll { scrollBy(delta) }
+    }
+}
+
+suspend fun snapItemIntoSafeViewport(
+    state: androidx.compose.foundation.lazy.grid.LazyGridState,
+    key: Any
+) {
+    val layout = state.layoutInfo
+    val info = layout.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+    val delta = safeViewportScrollDelta(
+        itemStart = info.offset.y,
+        itemSize = info.size.height,
+        viewportStart = layout.viewportStartOffset,
+        viewportEnd = layout.viewportEndOffset,
+        beforePad = layout.beforeContentPadding,
+        afterPad = layout.afterContentPadding
+    )
+    if (kotlin.math.abs(delta) > 1f) {
+        state.scroll { scrollBy(delta) }
+    }
+}
+
+suspend fun snapItemIntoSafeViewport(
+    state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState,
+    key: Any
+) {
+    val layout = state.layoutInfo
+    val info = layout.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+    val delta = safeViewportScrollDelta(
+        itemStart = info.offset.y,
+        itemSize = info.size.height,
+        viewportStart = layout.viewportStartOffset,
+        viewportEnd = layout.viewportEndOffset,
+        beforePad = layout.beforeContentPadding,
+        afterPad = layout.afterContentPadding
+    )
+    if (kotlin.math.abs(delta) > 1f) {
+        state.scroll { scrollBy(delta) }
+    }
+}

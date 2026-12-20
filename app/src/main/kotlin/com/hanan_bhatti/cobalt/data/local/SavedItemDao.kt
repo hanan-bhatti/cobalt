@@ -26,25 +26,25 @@ import com.hanan_bhatti.cobalt.notes.NoteSizePolicy
 interface SavedItemDao {
     @RawQuery
     suspend fun backupRows(query: androidx.sqlite.db.SupportSQLiteQuery): List<SavedItemEntity>
-    @Query("SELECT id, content, isDeleted FROM saved_items WHERE upper(type) = 'LINK'")
+    @Query("SELECT id, content, isDeleted FROM saved_items WHERE type = 'LINK'")
     suspend fun getBookmarkIdentities(): List<com.hanan_bhatti.cobalt.bookmarks.BookmarkIdentity>
 
-    @Query("SELECT * FROM saved_items WHERE upper(type) = 'LINK' AND (content IN (:urls) OR id IN (:ids)) ORDER BY isDeleted ASC")
+    @Query("SELECT * FROM saved_items WHERE type = 'LINK' AND (content IN (:urls) OR id IN (:ids)) ORDER BY isDeleted ASC")
     suspend fun getBookmarkCandidates(urls: List<String>, ids: List<String>): List<SavedItemEntity>
 
     /** Bookmark transfer reads links only, including Trash for duplicate reporting. */
-    @Query("SELECT * FROM saved_items WHERE upper(type) = 'LINK' ORDER BY orderIndex ASC, id ASC")
+    @Query("SELECT * FROM saved_items WHERE type = 'LINK' ORDER BY orderIndex ASC, id ASC")
     suspend fun getBookmarkLinks(): List<SavedItemEntity>
 
-    @Query("SELECT id, type, substr(title, 1, 180) AS title, timestamp, updatedAt, foldersJson, substr(linkTitle, 1, 180) AS linkTitle, CASE WHEN upper(type) IN ('TEXT', 'CODE') THEN substr(CASE WHEN bodyLocation = 'FILE' THEN preview ELSE content END, 1, 240) ELSE '' END AS excerpt, CASE WHEN upper(type) IN ('IMAGE', 'VIDEO') THEN substr(content, 1, 2048) ELSE '' END AS mediaPath, substr(thumbnailPath, 1, 2048) AS thumbnailPath, substr(linkImage, 1, 2048) AS linkImage, substr(linkDescription, 1, 240) AS linkDescription FROM saved_items WHERE isDeleted = 0 AND isArchived = 0")
+    @Query("SELECT id, type, substr(title, 1, 180) AS title, timestamp, updatedAt, foldersJson, substr(linkTitle, 1, 180) AS linkTitle, CASE WHEN upper(type) IN ('TEXT', 'CODE') THEN substr(CASE WHEN bodyLocation = 'FILE' THEN preview ELSE content END, 1, 240) ELSE '' END AS excerpt, CASE WHEN upper(type) IN ('IMAGE', 'VIDEO') THEN substr(content, 1, 2048) ELSE '' END AS mediaPath, substr(thumbnailPath, 1, 2048) AS thumbnailPath, substr(linkImage, 1, 2048) AS linkImage, substr(linkDescription, 1, 240) AS linkDescription, isLocked, isHidden, isEncrypted FROM saved_items WHERE isDeleted = 0 AND isArchived = 0 AND isLocked = 0 AND isHidden = 0 AND isEncrypted = 0")
     suspend fun getFolioItems(): List<com.hanan_bhatti.cobalt.widget.FolioItemRow>
 
-    @Query("SELECT id, type, substr(title, 1, 180) AS title, timestamp, updatedAt, foldersJson, substr(linkTitle, 1, 180) AS linkTitle, CASE WHEN upper(type) IN ('TEXT', 'CODE') THEN substr(CASE WHEN bodyLocation = 'FILE' THEN preview ELSE content END, 1, 240) ELSE '' END AS excerpt, CASE WHEN upper(type) IN ('IMAGE', 'VIDEO') THEN substr(content, 1, 2048) ELSE '' END AS mediaPath, substr(thumbnailPath, 1, 2048) AS thumbnailPath, substr(linkImage, 1, 2048) AS linkImage, substr(linkDescription, 1, 240) AS linkDescription FROM saved_items WHERE isDeleted = 0 AND isArchived = 0")
+    @Query("SELECT id, type, substr(title, 1, 180) AS title, timestamp, updatedAt, foldersJson, substr(linkTitle, 1, 180) AS linkTitle, CASE WHEN upper(type) IN ('TEXT', 'CODE') THEN substr(CASE WHEN bodyLocation = 'FILE' THEN preview ELSE content END, 1, 240) ELSE '' END AS excerpt, CASE WHEN upper(type) IN ('IMAGE', 'VIDEO') THEN substr(content, 1, 2048) ELSE '' END AS mediaPath, substr(thumbnailPath, 1, 2048) AS thumbnailPath, substr(linkImage, 1, 2048) AS linkImage, substr(linkDescription, 1, 240) AS linkDescription, isLocked, isHidden, isEncrypted FROM saved_items WHERE isDeleted = 0 AND isArchived = 0 AND isLocked = 0 AND isHidden = 0 AND isEncrypted = 0")
     fun observeFolioItems(): Flow<List<com.hanan_bhatti.cobalt.widget.FolioItemRow>>
     @Query("SELECT EXISTS(SELECT 1 FROM saved_items WHERE id != :excluded AND isDeleted = 0 AND upper(type) = 'MEDIA' AND lower(mediaType) = :kind AND ((traktId = :trakt AND :trakt > 0) OR (tmdbId = :tmdb AND :tmdb > 0) OR (imdbId = :imdb AND :imdb != '')))")
     suspend fun hasOtherMediaIdentity(excluded: String, kind: String, trakt: Long, tmdb: Int, imdb: String): Boolean
 
-    @Query("SELECT * FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0 AND title LIKE '%' || :query || '%' ORDER BY updatedAt DESC LIMIT 40")
+    @Query("SELECT * FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0 AND isLocked = 0 AND isHidden = 0 AND isEncrypted = 0 AND title LIKE '%' || :query || '%' ORDER BY updatedAt DESC LIMIT 40")
     suspend fun searchCachedMedia(query: String): List<SavedItemEntity>
 
     @Query("UPDATE saved_items SET title = CASE WHEN :preserveTitle = 0 AND title = :oldTitle THEN COALESCE(:pageTitle, title) ELSE title END, linkTitle = COALESCE(:pageTitle, linkTitle), linkDescription = CASE WHEN linkDescription IS :oldDescription THEN :description ELSE linkDescription END, linkImage = COALESCE(:image, linkImage) WHERE id = :id AND content = :url AND isDeleted = 0")
@@ -71,14 +71,14 @@ interface SavedItemDao {
     suspend fun otherMediaPaths(excludedId: String): List<OwnedMediaPaths>
     @Query("SELECT id, content AS path, thumbnailPath, isDeleted, type, imageAttachmentsJson FROM saved_items WHERE upper(type) IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA')")
     suspend fun mediaStorageItems(): List<MediaStorageItem>
-    /** Screening reads media only, never note bodies. */
-    @Query("SELECT * FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0")
+    /** Screening reads media only, never note bodies or locked/hidden/encrypted items. */
+    @Query("SELECT * FROM saved_items WHERE isDeleted = 0 AND type = 'MEDIA' AND isLocked = 0 AND isHidden = 0 AND isEncrypted = 0")
     suspend fun screeningMedia(): List<SavedItemEntity>
 
-    @Query("SELECT * FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0")
+    @Query("SELECT * FROM saved_items WHERE isDeleted = 0 AND type = 'MEDIA' AND isLocked = 0 AND isHidden = 0 AND isEncrypted = 0")
     fun observeScreeningMedia(): Flow<List<SavedItemEntity>>
 
-    @Query("SELECT id FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0")
+    @Query("SELECT id FROM saved_items WHERE isDeleted = 0 AND type = 'MEDIA'")
     suspend fun activeMediaIds(): List<String>
     @Query("SELECT id, mediaType, traktId, tmdbId, imdbId, watchStatus, inWatchlist, userRating, lastWatchedAt, timestamp, showProgressJson FROM saved_items WHERE upper(type) = 'MEDIA' AND isDeleted = 0 AND lower(mediaType) IN ('movie', 'tv') AND id > :after ORDER BY id LIMIT 100")
     suspend fun traktLibraryPage(after: String): List<TraktLibraryRow>
@@ -102,6 +102,13 @@ interface SavedItemDao {
 
     @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson, isPinned, pinnedAt, isLocked, isHidden, isEncrypted, encryptedPayload FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC")
     fun getAllItemsFlow(): Flow<List<SavedItemEntity>>
+
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson, isPinned, pinnedAt, isLocked, isHidden, isEncrypted, encryptedPayload FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex DESC, timestamp DESC LIMIT :limit OFFSET :offset")
+    suspend fun getHomeFeedPage(limit: Int, offset: Int): List<SavedItemEntity>
+
+    /** O(1) B-tree seek from the tail end of saved_items (scales to millions of rows without OFFSET scan). */
+    @Query("SELECT id, type, title, CASE WHEN upper(type) NOT IN ('LINK', 'IMAGE', 'VIDEO', 'AUDIO', 'MEDIA') THEN CASE WHEN bodyLocation = 'FILE' THEN preview ELSE substr(content, 1, 200) END ELSE content END AS content, timestamp, foldersJson, extractedText, thumbnailPath, orderIndex, isSynced, linkTitle, linkDescription, linkImage, isBackedUp, sizeBytes, isPendingBackup, isUnavailable, mediaType, watchStatus, genresJson, watchProvidersJson, trailerUrl, backdropUrl, releaseYear, rating, runtime, tagline, budget, revenue, status, productionCompaniesJson, isArchived, updatedAt, isDeleted, traktId, tmdbId, imdbId, inWatchlist, userRating, lastWatchedAt, showProgressJson, mediaFactsJson, watchStatusOverride, bodyLocation, contentHash, byteLength, formatVersion, preview, bodyMissing, imageAttachmentsJson, isPinned, pinnedAt, isLocked, isHidden, isEncrypted, encryptedPayload FROM saved_items WHERE isDeleted = 0 ORDER BY orderIndex ASC, timestamp ASC LIMIT :limit")
+    suspend fun getHomeFeedTailPage(limit: Int): List<SavedItemEntity>
 
     @Query("SELECT id, type, foldersJson, isArchived, isDeleted FROM saved_items")
     fun observeBackupInventory(): Flow<List<com.hanan_bhatti.cobalt.backup.BackupInventoryRow>>

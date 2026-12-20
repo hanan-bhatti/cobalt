@@ -58,6 +58,27 @@ internal object ItemEncryptionManager {
             if (item.linkTitle != null) put("linkTitle", item.linkTitle)
             if (item.linkDescription != null) put("linkDescription", item.linkDescription)
             if (item.linkImage != null) put("linkImage", item.linkImage)
+            if (item.mediaType != null) put("mediaType", item.mediaType)
+            if (item.watchStatus != null) put("watchStatus", item.watchStatus)
+            if (item.watchStatusOverride != null) put("watchStatusOverride", item.watchStatusOverride)
+            if (item.genres.isNotEmpty()) put("genres", org.json.JSONArray(item.genres))
+            if (item.watchProviders.isNotEmpty()) put("watchProviders", org.json.JSONArray(item.watchProviders))
+            if (item.trailerUrl != null) put("trailerUrl", item.trailerUrl)
+            if (item.backdropUrl != null) put("backdropUrl", item.backdropUrl)
+            if (item.releaseYear != null) put("releaseYear", item.releaseYear)
+            if (item.rating != null) put("rating", item.rating)
+            if (item.runtime != null) put("runtime", item.runtime)
+            if (item.tagline != null) put("tagline", item.tagline)
+            if (item.budget != null) put("budget", item.budget)
+            if (item.revenue != null) put("revenue", item.revenue)
+            if (item.status != null) put("status", item.status)
+            if (item.productionCompanies.isNotEmpty()) put("productionCompanies", org.json.JSONArray(item.productionCompanies))
+            if (item.traktId != null) put("traktId", item.traktId)
+            if (item.tmdbId != null) put("tmdbId", item.tmdbId)
+            if (item.imdbId != null) put("imdbId", item.imdbId)
+            if (item.inWatchlist) put("inWatchlist", true)
+            if (item.userRating != null) put("userRating", item.userRating)
+            if (item.lastWatchedAt != null) put("lastWatchedAt", item.lastWatchedAt)
         }
         val plainBytes = json.toString().toByteArray(Charsets.UTF_8)
         val sealed = VaultCrypto.sealBytes(plainBytes, dek, itemAad(item.id))
@@ -85,6 +106,28 @@ internal object ItemEncryptionManager {
             linkTitle = null,
             linkDescription = null,
             linkImage = null,
+            mediaType = null,
+            watchStatus = null,
+            watchStatusOverride = null,
+            genres = emptyList(),
+            watchProviders = emptyList(),
+            richWatchProviders = emptyList(),
+            trailerUrl = null,
+            backdropUrl = null,
+            releaseYear = null,
+            rating = null,
+            runtime = null,
+            tagline = null,
+            budget = null,
+            revenue = null,
+            status = null,
+            productionCompanies = emptyList(),
+            traktId = null,
+            tmdbId = null,
+            imdbId = null,
+            inWatchlist = false,
+            userRating = null,
+            lastWatchedAt = null,
             isEncrypted = true,
             encryptedPayload = encodedPayload,
         )
@@ -182,6 +225,27 @@ internal object ItemEncryptionManager {
                 linkTitle = if (json.has("linkTitle") && !json.isNull("linkTitle")) json.optString("linkTitle") else item.linkTitle,
                 linkDescription = if (json.has("linkDescription") && !json.isNull("linkDescription")) json.optString("linkDescription") else item.linkDescription,
                 linkImage = if (json.has("linkImage") && !json.isNull("linkImage")) json.optString("linkImage") else item.linkImage,
+                mediaType = if (json.has("mediaType") && !json.isNull("mediaType")) json.optString("mediaType") else item.mediaType,
+                watchStatus = if (json.has("watchStatus") && !json.isNull("watchStatus")) json.optString("watchStatus") else item.watchStatus,
+                watchStatusOverride = if (json.has("watchStatusOverride") && !json.isNull("watchStatusOverride")) json.optString("watchStatusOverride") else item.watchStatusOverride,
+                genres = if (json.has("genres") && !json.isNull("genres")) json.optJSONArray("genres")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) } } ?: item.genres else item.genres,
+                watchProviders = if (json.has("watchProviders") && !json.isNull("watchProviders")) json.optJSONArray("watchProviders")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) } } ?: item.watchProviders else item.watchProviders,
+                trailerUrl = if (json.has("trailerUrl") && !json.isNull("trailerUrl")) json.optString("trailerUrl") else item.trailerUrl,
+                backdropUrl = if (json.has("backdropUrl") && !json.isNull("backdropUrl")) json.optString("backdropUrl") else item.backdropUrl,
+                releaseYear = if (json.has("releaseYear") && !json.isNull("releaseYear")) json.optString("releaseYear") else item.releaseYear,
+                rating = if (json.has("rating") && !json.isNull("rating")) json.optDouble("rating").takeIf { !it.isNaN() } else item.rating,
+                runtime = if (json.has("runtime") && !json.isNull("runtime")) json.optInt("runtime") else item.runtime,
+                tagline = if (json.has("tagline") && !json.isNull("tagline")) json.optString("tagline") else item.tagline,
+                budget = if (json.has("budget") && !json.isNull("budget")) json.optLong("budget") else item.budget,
+                revenue = if (json.has("revenue") && !json.isNull("revenue")) json.optLong("revenue") else item.revenue,
+                status = if (json.has("status") && !json.isNull("status")) json.optString("status") else item.status,
+                productionCompanies = if (json.has("productionCompanies") && !json.isNull("productionCompanies")) json.optJSONArray("productionCompanies")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) } } ?: item.productionCompanies else item.productionCompanies,
+                traktId = if (json.has("traktId") && !json.isNull("traktId")) json.optLong("traktId") else item.traktId,
+                tmdbId = if (json.has("tmdbId") && !json.isNull("tmdbId")) json.optInt("tmdbId") else item.tmdbId,
+                imdbId = if (json.has("imdbId") && !json.isNull("imdbId")) json.optString("imdbId") else item.imdbId,
+                inWatchlist = if (json.has("inWatchlist")) json.optBoolean("inWatchlist", item.inWatchlist) else item.inWatchlist,
+                userRating = if (json.has("userRating") && !json.isNull("userRating")) json.optInt("userRating") else item.userRating,
+                lastWatchedAt = if (json.has("lastWatchedAt") && !json.isNull("lastWatchedAt")) json.optLong("lastWatchedAt") else item.lastWatchedAt,
                 thumbnailPath = playableThumb,
                 imageAttachments = playableAttachments,
                 bodyLoaded = if (bodyText != null) true else item.bodyLoaded,
@@ -239,6 +303,27 @@ internal object ItemEncryptionManager {
                 linkTitle = if (json.has("linkTitle") && !json.isNull("linkTitle")) json.optString("linkTitle") else item.linkTitle,
                 linkDescription = if (json.has("linkDescription") && !json.isNull("linkDescription")) json.optString("linkDescription") else item.linkDescription,
                 linkImage = if (json.has("linkImage") && !json.isNull("linkImage")) json.optString("linkImage") else item.linkImage,
+                mediaType = if (json.has("mediaType") && !json.isNull("mediaType")) json.optString("mediaType") else item.mediaType,
+                watchStatus = if (json.has("watchStatus") && !json.isNull("watchStatus")) json.optString("watchStatus") else item.watchStatus,
+                watchStatusOverride = if (json.has("watchStatusOverride") && !json.isNull("watchStatusOverride")) json.optString("watchStatusOverride") else item.watchStatusOverride,
+                genres = if (json.has("genres") && !json.isNull("genres")) json.optJSONArray("genres")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) } } ?: item.genres else item.genres,
+                watchProviders = if (json.has("watchProviders") && !json.isNull("watchProviders")) json.optJSONArray("watchProviders")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) } } ?: item.watchProviders else item.watchProviders,
+                trailerUrl = if (json.has("trailerUrl") && !json.isNull("trailerUrl")) json.optString("trailerUrl") else item.trailerUrl,
+                backdropUrl = if (json.has("backdropUrl") && !json.isNull("backdropUrl")) json.optString("backdropUrl") else item.backdropUrl,
+                releaseYear = if (json.has("releaseYear") && !json.isNull("releaseYear")) json.optString("releaseYear") else item.releaseYear,
+                rating = if (json.has("rating") && !json.isNull("rating")) json.optDouble("rating").takeIf { !it.isNaN() } else item.rating,
+                runtime = if (json.has("runtime") && !json.isNull("runtime")) json.optInt("runtime") else item.runtime,
+                tagline = if (json.has("tagline") && !json.isNull("tagline")) json.optString("tagline") else item.tagline,
+                budget = if (json.has("budget") && !json.isNull("budget")) json.optLong("budget") else item.budget,
+                revenue = if (json.has("revenue") && !json.isNull("revenue")) json.optLong("revenue") else item.revenue,
+                status = if (json.has("status") && !json.isNull("status")) json.optString("status") else item.status,
+                productionCompanies = if (json.has("productionCompanies") && !json.isNull("productionCompanies")) json.optJSONArray("productionCompanies")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) } } ?: item.productionCompanies else item.productionCompanies,
+                traktId = if (json.has("traktId") && !json.isNull("traktId")) json.optLong("traktId") else item.traktId,
+                tmdbId = if (json.has("tmdbId") && !json.isNull("tmdbId")) json.optInt("tmdbId") else item.tmdbId,
+                imdbId = if (json.has("imdbId") && !json.isNull("imdbId")) json.optString("imdbId") else item.imdbId,
+                inWatchlist = if (json.has("inWatchlist")) json.optBoolean("inWatchlist", item.inWatchlist) else item.inWatchlist,
+                userRating = if (json.has("userRating") && !json.isNull("userRating")) json.optInt("userRating") else item.userRating,
+                lastWatchedAt = if (json.has("lastWatchedAt") && !json.isNull("lastWatchedAt")) json.optLong("lastWatchedAt") else item.lastWatchedAt,
                 bodyLoaded = if (bodyText != null) true else item.bodyLoaded,
             )
         } catch (_: Exception) {

@@ -19,7 +19,7 @@ interface WebNoteStore {
 
 class RepositoryWebNoteStore(private val repository: CobaltRepository) : WebNoteStore {
     override suspend fun list(query: String?): List<SavedItem> {
-        val all = repository.getAllItems().filterNot { it.isDeleted }
+        val all = repository.filterVisibleForWeb(repository.getAllItems().filterNot { it.isDeleted })
         if (query.isNullOrBlank()) return all
         val bodyMatches = repository.searchNoteFiles(query).map { it.id }.toSet()
         return all.filter { it.id in bodyMatches || it.title.contains(query, true) ||

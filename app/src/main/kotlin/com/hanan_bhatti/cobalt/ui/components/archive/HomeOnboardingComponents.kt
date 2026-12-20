@@ -114,7 +114,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -304,31 +306,62 @@ fun SwipeToDismissWrapper(
             modifier = Modifier
                 .graphicsLayer { translationX = offsetPx }
                 .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { cardWidthPx = size.width.toFloat().coerceAtLeast(1f) },
-                        onDragCancel = { settleTrigger++ },
-                        onDragEnd = {
-                            val w = size.width.toFloat().coerceAtLeast(1f)
-                            cardWidthPx = w
-                            val progress = kotlin.math.abs(offsetPx / w)
-                            if (progress >= 0.5f) {
-                                // Only trigger action if dragged past 50%
-                                if (offsetPx > 0f) {
-                                    archiveState.value()
-                                } else {
-                                    deleteState.value()
+                    val slop = viewConfiguration.touchSlop
+                    awaitPointerEventScope {
+                        while (true) {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (!enableState.value) continue
+                            val pointerId = down.id
+                            var totalDx = 0f
+                            var totalDy = 0f
+                            var horizontalLocked = false
+                            var aborted = false
+                            cardWidthPx = size.width.toFloat().coerceAtLeast(1f)
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                if (!change.pressed) {
+                                    if (horizontalLocked) {
+                                        val w = size.width.toFloat().coerceAtLeast(1f)
+                                        cardWidthPx = w
+                                        val progress = kotlin.math.abs(offsetPx / w)
+                                        if (progress >= 0.5f) {
+                                            if (offsetPx > 0f) archiveState.value() else deleteState.value()
+                                        }
+                                        settleTrigger++
+                                    }
+                                    break
+                                }
+                                if (change.isConsumed && !horizontalLocked) {
+                                    aborted = true
+                                    break
+                                }
+                                val pan = change.positionChange()
+                                totalDx += pan.x
+                                totalDy += pan.y
+                                if (!horizontalLocked) {
+                                    val absX = kotlin.math.abs(totalDx)
+                                    val absY = kotlin.math.abs(totalDy)
+                                    // Require clear horizontal dominance so diagonal thumb-arc scrolls
+                                    // always belong to the vertical feed instead of triggering swipe.
+                                    if (absY > slop && absY >= absX * 0.7f) {
+                                        aborted = true
+                                        break
+                                    }
+                                    if (absX > slop * 1.25f && absX > absY * 1.8f) {
+                                        horizontalLocked = true
+                                    }
+                                }
+                                if (horizontalLocked && !aborted) {
+                                    val w = size.width.toFloat().coerceAtLeast(1f)
+                                    cardWidthPx = w
+                                    change.consume()
+                                    offsetPx = (offsetPx + pan.x).coerceIn(-w, w)
                                 }
                             }
-                            settleTrigger++
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            if (!enableState.value) return@detectHorizontalDragGestures
-                            val w = size.width.toFloat().coerceAtLeast(1f)
-                            cardWidthPx = w
-                            change.consume()
-                            offsetPx = (offsetPx + dragAmount).coerceIn(-w, w)
+                            if (horizontalLocked && aborted) settleTrigger++
                         }
-                    )
+                    }
                 }
         ) {
             content()

@@ -32,7 +32,13 @@ import com.hanan_bhatti.cobalt.data.model.calculateSizeBytes
         Index(value = ["isArchived"]),
         Index(value = ["updatedAt"]),
         Index(value = ["traktId"]),
-        Index(value = ["tmdbId"])
+        Index(value = ["tmdbId"]),
+        Index(value = ["imdbId"]),
+        Index(value = ["isDeleted"]),
+        Index(value = ["isDeleted", "timestamp"]),
+        Index(value = ["isDeleted", "orderIndex", "timestamp"]),
+        Index(value = ["isDeleted", "type"]),
+        Index(value = ["isDeleted", "isArchived"])
     ]
 )
 data class SavedItemEntity(
@@ -96,29 +102,29 @@ data class SavedItemEntity(
     @ColumnInfo(defaultValue = "NULL") val encryptedPayload: String? = null
 ) {
     fun toDomainModel(bodyLoaded: Boolean = false): com.hanan_bhatti.cobalt.data.model.SavedItem {
-        val foldersList = try {
-            // Browser folders can contain commas, quotes, backslashes and non-Latin text.
-            val json = org.json.JSONArray(foldersJson)
-            (0 until json.length()).map { json.getString(it) }.filter { it.isNotEmpty() }
-        } catch (_: Exception) {
-            // Retain compatibility with older records written without JSON escaping.
-            foldersJson.removeSurrounding("[", "]").split(",")
-                .map { it.trim().removeSurrounding("\"") }.filter { it.isNotEmpty() }
-        }
-        val genresList = try {
-            genresJson.removeSurrounding("[", "]")
-                .split(",")
-                .map { it.trim().removeSurrounding("\"") }
-                .filter { it.isNotEmpty() }
-        } catch (_: Exception) {
+        val foldersList = if (foldersJson.length <= 2 || foldersJson == "[]") {
             emptyList()
-        }
-        val richProviders = com.hanan_bhatti.cobalt.data.model.MediaWatchProvider.listFromJson(watchProvidersJson)
-        val watchProvidersList = if (richProviders.isNotEmpty()) {
-            richProviders.map { it.name }
         } else {
             try {
-                watchProvidersJson.removeSurrounding("[", "]")
+                // Browser folders can contain commas, quotes, backslashes and non-Latin text.
+                val json = org.json.JSONArray(foldersJson)
+                val out = ArrayList<String>(json.length())
+                for (i in 0 until json.length()) {
+                    val value = json.getString(i)
+                    if (value.isNotEmpty()) out.add(value)
+                }
+                out
+            } catch (_: Exception) {
+                // Retain compatibility with older records written without JSON escaping.
+                foldersJson.removeSurrounding("[", "]").split(",")
+                    .map { it.trim().removeSurrounding("\"") }.filter { it.isNotEmpty() }
+            }
+        }
+        val genresList = if (genresJson.length <= 2 || genresJson == "[]") {
+            emptyList()
+        } else {
+            try {
+                genresJson.removeSurrounding("[", "]")
                     .split(",")
                     .map { it.trim().removeSurrounding("\"") }
                     .filter { it.isNotEmpty() }
@@ -126,14 +132,58 @@ data class SavedItemEntity(
                 emptyList()
             }
         }
-        val itemType = try {
-            com.hanan_bhatti.cobalt.data.model.SavedItemType.valueOf(type.uppercase(java.util.Locale.ROOT))
-        } catch (_: Exception) {
-            com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT
+        val richProviders: List<com.hanan_bhatti.cobalt.data.model.MediaWatchProvider>
+        val watchProvidersList: List<String>
+        if (watchProvidersJson.length <= 2 || watchProvidersJson == "[]") {
+            richProviders = emptyList()
+            watchProvidersList = emptyList()
+        } else {
+            richProviders = com.hanan_bhatti.cobalt.data.model.MediaWatchProvider.listFromJson(watchProvidersJson)
+            watchProvidersList = if (richProviders.isNotEmpty()) {
+                richProviders.map { it.name }
+            } else {
+                try {
+                    watchProvidersJson.removeSurrounding("[", "]")
+                        .split(",")
+                        .map { it.trim().removeSurrounding("\"") }
+                        .filter { it.isNotEmpty() }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+        }
+        val itemType = when (type) {
+            "TEXT" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT
+            "LINK" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.LINK
+            "CODE" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE
+            "MEDIA" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.MEDIA
+            "IMAGE" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.IMAGE
+            "VIDEO" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.VIDEO
+            "AUDIO" -> com.hanan_bhatti.cobalt.data.model.SavedItemType.AUDIO
+            else -> try {
+                com.hanan_bhatti.cobalt.data.model.SavedItemType.valueOf(type.uppercase(java.util.Locale.ROOT))
+            } catch (_: Exception) {
+                com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT
+            }
         }
         val isMedia = itemType == com.hanan_bhatti.cobalt.data.model.SavedItemType.IMAGE ||
                 itemType == com.hanan_bhatti.cobalt.data.model.SavedItemType.VIDEO ||
                 itemType == com.hanan_bhatti.cobalt.data.model.SavedItemType.AUDIO
+        val prodCompanies = if (productionCompaniesJson.length <= 2 || productionCompaniesJson == "[]") {
+            emptyList()
+        } else {
+            try {
+                productionCompaniesJson.removeSurrounding("[", "]")
+                    .split(",")
+                    .map { it.trim().removeSurrounding("\"") }
+                    .filter { it.isNotEmpty() }
+            } catch (_: Exception) { emptyList() }
+        }
+        val attachments = if (imageAttachmentsJson.length <= 2 || imageAttachmentsJson == "[]") {
+            emptyList()
+        } else {
+            com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson)
+        }
         val baseItem = com.hanan_bhatti.cobalt.data.model.SavedItem(
             id = id,
             type = itemType,
@@ -166,12 +216,7 @@ data class SavedItemEntity(
             budget = budget,
             revenue = revenue,
             status = status,
-            productionCompanies = try {
-                productionCompaniesJson.removeSurrounding("[", "]")
-                    .split(",")
-                    .map { it.trim().removeSurrounding("\"") }
-                    .filter { it.isNotEmpty() }
-            } catch (_: Exception) { emptyList() },
+            productionCompanies = prodCompanies,
             isArchived = isArchived,
             updatedAt = updatedAt,
             isDeleted = isDeleted,
@@ -181,13 +226,13 @@ data class SavedItemEntity(
             inWatchlist = inWatchlist,
             userRating = userRating,
             lastWatchedAt = lastWatchedAt,
-            showProgress = com.hanan_bhatti.cobalt.data.model.TvShowProgress.fromJson(showProgressJson),
-            mediaFacts = com.hanan_bhatti.cobalt.data.model.MediaFacts.fromJson(mediaFactsJson),
+            showProgress = if (showProgressJson.isNullOrBlank()) null else com.hanan_bhatti.cobalt.data.model.TvShowProgress.fromJson(showProgressJson),
+            mediaFacts = if (mediaFactsJson.isNullOrBlank()) null else com.hanan_bhatti.cobalt.data.model.MediaFacts.fromJson(mediaFactsJson),
             watchStatusOverride = watchStatusOverride,
             bodyLocation = bodyLocation, contentHash = contentHash, byteLength = byteLength,
             formatVersion = formatVersion, preview = preview, bodyMissing = bodyMissing,
-            bodyLoaded = bodyLoaded || itemType !in listOf(com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT, com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE),
-            imageAttachments = com.hanan_bhatti.cobalt.data.model.ImageAttachment.listFromJson(imageAttachmentsJson),
+            bodyLoaded = bodyLoaded || (itemType != com.hanan_bhatti.cobalt.data.model.SavedItemType.TEXT && itemType != com.hanan_bhatti.cobalt.data.model.SavedItemType.CODE),
+            imageAttachments = attachments,
             isPinned = isPinned,
             pinnedAt = pinnedAt,
             isLocked = isLocked,
@@ -195,11 +240,11 @@ data class SavedItemEntity(
             isEncrypted = isEncrypted,
             encryptedPayload = encryptedPayload
         )
-        val reliableSize = baseItem.calculateSizeBytes()
-        return if (reliableSize > 0L && reliableSize != baseItem.sizeBytes) {
-            baseItem.copy(sizeBytes = reliableSize)
-        } else {
+        return if (baseItem.sizeBytes > 0L) {
             baseItem
+        } else {
+            val reliableSize = baseItem.calculateSizeBytes()
+            if (reliableSize > 0L) baseItem.copy(sizeBytes = reliableSize) else baseItem
         }
     }
 

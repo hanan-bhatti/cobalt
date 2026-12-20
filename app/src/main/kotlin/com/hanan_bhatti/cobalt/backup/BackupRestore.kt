@@ -102,10 +102,14 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
         if(preferences && "Screening" in selection.settings && checkpoint.learning!=null)com.hanan_bhatti.cobalt.media.recommendation.ScreeningStore(context).validateBackupLearning(checkpoint.learning)
         if(preferences)BackupPreferences.validate(checkpoint.preferences,BackupPreferences.groups.toSet())
         database.withTransaction {
-            checkpoint.folders.filter {it.name !in selection.excludedFolders && (selection.allFolders || it.name in selection.folders)}.forEach {folder->
-                if(database.customFolderDao().getAllFolders().none {it.name==folder.name})database.customFolderDao().insertBookmarkFolder(folder.copy(isSynced=false))
+            val existingFolderNames = database.customFolderDao().getAllFolders().mapTo(HashSet()) { it.name }
+            checkpoint.folders.filter { it.name !in selection.excludedFolders && (selection.allFolders || it.name in selection.folders) }.forEach { folder ->
+                if (existingFolderNames.add(folder.name)) database.customFolderDao().insertBookmarkFolder(folder.copy(isSynced = false))
             }
         }
+        val restoreSettingsRepo = com.hanan_bhatti.cobalt.data.repository.SettingsRepository(context)
+        val knownFoldersCache = database.customFolderDao().getAllFolders().mapTo(HashSet()) { it.name }
+        val checkpointFoldersByName = checkpoint.folders.associateBy { it.name }
         var restored=0;var skipped=0;val mapping=LinkedHashMap<String,String>();val restoredNoteIds=ArrayList<String>()
         phase("Restoring items")
         progress(0, records.size)
@@ -203,14 +207,14 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                             }
                         }
                         database.withTransaction {
-                            
-                            val knownFolders=database.customFolderDao().getAllFolders().map {it.name}.toSet()
-                            item.folders.filterNot {it in knownFolders}.forEach {folder->database.customFolderDao().insertBookmarkFolder(checkpoint.folders.firstOrNull {it.name==folder}?.copy(isSynced=false) ?: com.hanan_bhatti.cobalt.data.local.CustomFolderEntity(folder))}
+                            item.folders.filterNot { it in knownFoldersCache }.forEach { folder ->
+                                database.customFolderDao().insertBookmarkFolder(checkpointFoldersByName[folder]?.copy(isSynced = false) ?: com.hanan_bhatti.cobalt.data.local.CustomFolderEntity(folder))
+                                knownFoldersCache.add(folder)
+                            }
                             val activeDek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
-                            val settingsRepo = com.hanan_bhatti.cobalt.data.repository.SettingsRepository(context)
                             val needsEncryption = item.isLocked ||
-                                item.type.name in settingsRepo.lockedCategories.value ||
-                                item.folders.any { it in settingsRepo.lockedFolders.value }
+                                item.type.name in restoreSettingsRepo.lockedCategories.value ||
+                                item.folders.any { it in restoreSettingsRepo.lockedFolders.value }
                             val finalItem = if (activeDek != null && needsEncryption) {
                                 try {
                                     val bodyText = if (note) staged.getValue(name(record, "body")).readBytes().toString(Charsets.UTF_8) else null
@@ -218,7 +222,7 @@ class BackupRestore(private val context:Context,private val database:AppDatabase
                                         context = context,
                                         item = item,
                                         dek = activeDek,
-                                        encryptLargeVideos = settingsRepo.encryptLargeVideos.value,
+                                        encryptLargeVideos = restoreSettingsRepo.encryptLargeVideos.value,
                                         loadedBodyText = bodyText,
                                     )
                                 } finally {

@@ -219,7 +219,12 @@ class ScreeningThumbReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 val item = com.hanan_bhatti.cobalt.data.local.AppDatabase.getDatabase(context).savedItemDao().getItemById(itemId)
-                if (item != null && !item.isDeleted && !item.isArchived &&
+                val visible = item?.let {
+                    com.hanan_bhatti.cobalt.data.repository.CobaltRepository
+                        .filterVisibleForExternalSurfaces(context, listOf(it.toDomainModel()))
+                        .isNotEmpty()
+                } == true
+                if (item != null && !item.isDeleted && !item.isArchived && visible &&
                     ScreeningWidgetStore(context).toggleThumb(id, generation, itemId, choice)) ScreeningWidgetProvider.showSaved(context)
             } catch (cancel: CancellationException) {
                 throw cancel

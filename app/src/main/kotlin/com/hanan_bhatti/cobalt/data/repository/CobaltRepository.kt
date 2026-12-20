@@ -87,27 +87,17 @@ class CobaltRepository(
     // LOCAL ROOM DATABASE FLOWS
     // ----------------------------------------------------
 
-    private fun filterVisibleForDockAndWidgets(items: List<SavedItem>): List<SavedItem> {
-        val prefs = context.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
-        val lockedCategories = prefs.getStringSet(SettingsRepository.KEY_LOCKED_CATEGORIES, emptySet()).orEmpty()
-        val lockedFolders = prefs.getStringSet(SettingsRepository.KEY_LOCKED_FOLDERS, emptySet()).orEmpty()
-        return items.filter { item ->
-            !item.isLocked &&
-                !item.isHidden &&
-                !item.isEncrypted &&
-                item.type.name !in lockedCategories &&
-                item.folders.none { it in lockedFolders }
-        }
-    }
+    private fun filterVisibleForDockAndWidgets(items: List<SavedItem>): List<SavedItem> =
+        Companion.filterVisibleForExternalSurfaces(context, items)
+
+    internal fun filterVisibleForWeb(items: List<SavedItem>): List<SavedItem> =
+        Companion.filterVisibleForExternalSurfaces(context, items)
 
     fun getAllItemsFlow(): Flow<List<SavedItem>> {
         return savedItemDao.getAllItemsFlow()
             .map { list -> list.map { it.toDomain() } }
             .onEach { items ->
                 cachedItems = items
-                cachedRecentDockItems = filterVisibleForDockAndWidgets(items)
-                    .sortedByDescending { it.timestamp }
-                    .take(com.hanan_bhatti.cobalt.notes.NoteSizePolicy.DOCK_RECENT_ITEMS)
             }
             .flowOn(Dispatchers.IO)
     }
@@ -116,6 +106,15 @@ class CobaltRepository(
         .map { items -> filterVisibleForDockAndWidgets(items.map { it.toDomainModel() }) }
         .onEach { cachedRecentDockItems = it }
         .flowOn(Dispatchers.IO)
+
+    suspend fun getHomeFeedPage(limit: Int, offset: Int): List<SavedItem> = withContext(Dispatchers.IO) {
+        try {
+            savedItemDao.getHomeFeedPage(limit, offset).map { it.toDomain() }
+        } catch (e: Exception) {
+            Log.e("CobaltRepository", "getHomeFeedPage failed", e)
+            emptyList()
+        }
+    }
 
     suspend fun getAllItems(): List<SavedItem> = withContext(Dispatchers.IO) {
         try {
@@ -135,8 +134,7 @@ class CobaltRepository(
         .map { items -> filterVisibleForDockAndWidgets(items.map { it.toItem() }) }.flowOn(Dispatchers.IO)
 
     fun getAllFoldersFlow(): Flow<List<String>> {
-        return customFolderDao.getAllFoldersFlow()
-            .map { list -> list.map { it.name } }
+        return customFolderDao.getAllFolderNamesFlow()
             .flowOn(Dispatchers.IO)
     }
 
@@ -247,6 +245,27 @@ class CobaltRepository(
         @Volatile
         var cachedFolderEntities: List<CustomFolderEntity>? = null
         const val DEFAULT_TMDB_API_KEY = ""
+
+        internal fun isVisibleOnExternalSurface(
+            item: SavedItem,
+            lockedFolders: Set<String>,
+            lockedCategories: Set<String>,
+        ): Boolean =
+            !item.isLocked &&
+                !item.isHidden &&
+                !item.isEncrypted &&
+                item.type.name !in lockedCategories &&
+                item.folders.none { it in lockedFolders }
+
+        internal fun filterVisibleForExternalSurfaces(
+            context: Context,
+            items: List<SavedItem>,
+        ): List<SavedItem> {
+            val prefs = context.applicationContext.getSharedPreferences("cobalt_settings", Context.MODE_PRIVATE)
+            val lockedCategories = prefs.getStringSet(SettingsRepository.KEY_LOCKED_CATEGORIES, emptySet()).orEmpty()
+            val lockedFolders = prefs.getStringSet(SettingsRepository.KEY_LOCKED_FOLDERS, emptySet()).orEmpty()
+            return items.filter { item -> isVisibleOnExternalSurface(item, lockedFolders, lockedCategories) }
+        }
 
         fun filterAndSortHomeItems(
             items: List<SavedItem>,
@@ -540,14 +559,15 @@ class CobaltRepository(
         lockedCategories: Set<SavedItemType>,
         encryptLargeVideos: Boolean,
     ) = withContext(Dispatchers.IO) {
-        val items = savedItemDao.getAllItems().map { it.toDomain() }
-        for (item in items) {
+        val entities = savedItemDao.getAllItems()
+        val toInsert = mutableListOf<SavedItemEntity>()
+        for (entity in entities) {
+            val item = entity.toDomain()
             val shouldBeEncrypted = item.isLocked ||
                 item.type in lockedCategories ||
                 item.folders.any { it in lockedFolders }
             if (shouldBeEncrypted && !item.isEncrypted) {
-                val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
-                val loaded = if (fresh.bodyLocation == "FILE") getItemForOpen(fresh.id) ?: fresh else fresh
+                val loaded = if (item.bodyLocation == "FILE") getItemForOpen(item.id) ?: item else item
                 val encrypted = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.encryptItem(
                     context = context,
                     item = loaded,
@@ -555,9 +575,10 @@ class CobaltRepository(
                     encryptLargeVideos = encryptLargeVideos,
                     loadedBodyText = if (loaded.bodyLocation == "FILE") loaded.content else null,
                 )
-                savedItemDao.insertItem(SavedItemEntity.fromDomainModel(encrypted))
+                toInsert.add(SavedItemEntity.fromDomainModel(encrypted))
             }
         }
+        if (toInsert.isNotEmpty()) savedItemDao.insertItems(toInsert)
     }
 
     /**
@@ -569,22 +590,24 @@ class CobaltRepository(
         lockedFolders: Set<String>,
         lockedCategories: Set<SavedItemType>,
     ) = withContext(Dispatchers.IO) {
-        val items = savedItemDao.getAllItems().map { it.toDomain() }
-        for (item in items) {
+        val entities = savedItemDao.getAllItems()
+        val toInsert = mutableListOf<SavedItemEntity>()
+        for (entity in entities) {
+            val item = entity.toDomain()
             if (!item.isEncrypted) continue
             val stillProtected = item.isLocked ||
                 item.type in lockedCategories ||
                 item.folders.any { it in lockedFolders }
             if (!stillProtected) {
-                val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
                 val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanentlyOrNull(
                     context = context,
-                    item = fresh,
+                    item = item,
                     dek = dek,
                 ) ?: continue
-                savedItemDao.insertItem(SavedItemEntity.fromDomainModel(plain))
+                toInsert.add(SavedItemEntity.fromDomainModel(plain))
             }
         }
+        if (toInsert.isNotEmpty()) savedItemDao.insertItems(toInsert)
     }
 
     /**
@@ -593,24 +616,27 @@ class CobaltRepository(
      */
     suspend fun decryptAllForPinRemoval(dek: ByteArray): Int = withContext(Dispatchers.IO) {
         var failedCount = 0
-        val items = savedItemDao.getAllItems().map { it.toDomain() }
-        for (item in items) {
+        val entities = savedItemDao.getAllItems()
+        val toInsert = mutableListOf<SavedItemEntity>()
+        val now = System.currentTimeMillis()
+        for (entity in entities) {
+            val item = entity.toDomain()
             if (item.isEncrypted) {
-                val fresh = savedItemDao.getItemById(item.id)?.toDomain() ?: item
                 val plain = com.hanan_bhatti.cobalt.security.ItemEncryptionManager.decryptItemPermanentlyOrNull(
                     context = context,
-                    item = fresh.copy(isLocked = false),
+                    item = item.copy(isLocked = false),
                     dek = dek,
                 )
                 if (plain == null) {
                     failedCount++
                     continue
                 }
-                savedItemDao.insertItem(SavedItemEntity.fromDomainModel(plain))
+                toInsert.add(SavedItemEntity.fromDomainModel(plain))
             } else if (item.isLocked) {
-                savedItemDao.setLocked(item.id, false, System.currentTimeMillis())
+                savedItemDao.setLocked(item.id, false, now)
             }
         }
+        if (toInsert.isNotEmpty()) savedItemDao.insertItems(toInsert)
         failedCount
     }
     private fun sanitizeItemTitle(item: SavedItem): SavedItem {
@@ -1009,6 +1035,7 @@ class CobaltRepository(
 
     suspend fun deleteCustomFolder(folderName: String) = withContext(Dispatchers.IO) {
         customFolderDao.deleteFolder(CustomFolderEntity(folderName))
+        SettingsRepository(context).setFolderLocked(folderName, false)
         com.hanan_bhatti.cobalt.widget.FolioConfigStore(context).removeFolder(folderName)
         com.hanan_bhatti.cobalt.widget.WidgetUpdater.update(context)
     }
@@ -1045,7 +1072,14 @@ class CobaltRepository(
             itemsToUpdate.forEach { notePersistence.save(it.toDomainModel()) }
         }
 
-        // 3. Delete old folder
+        // 3. Preserve folder lock state across rename so encrypted items never become unprotected.
+        val settingsRepo = SettingsRepository(context)
+        if (oldName in settingsRepo.lockedFolders.value) {
+            settingsRepo.setFolderLocked(oldName, false)
+            settingsRepo.setFolderLocked(newName, true)
+        }
+
+        // 4. Delete old folder
         customFolderDao.deleteFolder(oldFolder)
         com.hanan_bhatti.cobalt.widget.FolioConfigStore(context).renameFolder(oldName, newName)
         com.hanan_bhatti.cobalt.widget.WidgetUpdater.update(context)

@@ -355,8 +355,17 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     fun setEncryptLargeVideos(enabled: Boolean) = settingsRepository.setEncryptLargeVideos(enabled)
 
     fun setFolderLocked(folder: String, locked: Boolean) {
+        val pinConfigured = com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isPinConfigured
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+        if (pinConfigured && dek == null) {
+            showToast("Unlock your Cobalt PIN first")
+            return
+        }
         settingsRepository.setFolderLocked(folder, locked)
-        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
+        if (dek == null) {
+            WidgetUpdater.update(context)
+            return
+        }
         val dirs = settingsRepository.lockedFolders.value
         val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
         viewModelScope.launch {
@@ -366,6 +375,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 } else {
                     repository.decryptUnprotectedItems(dek, dirs, cats)
                 }
+                WidgetUpdater.update(context)
             } finally {
                 com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             }
@@ -373,8 +383,17 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setCategoryLocked(category: SavedItemType, locked: Boolean) {
+        val pinConfigured = com.hanan_bhatti.cobalt.security.SessionLockManager.state.value.isPinConfigured
+        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek()
+        if (pinConfigured && dek == null) {
+            showToast("Unlock your Cobalt PIN first")
+            return
+        }
         settingsRepository.setCategoryLocked(category.name, locked)
-        val dek = com.hanan_bhatti.cobalt.security.SessionLockManager.currentDek() ?: return
+        if (dek == null) {
+            WidgetUpdater.update(context)
+            return
+        }
         val dirs = settingsRepository.lockedFolders.value
         val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
         viewModelScope.launch {
@@ -384,6 +403,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                 } else {
                     repository.decryptUnprotectedItems(dek, dirs, cats)
                 }
+                WidgetUpdater.update(context)
             } finally {
                 com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
             }
@@ -395,7 +415,14 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         com.hanan_bhatti.cobalt.security.SessionLockManager.state
             .map { it.isDecoyMode }
             .distinctUntilChanged()
-            .flatMapLatest { repository.getAllItemsFlow() },
+            .flatMapLatest {
+                repository.getAllItemsFlow().onStart {
+                    if (initialCachedItems.isNullOrEmpty()) {
+                        val firstPage = repository.getHomeFeedPage(limit = 60, offset = 0)
+                        if (firstPage.isNotEmpty()) emit(firstPage)
+                    }
+                }
+            },
         com.hanan_bhatti.cobalt.security.SessionLockManager.state,
         settingsRepository.lockedFolders,
         settingsRepository.lockedCategories,
@@ -426,6 +453,30 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
                         linkImage = null,
                         thumbnailPath = null,
                         imageAttachments = emptyList(),
+                        mediaType = null,
+                        watchStatus = null,
+                        watchStatusOverride = null,
+                        genres = emptyList(),
+                        watchProviders = emptyList(),
+                        richWatchProviders = emptyList(),
+                        trailerUrl = null,
+                        backdropUrl = null,
+                        releaseYear = null,
+                        rating = null,
+                        runtime = null,
+                        tagline = null,
+                        budget = null,
+                        revenue = null,
+                        status = null,
+                        productionCompanies = emptyList(),
+                        traktId = null,
+                        tmdbId = null,
+                        imdbId = null,
+                        inWatchlist = false,
+                        userRating = null,
+                        lastWatchedAt = null,
+                        showProgress = null,
+                        mediaFacts = null,
                         isLocked = true,
                     )
                 }
@@ -504,17 +555,18 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     val folioItems: StateFlow<List<SavedItem>> = com.hanan_bhatti.cobalt.notes.backgroundNoteDatabaseReads(context) { repository.getWidgetItemsFlow() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val customFolders: StateFlow<List<String>> = repository.getAllFoldersFlow().map { folders -> folders.filter { it != "Archive" } }
+    val customFolderEntities: StateFlow<List<com.hanan_bhatti.cobalt.data.local.CustomFolderEntity>> = com.hanan_bhatti.cobalt.notes.backgroundNoteDatabaseReads(context) {
+        repository.getAllFolderEntitiesFlow().map { folders -> folders.filter { it.name != "Archive" } }
+    }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedFolders?.filter { it.name != "Archive" } ?: emptyList())
+
+    val customFolders: StateFlow<List<String>> = customFolderEntities
+        .map { folders -> folders.map { it.name } }
         .stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
             initialCachedFolders?.map { it.name }?.filter { it != "Archive" } ?: emptyList()
         )
-
-    val customFolderEntities: StateFlow<List<com.hanan_bhatti.cobalt.data.local.CustomFolderEntity>> = com.hanan_bhatti.cobalt.notes.backgroundNoteDatabaseReads(context) {
-        repository.getAllFolderEntitiesFlow().map { folders -> folders.filter { it.name != "Archive" } }
-    }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialCachedFolders?.filter { it.name != "Archive" } ?: emptyList())
 
     private val _selectedFolder = MutableStateFlow(settingsRepository.homeFilterFolder.value)
     val selectedFolder: StateFlow<String> = _selectedFolder.asStateFlow()
@@ -624,9 +676,10 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchCandidateSet(initialCachedItems ?: emptyList()))
 
     // Filtered Items (computes search query over folder items using ElasticFuzzySearchEngine)
+    @OptIn(FlowPreview::class)
     val filteredItems: StateFlow<List<SavedItem>> = combine(
         homeItems,
-        _searchQuery
+        _searchQuery.debounce { if (it.isBlank()) 0L else 90L }
     ) { items, query ->
         if (query.isNotBlank()) {
             val metadataMatches = withContext(Dispatchers.Default) {
@@ -638,7 +691,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             items
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, initialHomeItems)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), initialHomeItems)
 
     // ----------------------------------------------------
     // SELECTION MODE STATE & BULK ACTIONS
@@ -3206,6 +3259,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             val cats = settingsRepository.lockedCategories.value.mapNotNull { runCatching { SavedItemType.valueOf(it) }.getOrNull() }.toSet()
             repository.reencryptProtectedItems(dek, settingsRepository.lockedFolders.value, cats, settingsRepository.encryptLargeVideos.value)
             com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            WidgetUpdater.update(context)
             withContext(Dispatchers.Main) { onDone() }
         }
     }
@@ -3254,6 +3308,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             settingsRepository.setFullAppLockEnabled(false)
             com.hanan_bhatti.cobalt.security.SessionLockManager.lockSession()
             com.hanan_bhatti.cobalt.security.SessionLockManager.refreshConfig(context)
+            WidgetUpdater.update(context)
             withContext(Dispatchers.Main) { onDone() }
         }
     }
@@ -3329,6 +3384,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
             val nextLocked = !item.isLocked
             val ok = repository.setItemLocked(item, nextLocked, dek, settingsRepository.encryptLargeVideos.value)
             com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            WidgetUpdater.update(context)
             showToast(
                 if (!ok) {
                     "Could not decrypt item. Check your Cobalt PIN."
@@ -3355,15 +3411,16 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         }
         clearSelection()
         viewModelScope.launch {
-            val snapshot = allItems.value.associateBy { it.id }
             var anyFailed = false
             ids.forEach { id ->
-                snapshot[id]?.let {
-                    val ok = repository.setItemLocked(it, locked, dek, settingsRepository.encryptLargeVideos.value)
+                val target = repository.getItemForOpen(id)
+                if (target != null) {
+                    val ok = repository.setItemLocked(target, locked, dek, settingsRepository.encryptLargeVideos.value)
                     if (!ok) anyFailed = true
                 }
             }
             com.hanan_bhatti.cobalt.security.VaultCrypto.zeroize(dek)
+            WidgetUpdater.update(context)
             showToast(
                 if (anyFailed) {
                     "Some items could not be decrypted."
@@ -3380,6 +3437,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     fun setFolderItemsHidden(folder: String, hidden: Boolean) {
         viewModelScope.launch {
             repository.setFolderItemsHidden(folder, hidden)
+            WidgetUpdater.update(context)
             showToast(
                 if (hidden) "All items in $folder hidden"
                 else "All items in $folder unhidden"
@@ -3390,6 +3448,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
     fun setCategoryItemsHidden(category: SavedItemType, hidden: Boolean) {
         viewModelScope.launch {
             repository.setCategoryItemsHidden(category, hidden)
+            WidgetUpdater.update(context)
             showToast(
                 if (hidden) "All ${category.displayName} hidden"
                 else "All ${category.displayName} unhidden"
@@ -3405,6 +3464,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val nextHidden = !item.isHidden
             repository.setItemHidden(item.id, nextHidden)
+            WidgetUpdater.update(context)
             showToast(
                 context.getString(
                     if (nextHidden) com.hanan_bhatti.cobalt.R.string.security_item_hidden
@@ -3420,6 +3480,7 @@ class CobaltViewModel(application: Application) : AndroidViewModel(application) 
         clearSelection()
         viewModelScope.launch {
             ids.forEach { id -> repository.setItemHidden(id, hidden) }
+            WidgetUpdater.update(context)
             showToast(
                 context.getString(
                     if (hidden) com.hanan_bhatti.cobalt.R.string.security_item_hidden

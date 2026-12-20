@@ -119,6 +119,30 @@ fun SearchScreen(
     var filterState by remember { mutableStateOf(SearchFilterState()) }
     var showFilterSheet by remember { mutableStateOf(false) }
     var showSortSheet by remember { mutableStateOf(false) }
+    val searchLockState by viewModel.lockState.collectAsState()
+    val searchBioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+    val searchDisableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    var pendingSearchUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val handleSearchItemClick: (SavedItem) -> Unit = { clickedItem ->
+        if (viewModel.isItemCurrentlyLocked(clickedItem)) {
+            pendingSearchUnlock = { onItemClick(clickedItem) }
+        } else {
+            onItemClick(clickedItem)
+        }
+    }
+    pendingSearchUnlock?.let { _ ->
+        val allowBio = searchBioEnabled && !(searchLockState.isDecoyConfigured && searchDisableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            onDismiss = { pendingSearchUnlock = null },
+            onUnlocked = {
+                val action = pendingSearchUnlock
+                pendingSearchUnlock = null
+                action?.invoke()
+            },
+        )
+    }
     val useMaterialNavBar by viewModel.useMaterialNavBar.collectAsState()
     val seenExploreTips by viewModel.seenExploreTips.collectAsState()
     val seenWhatsNewKeys by viewModel.seenWhatsNewKeys.collectAsState()
@@ -446,7 +470,7 @@ fun SearchScreen(
                                 query = searchQuery,
                                 matchScope = filterState.matchScope,
                                 bodySnippets = searchCandidates.snippetsById,
-                                onClick = { onItemClick(item) }
+                                onClick = { handleSearchItemClick(item) }
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 76.dp, end = 16.dp),
@@ -524,7 +548,7 @@ fun SearchScreen(
                                 query = searchQuery,
                                 matchScope = filterState.matchScope,
                                 bodySnippets = searchCandidates.snippetsById,
-                                onClick = { onItemClick(item) },
+                                onClick = { handleSearchItemClick(item) },
                                 modifier = Modifier.animateItem()
                             )
                             HorizontalDivider(

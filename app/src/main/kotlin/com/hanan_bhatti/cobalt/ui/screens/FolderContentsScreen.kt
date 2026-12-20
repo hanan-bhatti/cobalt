@@ -329,6 +329,43 @@ fun FolderContentsScreen(
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var heroOffsetPx by remember { mutableFloatStateOf(0f) }
     val coroutineScope = rememberCoroutineScope()
+    val folderListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val folderGridState = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState()
+    val folderLockState by viewModel.lockState.collectAsState()
+    val folderBioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+    val folderDisableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    var pendingFolderItemUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val handleFolderItemClick: (SavedItem, Boolean) -> Unit = { clickedItem, isGrid ->
+        val launchDetail = {
+            onItemClick?.invoke(clickedItem) ?: viewModel.showDetailItem(clickedItem)
+            coroutineScope.launch {
+                if (isGrid) {
+                    com.hanan_bhatti.cobalt.ui.components.common.snapItemIntoSafeViewport(folderGridState, clickedItem.id)
+                } else {
+                    com.hanan_bhatti.cobalt.ui.components.common.snapItemIntoSafeViewport(folderListState, clickedItem.id)
+                }
+            }
+            Unit
+        }
+        if (viewModel.isItemCurrentlyLocked(clickedItem)) {
+            pendingFolderItemUnlock = launchDetail
+        } else {
+            launchDetail()
+        }
+    }
+    pendingFolderItemUnlock?.let { _ ->
+        val allowBio = folderBioEnabled && !(folderLockState.isDecoyConfigured && folderDisableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            onDismiss = { pendingFolderItemUnlock = null },
+            onUnlocked = {
+                val action = pendingFolderItemUnlock
+                pendingFolderItemUnlock = null
+                action?.invoke()
+            },
+        )
+    }
     val heroCollapseFraction = if (heroHeightPx > 0) {
         (-heroOffsetPx / heroHeightPx.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -620,6 +657,7 @@ fun FolderContentsScreen(
                             ) { gridMode ->
                                 if (gridMode) {
                                     LazyVerticalStaggeredGrid(
+                                        state = folderGridState,
                                         columns = StaggeredGridCells.Fixed(2),
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(
@@ -639,7 +677,7 @@ fun FolderContentsScreen(
                                                 hazeState = detailHazeState,
                                                 blurSettings = blurSettings,
                                                 useBlur = useBlurDetail,
-                                                onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
+                                                onClick = { handleFolderItemClick(item, true) },
                                                 onManageFolders = { itemToManageFoldersGrid = item },
                                                 onRequestDelete = { itemToDeleteGrid = item },
                                                 sharedTransitionScope = sharedTransitionScope,
@@ -650,6 +688,7 @@ fun FolderContentsScreen(
                                     }
                                 } else {
                                     LazyColumn(
+                                        state = folderListState,
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(
                                             start = 16.dp,
@@ -675,7 +714,7 @@ fun FolderContentsScreen(
                                             FolderBrowseItemRow(
                                                 item = item,
                                                 viewModel = viewModel,
-                                                onClick = { onItemClick?.invoke(item) ?: viewModel.showDetailItem(item) },
+                                                onClick = { handleFolderItemClick(item, false) },
                                                 modifier = Modifier.animateItem(),
                                                 sharedTransitionScope = sharedTransitionScope,
                                                 animatedVisibilityScope = animatedVisibilityScope,

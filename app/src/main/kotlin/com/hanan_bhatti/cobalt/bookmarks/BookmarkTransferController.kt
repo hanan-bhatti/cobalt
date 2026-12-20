@@ -169,15 +169,15 @@ class BookmarkTransferController(private val context: Context, private val scope
                                 // Resolve each batch while holding the same lock used by normal link saves.
                                 val existingByKey = db.savedItemDao().getBookmarkCandidates(urls, ids).groupBy { BookmarkHtml.key(it.content) }
                                     .mapValues { (_, rows) -> rows.firstOrNull { !it.isDeleted } ?: rows.first() }
+                                val toInsert = mutableListOf<SavedItemEntity>()
                                 batch.forEach entry@ { entries ->
                                     val first = entries.first()
                                     val key = BookmarkHtml.key(first.url)!!
                                     val folders = if (review.singleFolder) listOf(review.destination.trim()) else entries.mapNotNull {
                                         review.mapping[it.path]?.trim()
                                     }.distinct()
-                                    val cached = existingByKey[key]
-                                    // Re-read inside the lock: don't overwrite a concurrent edit or restore Trash.
-                                    val old = cached?.let { db.savedItemDao().getItemById(it.id) }
+                                    // Already read inside the same write transaction and NoteWriteLock.
+                                    val old = existingByKey[key]
                                     if (old?.isDeleted == true) { next = next.copy(trash = next.trash + 1); return@entry }
                                     val item = old?.toDomainModel()
                                     val importedDescription = entries.firstNotNullOfOrNull { it.description?.takeIf(String::isNotBlank) }
@@ -188,7 +188,7 @@ class BookmarkTransferController(private val context: Context, private val scope
                                             folders = folders, timestamp = first.added ?: System.currentTimeMillis(), linkDescription = importedDescription)
                                     if (item == null || saved.folders != item.folders || saved.linkDescription != item.linkDescription) {
                                         deletionFence.requireAlive(saved.id)
-                                        db.savedItemDao().insertItem(SavedItemEntity.fromDomainModel(saved))
+                                        toInsert.add(SavedItemEntity.fromDomainModel(saved))
                                     }
                                     if (item == null || saved.linkImage.isNullOrBlank() || saved.linkDescription.isNullOrBlank() || saved.linkTitle.isNullOrBlank()) {
                                         previewJobs.add(com.hanan_bhatti.cobalt.data.local.LinkPreviewEntity(saved.id, saved.content,
@@ -197,6 +197,7 @@ class BookmarkTransferController(private val context: Context, private val scope
                                     next = if (item == null) next.copy(added = next.added + 1) else next.copy(
                                         existing = next.existing + 1, updated = next.updated + if (saved.folders != item.folders) 1 else 0)
                                 }
+                                if (toInsert.isNotEmpty()) db.savedItemDao().insertItems(toInsert)
                                 db.linkPreviewDao().putAll(previewJobs)
                                 next.copy(previews = next.previews + previewJobs.size)
                             }

@@ -249,7 +249,19 @@ class ScreeningStore(private val context: Context) {
     }
     private fun recomputeFeedback(db: SQLiteDatabase, key: String, now: Long) {
         val ignored = ScreeningLearningRecords(db).ignored()
-        val events = snapshot(db, now).feedback.filter { it.key == key }
+        val events = mutableListOf<ScreeningFeedbackEvent>()
+        db.rawQuery(
+            "SELECT k, kind, at, genres, rowid, origin, title, item_id FROM feedback WHERE k = ? AND at >= ? ORDER BY at DESC, rowid DESC",
+            arrayOf(key, (now - 180 * SCREENING_DAY).toString())
+        ).use {
+            while (it.moveToNext()) events += ScreeningFeedbackEvent(
+                it.getString(0), ScreeningFeedback.valueOf(it.getString(1)),
+                it.getLong(2), strings(JSONArray(it.getString(3))), "feedback:${it.getLong(4)}",
+                if (it.isNull(5)) null else it.getString(5),
+                if (it.isNull(6)) null else it.getString(6),
+                if (it.isNull(7)) null else it.getString(7)
+            )
+        }
         val active = events.filter { it.id !in ignored }
         val prior = signal(db, key)
         val hidden = active.any { it.kind == ScreeningFeedback.NOT_INTERESTED } ||
@@ -338,13 +350,14 @@ class ScreeningStore(private val context: Context) {
         }
         private fun database(context: Context): SQLiteOpenHelper = synchronized(instances) {
             val owner = context.applicationContext
-            instances[owner] ?: object : SQLiteOpenHelper(owner, "screening_learning.db", null, 3) {
+            instances[owner] ?: object : SQLiteOpenHelper(owner, "screening_learning.db", null, 4) {
                 override fun onCreate(db: SQLiteDatabase) {
                     db.execSQL("CREATE TABLE signals (k TEXT PRIMARY KEY, item_id TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL)")
                     db.execSQL("CREATE TABLE feedback (k TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, genres TEXT NOT NULL)")
                     db.execSQL("CREATE TABLE deliveries (token TEXT PRIMARY KEY, k TEXT NOT NULL, item_id TEXT NOT NULL, at INTEGER NOT NULL, answered INTEGER NOT NULL, posted INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, daily INTEGER NOT NULL)")
                     db.execSQL("CREATE UNIQUE INDEX screening_daily ON deliveries(day) WHERE daily = 1")
                     ScreeningLearningRecords.install(db)
+                    installIndexes(db)
                 }
                 override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
                     if (oldVersion < 2) {
@@ -356,6 +369,14 @@ class ScreeningStore(private val context: Context) {
                         if (!hasPosted) db.execSQL("ALTER TABLE deliveries ADD COLUMN posted INTEGER NOT NULL DEFAULT 0")
                     }
                     if (oldVersion < 3) ScreeningLearningRecords.install(db)
+                    if (oldVersion < 4) installIndexes(db)
+                }
+                private fun installIndexes(db: SQLiteDatabase) {
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_feedback_key_kind_at ON feedback(k, kind, at)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_feedback_at ON feedback(at)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_deliveries_at ON deliveries(at)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_deliveries_lookup ON deliveries(k, item_id, day, daily, answered)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_signals_at ON signals(at)")
                 }
             }.also { it.setWriteAheadLoggingEnabled(true); instances[owner] = it }
         }

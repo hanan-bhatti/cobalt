@@ -90,7 +90,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -361,14 +363,50 @@ fun MediaHubScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            MediaHubContent(
+    val mediaScope = rememberCoroutineScope()
+    val mediaLockState by viewModel.lockState.collectAsState()
+    val mediaBioEnabled by viewModel.biometricUnlockEnabled.collectAsState()
+    val mediaDisableBioWithDecoy by viewModel.disableBiometricWhenDecoy.collectAsState()
+    var pendingMediaUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val handleMediaClick: (SavedItem) -> Unit = { item ->
+        val launchDetail = {
+            onMediaClick(item)
+            mediaScope.launch {
+                if (isListView) {
+                    com.hanan_bhatti.cobalt.ui.components.common.snapItemIntoSafeViewport(listState, item.id)
+                } else {
+                    com.hanan_bhatti.cobalt.ui.components.common.snapItemIntoSafeViewport(gridState, item.id)
+                }
+            }
+            Unit
+        }
+        if (viewModel.isItemCurrentlyLocked(item)) {
+            pendingMediaUnlock = launchDetail
+        } else {
+            launchDetail()
+        }
+    }
+    pendingMediaUnlock?.let { _ ->
+        val allowBio = mediaBioEnabled && !(mediaLockState.isDecoyConfigured && mediaDisableBioWithDecoy)
+        com.hanan_bhatti.cobalt.ui.components.security.VaultUnlockDialog(
+            viewModel = viewModel,
+            biometricAllowed = allowBio,
+            onDismiss = { pendingMediaUnlock = null },
+            onUnlocked = {
+                val action = pendingMediaUnlock
+                pendingMediaUnlock = null
+                action?.invoke()
+            },
+        )
+    }
+    MediaHubContent(
                 viewModel = viewModel,
                 mediaItems = mediaItems,
                 hasActiveFilters = hasActiveFilters,
                 isListView = isListView,
                 useBlur = useBlur,
                 blurRadiusDp = blurRadius,
-                onMediaClick = onMediaClick,
+                onMediaClick = handleMediaClick,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 gridState = gridState,

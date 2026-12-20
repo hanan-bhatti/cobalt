@@ -58,7 +58,10 @@ class ScreeningReadModel private constructor(context: Context) {
             try {
                 val media = com.hanan_bhatti.cobalt.notes.backgroundNoteDatabaseReads(app) {
                     AppDatabase.getDatabase(app).savedItemDao().observeScreeningMedia()
-                        .map { rows -> rows.map { it.toDomainModel() } }.distinctUntilChanged()
+                        .map { rows ->
+                            com.hanan_bhatti.cobalt.data.repository.CobaltRepository
+                                .filterVisibleForExternalSurfaces(app, rows.map { it.toDomainModel() })
+                        }.distinctUntilChanged()
                 }
                 requests.flatMapLatest {
                     combine(media, store.changes) { items, _ -> items }

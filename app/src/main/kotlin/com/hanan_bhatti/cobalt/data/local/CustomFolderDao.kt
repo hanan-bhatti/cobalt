@@ -26,6 +26,12 @@ interface CustomFolderDao {
     @Query("SELECT * FROM custom_folders ORDER BY isPinned DESC, name ASC")
     fun getAllFoldersFlow(): Flow<List<CustomFolderEntity>>
 
+    @Query("SELECT name FROM custom_folders ORDER BY isPinned DESC, name ASC")
+    fun getAllFolderNamesFlow(): Flow<List<String>>
+
+    @Query("SELECT name FROM custom_folders ORDER BY isPinned DESC, name ASC")
+    suspend fun getAllFolderNames(): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFolder(folder: CustomFolderEntity)
 

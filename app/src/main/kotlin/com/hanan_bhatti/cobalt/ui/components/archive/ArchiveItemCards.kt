@@ -1446,7 +1446,9 @@ fun EditorialArchiveItemCard(
     val isDetailTransition = motion == ArchiveCardMotion.Detail
     val enableSharedBounds = motion != ArchiveCardMotion.None
 
-    val displayTitle = item.displayTitle(context)
+    val displayTitle = remember(item.id, item.title, item.type, item.timestamp) {
+        item.displayTitle(context)
+    }
     val cDesc = remember(item, displayTitle) {
         when (item.type) {
             SavedItemType.TEXT, SavedItemType.IMAGE, SavedItemType.VIDEO, SavedItemType.LINK ->
@@ -2282,7 +2284,9 @@ fun EditorialArchiveItemRow(
         item.type != SavedItemType.AUDIO
     val displayImage = if (hasImage) rawDisplayImage else null
     val hasTrailingMediaBlock = hasImage || item.isUnavailable || item.type == SavedItemType.CODE
-    val displayTitle = item.displayTitle(context)
+    val displayTitle = remember(item.id, item.title, item.type, item.timestamp) {
+        item.displayTitle(context)
+    }
     val cDesc = remember(item.id, item.content, item.linkDescription, item.extractedText, displayTitle) {
         resolveEditorialExcerpt(item, displayTitle)
     }

@@ -58,7 +58,8 @@ class AdaptiveReminderWorker(
         try {
             val db = AppDatabase.getDatabase(applicationContext)
             val entities = db.savedItemDao().getAllItems()
-            val items = entities.map { it.toDomainModel() }
+            val items = com.hanan_bhatti.cobalt.data.repository.CobaltRepository
+                .filterVisibleForExternalSurfaces(applicationContext, entities.map { it.toDomainModel() })
 
             val candidate = AdaptiveReminderEngine.selectBestCandidate(applicationContext, items)
             if (candidate != null) {

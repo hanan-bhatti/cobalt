@@ -163,13 +163,24 @@ object ScreeningRecommendationEngine {
     fun rank(items: List<SavedItem>, signals: ScreeningSignals = ScreeningSignals(), now: Long = System.currentTimeMillis(),
              zone: ZoneId = ZoneId.systemDefault(), includeCooldowns: Boolean = true,
              profile: ScreeningTasteProfile = ScreeningTaste.profile(items, signals, now)): List<ScreeningRecommendation> {
+        val reactionsByKey = HashMap<String, ScreeningEvidence>(profile.evidence.size)
+        for (ev in profile.evidence) {
+            if (ev.active && ev.kind in setOf(ScreeningEvidenceKind.LIKE, ScreeningEvidenceKind.DISLIKE)) {
+                reactionsByKey.putIfAbsent(ev.key, ev)
+            }
+        }
+        val genreWeights = HashMap<String, Double>(profile.genres.size)
+        for (g in profile.genres) {
+            val w = g.weight ?: continue
+            if (w > 0.0) genreWeights[g.key] = w
+        }
         val candidates = ScreeningIdentity.resolve(items, signals.aliases).mapNotNull { title ->
             val item = title.item
             val k = title.key
             val signal = mergeSignals(title.aliases.mapNotNull { signals.items[it] })
-            if (!eligibility(item, signal, now, zone, includeCooldowns).eligible) return@mapNotNull null
-            val status = watchStatus(item)
             val progress = progress(item, signal, now, zone)
+            if (!eligibility(item, signal, now, zone, includeCooldowns, progress).eligible) return@mapNotNull null
+            val status = watchStatus(item)
             val watching = status == "watching" || progress.watched > 0
             val ageDays = ((now - item.timestamp).coerceAtLeast(0).toDouble() / SCREENING_DAY).coerceAtMost(365.0)
             val idleDays = (now - (progress.lastWatchedAt ?: signal.watchingSince ?: now)).coerceAtLeast(0).toDouble() / SCREENING_DAY
@@ -195,15 +206,15 @@ object ScreeningRecommendationEngine {
             }
             if (watching) features["recent_progress"] = 8.0 * exp(-idleDays / 14.0)
             features["preference"] = profile.affinity(item.genres) * 18.0
-            val reaction = profile.evidence.firstOrNull { it.key == k && it.active && it.kind in setOf(ScreeningEvidenceKind.LIKE, ScreeningEvidenceKind.DISLIKE) }
+            val reaction = reactionsByKey[k]
             if (reaction != null) features["title_preference"] = (if (reaction.kind == ScreeningEvidenceKind.LIKE) 6.0 else -10.0) *
                 (reaction.amount / 1.25).coerceIn(0.0, 1.0)
             features["age"] = ln(1 + ageDays) * 1.5
             features["fatigue"] = if (signal.shownCount == 0) 0.0 else -minOf(12.0, signal.shownCount * 1.5)
             if (kind(item) == "movie" && item.runtime?.let { it in 1..100 } == true && !watching) features["short_pick"] = 3.0
             if (!watching && features.getValue("preference") >= 1.0) {
-                val leading = profile.genres.filter { it.key in item.genres && (it.weight ?: 0.0) > 0.0 }.maxByOrNull { it.weight ?: 0.0 }
-                if (leading != null) reason = ScreeningRecommendationReason(R.string.screening_reason_genre, listOf(leading.key))
+                val leading = item.genres.mapNotNull { g -> genreWeights[g]?.let { g to it } }.maxByOrNull { it.second }?.first
+                if (leading != null) reason = ScreeningRecommendationReason(R.string.screening_reason_genre, listOf(leading))
             }
             val dueAfter = progress.paceDaysPerEpisode?.let { pace -> (pace * (progress.remaining ?: 1) + 2).coerceIn(5.0, 21.0) } ?: 7.0
             val question = when {
@@ -219,7 +230,8 @@ object ScreeningRecommendationEngine {
     }
 
     fun eligibility(item: SavedItem, signal: ScreeningItemSignal, now: Long,
-                    zone: ZoneId = ZoneId.systemDefault(), includeCooldowns: Boolean = false): ScreeningEligibility {
+                    zone: ZoneId = ZoneId.systemDefault(), includeCooldowns: Boolean = false,
+                    cachedProgress: ScreeningProgress? = null): ScreeningEligibility {
         if (item.type != SavedItemType.MEDIA || kind(item) == null) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_unsupported))
         if (item.isDeleted) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_removed))
         if (item.isArchived) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_archived))
@@ -236,7 +248,7 @@ object ScreeningRecommendationEngine {
         if (signal.suppressedUntil > now) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_skipped), signal.suppressedUntil)
         if (includeCooldowns && signal.lastShownAt?.let { it in 1..now && now - it < 2 * SCREENING_DAY } == true)
             return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_recent), signal.lastShownAt + 2 * SCREENING_DAY)
-        val p = progress(item, signal, now, zone)
+        val p = cachedProgress ?: progress(item, signal, now, zone)
         if (p.unreleased) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_unreleased))
         if (kind(item) == "tv" && p.caughtUp) return ScreeningEligibility(false, ScreeningRecommendationReason(R.string.screening_eligibility_caught_up))
         if (kind(item) == "movie" && status != "watching" && item.lastWatchedAt?.let { it in 1..now } == true)
@@ -246,18 +258,50 @@ object ScreeningRecommendationEngine {
 
     /** Recompute variety within the actual source/exclusion pool, then retain its adjusted utility. */
     fun diversify(candidates: List<ScreeningRecommendation>): List<ScreeningRecommendation> {
-        // Greedy re-ranking trades a little score for different genres and different purposes.
-        val remaining = candidates.sortedWith(compareByDescending<ScreeningRecommendation> { it.score }.thenBy { it.key }).toMutableList()
-        val result = mutableListOf<ScreeningRecommendation>()
-        while (remaining.isNotEmpty()) {
-            fun penalty(candidate: ScreeningRecommendation) = result.takeLast(3).sumOf { prior ->
-                    val a = ScreeningGenres.normalize(candidate.item.genres).toSet(); val b = ScreeningGenres.normalize(prior.item.genres).toSet()
-                    val overlap = if ((a + b).isEmpty()) 0.0 else (a intersect b).size.toDouble() / (a + b).size
-                    overlap * 5 + if (candidate.bucket == prior.bucket) 3.0 else 0.0
+        if (candidates.size <= 1) return candidates
+        val sorted = candidates.sortedWith(compareByDescending<ScreeningRecommendation> { it.score }.thenBy { it.key })
+        val genreSets = Array<Set<String>>(sorted.size) { ScreeningGenres.normalize(sorted[it].item.genres).toSet() }
+        val used = BooleanArray(sorted.size)
+        val result = ArrayList<ScreeningRecommendation>(sorted.size)
+        val recentIdx = IntArray(3)
+        var recentCount = 0
+
+        repeat(sorted.size) {
+            var bestIdx = -1
+            var bestAdjusted = Double.NEGATIVE_INFINITY
+            var bestPenalty = 0.0
+            for (i in sorted.indices) {
+                if (used[i]) continue
+                val cand = sorted[i]
+                val a = genreSets[i]
+                var p = 0.0
+                for (r in 0 until recentCount) {
+                    val ri = recentIdx[r]
+                    val b = genreSets[ri]
+                    if (a.isNotEmpty() || b.isNotEmpty()) {
+                        var inter = 0
+                        for (g in a) if (g in b) inter++
+                        val union = a.size + b.size - inter
+                        if (union > 0) p += (inter.toDouble() / union) * 5.0
+                    }
+                    if (cand.bucket == sorted[ri].bucket) p += 3.0
                 }
-            val next = remaining.maxBy { it.score - penalty(it) }
-            val adjustment = penalty(next).let { if (it == 0.0) 0.0 else -it }
-            result += next.copy(diversityAdjustment = adjustment); remaining.remove(next)
+                val adjusted = cand.score - p
+                if (bestIdx < 0 || adjusted > bestAdjusted) {
+                    bestIdx = i
+                    bestAdjusted = adjusted
+                    bestPenalty = p
+                }
+            }
+            used[bestIdx] = true
+            if (recentCount < 3) {
+                recentIdx[recentCount++] = bestIdx
+            } else {
+                recentIdx[0] = recentIdx[1]
+                recentIdx[1] = recentIdx[2]
+                recentIdx[2] = bestIdx
+            }
+            result.add(sorted[bestIdx].copy(diversityAdjustment = if (bestPenalty == 0.0) 0.0 else -bestPenalty))
         }
         return result
     }

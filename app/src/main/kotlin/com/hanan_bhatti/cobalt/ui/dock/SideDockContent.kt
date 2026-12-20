@@ -515,6 +515,17 @@ fun SideDockContent(
 
                     if (existing != null) {
                         if (!existing.isDeleted) {
+                            // Duplicate prevention: never leak/open locked, hidden, or encrypted items in the overlay dock.
+                            val isProtected = !com.hanan_bhatti.cobalt.data.repository.CobaltRepository
+                                .filterVisibleForExternalSurfaces(context, listOf(existing)).isNotEmpty()
+                            if (isProtected) {
+                                withContext(Dispatchers.Main) {
+                                    Toast.makeText(context, "Already saved in your protected archive", Toast.LENGTH_SHORT).show()
+                                    linkText = ""
+                                    keyboardController?.hide()
+                                }
+                                return@launch
+                            }
                             // Duplicate prevention: do not insert duplicate, show witty message, and open existing copy
                             val message = context.getString(LinkFeedbackMessages.resolveSaveMessage(evaluation, isTrashRecovery = false))
                             withContext(Dispatchers.Main) {

@@ -114,7 +114,18 @@ internal class ScreeningLearningRecords(private val db: SQLiteDatabase) {
     }
     fun augment(signals: ScreeningSignals, legacy: Map<String, *>, now: Long): ScreeningSignals {
         val reactions = mutableMapOf<String, ScreeningReaction>()
-        db.rawQuery("SELECT k FROM taste_reactions", null).use { while (it.moveToNext()) reaction(it.getString(0))?.let { r -> reactions[r.key] = r } }
+        db.rawQuery("SELECT k, value, at, origin, revision FROM taste_reactions", null).use {
+            while (it.moveToNext()) {
+                val r = ScreeningReaction(
+                    it.getString(0),
+                    if (it.isNull(1)) null else ScreeningPreference.valueOf(it.getString(1)),
+                    if (it.isNull(2)) null else it.getLong(2),
+                    it.getString(3),
+                    it.getLong(4)
+                )
+                reactions[r.key] = r
+            }
+        }
         for (value in legacyProjection(legacy, now).groupBy { it.key }.values.map { values -> values.maxBy { it.at ?: 0L } })
             if (value.key !in reactions) reactions[value.key] = value
         val ratings = mutableMapOf<String, ScreeningRatingObservation>()
